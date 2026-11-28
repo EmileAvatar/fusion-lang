@@ -208,6 +208,12 @@ if <condition> <block> {else if <condition> <block>} [else <block>]
 for <Name> in <List | Map | array | range(<from>, <to>) | <value>.keys()> <block>
 foreach <Name> in <Collection> <block>             // any Collection, your own class too
 while <condition> <block>
+[<label>:] loop <block>                             // needs a way out; loopLimit without a sure end (61.2)
+[<label>:] do <block> while <condition>             // the body runs once first (61.3)
+<loop> with                                         // checks after each pass (56.4)
+    check [<N>] [>= <N> | <condition>] [<block>]
+loopCounter | loopCounter[<i>]                      // a loop's pass count, read only; [0] the outermost (61.1b)
+Fusion.Settings.<name> | Fusion.Settings.<section>.<name>   // a setting, fixed when built (61.4)
 break | continue | return [<value>]
 
 try <block>

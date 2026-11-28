@@ -186,6 +186,9 @@ nullChecks = "strict"
 # [built] The passes a while loop may make - past it a LoopLimitError a catch can handle; 0 = no limit, nothing
 #         added; a for over a range or collection has no limit; a loop's own check >= N instead (Task 56.5, D.218)
 maxIterations = 0
+# [built] The passes a `loop` without a sure end may make (only break / return, or checks that may never be
+#         true) - past it a LoopLimitError; 0 = no limit; the smaller of it and maxIterations (Task 61.2, D.230)
+loopLimit = 1000000
 
 [memory]
 # [designed] ownership (one owner, moves, borrows - the default) | gc | manual (Task 38, 48).

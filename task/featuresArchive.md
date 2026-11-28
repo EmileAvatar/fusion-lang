@@ -1003,3 +1003,20 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 		spec 170, SET.013 PARTIAL, FeatureTree
 	[DONE - is Task 60.7, 60.8] 58.5 Idea (user, 2026-11-17): a running Fusion program runs other Fusion code or apps (plugins, hot reload) - the same engine as
 		`comptime` (Research R4.4); the loaded code is untrusted (Task 39) - becomes Task 60 (60.7, 60.8)
+
+#### 61 `loopCounter`, `loop`, do-while, settings read in code, the tests split across cores (user, 2026-11-28) [DONE 2026-11-28] [index](#index)
+	The plan: files/taskSummary2.md; D.230-D.236. From Later: L7.2, L7.5, L13.1, L2.5 (part); L13.4 closed.
+	[DONE 2026-11-28] 61.1a A one-slot array read as a value (D.236) - tests/test_one_slot_array.py, syntax_one_slot_array
+	[DONE 2026-11-28] 61.1b `loopCounter` - every loop's pass count, read only, a kept name; nested `[0]` the outermost (D.235) - tests/test_loop_counter.py, syntax_loop_counter; `loop.count` gone
+	[DONE 2026-11-28] 61.2 The `loop` statement: no way out an error; without a sure end `[safety] loopLimit` added (D.230, D.233, D.234) - tests/test_loop_statement.py, syntax_loop; a check that never changes an error
+	[DONE 2026-11-28] 61.3 do-while: `do` body `while cond` (D.231) - tests/test_do_while.py, syntax_do_while; `do` a keyword (75), the editors' grammar, the self-hosted lexer
+	[DONE 2026-11-28] 61.4 Settings read in code: `Fusion.Settings.name`, read only, built into the exe (D.232) - tests/test_settings_in_code.py, syntax_settings_in_code; an if on settings builds one branch
+	[DONE 2026-11-28] 61.5 The tests themselves split across cores - measured (the 30 slowest) and split: the
+		self-hosted compiler's tests on every worker (built once into a shared folder under a lock, kept between runs
+		while nothing changes - 31 s on one worker -> 14 s, 8 s reused), the library programs one case each, the
+		script rebuild test in three. The whole suite: 133 s before, 137 s after - no change: it is held by the
+		total work (CPU), not a slow tail
+	[MOVED to L2.5] 61.5c The C run-time built once per run instead of in every program's GCC call - waits for the
+		user's approval
+	[DONE 2026-11-28] 61.6 Closing - L13.4 closed, the documents (showcase fusion.toml loopLimit, the template's loop
+		shapes), Later checked again - nothing more it makes possible

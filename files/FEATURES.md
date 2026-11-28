@@ -99,7 +99,6 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
-| [61](#task-61) | `loopCounter`, `loop`, do-while, settings read in code, the tests split across cores | 2 | active |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [59](#task-59) | Review the research points: Rust, Zig, `comptime`, the service gaps - before self-hosting | 2 | open |
@@ -343,23 +342,6 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 55.3 DSLs: Martin Fowler, "Introduction to Domain Specific Languages" (external vs internal DSLs,
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
-
-<a id="task-61"></a>
-#### 61 `loopCounter`, `loop`, do-while, settings read in code, the tests split across cores (user, 2026-11-28) [ ] [index](#index)
-	The plan: files/taskSummary2.md; D.230-D.236. From Later: L7.2, L7.5, L13.1, L2.5 (part); L13.4 closed.
-	[DONE 2026-11-28] 61.1a A one-slot array read as a value (D.236) - tests/test_one_slot_array.py, syntax_one_slot_array
-	[DONE 2026-11-28] 61.1b `loopCounter` - every loop's pass count, read only, a kept name; nested `[0]` the outermost (D.235) - tests/test_loop_counter.py, syntax_loop_counter; `loop.count` gone
-	[DONE 2026-11-28] 61.2 The `loop` statement: no way out an error; without a sure end `[safety] loopLimit` added (D.230, D.233, D.234) - tests/test_loop_statement.py, syntax_loop; a check that never changes an error
-	[DONE 2026-11-28] 61.3 do-while: `do` body `while cond` (D.231) - tests/test_do_while.py, syntax_do_while; `do` a keyword (75), the editors' grammar, the self-hosted lexer
-	[DONE 2026-11-28] 61.4 Settings read in code: `Fusion.Settings.name`, read only, built into the exe (D.232) - tests/test_settings_in_code.py, syntax_settings_in_code; an if on settings builds one branch
-	[DONE 2026-11-28] 61.5 The tests themselves split across cores - measured (the 30 slowest) and split: the
-		self-hosted compiler's tests on every worker (built once into a shared folder under a lock, kept between runs
-		while nothing changes - 31 s on one worker -> 14 s, 8 s reused), the library programs one case each, the
-		script rebuild test in three. The whole suite: 133 s before, 137 s after - no change: it is held by the
-		total work (CPU), not a slow tail
-	[ ] 61.5c The C run-time built once per run instead of in every program's GCC call - a hello world is 2,400 lines
-		of C, GCC about 310 ms of its 590 ms build; the change that would cut the work - only if approved
-	[ ] 61.6 Closing - L13.4 closed, the documents, Later checked again
 
 <a id="task-59"></a>
 #### 59 Review the research points: Rust, Zig, `comptime`, the service gaps (user, 2026-11-17) [ ] [index](#index)
@@ -865,8 +847,11 @@ Each time a task or section is finished, this list is checked for items the curr
 			cargo): `console build / run / test / add` (packages) - every command mapped in files/Compiler_and_Commands.md (draft, 2026-11-20)
 		[POSTPONED - not needed while the suite runs in about a minute] L2.4 Run only the tests the changed
 			code needs: map source folders to test files (lexer -> test_lexer*, ...) - was 59.3
-		[POSTPONED - not needed while the suite runs in about a minute] L2.5 Faster end-to-end tests: several
-			programs per GCC call, cache unchanged builds - was 59.4 (its parallel part is done)
+		[POSTPONED - waits for the user's approval] L2.5 Faster end-to-end tests: several programs per GCC call, cache
+			unchanged builds - was 59.4 (its parallel part is done)
+			The C run-time built once per run instead of in every program's GCC call (was 61.5c, 2026-11-28): the
+				suite is CPU-bound (133 s, splitting it changed nothing - 61.5); a hello world is 2,400 lines of C,
+				GCC about 310 ms of its 590 ms build
 	L3 Strings and text
 		[POSTPONED to 29.4] L3.1 String pool (shared storage for identical text) - when pooling is on,
 			strings are pooled and mutable strings use a StringBuilder internally (user note 2026-10-09)
