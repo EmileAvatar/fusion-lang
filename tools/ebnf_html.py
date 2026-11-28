@@ -1,4 +1,4 @@
-"""files/fusion.ebnf as a page to read: files/fusion.ebnf.html (user, 2026-11-25).
+"""files/fusion.ebnf as a page to read: files/tutorial/special/fusion.ebnf.html (user, 2026-11-25).
 
     python tools/ebnf_html.py           write the page
     python tools/ebnf_html.py --check   the page matches the grammar (part of the "ebnf" check in check.py)
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EBNF = ROOT / 'files' / 'fusion.ebnf'
-PAGE = ROOT / 'files' / 'fusion.ebnf.html'
+PAGE = ROOT / 'files' / 'tutorial' / 'special' / 'fusion.ebnf.html'
 FEATURES = ROOT / 'files' / 'FEATURES.md'
 
 STATUS_LOOK = {          # status -> (label, css class)
@@ -138,11 +138,11 @@ def reference(comment: str, anchors: set) -> tuple:
         number = found.group(1) or found.group(2)
         whole = number.split('.')[0]
         if whole in anchors:
-            return number, f'FEATURES.md#task-{whole}'
-        return number, '../task/featuresArchive.md'
+            return number, f'../../FEATURES.md#task-{whole}'
+        return number, '../../../task/featuresArchive.md'
     found = DECISION.search(comment)
     if found:
-        return found.group(1), '../Decisions.md'
+        return found.group(1), '../../../Decisions.md'
     return '-', None
 
 
@@ -281,7 +281,7 @@ def main(argv) -> int:
     page = build_page(EBNF.read_text(encoding='utf-8'))
     if '--check' in argv:
         if not PAGE.exists() or PAGE.read_text(encoding='utf-8') != page:
-            print('files/fusion.ebnf.html is out of date - fix: python tools/ebnf_html.py')
+            print('files/tutorial/special/fusion.ebnf.html is out of date - fix: python tools/ebnf_html.py')
             return 1
         return 0
     PAGE.write_text(page, encoding='ascii', newline='\n')

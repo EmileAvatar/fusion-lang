@@ -47,15 +47,15 @@ what is being worked on -> [files/FEATURES.md](files/FEATURES.md) and [files/tas
 | [files/SYNTAX_REFERENCE.md](files/SYNTAX_REFERENCE.md) | What works now, with examples (each becomes a program in [examples/](examples/)) |
 | [files/fusion-language-spec.md](files/fusion-language-spec.md) | Moved to [files/spec/](files/spec/index.md) - only "Moved to" notes left (Task 51.5) |
 | [files/fusion.ebnf](files/fusion.ebnf) | The grammar - built rules, then the PLANNED ones; synced 2026-11-25, the "ebnf" check keeps the keywords in it |
-| [files/fusion.ebnf.html](files/fusion.ebnf.html) | The grammar as a page to read (open in a browser): each entry's task, its status in colour, its comment and its rules, with an index - written by tools/ebnf_html.py |
+| [files/tutorial/special/fusion.ebnf.html](files/tutorial/special/fusion.ebnf.html) | The grammar as a page to read (open in a browser): each entry's task, its status in colour, its comment and its rules, with an index - written by tools/ebnf_html.py |
 | [files/Compiler_and_Commands.md](files/Compiler_and_Commands.md) | A draft map: every job of the compiler, the `console` app's commands, the IDE and other apps - from 35 languages' tools (to plan what to add) |
 | [files/Symbols.md](files/Symbols.md) | Every symbol (`.` `<>` `=` `==` `:` `;` arrows ...) - its job in Fusion and in other languages, the Rust call-chain example explained, the symbols with more than one job (to review - keep syntax consistent) |
 | [files/Builtins.md](files/Builtins.md) | Every built-in function and method (generated) |
-| [files/FusionTypes.html](files/FusionTypes.html) | Every type: default, range, size, status (open in a browser) |
-| [files/ArrayCube.html](files/ArrayCube.html) | An array of 3 dimensions as a cube: which slots `cube[1]`, `cube[][2][1]`, `foreach` and `expand` reach, the flat block (open in a browser, Task 45.16) |
-| [files/DataStructures.html](files/DataStructures.html) | Reference card: every data structure - which Fusion has, which are coming, how other languages offer them (open in a browser, L15.4) |
+| [files/tutorial/special/FusionTypes.html](files/tutorial/special/FusionTypes.html) | Every type: default, range, size, status (open in a browser) |
+| [files/tutorial/special/ArrayCube.html](files/tutorial/special/ArrayCube.html) | An array of 3 dimensions as a cube: which slots `cube[1]`, `cube[][2][1]`, `foreach` and `expand` reach, the flat block (open in a browser, Task 45.16) |
+| [files/tutorial/special/DataStructures.html](files/tutorial/special/DataStructures.html) | Reference card: every data structure - which Fusion has, which are coming, how other languages offer them (open in a browser, L15.4) |
 | [files/fusionSettings.xml](files/fusionSettings.xml) | Every built project setting: values, default (the master template) |
-| [files/tutorial/](files/tutorial/) | The tutorial site (w3schools style, started 2026-11-22): `index.html`, `site.css`, `fusion-code.css`, `tutorial.json`; the plan as a text hierarchy in [main.md](files/tutorial/main.md) (FEATURES L15.3) |
+| [files/tutorial/](files/tutorial/) | The tutorial site (w3schools style, started 2026-11-22): `index.html`, `site.css`, `fusion-code.css`, `tutorial.json`, the plan in [main.md](files/tutorial/main.md); the pages in `learn/` (the tutorial, ownership, services), `special/` (the reference cards and topic pages below), `hidl/`, `cross-compiler/` - [CLAUDE.md](files/tutorial/CLAUDE.md) |
 | [files/showcase/](files/showcase/) | The whole language as code: `Fusion_showcase.fusion` (every feature, tagged), `Fusion_template.fusion` (each construct's shape), `Ownership.fusion`, `Interfaces.fusion`, `settings.toml` (every setting, tagged) |
 | [files/FusionTemplate.md](files/FusionTemplate.md) | How a .fusion file is laid out |
 

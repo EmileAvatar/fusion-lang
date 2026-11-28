@@ -3,19 +3,23 @@
 A site in the style of w3schools. The top bar holds the site's parts - Home, Learn, Ownership, Services, HIDL, Cross
 Compiler, GitHub - not the tutorial itself; each part may have its own index on the left. Plain HTML, no build step.
 
-| File | What it is |
+The main folder holds only the site's frame (user, 2026-11-28): this file, the CSS, the JS (to come), `main.md`, the
+home page and `tutorial.json`; every other page is in one of four folders.
+
+| File / folder | What it is |
 |---|---|
 | `index.html` | Home: what Fusion is, why, its major features (with Home's own index) |
-| `learn.html` | Learn: the tutorial's index (as w3schools' C# one) and its first page |
-| `ownership.html` | Ownership: one owner, moving, borrowing, one writer (a first page) |
-| `services.html` | Services: the problem, what a service is, why it solves it (designed - a first page) |
-| `hidl.html`, `cross-compiler.html` | HIDL and the cross compiler (ideas - a first page each) |
 | `site.css` | The whole site's look - bar, index, pages, examples, notes; one file for every page |
 | `fusion-code.css` | The colours of Fusion code blocks (`<pre class="fusion">`, spans kw / type / fn / str / num / com / op) - written by `tools/editors/build_grammar.py` from `tools/editors/colors.json` (the editors' colours, 36.8); `class="colour-safe"` on a page gives the colour-blind safe palette |
-| `tutorial.json` | The structure: the bar's parts, each part's index, each lesson's example program (`examples/<topic>/<name>`) |
+| `tutorial.json` | The structure: the bar's parts, each part's page and index, each lesson's example program (`examples/<topic>/<name>`) - the data the JS will read |
 | `main.md` | The plan in words: the site as a simple text hierarchy - what will be built |
+| `learn/` | The learning pages: `learn.html` (the tutorial's index, as w3schools' C# one, and its first page), `ownership.html` (one owner, moving, borrowing, one writer), `services.html` (the problem, what a service is - designed) |
+| `special/` | Pages made for a topic, and the reference cards (more to come - L15.4): `FusionTypes.html` (every type: default, range, size, status), `DataStructures.html` (every data structure, Fusion's and other languages'), `ArrayCube.html` (an array of 3 dimensions as a cube), `fusion.ebnf.html` (the grammar - written by `tools/ebnf_html.py`, never by hand) |
+| `hidl/` | HIDL - `hidl.html` (an idea - a first page); its pages once HIDL exists (Task 41) |
+| `cross-compiler/` | The cross compiler - `cross-compiler.html` (an idea - a first page); its pages once Fusion loads other languages (Task 49) |
 
 ## Rules
+0. A page in a folder links up: `../site.css`, `../index.html`, `../learn/learn.html` - the same top bar on every page, its links from that page's folder
 1. An index as w3schools' C# one (user, 2026-11-22): the main items always visible; only an item with items of its own
    folds (a caret on the right); a group heading never folds
 2. Two CSS files only: `site.css` for the site, `fusion-code.css` for Fusion code - never styles in a page

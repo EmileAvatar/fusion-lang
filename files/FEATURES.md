@@ -1002,7 +1002,7 @@ Each time a task or section is finished, this list is checked for items the curr
 			and index from tutorial.json), then a page per lesson - each example a real program from examples/
 			[ ] To review (user, 2026-11-23): Goose's tutorial https://aardappel.github.io/goose/docs/tutorial.html -
 				the other option for the tutorial's style: simple and clean (compare with the w3schools layout)
-		[ ] L15.4 HTML reference cards (user, 2026-11-27) - started: files/DataStructures.html (the first) - one page per topic, as files/FusionTypes.html: 1. what the
+		[ ] L15.4 HTML reference cards (user, 2026-11-27) - started: files/tutorial/special/DataStructures.html (the first) - one page per topic, as files/tutorial/special/FusionTypes.html: 1. what the
 			sheet explains, 2. an index table with a description and columns that tell the kinds apart, 3. each
 			item; for what is built and what is coming - first the data structures (R11.9)
 	L16 Compiler optimisation - after self-hosting, profiled first (user, 2026-11-14: "we profile the heck out of it", no pre-optimising)

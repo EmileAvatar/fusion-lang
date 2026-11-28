@@ -12,13 +12,13 @@
           { "title": "Configurable" }, { "title": "Syntax without lock-in" }, { "title": "One owner, one writer" },
           { "title": "Services" }, { "title": "Generics" } ] },
         { "title": "What works today" },
-        { "title": "Start learning", "page": "learn.html" }
+        { "title": "Start learning", "page": "learn/learn.html" }
       ]
     },
     {
-      "id": "learn", "title": "Learn", "page": "learn.html",
+      "id": "learn", "title": "Learn", "page": "learn/learn.html",
       "index": [
-        { "title": "Fusion HOME", "page": "learn.html" },
+        { "title": "Fusion HOME", "page": "learn/learn.html" },
         { "title": "Fusion Intro" },
         { "title": "Fusion Get Started", "example": "01_basics/hello_world" },
         { "title": "Fusion Syntax", "example": "01_basics/style_indent" },
@@ -73,16 +73,16 @@
         { "title": "Fusion Null Guard", "example": "10_errors_and_null/syntax_null_guard" }
       ]
     },
-    { "id": "ownership", "title": "Ownership", "page": "ownership.html", "index": [
+    { "id": "ownership", "title": "Ownership", "page": "learn/ownership.html", "index": [
       { "title": "One owner" }, { "title": "Moving", "example": "11_ownership/syntax_moving" },
       { "title": "Borrowing", "example": "11_ownership/syntax_borrowing" },
       { "title": "readonly", "example": "11_ownership/syntax_readonly" },
       { "title": "One writer", "example": "11_ownership/syntax_one_writer" } ] },
-    { "id": "services", "title": "Services", "page": "services.html", "status": "designed", "index": [
+    { "id": "services", "title": "Services", "page": "learn/services.html", "status": "designed", "index": [
       { "title": "The problem: races, locks, deadlocks" }, { "title": "What a service is" },
       { "title": "Using a service" }, { "title": "Why it solves them" } ] },
-    { "id": "hidl", "title": "HIDL", "page": "hidl.html", "status": "idea", "index": [ { "title": "What HIDL will be" } ] },
-    { "id": "cross-compiler", "title": "Cross Compiler", "page": "cross-compiler.html", "status": "idea", "index": [
+    { "id": "hidl", "title": "HIDL", "page": "hidl/hidl.html", "status": "idea", "index": [ { "title": "What HIDL will be" } ] },
+    { "id": "cross-compiler", "title": "Cross Compiler", "page": "cross-compiler/cross-compiler.html", "status": "idea", "index": [
       { "title": "Lang.<Language>.Fusion" } ] },
     { "id": "github", "title": "GitHub", "link": "https://github.com/EmileAvatar/fusion-lang", "newTab": true }
   ]

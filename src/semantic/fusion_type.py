@@ -9,7 +9,7 @@
 An enum with fields (47.3): `type`, `kind`, `size` (bytes; -1 when it grows with its contents) and `canBeNull` are
 ordinary fields. `min`, `max` and `default` have the value's own type (INT.max an int, DOUBLE.min a double) - more than
 an enum's fields can be, so the type checker reads them from TYPES when the value is written (FusionType.INT.max).
-The numbers are the same as files/FusionTypes.html's table; added to a program only when it uses FusionType.
+The numbers are the same as files/tutorial/special/FusionTypes.html's table; added to a program only when it uses FusionType.
 """
 
 from dataclasses import fields, is_dataclass

@@ -2794,7 +2794,7 @@ void function main()
             print("{t}: {@1}", t.type)          // INT128: int128, MONEY: money
 ```
 `FusionType` is a built-in enum - one value per type (INT, BYTE, SHORT, LONG, INT128, INT256, FLOAT, DOUBLE, DECIMAL,
-MONEY, BOOL, CHAR, STRING, BYTES, LIST, MAP, STRUCT, CLASS, ENUM, ERROR), the numbers of files/FusionTypes.html.
+MONEY, BOOL, CHAR, STRING, BYTES, LIST, MAP, STRUCT, CLASS, ENUM, ERROR), the numbers of files/tutorial/special/FusionTypes.html.
 `type`, `kind`, `size` (bytes; -1 when it grows) and `canBeNull` are its fields; `min`, `max` and `default` have the
 type the value describes, so the value is written: `FusionType.INT.max`. A type without them (`FusionType.STRING.max`)
 is a compile error. Added to a program only when it uses FusionType.

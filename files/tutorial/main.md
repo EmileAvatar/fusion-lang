@@ -17,7 +17,7 @@ Top bar
 |   +-- What works today
 |   +-- Start learning  -> Learn
 |
-+-- Learn                 the tutorial - its index                               learn.html
++-- Learn                 the tutorial - its index                               learn/learn.html
 |   +-- Fusion HOME / Intro / Get Started / Syntax / Output / Comments
 |   +-- Fusion Variables (folds)      Declaring, let and var, const
 |   +-- Fusion Data Types / Type Casting / User Input
@@ -45,7 +45,7 @@ Top bar
 ```
 `[...]` a group heading - never folds. `(folds)` an item with items of its own.
 
-**Built so far (2026-11-22) - a first version to work with, completed later:** `index.html` (Home), `learn.html`
-(the Learn index and its first page), `ownership.html`, `services.html`, `hidl.html`, `cross-compiler.html` (a
+**Built so far (2026-11-22) - a first version to work with, completed later:** `index.html` (Home), `learn/learn.html`
+(the Learn index and its first page), `learn/ownership.html`, `learn/services.html`, `hidl/hidl.html`, `cross-compiler/cross-compiler.html` (a
 first page each, with its own index), `site.css`, `fusion-code.css`, `tutorial.json`. **Next:** one JS file - it
 builds the bar and each part's index from `tutorial.json`; then a page per lesson.
