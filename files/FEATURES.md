@@ -46,14 +46,13 @@ setting, a fixed rule, or is discarded. Example - structs:
 - functions on structs: a setting, off by default;
 - holding an object: allowed - null until set, shared when the struct is copied (user, 2026-11-01).
 
-#### The counts (2026-11-13 - `python check.py --status` gives them live) [index](#index)
+#### The counts (2026-11-28 - `python check.py --status` gives them live) [index](#index)
 
 | | Items |
 |---|---|
-| Done - in task/featuresArchive.md | 146 |
-| Done - still listed here, inside an open task | 35 |
-| Open (`[ ]`) - Phase 2 / Phase 3 | 69 / 97 |
-| Postponed - Phase 2 / Phase 3 | 18 / 5 |
+| Done - in task/featuresArchive.md | 257 |
+| Open (`[ ]`) | 276 |
+| Postponed | 48 |
 
 #### What is done [index](#index)
 
@@ -99,6 +98,7 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
+| [65](#task-65) | The site up to date: what is built, shown to the people reading it | 2 | open |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [59](#task-59) | Review the research points: Rust, Zig, `comptime`, the service gaps - before self-hosting | 2 | open |
@@ -342,6 +342,26 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 55.3 DSLs: Martin Fowler, "Introduction to Domain Specific Languages" (external vs internal DSLs,
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
+
+<a id="task-65"></a>
+#### 65 The site up to date: what is built, shown to the people reading it (user, 2026-11-28 - L15.3, L15.4) [ ] [index](#index)
+	So a reader of files/tutorial/ sees what Fusion has today - each page matched to the compiler, FeatureTree.md and
+	Decisions.md; every example a real program from examples/ (the site's rule 4). Its plan in files/taskSummary2.md
+	when it starts.
+	[ ] 65.1 Outdated words: `fusion.toml` -> `settings.toml` (D.229) on index.html, learn.html, ownership.html; the
+		home page's "What works today" and its features (scripts, namespaces, loop safety, comptime) as built
+	[ ] 65.2 Learn: the lessons its index names but don't exist yet (47 links, no section) - one section per lesson,
+		each with its example program; the newer features as lessons: loop checks and `loopCounter`, `loop`,
+		do-while, `assert` and constants, importing names, namespaces, scripts (`python main.py run`), settings
+		in the code
+	[ ] 65.3 Ownership and Services: the sections their old indexes named (readonly; how a service runs - a plain
+		variable, atomics, a mailbox) - Services marked designed
+	[ ] 65.4 Reference Sheets: each sheet's status checked against the compiler (Fusion Types, Data Structures); the
+		top bar on the sheets (Fusion grammar through tools/ebnf_html.py); new cards as they come (L15.4)
+	[ ] 65.5 Built / designed / idea tags on every page match FeatureTree.md - and a check (check.py) that every
+		link and anchor in the site exists, so it stays up to date
+	[ ] 65.6 The JS (site.js): the bar and the indexes from tutorial.json, the colouring of Fusion code (the site's
+		rule 3) - so a page is written once, not its bar and index by hand
 
 <a id="task-59"></a>
 #### 59 Review the research points: Rust, Zig, `comptime`, the service gaps (user, 2026-11-17) [ ] [index](#index)
