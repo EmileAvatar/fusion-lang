@@ -29,8 +29,38 @@ classes, interfaces, enums, error types, functions and module variables:
   import money.*                  // every name, no prefix
   import geometry.shapes          // used by the last part of its path: shapes.area(2)
   import lib.utils as libutils    // an alias: libutils.trim(s)
+  import geometry { square, circle as c }   // some names, one renamed - no prefix (Task 63, D.241, D.242)
+  from geometry import square, circle       // the same, Python's form
   money.Price p = money.make(100) // a struct from another module in a type
   ```
+* **Some names, renaming and blocks** (Task 63, D.241-D.243): one import per line is the default style; a block
+  is there for those who prefer it
+  ```
+  import geometry {                // over several lines in the braces
+      square,
+      circle
+  }
+  import                           // a block - one import per indented line
+      money.Price
+      geometry { square, circle }
+      SQL as Q
+  import {                         // or in braces
+      money.Price
+      SQL as Q
+  }
+  ```
+
+  | Written | Means |
+  |---|---|
+  | `import geometry { square, circle }` / `from geometry import square, circle` | `import geometry.square` + `import geometry.circle` |
+  | `{ square as sq }` / `from geometry import square as sq` / `import geometry.square as sq` | `sq` - `square` unknown in this file |
+  | `from geometry import *` | `import geometry.*` |
+  | a name the module lacks | an error listing what it has |
+  | an internal / private name | an error, as for one name |
+  | a name also declared in the file | an error |
+  | `{ }`, a name twice in one line, `from geometry` without `import` | a parse error |
+  | `from` anywhere else | an ordinary name (`int from = 1`) |
+
 * **Each module is loaded once**, from one list of loaded modules: imports may criss-cross
   (`money` imports `tax`, `tax` imports `money`) without looping
 * **Name rules:**

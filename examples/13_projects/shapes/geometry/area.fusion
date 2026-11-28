@@ -1,0 +1,6 @@
+// Areas of simple shapes - imported by name in main.fusion (Task 63)
+public int function square(int side) : side * side
+
+public int function rectangle(int width, int height) : width * height
+
+public int function triangle(int width, int height) : width * height / 2

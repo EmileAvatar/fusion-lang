@@ -1,0 +1,14 @@
+// Importing only some names (Task 63, D.241-D.243) - one import per line is the default style
+import geometry { square, rectangle as rect }       // two names, one renamed - no prefix
+from geometry import triangle                       // Python's form - the same
+import
+    units.Area                                      // a block: one import per indented line
+    units.show
+
+void function main()
+    int floor = square(4)
+    int wall = rect(3, 2)
+    int roof = triangle(4, 3)
+    Area total = Area(floor + wall + roof, "m2")
+    print("floor {floor}, wall {wall}, roof {roof}")
+    print("total {@1}", show(total))

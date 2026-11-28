@@ -390,7 +390,10 @@ class ModuleLoader:
                 aliases[prefix] = module_id
             elif name is not None:
                 if name not in imported.names:
-                    self._error(f"Module '{module_id}' has no '{name}'", imp)
+                    offered = sorted(n for n in imported.names if imported.visible(n, program.namespace))
+                    listed = ', '.join(offered[:12]) + (' ...' if len(offered) > 12 else '')
+                    self._error(f"Module '{module_id}' has no '{name}'" + (f" - it has {listed}" if offered else ""),
+                                imp)
                     continue
                 if not imported.visible(name, program.namespace):
                     self._error(imported.hidden_text(name), imp)

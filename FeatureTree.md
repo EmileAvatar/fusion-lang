@@ -123,6 +123,7 @@ Modules
    - import                   a folder = a module; module variables and constants
    - --interface              shows the public interface of imported modules (a namespace too)
    - Namespaces               a folder of modules: SQL/Database/ - import SQL as Q, full names SQL.Database.x
+   - Import some names        import geometry { square, circle as c }; from geometry import square; blocks (63)
    - Structured modules       in a namespace: classes, structs, interfaces, static functions and variables
    - [libraries]              external libraries in settings.toml; import "C:/vendor".SQL.Database
    - Fusion's own             the namespace Fusion reserved; Fusion.Core always there, Fusion.Currency

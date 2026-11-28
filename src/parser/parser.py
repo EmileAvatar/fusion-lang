@@ -2441,8 +2441,11 @@ class Parser:
 
         # Imports come first (Task 18.4.2)
         imports = []
-        while self.match(TokenType.IMPORT):
-            imports.append(self.parse_import())
+        while self.check(TokenType.IMPORT) or self._from_import_start():
+            if self.match(TokenType.IMPORT):
+                imports.extend(self.parse_import())
+            else:
+                imports.extend(self.parse_from_import())   # from geometry import square, circle (63.1)
             while self.match(TokenType.NEWLINE):
                 pass
 
@@ -2569,10 +2572,49 @@ class Parser:
         main.is_script = True
         return main
 
-    def parse_import(self) -> ImportDecl:
-        """Parse an import line, the IMPORT token already consumed (Task 18.4.2):
-        `import money`, `import money.Price`, `import money.*`, `import lib.utils as u`."""
+    def _skip_layout(self) -> None:
+        """Line breaks and indentation inside an import's braces or block - they only lay it out."""
+        while self.match(TokenType.NEWLINE, TokenType.INDENT, TokenType.DEDENT):
+            pass
+
+    def _from_import_start(self) -> bool:
+        """`from geometry import ...` - `from` is a word here only, never a keyword (63.1, D.241)."""
+        return self.check(TokenType.IDENTIFIER) and self.peek().value == 'from' \
+            and self.peek(1).type in (TokenType.IDENTIFIER, TokenType.STRING_LIT)
+
+    def parse_import(self) -> List[ImportDecl]:
+        """The imports of one `import`, the IMPORT token already consumed (Tasks 18.4.2, 63):
+        `import money`, `import money.Price [as P]`, `import money.*`, `import lib.utils as u`,
+        `import geometry { square, circle as c }`; and a block - `import` then one import per indented line,
+        or `import { ... }` (D.243)."""
         import_token = self.previous()
+        if self.check(TokenType.NEWLINE) or self.check(TokenType.LBRACE):
+            return self._import_block(import_token)
+        return self._import_line(import_token)
+
+    def _import_block(self, import_token) -> List[ImportDecl]:
+        """`import` + an indented block, or `import { ... }` - each line one import (D.243)."""
+        braced = self.match(TokenType.LBRACE)
+        while self.match(TokenType.NEWLINE):
+            pass
+        if not braced and not self.match(TokenType.INDENT):
+            raise ParserError(self.peek(), "Expected a module name after 'import' - or the imports indented on "
+                                           "the lines below it")
+        closer = TokenType.RBRACE if braced else TokenType.DEDENT
+        imports = []
+        while not self.check(closer) and not self.is_at_end():
+            imports.extend(self._import_line(self.peek(), in_block=True))
+            while self.match(TokenType.NEWLINE):
+                pass
+        self.consume(closer, "Expected the end of the import block" + (" - '}'" if braced else ""))
+        if not imports:
+            raise ParserError(import_token, "An import block holds at least one import")
+        if braced and not (self.check(TokenType.NEWLINE) or self.is_at_end()):
+            raise ParserError(self.peek(), "Expected the end of the line after the import block's '}'")
+        return imports
+
+    def _import_path(self, word: str):
+        """`"C:/vendor".SQL.Database` / `money.Price` / `money.*` - (root, path, star)."""
         root = None
         if self.match(TokenType.STRING_LIT):          # `import "C:/vendor".SQL.Database` (Task 57.3, D.213)
             parts = json.loads(self.previous().value)
@@ -2580,7 +2622,7 @@ class Parser:
                 raise ParserError(self.previous(), "An import's folder is plain text - no {...} in it")
             root = parts[0][1]
             self.consume(TokenType.DOT, "Expected '.' and the module's name after the folder")
-        path = [self.consume(TokenType.IDENTIFIER, "Expected a module name after 'import'").value]
+        path = [self.consume(TokenType.IDENTIFIER, f"Expected a module name after '{word}'").value]
         star = False
         while self.match(TokenType.DOT):
             if self.match(TokenType.MULTIPLY):
@@ -2588,15 +2630,65 @@ class Parser:
                 break
             path.append(self.consume(TokenType.IDENTIFIER,
                                      "Expected a name or '*' after '.' in an import").value)
-        alias = None
-        if self.check(TokenType.IDENTIFIER) and self.peek().value == 'as':
-            self.advance()
-            if star:
-                raise ParserError(self.previous(), "'import ...*' can't have an 'as' name")
-            alias = self.consume(TokenType.IDENTIFIER, "Expected a name after 'as'").value
-        if not (self.check(TokenType.NEWLINE) or self.is_at_end()):
+        return root, path, star
+
+    def _named(self, root, path, closer, layout: bool = True) -> List[ImportDecl]:
+        """`square, circle as c` up to `closer` - one import per name, as `import geometry.square` (63.1, 63.2)."""
+        imports, seen = [], set()
+        skip = self._skip_layout if layout else (lambda: None)
+        skip()
+        while not self.check(closer) and not self.is_at_end():
+            token = self.consume(TokenType.IDENTIFIER, "Expected a name to import")
+            alias = None
+            if self.check(TokenType.IDENTIFIER) and self.peek().value == 'as':
+                self.advance()
+                alias = self.consume(TokenType.IDENTIFIER, "Expected a name after 'as'").value
+            if token.value in seen:
+                raise ParserError(token, f"'{token.value}' is imported twice in this line")
+            seen.add(token.value)
+            imports.append(ImportDecl(location=token.location, path=path + [token.value], alias=alias, root=root))
+            skip()
+            if not self.match(TokenType.COMMA):
+                break
+            skip()
+        return imports
+
+    def _import_line(self, import_token, in_block: bool = False) -> List[ImportDecl]:
+        root, path, star = self._import_path('import')
+        if not star and self.match(TokenType.LBRACE):     # import geometry { square, circle } (63.1, D.241)
+            imports = self._named(root, path, TokenType.RBRACE)
+            self.consume(TokenType.RBRACE, "Expected ',' or '}' after a name in the import's { }")
+            if not imports:
+                raise ParserError(import_token, "Empty { } - name what to import: import geometry { square }")
+        else:
+            alias = None
+            if self.check(TokenType.IDENTIFIER) and self.peek().value == 'as':
+                self.advance()
+                if star:
+                    raise ParserError(self.previous(), "'import ...*' can't have an 'as' name")
+                alias = self.consume(TokenType.IDENTIFIER, "Expected a name after 'as'").value
+            imports = [ImportDecl(location=import_token.location, path=path, star=star, alias=alias, root=root)]
+        ends = (TokenType.NEWLINE,) + ((TokenType.RBRACE, TokenType.DEDENT) if in_block else ())
+        if not (self.peek().type in ends or self.is_at_end()):
             raise ParserError(self.peek(), "Expected the end of the line after the import")
-        return ImportDecl(location=import_token.location, path=path, star=star, alias=alias, root=root)
+        return imports
+
+    def parse_from_import(self) -> List[ImportDecl]:
+        """`from geometry import square, circle as c` - the same as `import geometry { square, circle as c }`
+        (Python's form - 63.1, D.241)."""
+        start = self.advance()                             # from
+        root, path, star = self._import_path('from')
+        if star:
+            raise ParserError(self.previous(), "from ... import takes names - for every name write import geometry.*")
+        self.consume(TokenType.IMPORT, "Expected 'import' and the names after the module - from geometry import square")
+        if self.match(TokenType.MULTIPLY):
+            return [ImportDecl(location=start.location, path=path, star=True, root=root)]   # from geometry import *
+        imports = self._named(root, path, TokenType.NEWLINE, layout=False)
+        if not imports:
+            raise ParserError(start, "Name what to import - from geometry import square, circle")
+        if not (self.check(TokenType.NEWLINE) or self.is_at_end()):
+            raise ParserError(self.peek(), "Expected ',' or the end of the line after a name")
+        return imports
 
     def parse_declaration(self) -> Optional[ASTNode]:
         """Parse top-level declaration (function, var, etc.).

@@ -46,7 +46,16 @@ module_line = "module" identifier NEWLINE ;      (* Task 57.1 *)
    A module is a folder next to the main file *)
 (* Task 57.3 (D.213): import "C:/vendor".SQL.Database - the folder holding the namespace, then the names;
    otherwise found next to the main file, or through [libraries] in fusion.toml *)
-import_statement = "import" [ string_literal "." ] module_path [ "." "*" | "as" identifier ] NEWLINE ;
+(* Task 63 (D.241-D.243): some names - in { } or Python's from ... import; `as` on a name; a block of imports,
+   indented or in { } - one import per line is the default *)
+import_statement =
+      "import" import_item NEWLINE
+    | "from" [ string_literal "." ] module_path "import" ( "*" | named_import { "," named_import } ) NEWLINE
+    | "import" ( NEWLINE INDENT import_item NEWLINE { import_item NEWLINE } DEDENT
+               | "{" import_item NEWLINE { import_item NEWLINE } "}" NEWLINE ) ;
+import_item = [ string_literal "." ] module_path
+              ( [ "." "*" | "as" identifier ] | "{" named_import { "," named_import } "}" ) ;
+named_import = identifier [ "as" identifier ] ;
 module_path = identifier { "." identifier } ;
 
 top_level =

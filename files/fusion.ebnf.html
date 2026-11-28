@@ -74,7 +74,7 @@ semicolons - a statement ends at the end of its line.</div>
 <nav><a class="sec" href="#layout-and-block-styles">Layout and block styles</a>
 <div class="rules"><a href="#layout-and-block-styles-block">block</a>, <a href="#layout-and-block-styles-end-marker">end_marker</a></div>
 <a class="sec" href="#program">Program</a>
-<div class="rules"><a href="#program-program">program</a>, <a href="#program-program">script_statement</a>, <a href="#program-namespace-line">namespace_line</a>, <a href="#program-namespace-line">module_line</a>, <a href="#program-import-statement">import_statement</a>, <a href="#program-import-statement">module_path</a>, <a href="#program-top-level">top_level</a>, <a href="#program-visibility">visibility</a>, <a href="#program-module-variable">module_variable</a></div>
+<div class="rules"><a href="#program-program">program</a>, <a href="#program-program">script_statement</a>, <a href="#program-namespace-line">namespace_line</a>, <a href="#program-namespace-line">module_line</a>, <a href="#program-import-statement">import_statement</a>, <a href="#program-import-statement">import_item</a>, <a href="#program-import-statement">named_import</a>, <a href="#program-import-statement">module_path</a>, <a href="#program-top-level">top_level</a>, <a href="#program-visibility">visibility</a>, <a href="#program-module-variable">module_variable</a></div>
 <a class="sec" href="#functions">Functions</a>
 <div class="rules"><a href="#functions-function-declaration">function_declaration</a>, <a href="#functions-function-name">function_name</a>, <a href="#functions-result-type">result_type</a>, <a href="#functions-parameter-list">parameter_list</a>, <a href="#functions-parameter">parameter</a>, <a href="#functions-parameter-name">parameter_name</a>, <a href="#functions-passing">passing</a>, <a href="#functions-type-parameters">type_parameters</a>, <a href="#functions-type-parameters">type_parameter</a></div>
 <a class="sec" href="#types">Types</a>
@@ -168,10 +168,19 @@ semicolons - a statement ends at the end of its line.</div>
 <div class="comment">Task 18.4.2: import money / import money.Price / import money.* / import lib.utils as u.
    A module is a folder next to the main file
 Task 57.3 (D.213): import &quot;C:/vendor&quot;.SQL.Database - the folder holding the namespace, then the names;
-   otherwise found next to the main file, or through [libraries] in fusion.toml</div>
+   otherwise found next to the main file, or through [libraries] in fusion.toml
+Task 63 (D.241-D.243): some names - in { } or Python&#x27;s from ... import; `as` on a name; a block of imports,
+   indented or in { } - one import per line is the default</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">import_statement</span> <span class="o">=</span> <span class="s">&quot;import&quot;</span> <span class="o">[</span> <span class="nt">string_literal</span> <span class="s">&quot;.&quot;</span> <span class="o">]</span> <span class="nt">module_path</span> <span class="o">[</span> <span class="s">&quot;.&quot;</span> <span class="s">&quot;*&quot;</span> <span class="o">|</span> <span class="s">&quot;as&quot;</span> <span class="nt">identifier</span> <span class="o">]</span> <span class="nt">NEWLINE</span> <span class="o">;</span>
+<pre><span class="rule">import_statement</span> <span class="o">=</span>
+      <span class="s">&quot;import&quot;</span> <span class="nt">import_item</span> <span class="nt">NEWLINE</span>
+    <span class="o">|</span> <span class="s">&quot;from&quot;</span> <span class="o">[</span> <span class="nt">string_literal</span> <span class="s">&quot;.&quot;</span> <span class="o">]</span> <span class="nt">module_path</span> <span class="s">&quot;import&quot;</span> <span class="o">(</span> <span class="s">&quot;*&quot;</span> <span class="o">|</span> <span class="nt">named_import</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">named_import</span> <span class="o">}</span> <span class="o">)</span> <span class="nt">NEWLINE</span>
+    <span class="o">|</span> <span class="s">&quot;import&quot;</span> <span class="o">(</span> <span class="nt">NEWLINE</span> <span class="nt">INDENT</span> <span class="nt">import_item</span> <span class="nt">NEWLINE</span> <span class="o">{</span> <span class="nt">import_item</span> <span class="nt">NEWLINE</span> <span class="o">}</span> <span class="nt">DEDENT</span>
+               <span class="o">|</span> <span class="s">&quot;{&quot;</span> <span class="nt">import_item</span> <span class="nt">NEWLINE</span> <span class="o">{</span> <span class="nt">import_item</span> <span class="nt">NEWLINE</span> <span class="o">}</span> <span class="s">&quot;}&quot;</span> <span class="nt">NEWLINE</span> <span class="o">)</span> <span class="o">;</span>
+<span class="rule">import_item</span> <span class="o">=</span> <span class="o">[</span> <span class="nt">string_literal</span> <span class="s">&quot;.&quot;</span> <span class="o">]</span> <span class="nt">module_path</span>
+              <span class="o">(</span> <span class="o">[</span> <span class="s">&quot;.&quot;</span> <span class="s">&quot;*&quot;</span> <span class="o">|</span> <span class="s">&quot;as&quot;</span> <span class="nt">identifier</span> <span class="o">]</span> <span class="o">|</span> <span class="s">&quot;{&quot;</span> <span class="nt">named_import</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">named_import</span> <span class="o">}</span> <span class="s">&quot;}&quot;</span> <span class="o">)</span> <span class="o">;</span>
+<span class="rule">named_import</span> <span class="o">=</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;as&quot;</span> <span class="nt">identifier</span> <span class="o">]</span> <span class="o">;</span>
 <span class="rule">module_path</span> <span class="o">=</span> <span class="nt">identifier</span> <span class="o">{</span> <span class="s">&quot;.&quot;</span> <span class="nt">identifier</span> <span class="o">}</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="program-top-level">

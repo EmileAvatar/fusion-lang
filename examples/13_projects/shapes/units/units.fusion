@@ -1,0 +1,6 @@
+// Units - a struct and a function, imported in a block (Task 63)
+public struct Area
+    int value
+    string unit
+
+public string function show(Area a) : "{a.value} {a.unit}"

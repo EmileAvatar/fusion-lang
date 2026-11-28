@@ -2580,6 +2580,7 @@ import money                    // money.make(5), money.Price
 import money.Price              // Price, without a prefix
 import geometry.shapes          // the last part of the path: shapes.square(4)
 import lib.utils as libutils    // an alias
+import geometry { square, circle as c }   // some names, one renamed (Task 63) - from geometry import square works too
 
 void function main()
     money.Price p = money.make(1999)
@@ -2592,6 +2593,11 @@ public struct Price
 public Price function make(int cents) : Price(cents + fee())
 internal int function fee() : 50 // only module money (or its namespace) sees it
 ```
+Some names at once (Task 63, D.241-D.243): `import geometry { square, circle }` or Python's `from geometry import
+square, circle` - each as `import geometry.square`; `as` renames one (`{ square as sq }`). Imports may also be
+written as a block - `import` alone, then one import per indented line, or `import { ... }` - though one per line is
+the usual style. The project examples/13_projects/shapes uses each form.
+
 Who can use what (Task 32.2h): `public` - everyone; `internal` - the namespace (a file
 without one: its module); `private` - the class, and on a top-level class, struct, enum or interface its module
 (D.212); on a top-level function it is an error. Nothing written: fields and module variables private, everything

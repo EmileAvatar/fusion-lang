@@ -30,6 +30,7 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
+Earlier: Q.111 (A and C - `import geometry { a, b }` and `from geometry import a, b`), Q.112 (A - `as` on a name) and Q.113 (import blocks, indented or in { }; one per line the default) answered 2026-11-28: Decisions.md D.241-D.243.
 Earlier: Q.107 (A - constants worked out while compiling), Q.108 (A - one assert, compile-time when all constants; out of a release build), Q.109 (A - own functions while compiling, after self-hosting) and Q.110 (A - making types or code rejected) answered 2026-11-28: Decisions.md D.237-D.240.
 Earlier: Q.105 (`loopCounter` - nested loops an array, the outermost [0], alone [0], each function its own) and Q.106 (B - a one-slot array read as its slot, reading only) answered 2026-11-28: Decisions.md D.235, D.236.
 Earlier: Q.100 (A - a `loop` with no way out an error, the limit added without a sure end) and Q.104 (A - a check on `loopCounter` a sure end; others warned, the limit kept) answered 2026-11-28: Decisions.md D.233, D.234.
@@ -69,6 +70,6 @@ namespaces) answered 2026-11-12: Decisions.md D.136, FEATURES Task 57. Q.014 (a 
 parameter mark) answered 2026-11-14: no mark - every object may be null (D.138, D.117). Q.001-Q.012
 answered 2026-11-07: Decisions.md D.103, D.113-D.124, the Decisions.md status PARTIAL; FEATURES
 48.10-48.12, 50.4, 51.5, 52.6-52.7, 42.29, Task 53 (the Core language and the name). Q.015-Q.020
-(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.111.
+(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.114.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

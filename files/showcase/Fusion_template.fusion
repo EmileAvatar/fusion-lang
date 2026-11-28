@@ -25,7 +25,9 @@
 
 [namespace <Name>{.<Name>}]                  // first line if present - must match the folder (D.204)
 [module <Name>]                              // next if present - must match the folder
-{import ["<folder>".]<module>[.<Name> | .* | as <alias>]} // then, before everything else; Fusion.Core always there
+{import ["<folder>".]<module>[.<Name> | .* | as <alias> | { <Name> [as <alias>]{, ...} }]} // then, before everything else; Fusion.Core always there
+{from <module> import <Name> [as <alias>]{, ...} | *}  // the same as import <module> { ... } (63)
+import <NEWLINE INDENT {<import line>} DEDENT | { {<import line>} }>   // a block (63); one per line is the default
 
 
 // =============================================================================================

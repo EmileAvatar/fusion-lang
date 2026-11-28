@@ -99,6 +99,7 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
+| [63](#task-63) | Import only some names: `import geometry { square, circle }` | 2 | planned |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [59](#task-59) | Review the research points: Rust, Zig, `comptime`, the service gaps - before self-hosting | 2 | open |
@@ -342,6 +343,14 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 55.3 DSLs: Martin Fowler, "Introduction to Domain Specific Languages" (external vs internal DSLs,
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
+
+<a id="task-63"></a>
+#### 63 Import only some names: `import geometry { square, circle }` (L10.1, MOD.005 - user, 2026-11-28) [ ] [index](#index)
+	The plan: files/taskSummary2.md; questions Q.111-Q.113.
+	[DONE 2026-11-28] 63.1 Several names in one import - `import geometry { a, b }` and `from geometry import a, b` (D.241) - tests/test_import_names.py, examples/13_projects/shapes
+	[DONE 2026-11-28] 63.2 Renaming as it is imported - `{ square as sq }` (D.242)
+	[DONE 2026-11-28] 63.3 Grouped import blocks - indented or in { } (MOD.008, D.243)
+	[DONE 2026-11-28] 63.4 Closing - tests, the shapes example, spec 150 truth table, ebnf, the documents; Later checked again
 
 <a id="task-59"></a>
 #### 59 Review the research points: Rust, Zig, `comptime`, the service gaps (user, 2026-11-17) [ ] [index](#index)
@@ -971,7 +980,7 @@ Each time a task or section is finished, this list is checked for items the curr
 			(threads), AssertionError (an `assert` statement - built 62.2), NotSupportedError (a backend that
 			can't do something) - each an Error subtype
 	L10 Modules, interop and hardware
-		[ ] L10.1 Import only some names from a module: `import geometry { square, circle }`
+		[DONE - 63] L10.1 Import only some names from a module: `import geometry { square, circle }`
 		[ ] L10.2 Calling a C function by declaring it: `extern "C" int function abs(int x)`
 		[ ] L10.3 Hardware descriptions: `import hardware "x.hidl" as microwave`; registers as typed
 			properties, out-of-range values compile errors (Task 41)

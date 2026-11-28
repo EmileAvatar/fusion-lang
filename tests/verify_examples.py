@@ -368,6 +368,7 @@ EXPECTED_OUTPUTS = {
     'style_indent': 'box: big\ncoin: small\ntotal 7, countdown 0',
     'style_braces': 'box: big\ncoin: small\ntotal 7, countdown 0',
     'style_end': 'box: big\ncoin: small\ntotal 7, countdown 0',
+    'shapes': 'floor 16, wall 6, roof 6\ntotal 28 m2',
     'suppliers': "Acme connection to db://stock\nthe shop's own database\npool of 6\nAcme connection to db://orders\nthe shop's own database\n2 Acme connections made",
     'wordcount': '17 words, 10 different\nthe.....   4\nbrown...   2\ndog.....   2\nfox.....   2\nquick...   2',
     'generics_demo': 'bolt (2); gear (15); \n1 1\ngear costs 15\n2 15 24\n2.250000\n  bolt\n  2\n  true',

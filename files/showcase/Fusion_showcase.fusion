@@ -50,8 +50,12 @@ import lib.utils as libutils
 import Spaceships.*
 // [designed] More of Fusion's own modules - the namespace Fusion is reserved for them (D.210)
 import Fusion.System.Process
-// [idea] Import only some names from a module
-import geometry { square, circle }
+// [built] Import only some names - one renamed; Python's form the same; a block of imports (Task 63, D.241-D.243)
+import geometry { square, circle as c }
+from geometry import triangle
+import
+    units.Area
+    units.show
 
 // [built] A namespace is a folder of modules, a module a folder of files (Task 57, D.204-D.213):
 //        Shop/Pricing/ is namespace Shop, module Pricing; a name in full is Namespace.Module.Name
