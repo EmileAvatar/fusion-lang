@@ -47,5 +47,5 @@ Top bar
 
 **Built so far (2026-11-22) - a first version to work with, completed later:** `index.html` (Home), `learn/learn.html`
 (the Learn index and its first page), `learn/ownership.html`, `learn/services.html`, `hidl/hidl.html`, `cross-compiler/cross-compiler.html` (a
-first page each, with its own index), `site.css`, `fusion-code.css`, `tutorial.json`. **2026-11-28 (Task 64):** the top bar is Home, Learn, Reference Sheets, GitHub; Ownership, Services, HIDL and Cross Compiler share the Reference Sheets index (`special/reference.html`), their own group open. **Next:** one JS file - it
+first page each, with its own index), `site.css`, `fusion-code.css`, `tutorial.json`. **2026-11-28 (Task 64):** the top bar is Home, Learn, Reference Sheets, GitHub; Ownership, Services, HIDL and Cross Compiler share the Reference Sheets index (`special/reference.html`), their own group open; a heading opens its page, a sheet opens on the right of the Reference Sheets page (`site.js`). **Next:** the JS - it
 builds the bar and each part's index from `tutorial.json`; then a page per lesson.

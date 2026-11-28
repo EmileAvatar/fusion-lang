@@ -95,6 +95,16 @@ body {
 }
 .sidebar details[open] > summary::after { content: "\25B4"; }
 .sidebar details > a { padding-left: 44px; font-size: 14px; }
+.sidebar summary > a {                /* a group heading that opens its page (Task 64); the caret still folds */
+  display: inline;
+  padding: 0;
+  border: 0;
+}
+.sidebar summary > a:hover { background: none; text-decoration: underline; }
+
+/* A reference sheet shown on the right of the Reference Sheets page (site.js) - the whole width, below the bar */
+.content.sheet { max-width: none; padding: 0; }
+.sheet-frame { display: block; width: 100%; height: calc(100vh - 48px - 40px); border: 0; }
 
 /* The page */
 .content { flex: 1; max-width: 920px; padding: 24px 40px 48px; }
