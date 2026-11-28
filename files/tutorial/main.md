@@ -35,11 +35,11 @@ Top bar
 |
 +-- Reference Sheets      the big ideas in detail, and reference cards          special/reference.html
 |   +-- About the sheets
-|   +-- Ownership (folds)        One owner / Moving / Borrowing / One writer / Settings     learn/ownership.html
-|   +-- Services (folds)         The problem / What a service is / Using one / Why    (designed - Task 42)
-|   +-- HIDL (folds)             What HIDL will be / Ideas                             (an idea - Task 41)
-|   +-- Cross Compiler (folds)   Other languages through Fusion / How it is named      (an idea - Task 49)
-|   +-- Reference sheets (folds) Array Cube / Data Structures / Fusion grammar / Fusion Types   special/
+|   +-- [Ownership]              One owner / Moving / Borrowing / One writer / Settings     learn/ownership.html
+|   +-- [Services]               The problem / What a service is / Using one / Why    (designed - Task 42)
+|   +-- [HIDL]                   What HIDL will be / Ideas                             (an idea - Task 41)
+|   +-- [Cross Compiler]         Other languages through Fusion / How it is named      (an idea - Task 49)
+|   +-- [Reference sheets]       Array Cube / Data Structures / Fusion grammar / Fusion Types   special/
 |
 +-- GitHub                the project's repository - opens in a new tab
 ```

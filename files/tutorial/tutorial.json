@@ -75,19 +75,19 @@
     },
     { "id": "reference", "title": "Reference Sheets", "page": "special/reference.html", "index": [
       { "title": "About the sheets", "page": "special/reference.html" },
-      { "title": "Ownership", "page": "learn/ownership.html", "items": [
+      { "group": "Ownership", "page": "learn/ownership.html", "items": [
         { "title": "One owner" }, { "title": "Moving", "example": "11_ownership/syntax_moving" },
         { "title": "Borrowing", "example": "11_ownership/syntax_borrowing" },
         { "title": "One writer", "example": "11_ownership/syntax_one_writer" },
         { "title": "Settings: strict / relaxed" } ] },
-      { "title": "Services", "page": "learn/services.html", "status": "designed", "items": [
+      { "group": "Services", "page": "learn/services.html", "status": "designed", "items": [
         { "title": "The problem" }, { "title": "What a service is" }, { "title": "Using a service" },
         { "title": "Why it solves them" } ] },
-      { "title": "HIDL", "page": "hidl/hidl.html", "status": "idea", "items": [
+      { "group": "HIDL", "page": "hidl/hidl.html", "status": "idea", "items": [
         { "title": "What HIDL will be" }, { "title": "Ideas" } ] },
-      { "title": "Cross Compiler", "page": "cross-compiler/cross-compiler.html", "status": "idea", "items": [
+      { "group": "Cross Compiler", "page": "cross-compiler/cross-compiler.html", "status": "idea", "items": [
         { "title": "Other languages through Fusion" }, { "title": "How it is named" } ] },
-      { "title": "Reference sheets", "items": [
+      { "group": "Reference sheets", "items": [
         { "title": "Array Cube", "page": "special/ArrayCube.html" },
         { "title": "Data Structures", "page": "special/DataStructures.html" },
         { "title": "Fusion grammar (EBNF)", "page": "special/fusion.ebnf.html" },
