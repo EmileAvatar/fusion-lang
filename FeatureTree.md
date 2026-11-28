@@ -35,6 +35,7 @@ Syntax
                               loop); loopCounter (nested [0] the outermost); exit loop outer; [safety] maxIterations - a LoopLimitError
    - Conditional              (cond) ? a : b
    - loop                     no condition; needs a way out; [safety] loopLimit when no sure end (61.2)
+   - do-while                 do ... while cond - the body runs at least once (61.3)
    - match                    match, fall match, match as a value, _ for unused fields
    - let / var                type from the value; let set once
    - Operators                = == != === !== <>; and / or / not; hex / binary / octal numbers

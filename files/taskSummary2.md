@@ -86,7 +86,7 @@ default 1,000,000) - into files/fusionSettings.xml once built; nothing else.
 - Tests (a truth table in spec 070 - Rule 4c): each kind of end x has a check or not x the limit 0 / set
 - Example: syntax_loop (SYNTAX_REFERENCE) - reading lines until "quit"
 
-#### 61.3 do-while (L7.5, D.231)
+#### 61.3 do-while (L7.5, D.231) - DONE 2026-11-28
 - `do` body `while cond` - the body runs once before the condition is tested
 - `continue` goes to the condition; `break`, labels, `loopCounter`, the `with` part after `while cond`
 - `do` a new keyword (count 75): the lexer, the editors' grammar (build_grammar), the self-hosted lexer (35.0b list)

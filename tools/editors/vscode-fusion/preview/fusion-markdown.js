@@ -11,6 +11,7 @@ const WORDS = {
     "case",
     "catch",
     "continue",
+    "do",
     "else",
     "end",
     "fall",

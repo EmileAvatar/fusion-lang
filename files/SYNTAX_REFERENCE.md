@@ -135,6 +135,36 @@ sure end (`check >= N`, or a check on its `loopCounter`) the compiler adds `[saf
 a LoopLimitError past it; 0 turns it off); a check on another value gets a warning, as it may never be true
 (D.230, D.233, D.234). A check reading only variables the loop never changes is an error in any loop.
 
+#### do-while: the body runs at least once (Task 61.3)
+
+<!-- example: syntax_do_while | task: 61.3 | folder: 01_basics -->
+```fusion
+void function main()
+    int n = 10
+    do
+        print("runs once: {n}")             // the condition is tested after the body
+    while n < 5
+
+    int k = 0
+    do
+        k = k + 1
+        if k == 2
+            continue                        // goes to the condition
+        print("k {k}")
+    while k < 4
+    with
+        check 2                             // the with part comes after the condition, its checks before it
+            print("pass {loopCounter}")
+
+    int b = 0
+    do {
+        b = b + 1
+    } while b < 3
+    print("b {b}")
+```
+`do` body `while cond` (D.231): the body runs once, then the condition decides each next pass. `break`, labels
+(`outer: do`), `loopCounter` and the `with` part as in any loop; `[safety] maxIterations` counts it as a `while`.
+
 #### `loopCounter`: every loop's pass count (Task 61.1b)
 
 <!-- example: syntax_loop_counter | task: 61.1b | folder: 01_basics -->

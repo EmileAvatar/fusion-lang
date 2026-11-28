@@ -1222,7 +1222,7 @@ class Parser:
 
         # `outer: for ...` - a loop's label (Task 56.3, D.219)
         if self.check(TokenType.IDENTIFIER) and self.peek(1).type == TokenType.COLON \
-                and self.peek(2).type in (TokenType.FOR, TokenType.WHILE, TokenType.LOOP):
+                and self.peek(2).type in (TokenType.FOR, TokenType.WHILE, TokenType.LOOP, TokenType.DO):
             label = self.advance().value
             self.advance()
             loop = self.parse_statement()
@@ -1248,6 +1248,10 @@ class Parser:
         # While loop
         if self.match(TokenType.WHILE):
             return self.parse_while_statement()
+
+        # do ... while cond (Task 61.3, D.231)
+        if self.match(TokenType.DO):
+            return self.parse_do_while_statement()
 
         # `loop` - no condition of its own (Task 61.2, D.233)
         if self.check(TokenType.LOOP) and self.peek(1).type != TokenType.DOT:
@@ -1955,6 +1959,42 @@ class Parser:
             body=body
         ))
 
+    def parse_do_while_statement(self) -> ASTNode:
+        """`do` body `while cond` (Task 61.3, D.231): the body runs once before the condition is tested. Becomes a
+        `while true` whose last check is `not cond` - a `continue` lands on it, and the `with` part's checks run
+        before it."""
+        do_token = self.previous()
+        while self.match(TokenType.NEWLINE):
+            pass
+        body = self.parse_block_statement()
+        while self.match(TokenType.NEWLINE):
+            pass
+        self.consume(TokenType.WHILE, "Expected 'while' and the condition after a do block - do ... while cond")
+        condition = self.parse_condition()
+        ahead = 0
+        while self.peek(ahead).type == TokenType.NEWLINE:
+            ahead += 1
+        if ahead and self.peek(ahead).type == TokenType.IDENTIFIER and self.peek(ahead).value == 'with':
+            for _ in range(ahead):
+                self.advance()                    # `while cond` then `with` on the next line
+        loop = self._with_checks(WhileStmt(location=do_token.location,
+                                           condition=LiteralExpr(location=do_token.location, value=True,
+                                                                 type_hint='bool'), body=body))
+        if not getattr(loop, 'has_checks', False):
+            body.pass_block = True
+            loop.body = BlockStmt(location=body.location, statements=[body])
+            loop.has_checks = True
+            loop.own_limit = False
+        stop = BlockStmt(location=condition.location, statements=[BreakStmt(location=condition.location,
+                                                                            generated=True)])
+        test = IfStmt(location=condition.location, condition=UnaryExpr(location=condition.location, operator='not',
+                                                                       operand=condition),
+                      then_branch=stop, else_branch=None)
+        test.do_condition = True
+        loop.body.statements.append(test)
+        loop.do_while = True
+        return loop
+
     def parse_loop_statement(self) -> ASTNode:
         """`loop` body - runs until a break, return, exit loop or a check ends it (Task 61.2, D.233). Becomes a
         `while true` marked is_loop: the checks after type checking (no way out an error; without a sure end
@@ -2429,15 +2469,15 @@ class Parser:
         kind = self.peek().type
         if kind in (TokenType.IF, TokenType.FOR, TokenType.WHILE, TokenType.MATCH, TokenType.TRY):
             return True
-        if kind == TokenType.LOOP and self.peek(1).type != TokenType.DOT:
-            return True                                         # `loop` (61.2)                                         # (return / break: not at the top - exit(n))
+        if kind == TokenType.LOOP and self.peek(1).type != TokenType.DOT or kind == TokenType.DO:
+            return True                                         # `loop` (61.2), `do` (61.3)                                         # (return / break: not at the top - exit(n))
         if kind != TokenType.IDENTIFIER:
             return False
         if self.peek().value in ('error', 'template', 'foreach', 'unchecked', 'struct') \
                 and self.peek(1).type == TokenType.IDENTIFIER:
             return False
         if self.peek(1).type == TokenType.COLON and self.peek(2).type in (TokenType.FOR, TokenType.WHILE,
-                                                                       TokenType.LOOP):
+                                                                       TokenType.LOOP, TokenType.DO):
             return True                                         # `outer: for ...`
         ahead = 1
         while self.peek(ahead).type == TokenType.DOT and self.peek(ahead + 1).type == TokenType.IDENTIFIER:

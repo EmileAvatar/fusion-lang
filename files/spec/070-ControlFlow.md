@@ -146,6 +146,20 @@ with
 | - | `check limit < 3`, `limit` never changed | any | a compile error (any loop) |
 | - | `check xs[0] == 9`, `xs` passed to a call | any | allowed - the call may change it |
 
+* **do-while** (Task 61.3, D.231) - the body runs at least once
+
+```fusion
+do
+    guess = ask()
+while guess != secret
+with
+    check >= 10                      // the with part after the condition - its checks run before it
+```
+
+* `continue` goes to the condition (after the checks); `break`, `outer: do`, `loopCounter` as in any loop
+* Braces: `do { ... } while cond`. A `do` without its `while` is a parse error
+* The condition can't see the body's own variables (as in C and Java) - it reads what is declared before the loop
+
 * **The `...` Operator**
 
 Description: Multi-purpose operator for ranges, spreads, and variadic arguments.

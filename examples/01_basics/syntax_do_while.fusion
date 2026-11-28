@@ -1,0 +1,22 @@
+void function main()
+    int n = 10
+    do
+        print("runs once: {n}")             // the condition is tested after the body
+    while n < 5
+
+    int k = 0
+    do
+        k = k + 1
+        if k == 2
+            continue                        // goes to the condition
+        print("k {k}")
+    while k < 4
+    with
+        check 2                             // the with part comes after the condition, its checks before it
+            print("pass {loopCounter}")
+
+    int b = 0
+    do {
+        b = b + 1
+    } while b < 3
+    print("b {b}")

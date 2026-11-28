@@ -350,7 +350,7 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE 2026-11-28] 61.1a A one-slot array read as a value (D.236) - tests/test_one_slot_array.py, syntax_one_slot_array
 	[DONE 2026-11-28] 61.1b `loopCounter` - every loop's pass count, read only, a kept name; nested `[0]` the outermost (D.235) - tests/test_loop_counter.py, syntax_loop_counter; `loop.count` gone
 	[DONE 2026-11-28] 61.2 The `loop` statement: no way out an error; without a sure end `[safety] loopLimit` added (D.230, D.233, D.234) - tests/test_loop_statement.py, syntax_loop; a check that never changes an error
-	[ ] 61.3 do-while: `do` body `while cond` (D.231)
+	[DONE 2026-11-28] 61.3 do-while: `do` body `while cond` (D.231) - tests/test_do_while.py, syntax_do_while; `do` a keyword (75), the editors' grammar, the self-hosted lexer
 	[ ] 61.4 Settings read in code: `Fusion.Settings.name`, read only, built into the exe (D.232)
 	[ ] 61.5 The tests themselves split across cores - the slowest measured and split (61.5c the run-time built once:
 		only if approved)
@@ -941,7 +941,7 @@ Each time a task or section is finished, this list is checked for items the curr
 			kept (user, 2026-11-28) - without a sure end [safety] loopLimit is added
 		[ ] L7.3 `++` and `--` as statements only (never inside an expression)
 		[ ] L7.4 `if` as a value: `string size = if a > 5 then "big" else "small"`
-		[ ] L7.5 do-while: the body runs at least once
+		[DONE - 61.3] L7.5 do-while: the body runs at least once
 		[ ] L7.6 Guards in match: `case x if x < 0`
 		[DONE 2026-11-22] L7.7 Ranges in match cases: `case 0...9` - with 33.2f
 		[ ] L7.8 `assert cond, "message"` - an AssertionError when false

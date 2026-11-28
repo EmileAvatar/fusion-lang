@@ -25,6 +25,7 @@ KEYWORDS: Dict[str, TokenType] = {
     'for': TokenType.FOR,
     'while': TokenType.WHILE,
     'loop': TokenType.LOOP,
+    'do': TokenType.DO,             # do ... while cond (Task 61.3, D.231)
     'End': TokenType.END,           # Special case: capital 'E' allowed (VB.NET style)
     'end': TokenType.END,           # a keyword again (Task 61, D.162) - never a name
     'break': TokenType.BREAK,

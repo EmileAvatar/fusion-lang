@@ -145,7 +145,7 @@
       "patterns": [
         {
           "name": "keyword.control.fusion",
-          "match": "(?<![\\w.])\\b(continue|finally|foreach|return|async|await|break|catch|match|throw|while|case|else|fall|loop|step|End|end|for|try|go|if)\\b"
+          "match": "(?<![\\w.])\\b(continue|finally|foreach|return|async|await|break|catch|match|throw|while|case|else|fall|loop|step|End|end|for|try|do|go|if)\\b"
         },
         {
           "name": "storage.type.fusion",
