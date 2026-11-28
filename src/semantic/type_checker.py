@@ -932,6 +932,25 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                     break
         return PrimitiveType(location=node.location, name=type_name)
 
+    def one_slot(self, expr):
+        """A one-slot array read as its slot (D.236, Task 61.1a): `best` where a single value is
+        expected becomes `best[0]` - an array of one dimension written `int[1]`. Reading only: a
+        write still needs [0]. Anything else comes back unchanged."""
+        if not isinstance(expr, IdentifierExpr):
+            return expr
+        symbol = self.symbol_table.lookup(expr.name)
+        data_type = getattr(symbol, 'data_type', None) if symbol else None
+        if isinstance(data_type, ArrayType) and data_type.one_slot and data_type.size == 1 \
+                and not data_type.dims and not data_type.growable:
+            return IndexExpr(location=expr.location, array=expr,
+                             index=LiteralExpr(location=expr.location, value=0, type_hint='int'))
+        return expr
+
+    @staticmethod
+    def takes_value(type_node) -> bool:
+        """A single value is expected here - not an array or a collection (D.236)."""
+        return type_node is not None and not isinstance(type_node, (ArrayType, ListType, MapType))
+
     def visit_IdentifierExpr(self, node: IdentifierExpr) -> TypeNode:
         """Look up identifier type in symbol table.
 
@@ -1013,6 +1032,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             Result type of the binary operation
         """
         node.unchecked = self.unchecked_depth > 0     # wraps instead of checking (27.2d)
+        if not isinstance(node.left, ArrayLiteralExpr) and not isinstance(node.right, ArrayLiteralExpr):
+            node.left = self.one_slot(node.left)       # best + 1 - a one-slot array's slot (D.236)
+            node.right = self.one_slot(node.right)
         # In a comparison a literal takes the other side's type: xs == [1, 2] (Task 18.5.1)
         if node.operator in ('==', '!=', '===', '!==') and isinstance(node.left, ArrayLiteralExpr) \
                 and not isinstance(node.right, ArrayLiteralExpr):
@@ -1441,6 +1463,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         """`x == null`, `x is null`, `x?.null` (Task 30.11). Only an enum can be null today
         (class objects with Task 32); on anything else the answer is always the same - a
         warning, not an error, since a library may still hand over a null one day."""
+        node.operand = self.one_slot(node.operand)          # one?.size - its slot (D.236)
         operand_type = self.visit(node.operand)
         if isinstance(node.operand, LiteralExpr) and node.operand.type_hint == 'null':
             node.both_null = True                 # `null == null` - true (Task 32.2g)
@@ -1628,6 +1651,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Returns:
             Result type of the unary operation
         """
+        node.operand = self.one_slot(node.operand)        # -best (D.236)
         operand = node.operand
         if node.operator == '-' and isinstance(operand, LiteralExpr) and operand.type_hint == 'int' \
                 and isinstance(operand.value, int) and not isinstance(operand.value, bool):
@@ -2157,6 +2181,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 return func_type.return_type
             # For range(), only check the arguments that were provided
             written_range = getattr(node, 'written_range', False)       # `a...b` (33.2f)
+            node.arguments = [self.one_slot(arg) if i < len(func_type.parameter_types)
+                              and self.takes_value(func_type.parameter_types[i]) else arg
+                              for i, arg in enumerate(node.arguments)]  # show(best) (D.236)
             types = [self.visit(arg) for arg in node.arguments]
             kind = range_kind(types) if written_range else None
             if kind is not None:                    # 0.5...2.5 step 0.5 - decimals and money (47.6)
@@ -2267,6 +2294,10 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             ))
             return func_type.return_type
 
+        node.arguments = [self.one_slot(arg) if (i > 0 or first_type is None)
+                          and self.takes_value(expected) else arg
+                          for i, (arg, expected) in enumerate(zip(node.arguments, func_type.parameter_types))] \
+            + node.arguments[len(func_type.parameter_types):]           # twice(best) (D.236)
         # C has no default arguments - record the full argument list for codegen, with each
         # omitted argument replaced by its parameter's (constant) default value
         node.resolved_arguments = list(node.arguments) + defaults[actual_count:]
@@ -2360,6 +2391,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Returns:
             print's return type (void)
         """
+        node.arguments = [self.one_slot(arg) for arg in node.arguments]     # print(best) (D.236)
         text, extras = node.arguments[0], node.arguments[1:]
 
         # {@N} placeholders only mean something in print's or format's own text
@@ -2874,6 +2906,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         # correct format specifier - see Task 12.3)
         for segment in node.segments:
             if isinstance(segment, StringExprPart):
+                segment.expression = self.one_slot(segment.expression)     # "{best}" (D.236)
                 expr_type = self.visit(segment.expression)
                 if isinstance(expr_type, (EnumType, ErrorType)):
                     continue   # an enum value prints its name (25.2), an Error its message (26)
@@ -3023,6 +3056,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if isinstance(node.object, IdentifierExpr) and node.object.name in self.NUMBER_CONSTANTS \
                 and self.symbol_table.lookup(node.object.name) is None:
             return self.number_constant(node)                   # Double.MAX, Float.NAN (47.9e)
+        if node.member not in self.LENGTH_NAMES:
+            node.object = self.one_slot(node.object)            # one.size - its slot's field (D.236)
         object_type = self.visit(node.object)
         if isinstance(object_type, EnumType):
             return self.enum_field_type(node, object_type)      # p.mass, p.id, p.enumTypeName (47.3)
@@ -3095,6 +3130,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Args:
             node: Variable declaration statement node
         """
+        if node.initializer is not None and not node.inferred and self.takes_value(node.var_type):
+            node.initializer = self.one_slot(node.initializer)      # int n = best (D.236)
         if node.inferred and not self.check_inferred_declaration(node):
             return      # `let x` / `var x` with no value yet, or a value with no type (46.1)
         self._check_collection_type(node.var_type, node.location)   # Task 18.5
@@ -3270,6 +3307,20 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             if self.is_default_type(kind):
                 from .interfaces import default_object
                 node.value = default_object(kind.name, node.value.location)
+        if isinstance(node.target, IdentifierExpr):
+            target = self.symbol_table.lookup(node.target.name)
+            if self.takes_value(getattr(target, 'data_type', None)):
+                node.value = self.one_slot(node.value)       # n = best (D.236)
+            elif self.one_slot(node.target) is not node.target \
+                    and not isinstance(node.value, (ArrayLiteralExpr, CallExpr)) \
+                    and self.takes_value(self.visit(node.value)):
+                name = node.target.name
+                self.errors.append(SemanticError(
+                    f"'{name}' is a one-slot array - it is read as its slot, but a write names the slot: "
+                    f"{name}[0] = ... (D.236)", node.location))
+                return
+        elif isinstance(node.target, IndexExpr):
+            node.value = self.one_slot(node.value)           # xs[2] = best (D.236)
         if isinstance(node.target, IdentifierExpr):
             self._check_identifier_assignment(node)
         elif isinstance(node.target, IndexExpr):
@@ -3565,6 +3616,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if node.value and isinstance(self.current_function_return_type, ArrayType):
             self._check_array_return(node)
         elif node.value:
+            if self.takes_value(self.current_function_return_type):
+                node.value = self.one_slot(node.value)       # return best (D.236)
             return_type = self._visit_value_for(self.current_function_return_type, node.value)
             if isinstance(return_type, ErrorType):
                 # `return Error(...)` - the function fails. Allowed in any function: `, Error`
@@ -3591,7 +3644,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Args:
             node: If statement node
         """
-        node.condition = self.numbers_as_bool(node.condition)     # `if count` (Task 30.9)
+        node.condition = self.numbers_as_bool(self.one_slot(node.condition))     # `if count` (Task 30.9)
         condition_type = self.condition_type(node, 'condition')   # `if err` (Task 26)
         if not self.is_bool_type(condition_type):
             self.errors.append(SemanticError(
@@ -3662,7 +3715,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Args:
             node: While statement node
         """
-        node.condition = self.numbers_as_bool(node.condition)     # `while left` (Task 30.9)
+        node.condition = self.numbers_as_bool(self.one_slot(node.condition))     # `while left` (Task 30.9)
         condition_type = self.condition_type(node, 'condition')   # `while not err` (Task 26)
         if not self.is_bool_type(condition_type):
             self.errors.append(SemanticError(

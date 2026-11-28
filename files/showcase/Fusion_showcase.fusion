@@ -229,6 +229,9 @@ void function collections() {
     float[3] buffer
     // [built] The Array class: every array acts as an object of it (45.1, D.142)
     int n = Array.length(scores)        // the same as scores.length
+    // [built] A one-slot array read as its slot - reading only, a write names [0] (61.1a, D.236)
+    int[1] best = [7]
+    int next = best + 1                 // best[0]
     // [built] Plain arrays get a new size only by replacing (45.10, D.141) - then on the heap
     scores = [1, 2]                     // plain: replaced by another size
     // [built] a + b + c - a new array, all of one type; Lists the same (45.4, D.047)

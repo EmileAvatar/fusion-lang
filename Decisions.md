@@ -84,6 +84,7 @@ SYN.040 [BUILT] `[source] caseSensitive` (default true); false: names that diffe
 SYN.041 [BUILT] Reserved words: `end` a keyword; words kept for a planned feature or for future use - an error as a name that says what each is kept for; a member name after `.` (Task 61)
 SYN.042 [BUILT] Number notations (47.9): exponents (`6.67e-11`), hex / binary / octal past 32 bits, a digit on both sides of the point (D.195), suffixes `m` money and `dec` decimal (D.196), named special values (`Double.INFINITY`)
 SYN.043 [BUILT] `[source] shadowing` - a name already used further out an error by default; on, the nearest wins, `::name` the module's, `this.name` the field (D.200, 47.12)
+SYN.044 [DESIGN] `loopCounter`: every loop's pass counter, made by the compiler, read only, a kept name; nested loops `[0]` the outermost, alone `[0]`; each function its own (D.235, Task 61.1b)
 
 #### TYP - types
 TYP.001 [BUILT] int, float, double, bool, char, byte - overflow checked; `[numbers] overflowWrap` wraps
@@ -139,6 +140,7 @@ COL.017 [BUILT] Every array acts as an object of the built-in `Array` class - `a
 COL.018 [PARTIAL] Large arrays: stack limits in bytes (D.145 - built 45.13); buffers SINGLE / TWO / THIRD / RING - built after self-hosting (D.146, L16)
 COL.019 [BUILT] Views of a many-dimension array: `cube[1]`, `cube[][2][1]` - borrowed in a loop, copied (numbers) into a variable (Task 45.12b, D.149)
 COL.020 [BUILT] toCSV on arrays of plain values - a line per row, the primary / secondary / line delimiters, 3 dimensions and up with the secondary between sheets; `[arrays] csvManyDimensions` (Task 45.11, D.151)
+COL.021 [BUILT] A one-slot array read as a plain value - `x` for `x[0]`, reading only, one dimension (D.236, Task 61.1a)
 
 #### FUN - functions and errors
 FUN.001 [BUILT] `T, Error function`: an error returned as the last value
@@ -269,7 +271,7 @@ SET.006 [REJECTED] Fetching prices or exchange rates from an external API - in t
 SET.007 [BUILT] `[build] waitAtExit` (default false); `--headless`
 SET.008 [PLANNED] Enforce `[safety]` / `[backend]` (31.5)
 SET.009 [PLANNED] Errors for tools and AI agents: one form with a `fix:` hint; `--errors json`
-SET.010 [DESIGN] `blockStyles` (only some block styles); `config.build.mode`; `[console] lineEnding`
+SET.010 [DESIGN] `blockStyles` (only some block styles); `Fusion.Settings.name` read in code (D.232, Task 61.3); `[console] lineEnding`
 SET.011 [POSTPONED] `config.fusion` writes the settings file from the master template (31.6)
 SET.012 [POSTPONED] `console build / run / test / add` - one tool, after Python
 SET.013 [PARTIAL] How a program is built: script mode (a quick script run like Python, Task 58, D.221-D.229) [BUILT]; JIT, a library, other platforms (WebAssembly) [DESIGN]
@@ -521,5 +523,12 @@ SET.025 [POSTPONED] Precepts: `c.precept.fusion`, `java.precept.fusion`, ... - a
 | D.227 | No settings file is written any more (Q.097 A, user - replaces Task 31.2's new file at the first build): none means the defaults; the settings file a program or script runs with holds only what it changes - `settings.toml` (the name - Q.099); `fusion.toml` is the reference in the source that shows every setting at its default (files/showcase/fusion.toml, from files/fusionSettings.xml) | a project's file says what it changes; the full list lives in one place | SET.013 | 2026-11-28 | files/spec/001-TomlSettings.md | ACTIVE (built 58.2b) |
 | D.228 | A `Fusion.Settings` block in a file that doesn't start the program (Q.098 A): ignored, with a warning naming the file whose settings are used | such files are allowed (a debug script and the normal one); nothing changes silently | SET.013 | 2026-11-28 | files/spec/170-Build.md | ACTIVE (built 58.2) |
 | D.229 | The settings file is `settings.toml` (Q.099 A): it and settings.yaml / .yml / .json / .ini are the only names read; every fusion.toml in examples/ and the tests renamed with it; `fusion.toml` is the reference that shows every setting (files/showcase/) | one name, no old one lingering | SET.013 | 2026-11-28 | files/spec/001-TomlSettings.md | ACTIVE (built 58.2b) |
+| D.230 | The limit added to a `loop` (Q.101 A): `[safety] loopLimit`, default 1,000,000 - a `loop` without a sure end stops with a LoopLimitError after that many passes; 0 = no limit; with `maxIterations` above 0 the smaller wins | a loop that can run forever by mistake ends with a clear error; a project can change or turn it off | SYN.033 | 2026-11-28 | files/spec/070-ControlFlow.md | ACTIVE (planned) |
+| D.231 | do-while (Q.102 A): `do` body `while cond` - the body runs once before the condition; `continue` goes to the condition; the `with` part after `while cond`; `do` a keyword | familiar from C, Java, C#, JavaScript; never unclear, as `do` must end with `while` | SYN.021 | 2026-11-28 | files/spec/070-ControlFlow.md | ACTIVE (planned) |
+| D.232 | Settings read in code (Q.103 A): `Fusion.Settings.name` - every Fusion setting, named as in the block (D.226), its type from fusionSettings.xml; fixed when the program is built (inside the exe), read only; it says how this app is compiled and runs - an app keeps its own settings (loaded, saved while it runs) in its own code | one place for how an app is built; no settings file needed beside the exe | SET.010 | 2026-11-28 | files/spec/001-TomlSettings.md | ACTIVE (planned) |
+| D.233 | How a `loop` must end (Q.100 A): no way out at all (no break, return, exit loop or check) an error; without a sure end the compiler adds `[safety] loopLimit` (D.230); with one nothing added - for `loop` only, an exception to D.220 | a loop that can't end is a mistake; one that may not end gets a clear error, not a hang | SYN.033 | 2026-11-28 | files/spec/070-ControlFlow.md | ACTIVE (planned) |
+| D.234 | A sure end (Q.104 A): a check on `loopCounter` is one; a check on another value is allowed but the limit is still added, with a warning "this check may never be true"; a check on a variable the loop never changes an error | can't always be worked out while compiling - when unsure, the limit stays | SYN.033 | 2026-11-28 | files/spec/070-ControlFlow.md | ACTIVE (planned) |
+| D.235 | `loopCounter` (Q.105): every loop's pass count (1 in the first pass), made by the compiler - read only, a kept name (never declared, assigned or shadowed); nested loops `loopCounter[0]` the outermost, `[1]` the next; `loopCounter` alone is `[0]`; `check >= N` short for the loop's own slot; replaces `loop.count` (D.217); labels only for break / continue / exit loop; each function call (stack frame) its own - a function's loops start at [0]; inside, each loop a counter with its own hidden id, `loopCounter` a borrowed read-only name for it | one name the dev and the checks share; never clashes; no array in memory - only the counters a loop needs (D.220) | SYN.044 | 2026-11-28 | files/spec/070-ControlFlow.md | ACTIVE (planned) |
+| D.236 | A one-slot array read as a value (Q.106 B): an array of one dimension whose size is fixed at 1 (`int[1]`, `fixed int[1]`) is read as its slot where a single value is expected - reading only, writing needs `[0]`; not for arrays of more dimensions | shorter to read; a write always says it changes a slot | COL.021 | 2026-11-28 | files/Arrays.md | ACTIVE (built 61.1a) |
 
 [< Main](Main.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [OpenQuestions >](OpenQuestions.md) <!-- nav -->

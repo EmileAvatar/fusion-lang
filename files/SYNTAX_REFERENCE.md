@@ -635,6 +635,24 @@ void function main()
         print("{e}")
 ```
 
+#### A one-slot array read as a value (Task 61.1a)
+
+<!-- example: syntax_one_slot_array | task: 61.1a | folder: 04_arrays -->
+```fusion
+int function twice(int n) : n * 2
+
+void function main()
+    int[1] best = [7]                       // one slot, written int[1]
+    int next = best + 1                     // read as best[0] wherever one value is expected
+    print("best {best}, next {next}, twice {@1}", twice(best))
+    best[0] = 10                            // a write names the slot - `best = 10` is an error
+    if best > 9
+        print("now {best}")
+```
+Only an array of one dimension whose size is written as 1; reading only (D.236). An `int[]` that happens to hold one
+value, a growable `int:[1]` and an `int[1][1]` still need `[0]`; an array parameter (`int[] a`) takes the array itself.
+`loopCounter` uses the same rule (Task 61.1b).
+
 #### The `Array` class: every array acts as an object
 
 <!-- example: syntax_array_class | task: 45.1 | folder: 04_arrays -->

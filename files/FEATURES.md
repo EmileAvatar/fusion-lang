@@ -99,9 +99,9 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
+| [61](#task-61) | `loopCounter`, `loop`, do-while, settings read in code, the tests split across cores | 2 | active |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
-| [58](#task-58) | Script mode: Fusion written and run like a Python script | 2 | open |
 | [59](#task-59) | Review the research points: Rust, Zig, `comptime`, the service gaps - before self-hosting | 2 | open |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
 | [31](#task-31) | Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) | 2 | postponed |
@@ -344,34 +344,17 @@ then each point is decided and solved completely. One line per section and per l
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
 
-<a id="task-58"></a>
-#### 58 Script mode: Fusion written and run like a Python script (user, 2026-11-12 - SET.013, files/spec/170-Build.md) [ ] [index](#index)
-	For a quick script (or a few): write it and run it, without setting up a whole compiled app
-	[DONE 2026-11-28] 58.1 A script (D.222, D.225; tests/test_scripts.py): statements at the top of a file without
-		`main` - run in order as its main; its variables the script's (functions see them; one declared after a statement
-		set where its line is); types, functions and imports as in any file; `args` (none or many); a `#!` first line
-		skipped; `main` and statements at the top - an error; statements at the top of an imported module - an error
-	[DONE 2026-11-28] 58.2 `Fusion.Settings { ... }` (D.224, D.226, D.228; tests/test_scripts.py; src/config/settings_block.py):
-		first in the file (after a `#!`, blank and comment lines), braces or indented; the name alone or section.name -
-		an unclear or unknown name, a bad value an error naming the line; used instead of the settings file; in a
-		program with main too; only the starting file's - another's ignored with a warning; later in a file an error
-	[DONE 2026-11-28] 58.2b The settings file (D.227, D.229; tests/test_settings_formats.py): none written any more -
-		none means the defaults (31.2's new file and `--no-new-config` gone); its name `settings.toml` (/ .yaml / .yml /
-		.json / .ini) - every fusion.toml in examples/, selfhost/, the tests and the documents renamed; a fusion.toml is
-		not read; files/showcase/fusion.toml the reference
-	[DONE 2026-11-28] 58.3 `python main.py run tidy.fusion [arguments]` (D.221, D.223; tests/test_scripts.py): built into
-		the user's cache folder (%LOCALAPPDATA%\Fusion\cache, ~/.cache/fusion; FUSION_CACHE overrides it) - or
-		.fusion-cache next to the script where that can't be written; kept with a record of what it was built from (the
-		compiler, the script, its module files, its settings file) and built again when any changes; run at once with
-		the arguments, its exit code passed back; only the script's own output - the build's messages only on a failure
-	[DONE 2026-11-28] 58.4 Start-up times (spec 170): a first run about 0.55 s, an unchanged script 0.25 s -> 0.09 s - the
-		compiler loaded only when something is built, the compiler's files checked by size and time, the settings files
-		looked for without the settings code
-	[DONE 2026-11-28] 58.6 The example syntax_script (SYNTAX_REFERENCE, 12_files_and_programs) - a function using the
-		script's variable, a struct, args (#! and Fusion.Settings in the text - the self-hosted lexer reads them later, 35.0b);
-		spec 170, SET.013 PARTIAL, FeatureTree
-	[ ] 58.5 Idea (user, 2026-11-17): a running Fusion program runs other Fusion code or apps (plugins, hot reload) - the same engine as
-		`comptime` (Research R4.4); the loaded code is untrusted (Task 39) - becomes Task 60 (60.7, 60.8)
+<a id="task-61"></a>
+#### 61 `loopCounter`, `loop`, do-while, settings read in code, the tests split across cores (user, 2026-11-28) [ ] [index](#index)
+	The plan: files/taskSummary2.md; D.230-D.236. From Later: L7.2, L7.5, L13.1, L2.5 (part); L13.4 closed.
+	[DONE 2026-11-28] 61.1a A one-slot array read as a value (D.236) - tests/test_one_slot_array.py, syntax_one_slot_array
+	[ ] 61.1b `loopCounter` - every loop's pass count, read only, a kept name; nested `[0]` the outermost (D.235)
+	[ ] 61.2 The `loop` statement: no way out an error; without a sure end `[safety] loopLimit` added (D.230, D.233, D.234)
+	[ ] 61.3 do-while: `do` body `while cond` (D.231)
+	[ ] 61.4 Settings read in code: `Fusion.Settings.name`, read only, built into the exe (D.232)
+	[ ] 61.5 The tests themselves split across cores - the slowest measured and split (61.5c the run-time built once:
+		only if approved)
+	[ ] 61.6 Closing - L13.4 closed, the documents, Later checked again
 
 <a id="task-59"></a>
 #### 59 Review the research points: Rust, Zig, `comptime`, the service gaps (user, 2026-11-17) [ ] [index](#index)

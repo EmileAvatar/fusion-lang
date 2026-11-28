@@ -975,3 +975,31 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE 2026-11-28] 56.6 The example syntax_loop_checks (SYNTAX_REFERENCE) and the documents: the showcase, FeatureTree,
 		SYN.033 PARTIAL (the interrupts wait for Task 42)
 	56.7 (check interrupt) moved to 42.27 - it needs Task 42's interrupt signals
+
+#### 58 Script mode: Fusion written and run like a Python script (user, 2026-11-12 - SET.013, files/spec/170-Build.md) [DONE 2026-11-28] [index](#index)
+	For a quick script (or a few): write it and run it, without setting up a whole compiled app
+	[DONE 2026-11-28] 58.1 A script (D.222, D.225; tests/test_scripts.py): statements at the top of a file without
+		`main` - run in order as its main; its variables the script's (functions see them; one declared after a statement
+		set where its line is); types, functions and imports as in any file; `args` (none or many); a `#!` first line
+		skipped; `main` and statements at the top - an error; statements at the top of an imported module - an error
+	[DONE 2026-11-28] 58.2 `Fusion.Settings { ... }` (D.224, D.226, D.228; tests/test_scripts.py; src/config/settings_block.py):
+		first in the file (after a `#!`, blank and comment lines), braces or indented; the name alone or section.name -
+		an unclear or unknown name, a bad value an error naming the line; used instead of the settings file; in a
+		program with main too; only the starting file's - another's ignored with a warning; later in a file an error
+	[DONE 2026-11-28] 58.2b The settings file (D.227, D.229; tests/test_settings_formats.py): none written any more -
+		none means the defaults (31.2's new file and `--no-new-config` gone); its name `settings.toml` (/ .yaml / .yml /
+		.json / .ini) - every fusion.toml in examples/, selfhost/, the tests and the documents renamed; a fusion.toml is
+		not read; files/showcase/fusion.toml the reference
+	[DONE 2026-11-28] 58.3 `python main.py run tidy.fusion [arguments]` (D.221, D.223; tests/test_scripts.py): built into
+		the user's cache folder (%LOCALAPPDATA%\Fusion\cache, ~/.cache/fusion; FUSION_CACHE overrides it) - or
+		.fusion-cache next to the script where that can't be written; kept with a record of what it was built from (the
+		compiler, the script, its module files, its settings file) and built again when any changes; run at once with
+		the arguments, its exit code passed back; only the script's own output - the build's messages only on a failure
+	[DONE 2026-11-28] 58.4 Start-up times (spec 170): a first run about 0.55 s, an unchanged script 0.25 s -> 0.09 s - the
+		compiler loaded only when something is built, the compiler's files checked by size and time, the settings files
+		looked for without the settings code
+	[DONE 2026-11-28] 58.6 The example syntax_script (SYNTAX_REFERENCE, 12_files_and_programs) - a function using the
+		script's variable, a struct, args (#! and Fusion.Settings in the text - the self-hosted lexer reads them later, 35.0b);
+		spec 170, SET.013 PARTIAL, FeatureTree
+	[DONE - is Task 60.7, 60.8] 58.5 Idea (user, 2026-11-17): a running Fusion program runs other Fusion code or apps (plugins, hot reload) - the same engine as
+		`comptime` (Research R4.4); the loaded code is untrusted (Task 39) - becomes Task 60 (60.7, 60.8)

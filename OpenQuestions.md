@@ -30,6 +30,9 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
+Earlier: Q.105 (`loopCounter` - nested loops an array, the outermost [0], alone [0], each function its own) and Q.106 (B - a one-slot array read as its slot, reading only) answered 2026-11-28: Decisions.md D.235, D.236.
+Earlier: Q.100 (A - a `loop` with no way out an error, the limit added without a sure end) and Q.104 (A - a check on `loopCounter` a sure end; others warned, the limit kept) answered 2026-11-28: Decisions.md D.233, D.234.
+Earlier: Q.101 (A - `[safety] loopLimit`, 1,000,000), Q.102 (A - `do ... while`) and Q.103 (A - `Fusion.Settings.name`, read only, built in) answered 2026-11-28: Decisions.md D.230-D.232.
 Earlier: Q.099 (A - settings.toml the only name read, every fusion.toml renamed) answered 2026-11-28: Decisions.md D.229.
 Earlier: Q.096 (A - the name alone or section.name), Q.097 (A - no settings file written; settings.toml for a program, fusion.toml the reference) and Q.098 (A - another file's block ignored with a warning) answered 2026-11-28: Decisions.md D.226-D.228.
 Earlier: Q.091-Q.095 (A in each - `run`, a script's statements at the top and its own types and imports, the cache folder or next to the script, settings and the `Fusion.Settings` block, `#!` / `args` / `exit`) answered 2026-11-28: Decisions.md D.221-D.225.
@@ -65,6 +68,6 @@ namespaces) answered 2026-11-12: Decisions.md D.136, FEATURES Task 57. Q.014 (a 
 parameter mark) answered 2026-11-14: no mark - every object may be null (D.138, D.117). Q.001-Q.012
 answered 2026-11-07: Decisions.md D.103, D.113-D.124, the Decisions.md status PARTIAL; FEATURES
 48.10-48.12, 50.4, 51.5, 52.6-52.7, 42.29, Task 53 (the Core language and the name). Q.015-Q.020
-(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.100.
+(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.107.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

@@ -164,6 +164,12 @@ for x in a
 - you look things up by name or id - use a Map
 - the items have different types - use a struct (or several arrays of one type each)
 
+**A one-slot array read as a value (D.236, built 61.1a):** an array of one dimension whose size is written as 1
+(`int[1] best = [7]`) is read as its slot wherever one value is expected - `best + 1`, `"{best}"`, `twice(best)`,
+`if best > 9`, `one.size` on a `Box[1]`. Reading only: a write names the slot (`best[0] = 10`; `best = 10` is an
+error). An array parameter (`int[] a`) still takes the array itself. Not for `int[]` holding one value, a growable
+`int:[1]` or `int[1][1]` - they need `[0]`. `loopCounter` (D.235) reads the same way.
+
 ---
 
 ## 4. Lists

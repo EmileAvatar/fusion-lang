@@ -72,6 +72,7 @@ Strings
 
 Collections
    - Arrays                   fixed size, bounds always checked; acts as an Array object (a.length)
+   - One-slot array           int[1] best - read as its slot (best + 1); a write names best[0]
    - Multi-dimension arrays   up to 3D; views cube[1]; foreach; walk orders; jagged rows
    - List<T>, Map<K, V>       never null, counted references; byVal copies, byRef shares
    - foreach                  over arrays, Lists, Maps, your own Collection<T> class

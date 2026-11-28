@@ -38,37 +38,84 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
   in task/taskSummaryArchive.md
 - Done 2026-11-28: Task 56 loop safety (tests/test_loop_checks.py, syntax_loop_checks) - its plan in
   task/taskSummaryArchive.md
-- **Next Action:** Task 58 - 58.1 (the plan below, approved - D.221-D.229)
+- Done 2026-11-28: Task 58 script mode (tests/test_scripts.py, syntax_script) - its plan in
+  task/taskSummaryArchive.md
+- **Next Action:** Task 61 - the plan below, waiting for approval (every question answered); then Task 59.4 (`comptime` review)
 
-## Task 58 - Script mode: Fusion written and run like a Python script (plan 3 - 2026-11-28, approved - D.221-D.229)
-**Today:** `python main.py program.fusion` writes program.c and program.exe next to it (and a settings.toml when there is
-none); it is then run by hand; a statement at the top of a file is a parse error; `main(string... args)`, `exit(n)`.
-Decided D.221-D.229.
+---
 
-**Steps** (each shipped on its own):
-- 58.1 Statements at the top (D.222, D.225): the parser takes statements at the top of a file; a file without
-  `main` gets one made of them, in order; its variables become module variables set where their line runs, so
-  functions see them; classes, structs, enums, interfaces and imports as in any file; a file with both `main` and
-  statements at the top an error; `args` (none or many); the `#!` first line
-- 58.2 `Fusion.Settings { ... }` (D.224, Q.096-Q.098): first in the file (after a `#!`); the name alone or
-  `section.name`; the same checks as the settings file; used instead of the settings file; only the starting
-  file's - another file's ignored with a warning; in a program with `main` too
-- 58.2b The settings file (D.227, Q.099 A): none written any more - none means the defaults (`--no-new-config` and
-  31.2's new file go); the file is `settings.toml` (/ .yaml / .yml / .json / .ini) - every settings.toml in examples/
-  and the tests renamed; `settings.toml` stays the reference (files/showcase/); spec 001, CLAUDE.md, the docs
-- 58.3 `python main.py run tidy.fusion [arguments]` (D.221, D.223, D.224): builds into the cache folder - a hash
-  of the script, the files it imports, its settings and the compiler's version; unchanged - the kept program runs at
-  once; where the cache folder can't be written, next to the script; the arguments passed, the exit code passed
-  back; the build messages only when it fails (a script prints only its own output)
-- 58.4 Start-up times measured and written down (spec 170): the first run and a cached one, for a small script
-- 58.5 An example script (`examples/12_files_and_programs/tidy.fusion` - its expected output) and the documents:
-  SYNTAX_REFERENCE, spec 170 (Script Mode as built, "Slower execution" / "interpreted" corrected - it is compiled),
-  fusion.ebnf + page (the top-level statements), FeatureTree, the showcase, SET.013 PARTIAL
-- Not in this task: FEATURES 58.5 (running other Fusion code inside a program - Task 60); an interpreter (later, after
-  self-hosting); `fusion` as an installed command (Task 35)
+## Task 61 - `loop`, do-while, settings read in code, tests split across cores (user, 2026-11-28)
 
-**Tests:** tests/test_scripts.py - a truth table in spec 170 (Rule 4c): with / without main x statements at the top x
-variables used by functions x args / exit code x the cache - first build, unchanged, the script changed, an import
-changed, a setting changed x a settings.toml there or not (none written) x a `Fusion.Settings` block - first, not first, in another file x `#!`
-- each row a test.
-**Settings:** none.
+From the Later list: L7.2, L7.5, L13.1, L2.5 (part), L13.4 closed. **Settings:** `[safety] loopLimit` (D.230,
+default 1,000,000) - into files/fusionSettings.xml once built; nothing else.
+
+**Against ACTIVE decisions:**
+- D.220 (nothing added to a loop by itself) - a limit the compiler adds to a `loop` without a sure end (D.233)
+- D.217 (`loop.count`, built in 56.4) - `loopCounter` replaces it (D.235); the example, tests and docs follow
+
+#### 61.1a A one-slot array read as a value (COL.021, D.236) - DONE 2026-11-28
+- An array of one dimension fixed at one slot (`int[1]`, `fixed int[1]`) is read as its slot where a single value
+  is expected: `best + 1`, `print(best)`, `show(best)` to an int parameter
+- Reading only: `best = 9` stays an error (a number is not an array) - writing is `best[0] = 9`
+- An array parameter (`int[]`) still takes the array itself; a growable array or more dimensions: an error without [0]
+- Tests: read in an expression, an interpolation, a call, a condition; the write error; a growable array, a 2-dimension
+  array; a one-slot array of objects - null without a check a NullError, with `?.` fine (Rule 4b); example in
+  SYNTAX_REFERENCE arrays
+
+#### 61.1b `loopCounter` (SYN.044, D.235)
+- Every loop's pass count (1 in the first pass), made by the compiler: read in the body and the checks only
+- A kept name: declared anywhere (a variable, parameter, field, function), assigned, or used outside a loop - an error
+- Nested: `loopCounter[0]` the outermost, `[1]` the next ...; `loopCounter` alone is `[0]` (61.1a's rule); an index past
+  the loops nested there an error
+- Each function its own: a function called inside a loop starts again at `[0]` - its own stack frame, so recursion too
+- In C: each loop a counter with a hidden id (`_lc_<id>`); `loopCounter[i]` is worked out while compiling to that
+  loop's counter - no array in memory, and only the loops it is read in get one (D.220)
+- `check >= N` short for the loop's own slot; replaces `loop.count` (D.217): syntax_loop_checks,
+  tests/test_loop_checks.py, spec 070 changed
+- Tests (a truth table in spec 070 - Rule 4c): 1 / 2 / 3 nested loops x read as alone / [i] x in the body / a check;
+  loops one after another; a function's own loops; recursion; each error
+
+#### 61.2 The `loop` statement and a sure end (L7.2, D.230, D.233, D.234)
+- `loop` body - runs until `break`, `return`, `exit loop` or a `with` check ends it; braces or indented
+- No way out at all: an error
+- No sure end (only break / return, or checks the compiler can't be sure of - Q.104): the compiler adds
+  `[safety] loopLimit` (default 1,000,000; 0 = none; the smaller with maxIterations) - a LoopLimitError past it
+- A check on loopCounter: a sure end; on another value: allowed, a warning, the limit kept (D.234)
+- A check on a variable the loop never changes: an error
+- Works with what Task 56 built: labels, `end loop` / `exit loop`, the `with` part
+- Tests (a truth table in spec 070 - Rule 4c): each kind of end x has a check or not x the limit 0 / set
+- Example: syntax_loop (SYNTAX_REFERENCE) - reading lines until "quit"
+
+#### 61.3 do-while (L7.5, D.231)
+- `do` body `while cond` - the body runs once before the condition is tested
+- `continue` goes to the condition; `break`, labels, `loopCounter`, the `with` part after `while cond`
+- `do` a new keyword (count 75): the lexer, the editors' grammar (build_grammar), the self-hosted lexer (35.0b list)
+- Tests: runs once when false at the start, continue, break, a check, nested; example syntax_do_while
+
+#### 61.4 Settings read in code: `Fusion.Settings.name` (L13.1, D.232)
+- The compiler's settings - the settings file, a `Fusion.Settings { }` block or the default - read as constants
+- Fixed when the program is built: the values are inside the exe, no settings file read while it runs
+- They say how this app is compiled and runs - read only; an app keeps its own settings (loaded and saved while
+  it runs) in its own code
+- `if Fusion.Settings.safety.mode == "fast"` decided while compiling - the other branch not built
+- Read only: assigning to one is an error; an unknown or unclear name an error listing the sections
+- Tests: each setting type (int, bool, string, choice), the default, from the file, from the block, unknown,
+  unclear, assigned; example syntax_settings_in_code
+
+#### 61.5 The tests themselves in parallel (L2.5, part)
+- Today: the suite is already spread over every core (pytest-xdist), about 1,050 s of work on 12 cores
+- What's slow: a test that builds many programs one after another runs on one core at the end, while the others wait
+- 61.5a measure: the 30 slowest tests (`--durations`), and how many programs each builds
+- 61.5b split them: each program in its own test case (parametrize), so the cores share them; checks the same things
+- 61.5c (if approved) build the C run-time once per run instead of in every program's GCC call - less work, not just
+  spread wider; the leak-check build kept the same
+- Done when: the full `check.py` time before and after reported; no test lost (the count of checks the same or more)
+
+#### 61.6 Closing
+- L13.4 `[modules] paths` closed - replaced by `[libraries]` (D.213)
+- Decisions (D.230+), spec 070 (loop, do-while), spec 001 (reading settings), fusion.ebnf, FeatureTree, the
+  showcase, FEATURES; Rule 1.6 - the Later list checked again
+
+#### After Task 61: 59.4 the `comptime` review
+- Research R4.4, files/Research/RustZig/Points.md section 4 - gone through with the user: take, a setting, or rejected
+- 61.4's settings read while compiling are the first, simple piece of it - the review decides what more

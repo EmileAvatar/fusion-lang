@@ -1,0 +1,9 @@
+int function twice(int n) : n * 2
+
+void function main()
+    int[1] best = [7]                       // one slot, written int[1]
+    int next = best + 1                     // read as best[0] wherever one value is expected
+    print("best {best}, next {next}, twice {@1}", twice(best))
+    best[0] = 10                            // a write names the slot - `best = 10` is an error
+    if best > 9
+        print("now {best}")

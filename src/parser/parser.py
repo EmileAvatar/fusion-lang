@@ -1407,7 +1407,8 @@ class Parser:
             raise ParserError(self.previous(), f"An array of {len(dims)} dimensions - more than 3 come with the "
                                                f"Collections library (later); the core has up to 3 (D.143)")
         if len(dims) == 1:
-            return ArrayType(location=element.location, element_type=element, size=dims[0])
+            return ArrayType(location=element.location, element_type=element, size=dims[0],
+                             one_slot=dims[0] == 1)       # int[1] - read as its slot (D.236)
         if None in dims and any(d is not None for d in dims):
             raise ParserError(self.previous(), "Give every size or none: int[2][3] m, or int[][] m = [[...], [...]]")
         if 0 in dims:
