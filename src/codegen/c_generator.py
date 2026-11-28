@@ -22,7 +22,7 @@ from ..parser.ast_nodes import (
     ArrayLiteralExpr, IndexExpr, MemberExpr,
     ExpressionStmt, VarDeclStmt, AssignmentStmt, IfStmt,
     WhileStmt, ForStmt, ReturnStmt, BreakStmt, ContinueStmt,
-    BlockStmt, ListType, MapType, EnumDecl, EnumType, MatchStmt, MatchPattern, TryStmt, ThrowStmt,
+    BlockStmt, ListType, MapType, EnumDecl, EnumType, MatchStmt, MatchPattern, TryStmt, ThrowStmt, AssertStmt,
     ErrorDecl,
 )
 from .c_types import TypeMapperMixin
@@ -339,7 +339,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
 
     # Statements whose temporaries are freed when they finish (Task 18.3.1)
     _STATEMENTS = (ExpressionStmt, VarDeclStmt, AssignmentStmt, ReturnStmt, IfStmt,
-                   WhileStmt, ForStmt, MatchStmt, TryStmt, ThrowStmt)
+                   WhileStmt, ForStmt, MatchStmt, TryStmt, ThrowStmt, AssertStmt)
 
     def visit(self, node: ASTNode) -> str:
         """Visit an AST node and generate C code.
@@ -2800,6 +2800,17 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             self.emit_frees(list(reversed(scope['vars'])))
         record['checks_used'] = True
         self.emit_line(f"goto {record['c']}_checks")
+
+    def visit_AssertStmt(self, node) -> str:
+        """`assert` (62.2, D.238): decided while compiling - nothing; a release build - nothing (its condition not run);
+        else a check that raises an AssertionError."""
+        if node.decided is not None or getattr(self, 'build_mode', 'debug') == 'release':
+            return ''
+        condition = self._settled_condition(self.visit(node.condition))
+        text = node.message.value if node.message is not None else 'the assert is false'
+        self.emit_line(self.checked_code(f'if (!({condition})) fusion_fail(FUSION_KIND_AssertionError, '
+                                         f'{self._where(node)}, "{escape_c_text(text, chr(34))}")', None))
+        return ''
 
     def visit_SettingExpr(self, node) -> str:
         """`Fusion.Settings.name` - the setting's value, written into the program (61.4, D.232)."""

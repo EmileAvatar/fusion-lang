@@ -25,6 +25,7 @@ class TokenType(Enum):
     WHILE = auto()
     LOOP = auto()
     DO = auto()                 # do ... while cond (Task 61.3, D.231)
+    ASSERT = auto()             # assert cond, "message" (Task 62.2, D.238)
     END = auto()
     BREAK = auto()
     CONTINUE = auto()
@@ -223,7 +224,7 @@ class TokenType(Enum):
 _KEYWORD_TYPES: Set[TokenType] = {
     # Control Flow
     TokenType.IF, TokenType.ELSE, TokenType.FOR, TokenType.WHILE,
-    TokenType.LOOP, TokenType.DO, TokenType.END, TokenType.BREAK, TokenType.CONTINUE,
+    TokenType.LOOP, TokenType.DO, TokenType.ASSERT, TokenType.END, TokenType.BREAK, TokenType.CONTINUE,
     TokenType.RETURN, TokenType.MATCH, TokenType.CASE,
 
     # Functions

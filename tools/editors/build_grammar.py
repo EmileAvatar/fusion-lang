@@ -32,7 +32,7 @@ COLORS = HERE / 'colors.json'
 VERSION = '0.1.2'
 
 # Each keyword by kind - the scope a theme colours it by
-CONTROL = {'if', 'else', 'for', 'while', 'loop', 'do', 'End', 'end', 'break', 'continue', 'return', 'match', 'case',
+CONTROL = {'if', 'else', 'for', 'while', 'loop', 'do', 'assert', 'End', 'end', 'break', 'continue', 'return', 'match', 'case',
            'try', 'catch', 'finally', 'throw', 'go', 'async', 'await'}
 DECLARATION = {'function', 'func', 'class', 'struct', 'interface', 'enum', 'Enum', 'inherits', 'implements',
                'property', 'get', 'set', 'import', 'new', 'cast', 'namespace', 'module', 'check'}

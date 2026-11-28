@@ -99,6 +99,7 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
+| [62](#task-62) | comptime levels 1 and 2: constants worked out while compiling, `assert`, `[build] mode` | 2 | active |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [59](#task-59) | Review the research points: Rust, Zig, `comptime`, the service gaps - before self-hosting | 2 | open |
@@ -197,7 +198,7 @@ then each point is decided and solved completely. One line per section and per l
 		same folder): common ground, what makes each unique, ease of use, concurrency, benchmarks, pain points and
 		"actionable design lessons for Fusion" - each lesson marked have / take / discuss / skip (with R4, R9)
 	[ ] R4.3 From the ChatGPT comparison: C1-C6 (section 3) - an allocator / arena per service, `defer`
-	[ ] R4.4 `comptime` - suggested: after self-hosting, a setting, default off, functions with no side effects only (section 4)
+	[DONE - 59.4, D.237-D.240] R4.4 `comptime` - suggested: after self-hosting, a setting, default off, functions with no side effects only (section 4)
 	[ ] R4.5 Running other Fusion code while a program runs - with Task 58 and Task 39 (section 5); now Task 60 (D.155-D.157)
 	[ ] R4.6 "18 months of Rust and regret" P1-P15 (section 6, RustPitfalls.md) - to take: async types kept simple, a retry helper
 		over async as a test, stack traces on by default, `?` recording where an error passed, "the pit of success" as a design rule
@@ -343,6 +344,13 @@ then each point is decided and solved completely. One line per section and per l
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
 
+<a id="task-62"></a>
+#### 62 comptime levels 1 and 2: constants worked out while compiling, `assert`, `[build] mode` (user, 2026-11-28) [ ] [index](#index)
+	The plan: files/taskSummary2.md; D.237, D.238 (Q.107, Q.108). From Later: L7.8 (assert).
+	[DONE 2026-11-28] 62.1 Constants worked out while compiling - `int[BUFFER]`, a value past its type a compile error (D.237) - src/semantic/comptime.py, tests/test_comptime.py, syntax_constants
+	[DONE 2026-11-28] 62.2 `assert cond, "message"` - all constants: while compiling; else while running, an AssertionError (D.238) - `assert` a keyword (76), the editors' grammar, the self-hosted lexer
+	[DONE 2026-11-28] 62.3 `[build] mode` - debug (default) / release: a release build leaves the running asserts out (D.238)
+
 <a id="task-59"></a>
 #### 59 Review the research points: Rust, Zig, `comptime`, the service gaps (user, 2026-11-17) [ ] [index](#index)
 	Before self-hosting: every point is gone through with the user and decided - take, a setting, or rejected.
@@ -351,7 +359,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 59.1 Rust's issues R1-R11 - Research R4.1, [files/Research/RustZig/Points.md](Research/RustZig/Points.md) section 1
 	[ ] 59.2 Zig's points Z1-Z10 - Research R4.2, Points.md section 2
 	[ ] 59.3 The ChatGPT comparison C1-C6 (an arena per service, `defer`) - Research R4.3, Points.md section 3
-	[ ] 59.4 `comptime` - Research R4.4, Points.md section 4
+	[DONE 2026-11-28] 59.4 `comptime` - Research R4.4, Points.md section 4 - four levels decided (D.237-D.240): 1 and 2 built in Task 62, 3 after self-hosting (60.7), 4 rejected
 	[ ] 59.5 Running other Fusion code while a program runs - Research R4.5, Points.md section 5, with Task 58.5
 	[ ] 59.6 The service gaps R3.1-R3.8 - [Research R3](#research), [files/Research/Services/Service_Review_Notes.md](Research/Services/Service_Review_Notes.md);
 		decided here, built with Task 42
@@ -820,6 +828,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 60.5 An example: a small game loop whose enemy behaviour comes from a mod, changed and reloaded while it runs
 	[ ] 60.6 The `Script` interface; `Fusion.Script.JS` (QuickJS) behind it
 	[ ] 60.7 `Fusion.Script.Fusion` - a Fusion interpreter; also the engine for `comptime` (R4.4), script mode (58), 58.5
+		Then comptime level 3 (D.239): `const int[256] CRC = crcTable()` worked out while compiling - `[compile] comptime`, default off; no files, network or clock, a step limit
 	[ ] 60.8 `Fusion.Compiler` - the compiler as a library: compile Fusion code while a program runs
 
 ---
@@ -934,7 +943,7 @@ Each time a task or section is finished, this list is checked for items the curr
 		[DONE - 61.3] L7.5 do-while: the body runs at least once
 		[ ] L7.6 Guards in match: `case x if x < 0`
 		[DONE 2026-11-22] L7.7 Ranges in match cases: `case 0...9` - with 33.2f
-		[ ] L7.8 `assert cond, "message"` - an AssertionError when false
+		[DONE - 62.2] L7.8 `assert cond, "message"` - an AssertionError when false
 		[ ] L7.9 A range in a number of steps (user, 2026-11-22 - Q.041, left out for now as it may confuse):
 			`for x in 0.0...2.5 step %5` - 5 equal steps, the size worked out (0.5)
 	L8 Types, enums and structs

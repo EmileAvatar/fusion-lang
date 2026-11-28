@@ -276,13 +276,15 @@ def test_multi_dimensional_array_needs_its_sizes_or_values():
     assert "'arr' needs its sizes or its values" in errors_of(main('int[][] arr'))
 
 
-def test_array_size_must_be_integer_literal():
-    """int[n] with a non-literal size expression is not yet supported."""
+def test_array_size_must_be_a_number_or_a_const():
+    """int[n] with a variable as its size is an error - a written number or a const (62.1, D.237)."""
+    from tests.test_structs import errors_of
     code = """
 void function main()
     int n = 5
     int[n] arr
 End function
 """
+    assert "An array's size 'n' must be a const whole number" in errors_of(code)
     with pytest.raises(ParserError):
-        parse_code(code)
+        parse_code("void function main()\n    int[n + 1] arr\nEnd function\n")

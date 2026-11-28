@@ -699,6 +699,15 @@ class ReturnStmt(ASTNode):
 
 
 @dataclass
+class AssertStmt(ASTNode):
+    """`assert cond, "message"` (Task 62.2, D.238): all constants - checked while compiling (decided True / False);
+    otherwise checked while running in a debug build, left out of a release build."""
+    condition: ASTNode
+    message: Optional[ASTNode] = None
+    decided: Optional[bool] = None
+
+
+@dataclass
 class BreakStmt(ASTNode):
     """Break statement: break
 

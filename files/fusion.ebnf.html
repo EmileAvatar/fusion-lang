@@ -372,7 +372,8 @@ Task 57.3 (D.213): import &quot;C:/vendor&quot;.SQL.Database - the folder holdin
 <span class="status built">built</span>
 <div class="comment">Arrays (Task 45, D.141-D.153): int[5], int[] (its size from its values); up to 3 dimensions,
    int[2][3] or int[2],[3] (D.143); growable: int:[], int:[10] (10 slots made ahead),
-   int:[2][3], or int[[]], int[[2],[3]] (45.3, 45.12d)</div>
+   int:[2][3], or int[[]], int[[2],[3]] (45.3, 45.12d)
+Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFFER], int[ROWS][COLS]</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">array_suffix</span> <span class="o">=</span>
@@ -387,14 +388,15 @@ Task 57.3 (D.213): import &quot;C:/vendor&quot;.SQL.Database - the folder holdin
 <div class="comment">&nbsp;</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">array_brackets</span> <span class="o">=</span> <span class="s">&quot;[&quot;</span> <span class="o">[</span> <span class="nt">integer_literal</span> <span class="o">]</span> <span class="s">&quot;]&quot;</span> <span class="o">{</span> <span class="o">[</span> <span class="s">&quot;,&quot;</span> <span class="o">]</span> <span class="s">&quot;[&quot;</span> <span class="o">[</span> <span class="nt">integer_literal</span> <span class="o">]</span> <span class="s">&quot;]&quot;</span> <span class="o">}</span> <span class="o">;</span></pre>
+<pre><span class="rule">array_brackets</span> <span class="o">=</span> <span class="s">&quot;[&quot;</span> <span class="o">[</span> <span class="nt">integer_literal</span> <span class="o">|</span> <span class="nt">identifier</span> <span class="o">]</span> <span class="s">&quot;]&quot;</span> <span class="o">{</span> <span class="o">[</span> <span class="s">&quot;,&quot;</span> <span class="o">]</span> <span class="s">&quot;[&quot;</span> <span class="o">[</span> <span class="nt">integer_literal</span> <span class="o">|</span> <span class="nt">identifier</span> <span class="o">]</span> <span class="s">&quot;]&quot;</span> <span class="o">}</span> <span class="o">;</span></pre>
 </div>
 <h2 id="statements">Statements</h2>
 <div class="card" id="statements-statement">
 <div class="head">
 <a class="task" href="../task/featuresArchive.md">56.3</a>
 <span class="status built">built</span>
-<div class="comment">`break outer` - the labelled loop (56.3) in a check only (56.4) a call: print(&quot;hi&quot;), list.add(3)</div>
+<div class="comment">`break outer` - the labelled loop (56.3) in a check only (56.4) constants: checked while compiling; else while running,
+                                                  left out of a release build (62.2, D.238) a call: print(&quot;hi&quot;), list.add(3)</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">statement</span> <span class="o">=</span>
@@ -414,6 +416,8 @@ Task 57.3 (D.213): import &quot;C:/vendor&quot;.SQL.Database - the folder holdin
     <span class="o">|</span> <span class="nt">return_statement</span>
     <span class="o">|</span> <span class="s">&quot;break&quot;</span> <span class="o">[</span> <span class="nt">identifier</span> <span class="o">]</span>                    <span class="c">(* `break outer` - the labelled loop (56.3) *)</span>
     <span class="o">|</span> <span class="s">&quot;exit&quot;</span> <span class="s">&quot;loop&quot;</span> <span class="o">[</span> <span class="nt">identifier</span> <span class="o">]</span>              <span class="c">(* in a check only (56.4) *)</span>
+    <span class="o">|</span> <span class="s">&quot;assert&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="s">&quot;,&quot;</span> <span class="nt">string_literal</span> <span class="o">]</span>   <span class="c">(* constants: checked while compiling; else while running,
+                                                  left out of a release build (62.2, D.238) *)</span>
     <span class="o">|</span> <span class="s">&quot;continue&quot;</span> <span class="o">[</span> <span class="nt">identifier</span> <span class="o">]</span>
     <span class="o">|</span> <span class="nt">block</span>
     <span class="o">|</span> <span class="nt">expression</span> <span class="o">;</span>                     <span class="c">(* a call: print(&quot;hi&quot;), list.add(3) *)</span></pre>

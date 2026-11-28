@@ -63,7 +63,7 @@ SYN.019 [DESIGN] `loop { }` - no break / return inside is a compile error; the k
 SYN.020 [DESIGN] `++` / `--` as statements only, never inside an expression
 SYN.021 [PARTIAL] `if` as a value [DESIGN]; do-while [BUILT 61.3, D.231]
 SYN.022 [PARTIAL] Guards and ranges in match cases: ranges `case 0...9` built (33.2f, D.169); guards `case x if x < 0` designed
-SYN.023 [DESIGN] `assert cond, "message"` - an AssertionError when false
+SYN.023 [BUILT] `assert cond, "message"` - all constants: checked while compiling; else an AssertionError while running, left out of a release build (D.238, Task 62.2)
 SYN.024 [BUILT] Type tests `if s is string`; `typeOf(x)` as text (32.5a, 32.7)
 SYN.025 [DESIGN] Extension methods (`extend string { }`); function overloading by parameter types
 SYN.026 [DESIGN] Copy with changes (`a with { x = 5 }`); tuples
@@ -86,6 +86,9 @@ SYN.042 [BUILT] Number notations (47.9): exponents (`6.67e-11`), hex / binary / 
 SYN.043 [BUILT] `[source] shadowing` - a name already used further out an error by default; on, the nearest wins, `::name` the module's, `this.name` the field (D.200, 47.12)
 SYN.044 [BUILT] `loopCounter`: every loop's pass counter, made by the compiler, read only, a kept name; nested loops `[0]` the outermost, alone `[0]`; each function its own (D.235, Task 61.1b)
 SYN.045 [BUILT] `loop` - no condition of its own; no way out an error; without a sure end `[safety] loopLimit` added; a check that never changes an error (D.230, D.233, D.234, Task 61.2)
+SYN.046 [BUILT] Constants worked out while compiling - `int[BUFFER]`, a value past its type a compile error (comptime level 1 - D.237, Task 62.1)
+SYN.047 [PLANNED] Your own functions run while compiling - `const int[256] CRC = crcTable()`, after self-hosting, a setting (comptime level 3 - D.239, Task 60.7)
+SYN.048 [REJECTED] Making types or code while compiling (comptime level 4 - D.240)
 
 #### TYP - types
 TYP.001 [BUILT] int, float, double, bool, char, byte - overflow checked; `[numbers] overflowWrap` wraps
@@ -282,7 +285,7 @@ SET.016 [BUILT] `[stdlib] layer` = std (everything) / alloc (no OS: no print, no
 SET.017 [BUILT] `[strings]` maxLength, encoding (utf-8 / ascii); `[structs]` nesting depth, string storage and warnings
 SET.018 [BUILT] `[backend] target = "c"`; other targets with Task 40
 SET.019 [DESIGN] `[project]` name, version, the file that holds main
-SET.020 [DESIGN] `[build]` mode (debug / release), optimize (speed / size / none), output (exe / lib); `[backend]` platform (windows-x64, linux-x64, wasm)
+SET.020 [PARTIAL] `[build]` mode (debug / release) [BUILT 62.3], optimize (speed / size / none), output (exe / lib); `[backend]` platform (windows-x64, linux-x64, wasm)
 SET.021 [DESIGN] `[threads] enabled` - threads off for small devices
 SET.022 [DESIGN] Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited
 SET.023 [DESIGN] Tools: a formatter that converts between block styles, a debugger protocol, hot reloading, a bytecode VM
@@ -531,5 +534,9 @@ SET.025 [POSTPONED] Precepts: `c.precept.fusion`, `java.precept.fusion`, ... - a
 | D.234 | A sure end (Q.104 A): a check on `loopCounter` is one; a check on another value is allowed but the limit is still added, with a warning "this check may never be true"; a check on a variable the loop never changes an error | can't always be worked out while compiling - when unsure, the limit stays | SYN.033 | 2026-11-28 | files/spec/070-ControlFlow.md | ACTIVE (built 61.2) |
 | D.235 | `loopCounter` (Q.105): every loop's pass count (1 in the first pass), made by the compiler - read only, a kept name (never declared, assigned or shadowed); nested loops `loopCounter[0]` the outermost, `[1]` the next; `loopCounter` alone is `[0]`; `check >= N` short for the loop's own slot; replaces `loop.count` (D.217); labels only for break / continue / exit loop; each function call (stack frame) its own - a function's loops start at [0]; inside, each loop a counter with its own hidden id, `loopCounter` a borrowed read-only name for it | one name the dev and the checks share; never clashes; no array in memory - only the counters a loop needs (D.220) | SYN.044 | 2026-11-28 | files/spec/070-ControlFlow.md | ACTIVE (built 61.1b) |
 | D.236 | A one-slot array read as a value (Q.106 B): an array of one dimension whose size is fixed at 1 (`int[1]`, `fixed int[1]`) is read as its slot where a single value is expected - reading only, writing needs `[0]`; not for arrays of more dimensions | shorter to read; a write always says it changes a slot | COL.021 | 2026-11-28 | files/Arrays.md | ACTIVE (built 61.1a) |
+| D.237 | Constants worked out while compiling (Q.107 A; comptime level 1): a `const` made only of written values and other consts is worked out by the compiler - usable as an array's size (`int[BUFFER]`), in `fixed(n)`; a value past its type or a division by 0 a compile error | mistakes found before running; sizes from one named place; no interpreter needed | SYN.046 | 2026-11-28 | files/spec/070-ControlFlow.md | ACTIVE (built 62.1) |
+| D.238 | `assert cond, "message"` (Q.108 A; comptime level 2; L7.8): all constants - checked while compiling, a false one a compile error with its message; otherwise checked while running (an AssertionError a `catch` can handle) in a debug build, and left out of a release build (`[build] mode = "release"`) - for debugging only (user) | one word for both; free in a release build | SYN.023 | 2026-11-28 | files/spec/070-ControlFlow.md | ACTIVE (built 62.2, 62.3) |
+| D.239 | Running your own functions while compiling (Q.109 A; comptime level 3): `const int[256] CRC = crcTable()` worked out while compiling when the function has no side effects - after self-hosting (a Fusion interpreter, Task 60.7); `[compile] comptime`, default off; no files, network or clock, a step limit | tables ready at start-up; never trust code run on the developer's machine | SYN.047 | 2026-11-28 | files/Research/RustZig/Points.md | ACTIVE (planned - after self-hosting) |
+| D.240 | Making types or code while compiling (Q.110 A; comptime level 4): rejected - generics (Task 33) do what Zig uses it for; code that writes code is hidden magic (R2) | readable, debuggable, checkable code | SYN.048 | 2026-11-28 | files/Research/RustZig/Points.md | ACTIVE |
 
 [< Main](Main.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [OpenQuestions >](OpenQuestions.md) <!-- nav -->

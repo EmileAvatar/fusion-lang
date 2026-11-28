@@ -260,6 +260,11 @@
   </section>
 
   <section name="build" description="What the built program does">
+    <setting name="mode" type="choice" default="debug" task="62.3">
+      <description>debug: every check, the asserts that run while the program runs too; release: those asserts are left out (an assert of constants is checked while compiling in both)</description>
+      <value>debug</value>
+      <value>release</value>
+    </setting>
     <setting name="waitAtExit" type="bool" default="false" task="23.7">
       <description>Wait for a key before the window closes, so the output can be read - for development, examples and testing, or an app that shows its details to the customer (never with --headless)</description>
     </setting>

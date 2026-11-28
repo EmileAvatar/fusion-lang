@@ -143,12 +143,13 @@ function_type = "(" [ type { "," type } ] ")" ( ":" | "->" ) type ;
 (* Arrays (Task 45, D.141-D.153): int[5], int[] (its size from its values); up to 3 dimensions,
    int[2][3] or int[2],[3] (D.143); growable: int:[], int:[10] (10 slots made ahead),
    int:[2][3], or int[[]], int[[2],[3]] (45.3, 45.12d) *)
+(* Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFFER], int[ROWS][COLS] *)
 array_suffix =
       array_brackets
     | ":" "[" [ integer_literal ] "]" { [ "," ] "[" [ integer_literal ] "]" }
     | "[" "[" [ integer_literal ] "]" { "," "[" [ integer_literal ] "]" } "]" ;
 
-array_brackets = "[" [ integer_literal ] "]" { [ "," ] "[" [ integer_literal ] "]" } ;
+array_brackets = "[" [ integer_literal | identifier ] "]" { [ "," ] "[" [ integer_literal | identifier ] "]" } ;
 
 (* ========== Statements ========== *)
 
@@ -169,6 +170,8 @@ statement =
     | return_statement
     | "break" [ identifier ]                    (* `break outer` - the labelled loop (56.3) *)
     | "exit" "loop" [ identifier ]              (* in a check only (56.4) *)
+    | "assert" expression [ "," string_literal ]   (* constants: checked while compiling; else while running,
+                                                  left out of a release build (62.2, D.238) *)
     | "continue" [ identifier ]
     | block
     | expression ;                     (* a call: print("hi"), list.add(3) *)

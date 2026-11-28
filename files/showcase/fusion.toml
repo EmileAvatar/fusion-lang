@@ -276,6 +276,9 @@ target = "c"
 platform = "windows-x64"
 
 [build]
+# [built] debug: every check, and the asserts that run while the program runs; release: those asserts are
+#         left out - an assert of constants is checked while compiling in both (Task 62.3, D.238)
+mode = "debug"
 # [designed] debug | release
 mode = "debug"
 # [designed] speed | size | none

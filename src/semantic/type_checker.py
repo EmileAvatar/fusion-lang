@@ -26,6 +26,7 @@ from .generics import GenericsMixin
 from .ranges import RangesMixin, range_kind
 from .loop_counter import resolve_loop_count
 from .settings_in_code import setting_type, constant_value, has_setting
+from .comptime import assert_value
 from .enums import EnumRulesMixin, ENUM_METHODS
 from .error_rules import ErrorRulesMixin
 from .struct_parents import StructParentRulesMixin, flat_field_names
@@ -3828,6 +3829,28 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         change it - the object is still being set up (user, 2026-10-30)."""
         return symbol is not None and symbol.is_constant \
             and name not in getattr(self, 'setting_up', ())
+
+    def visit_AssertStmt(self, node) -> None:
+        """`assert cond, "message"` (Task 62.2, D.238): a bool condition and written text; all constants - decided
+        here, a false one a compile error with its message."""
+        node.condition = self.numbers_as_bool(self.one_slot(node.condition))
+        condition_type = self.visit(node.condition)
+        if not self.is_bool_type(condition_type):
+            self.errors.append(SemanticError(
+                f"An assert's condition must be bool, got {self.type_to_string(condition_type)}",
+                node.condition.location))
+            return
+        if node.message is not None and not (isinstance(node.message, LiteralExpr)
+                                             and node.message.type_hint == 'string'):
+            self.errors.append(SemanticError(
+                "An assert's message is written text - assert total > 0, \"no total\" (D.238)", node.message.location))
+            return
+        values = getattr(self, 'const_values', None)
+        node.decided = assert_value(node.condition, values) if values is not None else None
+        if node.decided is False:
+            said = f" - {node.message.value}" if node.message is not None else ""
+            self.errors.append(SemanticError(
+                f"This assert is false while compiling{said} (D.238)", node.location))
 
     def visit_BreakStmt(self, node: BreakStmt) -> None:
         """Check break statement.

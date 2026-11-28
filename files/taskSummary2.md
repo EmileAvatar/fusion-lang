@@ -43,5 +43,34 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 - Done 2026-11-28: Task 61 loopCounter, loop, do-while, settings in code, tests split (tests/test_one_slot_array.py,
   test_loop_counter.py, test_loop_statement.py, test_do_while.py, test_settings_in_code.py) - its plan in
   task/taskSummaryArchive.md; 61.5c moved to L2.5 (waits for approval)
-- **Next Action:** Task 59.4 - the `comptime` review with the user (Research R4.4, files/Research/RustZig/Points.md
-  section 4)
+- Done 2026-11-28: 59.4 the `comptime` review - D.237-D.240 (levels 1, 2 now; 3 after self-hosting; 4 rejected)
+- **Next Action:** Task 62 - the plan below (the user: "complete these while I am busy")
+
+---
+
+## Task 62 - comptime levels 1 and 2 (user, 2026-11-28 - D.237, D.238)
+
+**Settings:** `[build] mode` = debug (default) / release - into files/fusionSettings.xml. A release build leaves
+the running asserts out. Note: `mode` is then in [safety] and [build] - written alone in a `Fusion.Settings`
+block it becomes unclear (an error naming both - D.226): `safety.mode` / `build.mode`.
+
+#### 62.1 Constants worked out while compiling (D.237)
+- A module `const` of a number / bool type made only of written values and other consts: the compiler works its
+  value out (the enum evaluator, ConstantValues) and writes it as a literal; past its type (FusionType's min / max)
+  or divided by 0 a compile error
+- An array's size may name such a const: `int[BUFFER] data`, `int[ROWS][COLS] grid`
+- Tests: each type's range, a chain of consts, division by 0, a non-constant (a call) left to run as today, an
+  array size by name (one and two dimensions), an unknown / non-int / 0 size an error; example syntax_constants
+
+#### 62.2 `assert cond, "message"` (D.238, L7.8)
+- `assert` a keyword (was reserved - 76 keywords; the editors' grammar, the self-hosted lexer)
+- All constants (consts, settings, written values): checked while compiling - false a compile error with its
+  message, true nothing in the C
+- Otherwise: a debug build checks it while running - an AssertionError (a new built-in error) a `catch` handles;
+  a release build leaves it out (its condition not run at all - as C's assert)
+- The message: optional, written text
+- Tests: compile-time true / false, a setting, running true / false, caught, release leaves it out; example
+
+#### 62.3 `[build] mode` (D.238, SET.020)
+- debug (default) / release; read in code as `Fusion.Settings.build.mode` (61.4)
+- Tests: the setting, a bad value; release drops running asserts (62.2)

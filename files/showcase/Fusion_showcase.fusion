@@ -552,6 +552,12 @@ void function controlFlow(int n) {
     // [built] do ... while cond - the body runs once first; continue goes to the condition (61.3, D.231)
     // [built] Fusion.Settings.maxIterations / Fusion.Settings.safety.mode - a setting read in the code, fixed
     //         when built, read only; an if on it builds one branch (61.4, D.232)
+    // [built] Constants worked out while compiling - int[BUFFER], a value past its type an error (62.1, D.237)
+    // [built] assert cond, "message" - constants: checked while compiling; else while running, left out
+    //         of a release build (62.2, D.238)
+    // [designed] Your own functions run while compiling - const int[256] CRC = crcTable(), after
+    //         self-hosting, [compile] comptime (D.239)
+    // [rejected] Making types or code while compiling (D.240)
     while n < 1000000 {
         n = n + 1
     } with {

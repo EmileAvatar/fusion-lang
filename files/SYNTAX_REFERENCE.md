@@ -282,6 +282,42 @@ functions and the module variables above it. `public` lets other modules use one
 (`stats.total`). A name inside a function can't hide a module variable. `[modules] variables =
 false` in `settings.toml` turns module variables off (constants stay allowed).
 
+#### Constants worked out while compiling, and `assert` (Task 62)
+
+<!-- example: syntax_constants | task: 62 | folder: 01_basics -->
+```fusion
+const int KB = 1024
+const int BUFFER = 4 * KB                   // worked out while compiling: 4096
+const int ROWS = 2
+const int COLS = ROWS + 1
+
+int function half(int n)
+    assert n % 2 == 0, "an even number"     // checked while running (a debug build)
+    return n / 2
+
+void function main()
+    assert BUFFER <= 65536, "the buffer must fit a page"   // all constants: checked while compiling
+    int[BUFFER] data                        // an array's size may name a const
+    int[ROWS][COLS] grid
+    data[4095] = 1
+    grid[1][2] = 5
+    int size = data.length
+    print("buffer {BUFFER}, data holds {size}")
+    int h = half(8)
+    print("half of 8 is {h}")
+    try
+        int odd = half(3)
+        print("{odd}")
+    catch AssertionError e
+        print("caught: {e}")
+```
+A `const` made only of written values and other consts is worked out by the compiler (D.237) - a value past its
+type (`const byte B = 200 + 100`) or a division by 0 is a compile error. A const made by a call is still worked out
+when the program starts. `assert cond, "message"` (D.238): when everything in it is a constant (consts, settings,
+written values) the compiler checks it - a false one is a compile error; otherwise it is checked while the program
+runs, an AssertionError a `catch` can handle. `[build] mode = "release"` leaves the running asserts out - their
+condition isn't run at all, so an assert never does the program's work.
+
 #### Shadowing: a name already used further out
 
 With `[source] shadowing = true` in settings.toml (tests/test_shadowing.py runs it):

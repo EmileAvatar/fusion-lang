@@ -1248,6 +1248,15 @@ class Parser:
         if self.match(TokenType.RETURN):
             return self.parse_return_statement()
 
+        # assert cond, "message" (Task 62.2, D.238)
+        if self.match(TokenType.ASSERT):
+            start = self.previous()
+            condition = self.parse_expression()
+            message = None
+            if self.match(TokenType.COMMA):
+                message = self.parse_expression()
+            return AssertStmt(location=start.location, condition=condition, message=message)
+
         # Break statement
         if self.match(TokenType.BREAK):
             return self.parse_break_statement()
@@ -1421,8 +1430,11 @@ class Parser:
         dims = []
         while self.match(TokenType.LBRACKET):
             size = None
-            if not self.check(TokenType.RBRACKET):
-                size_token = self.consume(TokenType.INTEGER, f"Array size must be an integer literal, e.g. {example}")
+            if self.check(TokenType.IDENTIFIER) and self.peek(1).type == TokenType.RBRACKET:
+                size = self.advance().value       # int[BUFFER] - a const, worked out while compiling (62.1, D.237)
+            elif not self.check(TokenType.RBRACKET):
+                size_token = self.consume(TokenType.INTEGER, f"Array size must be a whole number or a const, "
+                                                             f"e.g. {example}")
                 size = integer_value(size_token.value)
             self.consume(TokenType.RBRACKET, "Expected ']' after array size")
             dims.append(size)
@@ -1435,6 +1447,11 @@ class Parser:
         if len(dims) > 3:
             raise ParserError(self.previous(), f"An array of {len(dims)} dimensions - more than 3 come with the "
                                                f"Collections library (later); the core has up to 3 (D.143)")
+        if any(isinstance(d, str) for d in dims):            # a const's name: its size comes later (62.1)
+            array = ArrayType(location=element.location, element_type=element, size=None,
+                              dims=list(dims) if len(dims) > 1 else None)
+            array.size_names = list(dims)
+            return array
         if len(dims) == 1:
             return ArrayType(location=element.location, element_type=element, size=dims[0],
                              one_slot=dims[0] == 1)       # int[1] - read as its slot (D.236)
@@ -2484,8 +2501,8 @@ class Parser:
         kind = self.peek().type
         if kind in (TokenType.IF, TokenType.FOR, TokenType.WHILE, TokenType.MATCH, TokenType.TRY):
             return True
-        if kind == TokenType.LOOP and self.peek(1).type != TokenType.DOT or kind == TokenType.DO:
-            return True                                         # `loop` (61.2), `do` (61.3)                                         # (return / break: not at the top - exit(n))
+        if kind == TokenType.LOOP and self.peek(1).type != TokenType.DOT or kind in (TokenType.DO, TokenType.ASSERT):
+            return True                                         # `loop` (61.2), `do` (61.3), `assert` (62.2)                                         # (return / break: not at the top - exit(n))
         if kind != TokenType.IDENTIFIER:
             return False
         if self.peek().value in ('error', 'template', 'foreach', 'unchecked', 'struct') \

@@ -26,6 +26,7 @@ KEYWORDS: Dict[str, TokenType] = {
     'while': TokenType.WHILE,
     'loop': TokenType.LOOP,
     'do': TokenType.DO,             # do ... while cond (Task 61.3, D.231)
+    'assert': TokenType.ASSERT,     # assert cond, "message" (Task 62.2, D.238)
     'End': TokenType.END,           # Special case: capital 'E' allowed (VB.NET style)
     'end': TokenType.END,           # a keyword again (Task 61, D.162) - never a name
     'break': TokenType.BREAK,
@@ -194,7 +195,6 @@ _FOR_A_FEATURE = {
     'extern': 'calling C libraries (extern "C")',
     'switch': 'an alias of match (D.065)',
     'elif': 'an alias of else if (SYN.018)',
-    'assert': 'assert (SYN.023)',
     'channel': 'channels in a service (Task 42.34)',
     'lock': 'locks inside unsafe (Task 42.38)',
     'where': 'conditions on generic types (Task 33)',

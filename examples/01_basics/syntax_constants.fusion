@@ -1,0 +1,24 @@
+const int KB = 1024
+const int BUFFER = 4 * KB                   // worked out while compiling: 4096
+const int ROWS = 2
+const int COLS = ROWS + 1
+
+int function half(int n)
+    assert n % 2 == 0, "an even number"     // checked while running (a debug build)
+    return n / 2
+
+void function main()
+    assert BUFFER <= 65536, "the buffer must fit a page"   // all constants: checked while compiling
+    int[BUFFER] data                        // an array's size may name a const
+    int[ROWS][COLS] grid
+    data[4095] = 1
+    grid[1][2] = 5
+    int size = data.length
+    print("buffer {BUFFER}, data holds {size}")
+    int h = half(8)
+    print("half of 8 is {h}")
+    try
+        int odd = half(3)
+        print("{odd}")
+    catch AssertionError e
+        print("caught: {e}")

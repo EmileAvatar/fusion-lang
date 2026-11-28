@@ -306,6 +306,31 @@ end loop with
 
 ---
 
+### Worked out while compiling: constants and `assert` (Task 62, D.237, D.238)
+
+comptime in Fusion (Task 59.4, D.237-D.240) - four levels: 1 constants and 2 `assert` built; 3 your own functions run
+while compiling - after self-hosting, behind `[compile] comptime` (D.239, Task 60.7); 4 making types or code -
+rejected (D.240).
+
+* **Constants** - a module `const` of a whole-number or bool type made only of written values and other consts is
+  worked out by the compiler (the C gets the value). An array's size may name one: `int[BUFFER]`, `int[ROWS][COLS]`
+* **`assert cond, "message"`** - the message is optional, written text
+
+| Case | Result |
+|---|---|
+| `const int B = 4 * KB` | 4096 in the C |
+| `const byte B = 200 + 100`, `const int Z = 5 / 0` | a compile error - past the type / divided by 0 |
+| `const int S = seven()` | worked out when the program starts (as before) |
+| `int[N]` with `N` a const 1 or more / 0 / a variable / unknown | the size / an error / an error / an error |
+| `assert` of constants, true | nothing in the C |
+| `assert` of constants (a setting too), false | a compile error with its message - in every build mode |
+| `assert` reading a variable, `[build] mode = "debug"` (default) | checked while running - an AssertionError |
+| the same in a function | the error passes to its caller, as any error |
+| the same, `[build] mode = "release"` | left out - its condition is not run |
+| `assert "yes"` / a message that isn't written text | a compile error |
+
+---
+
 ### Loop Labels
 
 Description: Named loops for nested break / continue (D.219).

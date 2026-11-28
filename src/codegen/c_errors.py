@@ -520,6 +520,8 @@ class ErrorsMixin:
             return True
         if isinstance(node, ThrowStmt) or getattr(node, 'raises', False):
             return True    # throw, or `return Error(...)` in any function (Task 26.7)
+        if type(node).__name__ == 'AssertStmt' and node.decided is None                 and getattr(self, 'build_mode', 'debug') != 'release':
+            return True    # an assert checked while running - an AssertionError (62.2, D.238)
         if type(node).__name__ == 'MatchStmt' and node.else_body is None \
                 and getattr(node, 'exhaustive', False) and not getattr(node, 'has_null_case', False) \
                 and self.can_be_null_enum(getattr(node.subject, 'inferred_type', None)):

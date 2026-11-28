@@ -5,7 +5,7 @@
 // and data[i] is instant. Columns count characters, not bytes, as Python does.
 
 public enum Tok {
-    IF ELSE FOR WHILE LOOP DO END BREAK CONTINUE RETURN MATCH CASE
+    IF ELSE FOR WHILE LOOP DO ASSERT END BREAK CONTINUE RETURN MATCH CASE
     FUNCTION FUNC ASYNC AWAIT
     CLASS STRUCT INTERFACE ENUM INHERITS IMPLEMENTS PROPERTY GET SET
     PUBLIC PRIVATE PROTECTED STATIC VIRTUAL OVERRIDE ABSTRACT SEALED INTERNAL NAMESPACE MODULE CHECK
@@ -90,6 +90,7 @@ Map<string, Tok> function keywordTable() {
     k["module"] = Tok.MODULE
     k["check"] = Tok.CHECK
     k["do"] = Tok.DO
+    k["assert"] = Tok.ASSERT
     k["static"] = Tok.STATIC
     k["virtual"] = Tok.VIRTUAL
     k["override"] = Tok.OVERRIDE
@@ -576,7 +577,6 @@ Map<string, string> function reservedTable() {
     r["extern"] = "calling C libraries (extern \"C\")"
     r["switch"] = "an alias of match (D.065)"
     r["elif"] = "an alias of else if (SYN.018)"
-    r["assert"] = "assert (SYN.023)"
     r["channel"] = "channels in a service (Task 42.34)"
     r["lock"] = "locks inside unsafe (Task 42.38)"
     r["where"] = "conditions on generic types (Task 33)"

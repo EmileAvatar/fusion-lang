@@ -190,6 +190,7 @@ class BuildConfig:
             --headless and redirected input / output never wait
     """
     wait_at_exit: bool = False
+    mode: str = "debug"         # [build] mode - debug / release: release leaves the running asserts out (62.3)
 
 
 @dataclass
@@ -840,9 +841,15 @@ def _load_build_section(data: dict, config_path: str) -> BuildConfig:
     build = BuildConfig()
     section = _require_table(data, "build", config_path)
     for key, value in section.items():
+        if key == "mode":                       # debug / release (Task 62.3, D.238)
+            if value not in ("debug", "release"):
+                raise ProjectConfigError(
+                    f"{config_path}: build.mode must be \"debug\" or \"release\", got {value!r}")
+            build.mode = value
+            continue
         if key != "waitAtExit":
             raise ProjectConfigError(
-                f"{config_path}: unknown setting build.{key} (known: ['waitAtExit'])")
+                f"{config_path}: unknown setting build.{key} (known: ['mode', 'waitAtExit'])")
         if not isinstance(value, bool):
             raise ProjectConfigError(
                 f"{config_path}: build.waitAtExit must be true or false, got {value!r}")

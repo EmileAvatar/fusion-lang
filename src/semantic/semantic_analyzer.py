@@ -32,6 +32,7 @@ from .interfaces import check_interfaces
 from .case_names import check_case_names
 from .loop_counter import kept_name_errors
 from .loop_rules import check_loops
+from .comptime import fold_constants
 from .ownership import check_ownership
 
 # [memory] assignment when no setting is given: "move" since Task 48.9 (D.102)
@@ -217,6 +218,9 @@ class SemanticAnalyzer:
         if not self.case_sensitive:       # 32.11 - the names as written, before any rewrite
             self.errors.extend(check_case_names(ast))
         self.errors.extend(kept_name_errors(ast))      # loopCounter never declared (61.1b, D.235)
+        self.errors.extend(fold_constants(ast))        # consts worked out while compiling (62.1, D.237)
+        from .enum_fields import ConstantValues
+        self.type_checker.const_values = ConstantValues(ast)     # an assert of constants (62.2, D.238)
 
         # The Currency module (47.2b, D.186): Currency.fusion added when money is used - first, so every
         # pass after this treats it as the program's own class

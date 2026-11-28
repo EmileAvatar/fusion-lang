@@ -5,6 +5,7 @@
 const WORDS = {
   "keyword": [
     "End",
+    "assert",
     "async",
     "await",
     "break",
@@ -120,7 +121,6 @@ const WORDS = {
     "this"
   ],
   "reserved": [
-    "assert",
     "atomic",
     "base",
     "channel",
