@@ -48,4 +48,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
   task/taskSummaryArchive.md
 - Done 2026-11-28: Task 63 import only some names (tests/test_import_names.py, examples/13_projects/shapes) - its plan in
   task/taskSummaryArchive.md
+- Done 2026-11-28: the site's pages into four folders (learn/, special/, hidl/, cross-compiler/)
+- Done 2026-11-28: Task 64 the site's top bar (Home, Learn, Reference Sheets, GitHub) and
+  files/tutorial/special/reference.html - a folding group per page
 - **Next Action:** the next task - to choose with the user (FEATURES)

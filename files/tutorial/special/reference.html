@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Sheets - Fusion</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../fusion-code.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../index.html">Home</a>
+      <a class="tab" href="../learn/learn.html">Learn</a>
+      <a class="tab active" href="../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <!-- The Reference Sheets index (Task 64): a folding group per page with sections of its own -
+         several may be open at once -->
+    <aside class="sidebar">
+      <div class="sidebar-title">Reference Sheets</div>
+      <a class="active" href="../special/reference.html">About the sheets</a>
+      <details>
+        <summary>Ownership</summary>
+        <a href="../learn/ownership.html#one-owner">One owner</a>
+        <a href="../learn/ownership.html#moving">Moving</a>
+        <a href="../learn/ownership.html#borrowing">Borrowing</a>
+        <a href="../learn/ownership.html#one-writer">One writer</a>
+        <a href="../learn/ownership.html#settings">Settings: strict / relaxed</a>
+      </details>
+      <details>
+        <summary>Services</summary>
+        <a href="../learn/services.html#the-problem">The problem</a>
+        <a href="../learn/services.html#what-a-service-is">What a service is</a>
+        <a href="../learn/services.html#using-a-service">Using a service</a>
+        <a href="../learn/services.html#why-it-solves-them">Why it solves them</a>
+      </details>
+      <details>
+        <summary>HIDL</summary>
+        <a href="../hidl/hidl.html#what-hidl-will-be">What HIDL will be</a>
+        <a href="../hidl/hidl.html#ideas">Ideas</a>
+      </details>
+      <details>
+        <summary>Cross Compiler</summary>
+        <a href="../cross-compiler/cross-compiler.html#other-languages-through-fusion">Other languages through Fusion</a>
+        <a href="../cross-compiler/cross-compiler.html#how-it-is-named">How it is named</a>
+      </details>
+      <details open>
+        <summary>Reference sheets</summary>
+        <a href="../special/ArrayCube.html">Array Cube</a>
+        <a href="../special/DataStructures.html">Data Structures</a>
+        <a href="../special/fusion.ebnf.html">Fusion grammar (EBNF)</a>
+        <a href="../special/FusionTypes.html">Fusion Types</a>
+      </details>
+    </aside>
+
+    <main class="content">
+      <h1 id="about">Reference Sheets</h1>
+      <p class="lead">Pages to look things up in: how Fusion's big ideas work, and reference cards made for one
+        topic each. Open a group on the left to go straight to a part of a page.</p>
+
+      <h2 id="ownership">Ownership</h2>
+      <p>One owner, one writer: how a value moves, how it is lent to a function, what <code>readonly</code> means,
+        and the <code>strict</code> / <code>relaxed</code> settings. Built - every rule checked by the compiler.
+        <a href="../learn/ownership.html">Read it</a></p>
+
+      <h2 id="services">Services <span class="tag">designed</span></h2>
+      <p>Shared state without locks: the problem with many threads changing one value, what a service is, how it is
+        used, and the three ways one runs. Designed - built with Task 42.
+        <a href="../learn/services.html">Read it</a></p>
+
+      <h2 id="hidl">HIDL <span class="tag">idea</span></h2>
+      <p>Hardware described in Fusion - registers as typed properties, testbenches in the style of Maia. An idea for
+        Task 41. <a href="../hidl/hidl.html">Read it</a></p>
+
+      <h2 id="cross-compiler">Cross Compiler <span class="tag">idea</span></h2>
+      <p>Other languages run through Fusion, each a language module (<code>Lang.Python.Fusion</code>). An idea for
+        Task 49. <a href="../cross-compiler/cross-compiler.html">Read it</a></p>
+
+      <h2 id="sheets">Reference sheets</h2>
+      <div class="features">
+        <div class="feature"><h3><a href="ArrayCube.html">Array Cube</a></h3>
+          <p>An array of 3 dimensions drawn as a cube - type a part (<code>cube[1]</code>,
+            <code>cube[][2][1]</code>) and see which slots it reaches, and the flat block behind it.</p></div>
+        <div class="feature"><h3><a href="DataStructures.html">Data Structures</a></h3>
+          <p>Every way of keeping many values - which Fusion has, which are coming, and how other languages offer
+            them.</p></div>
+        <div class="feature"><h3><a href="fusion.ebnf.html">Fusion grammar (EBNF)</a></h3>
+          <p>The whole grammar, one card per rule - its task, its status in colour, its comment. Written from
+            <code>files/fusion.ebnf</code> by <code>tools/ebnf_html.py</code>.</p></div>
+        <div class="feature"><h3><a href="FusionTypes.html">Fusion Types</a></h3>
+          <p>Every type: its default value, range, size and status, as the compiler stores it.</p></div>
+      </div>
+
+      <div class="note">More reference cards are coming (FEATURES L15.4) - each one a page in this folder, listed
+        here and in the index on the left.</div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - a first version of the site (the plan: main.md)</footer>
+
+</body>
+</html>

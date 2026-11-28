@@ -23,7 +23,7 @@ body {
   line-height: 1.6;
 }
 
-/* Top bar: the site's parts - Home, Learn, Ownership, Services, HIDL, Cross Compiler, GitHub.
+/* Top bar: the site's parts - Home, Learn, Reference Sheets, GitHub (Task 64).
    Not the tutorial itself: each part may have its own index on the left */
 .topbar {
   display: flex;

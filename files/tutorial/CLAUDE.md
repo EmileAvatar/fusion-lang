@@ -1,7 +1,7 @@
 # files/tutorial/ - the Fusion site (user, 2026-11-22)
 
-A site in the style of w3schools. The top bar holds the site's parts - Home, Learn, Ownership, Services, HIDL, Cross
-Compiler, GitHub - not the tutorial itself; each part may have its own index on the left. Plain HTML, no build step.
+A site in the style of w3schools. The top bar holds the site's parts - Home, Learn, Reference Sheets, GitHub (Task 64)
+- not the tutorial itself; each part may have its own index on the left. Plain HTML, no build step.
 
 The main folder holds only the site's frame (user, 2026-11-28): this file, the CSS, the JS (to come), `main.md`, the
 home page and `tutorial.json`; every other page is in one of four folders.
@@ -14,7 +14,7 @@ home page and `tutorial.json`; every other page is in one of four folders.
 | `tutorial.json` | The structure: the bar's parts, each part's page and index, each lesson's example program (`examples/<topic>/<name>`) - the data the JS will read |
 | `main.md` | The plan in words: the site as a simple text hierarchy - what will be built |
 | `learn/` | The learning pages: `learn.html` (the tutorial's index, as w3schools' C# one, and its first page), `ownership.html` (one owner, moving, borrowing, one writer), `services.html` (the problem, what a service is - designed) |
-| `special/` | Pages made for a topic, and the reference cards (more to come - L15.4): `FusionTypes.html` (every type: default, range, size, status), `DataStructures.html` (every data structure, Fusion's and other languages'), `ArrayCube.html` (an array of 3 dimensions as a cube), `fusion.ebnf.html` (the grammar - written by `tools/ebnf_html.py`, never by hand) |
+| `special/` | `reference.html` - Reference Sheets: what each sheet is; its index (shared by the Ownership, Services, HIDL and Cross Compiler pages) a folding group per page. Pages made for a topic, and the reference cards (more to come - L15.4, each added to reference.html and its index): `FusionTypes.html` (every type: default, range, size, status), `DataStructures.html` (every data structure, Fusion's and other languages'), `ArrayCube.html` (an array of 3 dimensions as a cube), `fusion.ebnf.html` (the grammar - written by `tools/ebnf_html.py`, never by hand) |
 | `hidl/` | HIDL - `hidl.html` (an idea - a first page); its pages once HIDL exists (Task 41) |
 | `cross-compiler/` | The cross compiler - `cross-compiler.html` (an idea - a first page); its pages once Fusion loads other languages (Task 49) |
 
@@ -30,5 +30,5 @@ home page and `tutorial.json`; every other page is in one of four folders.
    compiler hasn't seen; a part not built yet is marked designed / idea (Services, HIDL, Cross Compiler)
 5. ASCII in the files (Rule 2) - HTML entities where a character needs it (the icon: `&#127959;&#65039;`)
 6. `tutorial.json` and `main.md` change together - the same parts, indexes and lessons
-7. The same top bar on every page (Home, Learn, Ownership, Services, HIDL, Cross Compiler, GitHub - GitHub opens in a
-   new tab); a page made by hand copies it exactly until the JS builds it
+7. The same top bar on every page (Home, Learn, Reference Sheets, GitHub - GitHub opens in a new tab); a page made by hand copies it exactly until the JS builds it
+8. A page with several parts is a folding group in its index (user, 2026-11-28) - several groups may be open at once (`<details>`); the page you are on has its group open

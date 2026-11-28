@@ -1033,3 +1033,13 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE 2026-11-28] 63.2 Renaming as it is imported - `{ square as sq }` (D.242)
 	[DONE 2026-11-28] 63.3 Grouped import blocks - indented or in { } (MOD.008, D.243)
 	[DONE 2026-11-28] 63.4 Closing - tests, the shapes example, spec 150 truth table, ebnf, the documents; Later checked again
+
+#### 64 The site: the top bar and a Reference Sheets page (user, 2026-11-28 - L15.3, L15.4) [DONE 2026-11-28] [index](#index)
+	Get the HTML up to date first, then go on with the site (L15.3: one JS file, a page per lesson).
+	[DONE 2026-11-28] 64.1 The top bar on every page: Home, Learn, Reference Sheets, GitHub (Ownership, Services, HIDL and Cross
+		Compiler move under Reference Sheets)
+	[DONE 2026-11-28] 64.2 special/reference.html - Reference Sheets: a page explaining each sheet; its left index one folding group
+		per page with sections of its own (Ownership, Services, HIDL, Cross Compiler - their sections), and a
+		Reference sheets group (Array Cube, Data Structures, Fusion grammar, Fusion Types); several groups open at once
+	[DONE 2026-11-28] 64.3 The Ownership, Services, HIDL and Cross Compiler pages share that index - their own group open
+	[DONE 2026-11-28] 64.4 tutorial.json, main.md and the site's CLAUDE.md in step; no broken link

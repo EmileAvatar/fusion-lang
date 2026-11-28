@@ -33,19 +33,19 @@ Top bar
 |   +-- [Fusion Collections]          Lists, Maps, Generics
 |   +-- [Fusion Errors]               Errors, try / catch, the null guard
 |
-+-- Ownership             one owner, one writer - in detail
-|   +-- One owner / Moving / Borrowing / readonly / One writer
++-- Reference Sheets      the big ideas in detail, and reference cards          special/reference.html
+|   +-- About the sheets
+|   +-- Ownership (folds)        One owner / Moving / Borrowing / One writer / Settings     learn/ownership.html
+|   +-- Services (folds)         The problem / What a service is / Using one / Why    (designed - Task 42)
+|   +-- HIDL (folds)             What HIDL will be / Ideas                             (an idea - Task 41)
+|   +-- Cross Compiler (folds)   Other languages through Fusion / How it is named      (an idea - Task 49)
+|   +-- Reference sheets (folds) Array Cube / Data Structures / Fusion grammar / Fusion Types   special/
 |
-+-- Services              what a service is and why - in detail      (designed - Task 42)
-|   +-- The problem: races, locks, deadlocks / What a service is / Using one / Why it solves them
-|
-+-- HIDL                  hardware described in Fusion                (an idea - Task 41)
-+-- Cross Compiler        other languages through Fusion: Lang.<Language>.Fusion   (an idea)
 +-- GitHub                the project's repository - opens in a new tab
 ```
-`[...]` a group heading - never folds. `(folds)` an item with items of its own.
+`[...]` a group heading - never folds. `(folds)` an item with items of its own - several may be open at once.
 
 **Built so far (2026-11-22) - a first version to work with, completed later:** `index.html` (Home), `learn/learn.html`
 (the Learn index and its first page), `learn/ownership.html`, `learn/services.html`, `hidl/hidl.html`, `cross-compiler/cross-compiler.html` (a
-first page each, with its own index), `site.css`, `fusion-code.css`, `tutorial.json`. **Next:** one JS file - it
+first page each, with its own index), `site.css`, `fusion-code.css`, `tutorial.json`. **2026-11-28 (Task 64):** the top bar is Home, Learn, Reference Sheets, GitHub; Ownership, Services, HIDL and Cross Compiler share the Reference Sheets index (`special/reference.html`), their own group open. **Next:** one JS file - it
 builds the bar and each part's index from `tutorial.json`; then a page per lesson.
