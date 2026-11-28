@@ -8302,3 +8302,29 @@ block it becomes unclear (an error naming both - D.226): `safety.mode` / `build.
 #### 62.3 `[build] mode` (D.238, SET.020)
 - debug (default) / release; read in code as `Fusion.Settings.build.mode` (61.4)
 - Tests: the setting, a bad value; release drops running asserts (62.2)
+
+---
+
+## Task 63 (done 2026-11-28) - Import only some names (L10.1, MOD.005 - user, 2026-11-28)
+
+**Settings:** none.
+
+Today: `import money.Price` - one name, no prefix; `import money.*` - every public name (Task 18.4.2).
+
+#### 63.1 Several names in one import (Q.111)
+- `import geometry { square, circle }` - the parser makes one `import geometry.square` per name, so every rule of
+  a one-name import holds: no prefix, public only (`internal` in its namespace), a clash with the file's own name
+  or another import an error
+- Over several lines in the braces; a module in a namespace (`import SQL.Database { connect, Conn }`); a quoted
+  folder (`import "C:/vendor".SQL.Database { connect }`)
+- Errors: an empty `{ }`, a name twice, a name the module doesn't have (listing what it has), a private one
+
+#### 63.2 Renaming as it is imported (Q.112, if A)
+- `{ square as sq }` and `import geometry.square as sq` - the name known only as `sq` in that file
+
+#### 63.3 Grouped import blocks (Q.113, only if A)
+
+#### 63.4 Closing
+- Tests (tests/test_import_names.py) - each rule a row in spec 150's truth table; an example in
+  examples/13_projects (a module and a main file); spec 150, fusion.ebnf, SYNTAX_REFERENCE, FeatureTree, the
+  showcase, Decisions MOD.005 BUILT; FEATURES L10.1 done; the Later list checked again

@@ -1026,3 +1026,10 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE 2026-11-28] 62.1 Constants worked out while compiling - `int[BUFFER]`, a value past its type a compile error (D.237) - src/semantic/comptime.py, tests/test_comptime.py, syntax_constants
 	[DONE 2026-11-28] 62.2 `assert cond, "message"` - all constants: while compiling; else while running, an AssertionError (D.238) - `assert` a keyword (76), the editors' grammar, the self-hosted lexer
 	[DONE 2026-11-28] 62.3 `[build] mode` - debug (default) / release: a release build leaves the running asserts out (D.238)
+
+#### 63 Import only some names: `import geometry { square, circle }` (L10.1, MOD.005 - user, 2026-11-28) [DONE 2026-11-28] [index](#index)
+	The plan: files/taskSummary2.md; questions Q.111-Q.113.
+	[DONE 2026-11-28] 63.1 Several names in one import - `import geometry { a, b }` and `from geometry import a, b` (D.241) - tests/test_import_names.py, examples/13_projects/shapes
+	[DONE 2026-11-28] 63.2 Renaming as it is imported - `{ square as sq }` (D.242)
+	[DONE 2026-11-28] 63.3 Grouped import blocks - indented or in { } (MOD.008, D.243)
+	[DONE 2026-11-28] 63.4 Closing - tests, the shapes example, spec 150 truth table, ebnf, the documents; Later checked again
