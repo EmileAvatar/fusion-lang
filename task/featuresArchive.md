@@ -1020,3 +1020,9 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 		user's approval
 	[DONE 2026-11-28] 61.6 Closing - L13.4 closed, the documents (showcase fusion.toml loopLimit, the template's loop
 		shapes), Later checked again - nothing more it makes possible
+
+#### 62 comptime levels 1 and 2: constants worked out while compiling, `assert`, `[build] mode` (user, 2026-11-28) [DONE 2026-11-28] [index](#index)
+	The plan: files/taskSummary2.md; D.237, D.238 (Q.107, Q.108). From Later: L7.8 (assert).
+	[DONE 2026-11-28] 62.1 Constants worked out while compiling - `int[BUFFER]`, a value past its type a compile error (D.237) - src/semantic/comptime.py, tests/test_comptime.py, syntax_constants
+	[DONE 2026-11-28] 62.2 `assert cond, "message"` - all constants: while compiling; else while running, an AssertionError (D.238) - `assert` a keyword (76), the editors' grammar, the self-hosted lexer
+	[DONE 2026-11-28] 62.3 `[build] mode` - debug (default) / release: a release build leaves the running asserts out (D.238)

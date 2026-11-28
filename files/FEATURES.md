@@ -99,7 +99,6 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
-| [62](#task-62) | comptime levels 1 and 2: constants worked out while compiling, `assert`, `[build] mode` | 2 | active |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [59](#task-59) | Review the research points: Rust, Zig, `comptime`, the service gaps - before self-hosting | 2 | open |
@@ -343,13 +342,6 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 55.3 DSLs: Martin Fowler, "Introduction to Domain Specific Languages" (external vs internal DSLs,
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
-
-<a id="task-62"></a>
-#### 62 comptime levels 1 and 2: constants worked out while compiling, `assert`, `[build] mode` (user, 2026-11-28) [ ] [index](#index)
-	The plan: files/taskSummary2.md; D.237, D.238 (Q.107, Q.108). From Later: L7.8 (assert).
-	[DONE 2026-11-28] 62.1 Constants worked out while compiling - `int[BUFFER]`, a value past its type a compile error (D.237) - src/semantic/comptime.py, tests/test_comptime.py, syntax_constants
-	[DONE 2026-11-28] 62.2 `assert cond, "message"` - all constants: while compiling; else while running, an AssertionError (D.238) - `assert` a keyword (76), the editors' grammar, the self-hosted lexer
-	[DONE 2026-11-28] 62.3 `[build] mode` - debug (default) / release: a release build leaves the running asserts out (D.238)
 
 <a id="task-59"></a>
 #### 59 Review the research points: Rust, Zig, `comptime`, the service gaps (user, 2026-11-17) [ ] [index](#index)
@@ -976,7 +968,7 @@ Each time a task or section is finished, this list is checked for items the curr
 		[ ] L9.1 `?` after a call: return its error from this function at once (`loadConfig("x")?`)
 		[POSTPONED - with each feature] L9.2 More error types (Task 26 list, 2026-10-16): NetworkError /
 			TimeoutError (a network module), ParseError (JSON / data modules), CancelledError
-			(threads), AssertionError (an `assert` statement), NotSupportedError (a backend that
+			(threads), AssertionError (an `assert` statement - built 62.2), NotSupportedError (a backend that
 			can't do something) - each an Error subtype
 	L10 Modules, interop and hardware
 		[ ] L10.1 Import only some names from a module: `import geometry { square, circle }`

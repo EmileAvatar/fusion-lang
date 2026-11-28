@@ -8273,3 +8273,32 @@ default 1,000,000) - into files/fusionSettings.xml once built; nothing else.
 #### After Task 61: 59.4 the `comptime` review
 - Research R4.4, files/Research/RustZig/Points.md section 4 - gone through with the user: take, a setting, or rejected
 - 61.4's settings read while compiling are the first, simple piece of it - the review decides what more
+
+---
+
+## Task 62 (done 2026-11-28) - comptime levels 1 and 2 (user, 2026-11-28 - D.237, D.238)
+
+**Settings:** `[build] mode` = debug (default) / release - into files/fusionSettings.xml. A release build leaves
+the running asserts out. Note: `mode` is then in [safety] and [build] - written alone in a `Fusion.Settings`
+block it becomes unclear (an error naming both - D.226): `safety.mode` / `build.mode`.
+
+#### 62.1 Constants worked out while compiling (D.237)
+- A module `const` of a number / bool type made only of written values and other consts: the compiler works its
+  value out (the enum evaluator, ConstantValues) and writes it as a literal; past its type (FusionType's min / max)
+  or divided by 0 a compile error
+- An array's size may name such a const: `int[BUFFER] data`, `int[ROWS][COLS] grid`
+- Tests: each type's range, a chain of consts, division by 0, a non-constant (a call) left to run as today, an
+  array size by name (one and two dimensions), an unknown / non-int / 0 size an error; example syntax_constants
+
+#### 62.2 `assert cond, "message"` (D.238, L7.8)
+- `assert` a keyword (was reserved - 76 keywords; the editors' grammar, the self-hosted lexer)
+- All constants (consts, settings, written values): checked while compiling - false a compile error with its
+  message, true nothing in the C
+- Otherwise: a debug build checks it while running - an AssertionError (a new built-in error) a `catch` handles;
+  a release build leaves it out (its condition not run at all - as C's assert)
+- The message: optional, written text
+- Tests: compile-time true / false, a setting, running true / false, caught, release leaves it out; example
+
+#### 62.3 `[build] mode` (D.238, SET.020)
+- debug (default) / release; read in code as `Fusion.Settings.build.mode` (61.4)
+- Tests: the setting, a bad value; release drops running asserts (62.2)
