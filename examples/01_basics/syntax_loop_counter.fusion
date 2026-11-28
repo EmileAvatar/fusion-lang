@@ -1,0 +1,17 @@
+long function lastPass()
+    long last = 0
+    for i in 0...2
+        last = loopCounter                  // this function's own loops: its [0]
+    return last
+
+void function main()
+    for row in 1...2
+        for col in 1...3
+            long r = loopCounter[0]         // the outermost loop
+            long c = loopCounter[1]         // the one inside it
+            print("pass {r}.{c}")
+        with
+            check >= 2                      // a check's >= N counts its own loop
+                print("row {row} stops at col {col}")
+    long n = lastPass()
+    print("lastPass {n}")

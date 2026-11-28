@@ -546,11 +546,11 @@ void function controlFlow(int n) {
         else: print("more digits")
     }
     // [built] A loop's checks, after each pass (Task 56.4, D.214-D.217): with a condition - its block, then the
-    //         loop ends; without one - a hook every pass / every Nth; loop.count the pass number
+    //         loop ends; without one - a hook every pass / every Nth; loopCounter the pass count
     while n < 1000000 {
         n = n + 1
     } with {
-        check 1000 { print("{loop.count} passes") }       // every 1000th pass - the loop carries on
+        check 1000 { print("{loopCounter} passes") }       // every 1000th pass - the loop carries on
         check 50 not isHealthy() { print("unhealthy") }  // tested every 50th pass
         check n > 500000                                 // ends the loop - no block needed
     }

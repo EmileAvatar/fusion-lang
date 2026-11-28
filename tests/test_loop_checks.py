@@ -120,7 +120,7 @@ def test_label_errors(body, message):
      '    int y = x\n'
      'with\n'
      '    check 3\n'
-     '        print("pass {loop.count}")',
+     '        print("pass {loopCounter}")',
      ['pass 3', 'pass 6']),
     # every pass, no count
     ('for x in 1...3\n'
@@ -183,9 +183,9 @@ def test_label_errors(body, message):
      '        string bye = "bye {name}"\n'
      '        print(bye)',
      ['BOB!', 'CY!', 'bye cy']),
-    # loop.count in the body
+    # loopCounter in the body (D.235)
     ('for x in 5...7\n'
-     '    print("{loop.count}: {x}")',
+     '    print("{loopCounter}: {x}")',
      ['1: 5', '2: 6', '3: 7']),
     # exit loop outer from an inner loop's check
     ('outer: for x in 0...3\n'
@@ -267,7 +267,7 @@ def test_a_null_in_a_checks_condition():
     ('for x in 0...2\n    exit loop', "'exit loop' belongs in a loop's check - in the body, write 'break'"),
     ('for x in 0...2\n    print("x")\nwith\n    check x == 1\n        exit loop outer',
      "No loop labelled 'outer' around this exit loop"),
-    ('print("{loop.count}")', "'loop.count' is the pass number of a loop - use it inside one"),
+    ('print("{loopCounter}")', "'loopCounter' is the pass count of a loop - use it inside one (D.235)"),
 ])
 def test_check_errors(body, message):
     assert message in errors_of(main(body))

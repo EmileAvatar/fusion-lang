@@ -226,7 +226,7 @@ while_statement = [ loop_label ] "while" expression block [ end_marker ( "while"
 (* Task 56.4 (D.214-D.217): a loop's checks, run after each pass in order - `with` (indent), `} with {` (braces),
    `end loop with` (End). A check with a condition (or a pass count) runs its block, then ends the loop; without
    one it is a hook - every pass, or every Nth - and the loop carries on. In a check: no break / continue;
-   `exit loop [label]` leaves an outer loop. `loop.count` - the pass number *)
+   `exit loop [label]` leaves an outer loop. `loopCounter` / `loopCounter[i]` - the pass count *)
 with_part = "with" ( INDENT check_line { check_line } DEDENT | "{" check_line { check_line } "}" ) ;
 check_line = "check" [ integer ] [ ( ">=" | ">" | "==" ) integer | expression ] [ block ] NEWLINE ;
 

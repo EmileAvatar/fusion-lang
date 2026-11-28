@@ -14,7 +14,7 @@ void function main()
         load = load + 9
     with
         check 3                         // no condition: every 3rd pass - the loop carries on
-            print("pass {loop.count}: load {load}")
+            print("pass {loopCounter}: load {load}")
         check 2 not healthy(load)       // a condition, tested every 2nd pass: true - its block, then the end
             print("overloaded at {load}")
         check >= 100                    // the passes so far - a limit of its own

@@ -348,7 +348,7 @@ then each point is decided and solved completely. One line per section and per l
 #### 61 `loopCounter`, `loop`, do-while, settings read in code, the tests split across cores (user, 2026-11-28) [ ] [index](#index)
 	The plan: files/taskSummary2.md; D.230-D.236. From Later: L7.2, L7.5, L13.1, L2.5 (part); L13.4 closed.
 	[DONE 2026-11-28] 61.1a A one-slot array read as a value (D.236) - tests/test_one_slot_array.py, syntax_one_slot_array
-	[ ] 61.1b `loopCounter` - every loop's pass count, read only, a kept name; nested `[0]` the outermost (D.235)
+	[DONE 2026-11-28] 61.1b `loopCounter` - every loop's pass count, read only, a kept name; nested `[0]` the outermost (D.235) - tests/test_loop_counter.py, syntax_loop_counter; `loop.count` gone
 	[ ] 61.2 The `loop` statement: no way out an error; without a sure end `[safety] loopLimit` added (D.230, D.233, D.234)
 	[ ] 61.3 do-while: `do` body `while cond` (D.231)
 	[ ] 61.4 Settings read in code: `Fusion.Settings.name`, read only, built into the exe (D.232)

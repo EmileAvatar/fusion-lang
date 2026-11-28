@@ -463,8 +463,18 @@ class AssignmentStmt(ASTNode):
 
 @dataclass
 class LoopCountExpr(ASTNode):
-    """`loop.count` - the pass number of the loop around it (Task 56.4, D.217), read-only."""
+    """`loopCounter` / `loopCounter[1]` - a loop's pass count, read only (Task 61.1b, D.235; was `loop.count`, 56.4).
+
+    index: the written number - 0 the outermost loop in this function; None: `loopCounter` alone, the same as [0]
+    own: True for the count `check >= N` compares - the loop the check belongs to
+    target_id: the loop it reads (its `loop_id`), set by the type checker"""
     inferred_type: Optional['TypeNode'] = None
+    index: Optional[ASTNode] = None
+    own: bool = False
+    target_id: Optional[int] = None
+
+
+LOOP_COUNTER = 'loopCounter'     # a name kept by the compiler - never declared (D.235)
 
 
 @dataclass

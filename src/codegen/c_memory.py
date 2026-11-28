@@ -1028,7 +1028,7 @@ class MemoryManagementMixin:
             scope['loop_label'], self.next_loop_label = self.next_loop_label, None   # `outer: for` (56.3)
             record = scope['loop_label']
             if record['counted']:
-                self.emit(f"{record['c']}_pass++;")                         # loop.count (56.4)
+                self.emit(f"{record['c']}_pass++;")                         # loopCounter (61.1b)
             if record.get('limit'):                                         # [safety] maxIterations (56.5)
                 self.emit(f"if ({record['c']}_pass > {record['limit']}LL) fusion_fail(FUSION_KIND_LoopLimitError, "
                           f"{record['where']}, \"the loop passed [safety] maxIterations - {record['limit']} "

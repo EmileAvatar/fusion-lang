@@ -579,13 +579,18 @@ class Parser:
         Raises:
             ParserError: If token is not a valid primary expression
         """
-        # `loop.count` - the pass number of the loop around it (Task 56.4, D.217)
+        # `loopCounter`, `loopCounter[1]` - a loop's pass count (Task 61.1b, D.235)
+        if self.check(TokenType.IDENTIFIER) and self.peek().value == LOOP_COUNTER:
+            start = self.advance()
+            index = None
+            if self.match(TokenType.LBRACKET):
+                index = self.parse_expression()
+                self.consume(TokenType.RBRACKET, "Expected ']' after loopCounter's index")
+            return LoopCountExpr(location=start.location, index=index)
         if self.check(TokenType.LOOP) and self.peek(1).type == TokenType.DOT \
                 and self.peek(2).type == TokenType.IDENTIFIER and self.peek(2).value == 'count':
-            start = self.advance()
-            self.advance()
-            self.advance()
-            return LoopCountExpr(location=start.location)
+            raise ParserError(self.peek(), "'loop.count' is now 'loopCounter' - the pass count of the loop "
+                                           "(loopCounter[0] the outermost when loops are nested - D.235)")
 
         # `::total` - the module's variable, where a local of that name hides it (47.12, D.200)
         if self.check(TokenType.COLON) and self.peek(1).type == TokenType.COLON \
@@ -2120,7 +2125,7 @@ class Parser:
         parts = []
 
         def count():
-            return LoopCountExpr(location=start.location)
+            return LoopCountExpr(location=start.location, own=True)     # this check's own loop (D.235)
 
         def number(token) -> LiteralExpr:
             return LiteralExpr(location=token.location, value=int(str(token.value).replace('_', '')), type_hint='int')

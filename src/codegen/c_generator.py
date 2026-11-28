@@ -104,32 +104,8 @@ static inline void* fusion_cast(void* o, int ok, const char* where, const char* 
 
 
 def _counts_passes(loop) -> bool:
-    """Whether a loop's own body reads `loop.count` - not one of a loop inside it (Task 56.4). The answer is kept
-    on the loop; references to declarations are not followed."""
-    known = getattr(loop, 'counts_passes', None)
-    if known is not None:
-        return known
-    from dataclasses import fields, is_dataclass
-    from src.parser.ast_nodes import LoopCountExpr
-    skip = ('location', 'inferred_type', 'scope', 'declaration', 'callee_declaration', 'resolved_arguments',
-            'methods', 'static_methods', 'symbol')
-    seen, todo, found = set(), [loop.body], False
-    while todo and not found:
-        node = todo.pop()
-        if isinstance(node, list):
-            todo.extend(node)
-            continue
-        if isinstance(node, (WhileStmt, ForStmt)) or not is_dataclass(node) or isinstance(node, type)                 or id(node) in seen:
-            continue
-        seen.add(id(node))
-        if isinstance(node, LoopCountExpr):
-            found = True
-            break
-        for f in fields(node):
-            if f.name not in skip:
-                todo.append(getattr(node, f.name))
-    loop.counts_passes = found
-    return found
+    """Whether a `loopCounter` reads this loop's pass count (Task 61.1b, D.235) - the type checker marks it."""
+    return bool(getattr(loop, 'counts_passes', False))
 
 
 class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixin, EqualityMixin,
@@ -2764,7 +2740,9 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
                   'counted': bool(getattr(node, 'has_checks', False) or _counts_passes(node) or limit),
                   'limit': limit, 'where': self._where(node)}
         if record['counted']:
-            self.emit(f"long long {record['c']}_pass = 0;")      # loop.count - one more at each pass (56.4)
+            self.emit(f"long long {record['c']}_pass = 0;")      # loopCounter - one more at each pass (61.1b)
+        self.loop_records = getattr(self, 'loop_records', {})
+        self.loop_records[getattr(node, 'loop_id', None)] = record
         self.next_loop_label = record
         node.label_open = True
         try:
@@ -2808,11 +2786,11 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         self.emit_line(f"goto {record['c']}_checks")
 
     def visit_LoopCountExpr(self, node) -> str:
-        """`loop.count` - the innermost loop's pass counter (56.4, D.217)."""
-        for scope in reversed(self.cleanup_scopes):
-            if scope['kind'] == 'loop':
-                return f"{scope['loop_label']['c']}_pass"
-        raise NotImplementedError('loop.count outside a loop')
+        """`loopCounter` / `loopCounter[i]` - the pass counter of the loop the type checker chose (61.1b, D.235)."""
+        record = getattr(self, 'loop_records', {}).get(node.target_id)
+        if record is None:
+            raise NotImplementedError('loopCounter: its loop has no counter')
+        return f"{record['c']}_pass"
 
     def visit_BreakStmt(self, node: BreakStmt) -> str:
         """Generate C code for break statement.

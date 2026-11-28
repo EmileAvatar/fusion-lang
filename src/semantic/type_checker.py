@@ -12,7 +12,7 @@ from src.parser.ast_nodes import (
     LiteralExpr, IdentifierExpr, BinaryExpr, UnaryExpr, CallExpr, LambdaExpr, NamedArgument,
     InterpolatedStringExpr, StringExprPart, StringPositionalPart, ArrayLiteralExpr, IndexExpr, MemberExpr,
     StructDecl, StructField, TypeNode, PrimitiveType, FunctionType, ArrayType, StructType,
-    ListType, MapType, NewCollectionExpr, ConditionalExpr,
+    ListType, MapType, NewCollectionExpr, ConditionalExpr, LoopCountExpr,
     EnumType, EnumValueExpr, EnumStaticCall, ErrorType, ErrorActiveExpr, WidenExpr,
     PassingExpr, ObjectMakeExpr,
 )
@@ -24,6 +24,7 @@ from .collection_rules import CollectionRulesMixin
 from .many_dims import ManyDimsMixin
 from .generics import GenericsMixin
 from .ranges import RangesMixin, range_kind
+from .loop_counter import resolve_loop_count
 from .enums import EnumRulesMixin, ENUM_METHODS
 from .error_rules import ErrorRulesMixin
 from .struct_parents import StructParentRulesMixin, flat_field_names
@@ -856,12 +857,21 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
     # ========================================================================
 
     def visit_LoopCountExpr(self, node) -> TypeNode:
-        """`loop.count` - the pass number of the loop around it, a long (Task 56.4, D.217)."""
-        if not getattr(self, 'loop_depth', 0) and node.inferred_type is None:   # checked again later: once is enough
-            self.errors.append(SemanticError("'loop.count' is the pass number of a loop - use it inside one",
-                                             node.location))
-        node.inferred_type = PrimitiveType(location=node.location, name='long')
-        return node.inferred_type
+        """`loopCounter` / `loopCounter[1]` - a loop's pass count, a long (Task 61.1b, D.235)."""
+        return resolve_loop_count(self, node)
+
+    def enter_loop(self, node) -> None:
+        """A loop's body is checked: it joins the loops around (`loopCounter[i]`, D.235) - each loop an id."""
+        if getattr(node, 'loop_id', None) is None:
+            TypeChecker.loops_made = getattr(TypeChecker, 'loops_made', 0) + 1
+            node.loop_id = TypeChecker.loops_made
+        self.loop_stack = getattr(self, 'loop_stack', [])
+        self.loop_stack.append(node)
+        self.loop_depth = getattr(self, 'loop_depth', 0) + 1
+
+    def leave_loop(self) -> None:
+        self.loop_stack.pop()
+        self.loop_depth -= 1
 
     def visit_LiteralExpr(self, node: LiteralExpr) -> TypeNode:
         """Return the type of a literal.
@@ -2858,7 +2868,11 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             # body (Task 18.1.3). A block body (built directly as an AST, not parsed) keeps
             # any return type it was given, or is void
             self.current_function_return_type = node.return_type
-            body_type = self.visit(node.body)
+            outer_loops, self.loop_stack = getattr(self, 'loop_stack', []), []    # its own frame (D.235)
+            try:
+                body_type = self.visit(node.body)
+            finally:
+                self.loop_stack = outer_loops
             if node.return_type is None:
                 if isinstance(node.body, BlockStmt) or body_type is None:
                     node.return_type = PrimitiveType(location=node.location, name='void')
@@ -3329,6 +3343,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             if self.enum_field_assigned(node.target):          # EARTH.mass = 1.0 (47.3, D.190)
                 return
             self._check_member_assignment(node)
+        elif isinstance(node.target, LoopCountExpr):
+            self.errors.append(SemanticError(
+                "'loopCounter' is read only - the compiler counts the passes (D.235)", node.target.location))
         else:
             self.errors.append(SemanticError(
                 "Assignment target must be an identifier, array index, or struct field",
@@ -3724,11 +3741,11 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             ))
 
         # Check body
-        self.loop_depth = getattr(self, 'loop_depth', 0) + 1     # loop.count (56.4)
+        self.enter_loop(node)                                    # loopCounter (61.1b)
         try:
             self.visit(node.body)
         finally:
-            self.loop_depth -= 1
+            self.leave_loop()
 
     def visit_ForStmt(self, node: ForStmt) -> None:
         """Check for loop (basic check for now).
@@ -3752,11 +3769,11 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         root = loop[2] if loop is not None and len(loop) > 2 else None
         if root is not None:
             looped.append(root)
-        self.loop_depth = getattr(self, 'loop_depth', 0) + 1     # loop.count (56.4)
+        self.enter_loop(node)                                    # loopCounter (61.1b)
         try:
             self.visit(node.body)
         finally:
-            self.loop_depth -= 1
+            self.leave_loop()
             if root is not None:
                 looped.pop()
 

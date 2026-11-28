@@ -30,6 +30,7 @@ from .heap_arrays import mark_heap_arrays
 from .generics import take_generic_functions, variadic_parameters
 from .interfaces import check_interfaces
 from .case_names import check_case_names
+from .loop_counter import kept_name_errors
 from .ownership import check_ownership
 
 # [memory] assignment when no setting is given: "move" since Task 48.9 (D.102)
@@ -211,6 +212,7 @@ class SemanticAnalyzer:
 
         if not self.case_sensitive:       # 32.11 - the names as written, before any rewrite
             self.errors.extend(check_case_names(ast))
+        self.errors.extend(kept_name_errors(ast))      # loopCounter never declared (61.1b, D.235)
 
         # The Currency module (47.2b, D.186): Currency.fusion added when money is used - first, so every
         # pass after this treats it as the program's own class

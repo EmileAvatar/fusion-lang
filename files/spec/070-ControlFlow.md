@@ -180,7 +180,7 @@ while processing                     // indent style
     doWork()
 with
     check 100                        // no condition: every 100th pass - a hook, the loop carries on
-        print("{loop.count} passes")
+        print("{loopCounter} passes")
     check 50 not isHealthy()         // a condition, tested every 50th pass: true - the block, then the loop ends
         print("unhealthy")
     check >= 100000                  // the passes so far
@@ -210,7 +210,9 @@ end loop with
 
 * Inside a check's block: `break` and `continue` are errors (the check ends the loop by itself); `return` leaves the
   function; `exit loop outer` leaves an outer loop too (D.215, D.219)
-* `loop.count` - the pass number, in the body and the checks (read-only - D.217)
+* `loopCounter` - the pass count (1 in the first pass), in the body and the checks; read only, a name kept by the
+  compiler; nested loops `loopCounter[0]` the outermost in the function, `[1]` the next - alone it is `[0]`; each
+  function call its own (D.235, Task 61.1b - was `loop.count`, D.217)
 * `[safety] maxIterations` (default 0 = no limit - D.218): a `while` or `loop` that passes it stops with a
   LoopLimitError (a built-in error a `catch` can handle) naming its line and the limit - never a silent stop; a `for`
   over a range or a collection ends by itself and has no limit; a loop with its own `check >= N` uses that instead
@@ -235,6 +237,24 @@ end loop with
 | maxIterations 0 / above 0 - a `while` past it | nothing / a LoopLimitError |
 | maxIterations above 0 - a `for` over a range | no limit |
 | maxIterations above 0 - a loop with `check >= N` | its own check, not the limit |
+
+**`loopCounter` (D.235) - each row a test in tests/test_loop_counter.py:**
+
+| Loops nested | Written | In | Reads |
+|---|---|---|---|
+| 1 | `loopCounter` | the body / a check | the loop's passes |
+| 2 | `loopCounter[0]` / `loopCounter` | the inner body | the outer loop's passes |
+| 2 | `loopCounter[1]` | the inner body | the inner loop's passes |
+| 3 | `loopCounter[2]` | the innermost body | the innermost loop's |
+| 2 | `check >= N` | the inner loop's check | the inner loop's own passes |
+| 2, one after another | `loopCounter` | each body | each counts from 1 |
+| a function called in a loop | `loopCounter` | its own loop | its own passes - [0] its own outermost |
+| recursion | `loopCounter` | each call | each call's own |
+| a lambda in a loop | `loopCounter` | the lambda | an error - a frame of its own, no loop around |
+| 1 | `loopCounter[1]` / `loopCounter[j]` | the body | an error - past the loops / not a written number |
+| none | `loopCounter` | anywhere | an error - use it inside a loop |
+| - | `int loopCounter`, a parameter, field, function, loop variable | - | an error - a kept name |
+| - | `loopCounter = 1` | - | an error - read only |
 
 ---
 

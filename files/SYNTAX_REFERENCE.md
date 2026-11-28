@@ -83,7 +83,7 @@ void function main()
         load = load + 9
     with
         check 3                         // no condition: every 3rd pass - the loop carries on
-            print("pass {loop.count}: load {load}")
+            print("pass {loopCounter}: load {load}")
         check 2 not healthy(load)       // a condition, tested every 2nd pass: true - its block, then the end
             print("overloaded at {load}")
         check >= 100                    // the passes so far - a limit of its own
@@ -99,10 +99,36 @@ void function main()
 ```
 A check with a condition (or `>= N` / `> N` / `== N` on the passes so far) runs its block, then the loop ends -
 `break` and `continue` aren't allowed in it, `return` is. Without a condition it is a hook - every pass, or every Nth -
-and the loop carries on. `loop.count` is the pass number. In braces: `} with { check ... { } }`; in End style:
+and the loop carries on. `loopCounter` is the pass count (below). In braces: `} with { check ... { } }`; in End style:
 `end loop with`. `[safety] maxIterations = N` (default 0 - no limit) stops a `while` past N passes with a
 LoopLimitError a `catch` can handle; a `for` over a range or a collection has no limit, and a loop with its own
 `check >= N` uses that (D.218).
+
+#### `loopCounter`: every loop's pass count (Task 61.1b)
+
+<!-- example: syntax_loop_counter | task: 61.1b | folder: 01_basics -->
+```fusion
+long function lastPass()
+    long last = 0
+    for i in 0...2
+        last = loopCounter                  // this function's own loops: its [0]
+    return last
+
+void function main()
+    for row in 1...2
+        for col in 1...3
+            long r = loopCounter[0]         // the outermost loop
+            long c = loopCounter[1]         // the one inside it
+            print("pass {r}.{c}")
+        with
+            check >= 2                      // a check's >= N counts its own loop
+                print("row {row} stops at col {col}")
+    long n = lastPass()
+    print("lastPass {n}")
+```
+Every loop has `loopCounter`, made by the compiler: 1 in the first pass, read only, a name nothing else may use.
+With loops nested, `loopCounter[0]` is the outermost in the function and `loopCounter` alone is `[0]`; each function
+call has its own (D.235). A loop gets a counter only when something reads it (D.220).
 
 #### Ranges: `1...10` in a loop and in a match
 

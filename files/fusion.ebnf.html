@@ -544,7 +544,7 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <div class="comment">Task 56.4 (D.214-D.217): a loop&#x27;s checks, run after each pass in order - `with` (indent), `} with {` (braces),
    `end loop with` (End). A check with a condition (or a pass count) runs its block, then ends the loop; without
    one it is a hook - every pass, or every Nth - and the loop carries on. In a check: no break / continue;
-   `exit loop [label]` leaves an outer loop. `loop.count` - the pass number</div>
+   `exit loop [label]` leaves an outer loop. `loopCounter` / `loopCounter[i]` - the pass count</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">with_part</span> <span class="o">=</span> <span class="s">&quot;with&quot;</span> <span class="o">(</span> <span class="nt">INDENT</span> <span class="nt">check_line</span> <span class="o">{</span> <span class="nt">check_line</span> <span class="o">}</span> <span class="nt">DEDENT</span> <span class="o">|</span> <span class="s">&quot;{&quot;</span> <span class="nt">check_line</span> <span class="o">{</span> <span class="nt">check_line</span> <span class="o">}</span> <span class="s">&quot;}&quot;</span> <span class="o">)</span> <span class="o">;</span>

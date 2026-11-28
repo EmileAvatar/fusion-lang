@@ -32,7 +32,7 @@ Syntax
                               Fusion.Settings { } first in a file; settings.toml (none written)
    - Loop labels              outer: for ...; break outer / continue outer
    - Loop checks              a with part after the body: check 20 (a hook), check not ok() / check >= N (ends the
-                              loop); loop.count; exit loop outer; [safety] maxIterations - a LoopLimitError
+                              loop); loopCounter (nested [0] the outermost); exit loop outer; [safety] maxIterations - a LoopLimitError
    - Conditional              (cond) ? a : b
    - match                    match, fall match, match as a value, _ for unused fields
    - let / var                type from the value; let set once

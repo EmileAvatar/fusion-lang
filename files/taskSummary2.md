@@ -62,7 +62,7 @@ default 1,000,000) - into files/fusionSettings.xml once built; nothing else.
   array; a one-slot array of objects - null without a check a NullError, with `?.` fine (Rule 4b); example in
   SYNTAX_REFERENCE arrays
 
-#### 61.1b `loopCounter` (SYN.044, D.235)
+#### 61.1b `loopCounter` (SYN.044, D.235) - DONE 2026-11-28
 - Every loop's pass count (1 in the first pass), made by the compiler: read in the body and the checks only
 - A kept name: declared anywhere (a variable, parameter, field, function), assigned, or used outside a loop - an error
 - Nested: `loopCounter[0]` the outermost, `[1]` the next ...; `loopCounter` alone is `[0]` (61.1a's rule); an index past
