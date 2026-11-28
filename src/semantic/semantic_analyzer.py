@@ -73,13 +73,14 @@ class SemanticAnalyzer:
                  errors_config=None, numbers_config=None, modules_config=None,
                  conditions_config=None, visibility_config=None, interfaces_config=None, source_config=None, memory_config=None,
                  collections_config=None, arrays_config=None, generics_config=None, ranges_config=None,
-                 enums_config=None):
+                 enums_config=None, settings_data=None):
         """Initialize the semantic analyzer with all validation passes.
 
         Args:
             structs_config: The project's [structs] settings from settings.toml (Task 18.2) -
                 defaults if not given
         """
+        self.settings_data = settings_data or {}     # the project's settings - Fusion.Settings.name (61.4)
         self.structs_config = structs_config or StructsConfig()
         self.errors_config = errors_config   # [errors] returns / exceptions (Task 26.5)
         self.symbol_table = SymbolTable()
@@ -188,7 +189,8 @@ class SemanticAnalyzer:
                    conditions_config=c.conditions, visibility_config=c.visibility,
                    interfaces_config=c.interfaces, source_config=c.source, memory_config=c.memory,
                    collections_config=c.collections, arrays_config=c.arrays, generics_config=c.generics,
-                   ranges_config=c.ranges, enums_config=c.enums)
+                   ranges_config=c.ranges, enums_config=c.enums,
+                   settings_data=getattr(c, 'settings_data', None))
 
     def analyze(self, ast: ProgramNode) -> bool:
         """Analyze the AST and return True if no errors.
@@ -208,6 +210,7 @@ class SemanticAnalyzer:
             True if analysis succeeded (no errors), False otherwise
         """
         # Clear previous results
+        self.type_checker.settings_data = self.settings_data     # Fusion.Settings.name (61.4)
         self.errors.clear()
         self.warnings.clear()
 

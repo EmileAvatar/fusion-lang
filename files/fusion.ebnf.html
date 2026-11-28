@@ -746,13 +746,15 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <div class="head">
 <a class="task" href="../task/featuresArchive.md">47.12</a>
 <span class="status built">built</span>
-<div class="comment">a type word too: a function named double the module variable a local hides - [source] shadowing (47.12) new Car(&quot;Honda&quot;) - the same as Car(&quot;Honda&quot;) (32.10b) Task 46.2 an empty one (18.5) Entry&lt;string, int&gt;(&quot;a&quot;, 1) - 32.6</div>
+<div class="comment">a type word too: a function named double the module variable a local hides - [source] shadowing (47.12) a setting, read only (61.4, D.232) a loop&#x27;s pass count (61.1b, D.235) new Car(&quot;Honda&quot;) - the same as Car(&quot;Honda&quot;) (32.10b) Task 46.2 an empty one (18.5) Entry&lt;string, int&gt;(&quot;a&quot;, 1) - 32.6</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">primary</span> <span class="o">=</span>
       <span class="nt">literal</span>
     <span class="o">|</span> <span class="nt">identifier</span>                               <span class="c">(* a type word too: a function named double *)</span>
     <span class="o">|</span> <span class="s">&quot;::&quot;</span> <span class="nt">identifier</span>                          <span class="c">(* the module variable a local hides - [source] shadowing (47.12) *)</span>
+    <span class="o">|</span> <span class="s">&quot;Fusion&quot;</span> <span class="s">&quot;.&quot;</span> <span class="s">&quot;Settings&quot;</span> <span class="s">&quot;.&quot;</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;.&quot;</span> <span class="nt">identifier</span> <span class="o">]</span>   <span class="c">(* a setting, read only (61.4, D.232) *)</span>
+    <span class="o">|</span> <span class="s">&quot;loopCounter&quot;</span> <span class="o">[</span> <span class="s">&quot;[&quot;</span> <span class="nt">integer</span> <span class="s">&quot;]&quot;</span> <span class="o">]</span>        <span class="c">(* a loop&#x27;s pass count (61.1b, D.235) *)</span>
     <span class="o">|</span> <span class="s">&quot;this&quot;</span>
     <span class="o">|</span> <span class="s">&quot;null&quot;</span>
     <span class="o">|</span> <span class="s">&quot;new&quot;</span> <span class="nt">postfix</span>                            <span class="c">(* new Car(&quot;Honda&quot;) - the same as Car(&quot;Honda&quot;) (32.10b) *)</span>

@@ -1116,6 +1116,7 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
         messages=messages,
         warnings=warnings,
     )
+    config.settings_data = data                        # Fusion.Settings.name in the code (61.4, D.232)
     if wanted_format is not None and not from_block and wanted_format != format_of(config_path):
         # fusionSettingFormat names another format: write the settings in it, keep the old
         # file as a backup - only one settings file is active (Task 31)

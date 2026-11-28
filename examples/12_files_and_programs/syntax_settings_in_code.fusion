@@ -1,0 +1,9 @@
+void function main()
+    int limit = Fusion.Settings.maxIterations           // the name alone when one section has it
+    string mode = Fusion.Settings.safety.mode           // section.name otherwise
+    long loops = Fusion.Settings.loopLimit              // each one's default - no settings file here
+    print("maxIterations {limit}, mode {mode}, loopLimit {loops}")
+    if Fusion.Settings.safety.mode == "fast"            // decided while compiling
+        print("built for speed")                        // not built at all here
+    else
+        print("built to be safe")

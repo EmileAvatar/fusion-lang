@@ -579,6 +579,21 @@ class Parser:
         Raises:
             ParserError: If token is not a valid primary expression
         """
+        # `Fusion.Settings.name` / `Fusion.Settings.section.name` - a setting read in the code (Task 61.4, D.232)
+        if self.check(TokenType.IDENTIFIER) and self.peek().value == 'Fusion' \
+                and self.peek(1).type == TokenType.DOT and self.peek(2).type == TokenType.IDENTIFIER \
+                and self.peek(2).value == 'Settings' and self.peek(3).type == TokenType.DOT:
+            start = self.advance()
+            self.advance()
+            self.advance()
+            path = []
+            while self.match(TokenType.DOT):
+                path.append(self.consume(TokenType.IDENTIFIER, "Expected a setting's name after "
+                                                               "Fusion.Settings. - e.g. Fusion.Settings.maxIterations").value)
+            if len(path) > 2:
+                raise ParserError(self.previous(), "Fusion.Settings.name or Fusion.Settings.section.name (D.232)")
+            return SettingExpr(location=start.location, path=path)
+
         # `loopCounter`, `loopCounter[1]` - a loop's pass count (Task 61.1b, D.235)
         if self.check(TokenType.IDENTIFIER) and self.peek().value == LOOP_COUNTER:
             start = self.advance()

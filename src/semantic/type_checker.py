@@ -25,6 +25,7 @@ from .many_dims import ManyDimsMixin
 from .generics import GenericsMixin
 from .ranges import RangesMixin, range_kind
 from .loop_counter import resolve_loop_count
+from .settings_in_code import setting_type, constant_value, has_setting
 from .enums import EnumRulesMixin, ENUM_METHODS
 from .error_rules import ErrorRulesMixin
 from .struct_parents import StructParentRulesMixin, flat_field_names
@@ -859,6 +860,10 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
     def visit_LoopCountExpr(self, node) -> TypeNode:
         """`loopCounter` / `loopCounter[1]` - a loop's pass count, a long (Task 61.1b, D.235)."""
         return resolve_loop_count(self, node)
+
+    def visit_SettingExpr(self, node) -> TypeNode:
+        """`Fusion.Settings.name` - a setting's value, fixed when the program is built (Task 61.4, D.232)."""
+        return setting_type(self, node)
 
     def enter_loop(self, node) -> None:
         """A loop's body is checked: it joins the loops around (`loopCounter[i]`, D.235) - each loop an id."""
@@ -3343,6 +3348,10 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             if self.enum_field_assigned(node.target):          # EARTH.mass = 1.0 (47.3, D.190)
                 return
             self._check_member_assignment(node)
+        elif type(node.target).__name__ == 'SettingExpr':
+            self.errors.append(SemanticError(
+                "Fusion.Settings is read only - it says how the app is built; an app keeps its own settings "
+                "in its own code (D.232)", node.target.location))
         elif isinstance(node.target, LoopCountExpr):
             self.errors.append(SemanticError(
                 "'loopCounter' is read only - the compiler counts the passes (D.235)", node.target.location))
@@ -3668,6 +3677,10 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 f"If condition must be bool, got {self.type_to_string(condition_type)}",
                 node.condition.location
             ))
+        elif has_setting(node.condition):
+            decided = constant_value(node.condition)        # if Fusion.Settings.safety.mode == "fast" (D.232)
+            if isinstance(decided, bool):
+                node.decided = decided                      # only that branch is built
 
         # Check branches
         self.visit(node.then_branch)

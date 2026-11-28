@@ -92,7 +92,7 @@ default 1,000,000) - into files/fusionSettings.xml once built; nothing else.
 - `do` a new keyword (count 75): the lexer, the editors' grammar (build_grammar), the self-hosted lexer (35.0b list)
 - Tests: runs once when false at the start, continue, break, a check, nested; example syntax_do_while
 
-#### 61.4 Settings read in code: `Fusion.Settings.name` (L13.1, D.232)
+#### 61.4 Settings read in code: `Fusion.Settings.name` (L13.1, D.232) - DONE 2026-11-28
 - The compiler's settings - the settings file, a `Fusion.Settings { }` block or the default - read as constants
 - Fixed when the program is built: the values are inside the exe, no settings file read while it runs
 - They say how this app is compiled and runs - read only; an app keeps its own settings (loaded and saved while

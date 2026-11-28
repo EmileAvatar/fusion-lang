@@ -15,6 +15,11 @@ its default. Names are camelCase and read in any case, `_` ignored (`tab_width` 
 - **In the code** (Task 58.2, D.224, D.226): a `Fusion.Settings { ... }` block first in the file that starts the
   program is used instead of the settings file - `maxIterations = 100000` (the name alone when one section has it),
   `money.rounding = "halfUp"` (its section otherwise); in another file it is ignored with a warning (D.228)
+- **Read in the code** (Task 61.4, D.232): `Fusion.Settings.maxIterations`, `Fusion.Settings.safety.mode` - every
+  setting, named as in the block; its value from the file, the block or the default, fixed when the program is built
+  (inside the exe - no settings file beside it). Read only. An `if` on settings is decided while compiling - only the
+  branch that runs is built. These say how the app is compiled and runs; an app keeps its own settings (loaded and
+  saved while it runs) in its own code
 
 ```toml
 # settings.toml - a few settings; everything else keeps its default

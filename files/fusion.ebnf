@@ -324,6 +324,8 @@ primary =
       literal
     | identifier                               (* a type word too: a function named double *)
     | "::" identifier                          (* the module variable a local hides - [source] shadowing (47.12) *)
+    | "Fusion" "." "Settings" "." identifier [ "." identifier ]   (* a setting, read only (61.4, D.232) *)
+    | "loopCounter" [ "[" integer "]" ]        (* a loop's pass count (61.1b, D.235) *)
     | "this"
     | "null"
     | "new" postfix                            (* new Car("Honda") - the same as Car("Honda") (32.10b) *)

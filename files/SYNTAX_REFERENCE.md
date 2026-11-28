@@ -2974,6 +2974,24 @@ Fusion.Settings {
 ```
 A block in another file (one it imports) is ignored, with a warning naming the file whose settings are used (D.228).
 
+#### Settings read in the code: `Fusion.Settings.name` (Task 61.4)
+
+<!-- example: syntax_settings_in_code | task: 61.4 | folder: 12_files_and_programs -->
+```fusion
+void function main()
+    int limit = Fusion.Settings.maxIterations           // the name alone when one section has it
+    string mode = Fusion.Settings.safety.mode           // section.name otherwise
+    long loops = Fusion.Settings.loopLimit              // each one's default - no settings file here
+    print("maxIterations {limit}, mode {mode}, loopLimit {loops}")
+    if Fusion.Settings.safety.mode == "fast"            // decided while compiling
+        print("built for speed")                        // not built at all here
+    else
+        print("built to be safe")
+```
+With a `Fusion.Settings { }` block or a settings file, their values come from there. Every setting can be read, its value fixed when the program is built - it is inside the exe, so no settings file
+is needed beside it; read only (D.232). These say how the app is built and runs; an app's own settings, loaded and
+saved while it runs, are its own code's job.
+
 ```toml
 [project]
 fusionSettingFormat = "TOML"     # TOML / YAML / JSON / INI - change it and the next compile

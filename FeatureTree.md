@@ -30,6 +30,7 @@ Syntax
                               on a double; behind [ranges] decimals
    - Scripts                  python main.py run tidy.fusion - statements at the top, args, #!; built once, kept;
                               Fusion.Settings { } first in a file; settings.toml (none written)
+   - Settings in the code     Fusion.Settings.maxIterations - fixed when built, read only (61.4)
    - Loop labels              outer: for ...; break outer / continue outer
    - Loop checks              a with part after the body: check 20 (a hook), check not ok() / check >= N (ends the
                               loop); loopCounter (nested [0] the outermost); exit loop outer; [safety] maxIterations - a LoopLimitError

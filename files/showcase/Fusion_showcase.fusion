@@ -550,6 +550,8 @@ void function controlFlow(int n) {
     // [built] `loop` - no condition; no way out an error; without a sure end [safety] loopLimit is
     //         added (default 1,000,000); a check that never changes an error (61.2, D.230, D.233, D.234)
     // [built] do ... while cond - the body runs once first; continue goes to the condition (61.3, D.231)
+    // [built] Fusion.Settings.maxIterations / Fusion.Settings.safety.mode - a setting read in the code, fixed
+    //         when built, read only; an if on it builds one branch (61.4, D.232)
     while n < 1000000 {
         n = n + 1
     } with {

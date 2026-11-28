@@ -478,6 +478,15 @@ LOOP_COUNTER = 'loopCounter'     # a name kept by the compiler - never declared 
 
 
 @dataclass
+class SettingExpr(ASTNode):
+    """`Fusion.Settings.maxIterations` / `Fusion.Settings.safety.mode` - a project setting read in the code
+    (Task 61.4, D.232): fixed when the program is built, read only. The type checker puts its value in `literal`."""
+    path: List[str] = field(default_factory=list)
+    inferred_type: Optional['TypeNode'] = None
+    literal: Optional[ASTNode] = None
+
+
+@dataclass
 class IfStmt(ASTNode):
     """If statement: if condition { body } else { else_body }
 

@@ -351,7 +351,7 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE 2026-11-28] 61.1b `loopCounter` - every loop's pass count, read only, a kept name; nested `[0]` the outermost (D.235) - tests/test_loop_counter.py, syntax_loop_counter; `loop.count` gone
 	[DONE 2026-11-28] 61.2 The `loop` statement: no way out an error; without a sure end `[safety] loopLimit` added (D.230, D.233, D.234) - tests/test_loop_statement.py, syntax_loop; a check that never changes an error
 	[DONE 2026-11-28] 61.3 do-while: `do` body `while cond` (D.231) - tests/test_do_while.py, syntax_do_while; `do` a keyword (75), the editors' grammar, the self-hosted lexer
-	[ ] 61.4 Settings read in code: `Fusion.Settings.name`, read only, built into the exe (D.232)
+	[DONE 2026-11-28] 61.4 Settings read in code: `Fusion.Settings.name`, read only, built into the exe (D.232) - tests/test_settings_in_code.py, syntax_settings_in_code; an if on settings builds one branch
 	[ ] 61.5 The tests themselves split across cores - the slowest measured and split (61.5c the run-time built once:
 		only if approved)
 	[ ] 61.6 Closing - L13.4 closed, the documents, Later checked again
@@ -992,10 +992,10 @@ Each time a task or section is finished, this list is checked for items the curr
 		[ ] L12.1 println with a line ending: the PC's own, or set in settings.toml. Kept for later (user,
 			2026-10-24); note for developers: `print` already ends the line
 	L13 settings.toml settings
-		[ ] L13.1 A whole-program setting read from settings.toml at compile time (`config.build.mode`)
+		[DONE - 61.4] L13.1 A whole-program setting read from settings.toml at compile time - `Fusion.Settings.name`
 		[ ] L13.2 settings.toml: `block_styles` - allow only some block styles in a project
 		[ ] L13.3 settings.toml: `[threads] poolSize = "auto"` (one per CPU core)
-		[ ] L13.4 settings.toml: `[modules] paths` - extra folders searched for imported modules
+		[DONE - replaced by `[libraries]`, 57.3, D.213] L13.4 settings.toml: `[modules] paths` - extra folders searched for imported modules
 	L14 Example programs (was Task 34 - user, 2026-11-13: added once threading / the memory model exist)
 		[POSTPONED - needs threading, no task yet] L14.1 Multithreading / async example (was 16.4)
 		[POSTPONED to 38] L14.2 Memory model (Unique/Shared/Weak) example (was 16.6)

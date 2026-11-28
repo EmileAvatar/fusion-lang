@@ -2462,6 +2462,16 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         Returns:
             Empty string (code emitted directly)
         """
+        decided = getattr(node, 'decided', None)
+        if decided is not None:                # a setting decided it while compiling - one branch built (61.4)
+            branch = node.then_branch if decided else node.else_branch
+            if branch is not None:
+                self.emit('{')
+                self.indent()
+                self.visit(branch)
+                self.dedent()
+                self.emit('}')
+            return ''
         condition = self._settled_condition(self.visit(node.condition))
         self.emit(f'if ({condition}) {{')
         self.indent()
@@ -2790,6 +2800,10 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             self.emit_frees(list(reversed(scope['vars'])))
         record['checks_used'] = True
         self.emit_line(f"goto {record['c']}_checks")
+
+    def visit_SettingExpr(self, node) -> str:
+        """`Fusion.Settings.name` - the setting's value, written into the program (61.4, D.232)."""
+        return self.visit(node.literal)
 
     def visit_LoopCountExpr(self, node) -> str:
         """`loopCounter` / `loopCounter[i]` - the pass counter of the loop the type checker chose (61.1b, D.235)."""
