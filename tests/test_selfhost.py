@@ -24,19 +24,62 @@ from tests.test_runtime_header import TIER_1
 from tools.example_files import example_path
 
 ROOT = Path(__file__).resolve().parent.parent
-SELFHOST = ROOT / 'selfhost' / 'main.exe'
 
-# One worker for all of them (check.py's --dist loadgroup): the fixture builds selfhost/main.exe in place, once
-pytestmark = pytest.mark.xdist_group('selfhost')
+# Spread over every worker (61.5b): the compiler is built once into a shared folder - the first worker builds it
+# under a lock, the others wait for it - and each test works in a folder of its own.
+BUILD_DIR = Path(tempfile.gettempdir()) / 'fusion_selfhost_build'
 
 
-@pytest.fixture(scope='module')
-def selfhost():
-    """Build selfhost/main.fusion with the Python compiler (once per test run)."""
-    result = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(ROOT / 'selfhost' / 'main.fusion')],
+def _fingerprint() -> str:
+    """What the built compiler depends on: the self-hosted sources, the Python compiler, the run-time."""
+    import hashlib
+    digest = hashlib.sha256()
+    for folder, pattern in ((ROOT / 'selfhost', '*.fusion'), (ROOT / 'selfhost', 'settings.toml'),
+                            (ROOT / 'src', '*.py'), (ROOT / 'runtime', '*.h')):
+        for path in sorted(folder.rglob(pattern)):
+            stat = path.stat()
+            digest.update(f'{path.relative_to(ROOT)}:{stat.st_size}:{stat.st_mtime_ns}\n'.encode())
+    digest.update(str((ROOT / 'main.py').stat().st_mtime_ns).encode())
+    return digest.hexdigest()
+
+
+def _build_selfhost(fingerprint: str) -> None:
+    """Copy selfhost/ into BUILD_DIR and build it there (the caller holds the lock)."""
+    shutil.copytree(ROOT / 'selfhost', BUILD_DIR / 'selfhost', dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype'))
+    result = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(BUILD_DIR / 'selfhost' / 'main.fusion')],
                             capture_output=True, text=True, timeout=300)
     assert result.returncode == 0, result.stdout + result.stderr
-    return SELFHOST
+    (BUILD_DIR / 'fingerprint').write_text(fingerprint, encoding='utf-8')
+
+
+@pytest.fixture(scope='session')
+def selfhost():
+    """The self-hosted compiler built by the Python compiler - once per test run, shared by every worker."""
+    import os
+    import time
+    fingerprint = _fingerprint()
+    exe = BUILD_DIR / 'selfhost' / 'main.exe'
+    done = BUILD_DIR / 'fingerprint'
+    lock = Path(str(BUILD_DIR) + '.lock')
+    BUILD_DIR.mkdir(exist_ok=True)
+    waited = 0.0
+    while not (done.exists() and done.read_text(encoding='utf-8') == fingerprint and exe.exists()):
+        try:
+            os.mkdir(lock)                         # this worker builds it
+        except FileExistsError:
+            if time.time() - lock.stat().st_mtime > 600:
+                os.rmdir(lock)                     # left by a run that stopped - take it over
+            time.sleep(0.5)
+            waited += 0.5
+            assert waited < 600, 'waited 10 minutes for another worker to build the self-hosted compiler'
+            continue
+        try:
+            if not (done.exists() and done.read_text(encoding='utf-8') == fingerprint and exe.exists()):
+                _build_selfhost(fingerprint)
+        finally:
+            os.rmdir(lock)
+    return exe
 
 
 def shown(text: str) -> str:

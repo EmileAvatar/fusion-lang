@@ -352,8 +352,13 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE 2026-11-28] 61.2 The `loop` statement: no way out an error; without a sure end `[safety] loopLimit` added (D.230, D.233, D.234) - tests/test_loop_statement.py, syntax_loop; a check that never changes an error
 	[DONE 2026-11-28] 61.3 do-while: `do` body `while cond` (D.231) - tests/test_do_while.py, syntax_do_while; `do` a keyword (75), the editors' grammar, the self-hosted lexer
 	[DONE 2026-11-28] 61.4 Settings read in code: `Fusion.Settings.name`, read only, built into the exe (D.232) - tests/test_settings_in_code.py, syntax_settings_in_code; an if on settings builds one branch
-	[ ] 61.5 The tests themselves split across cores - the slowest measured and split (61.5c the run-time built once:
-		only if approved)
+	[DONE 2026-11-28] 61.5 The tests themselves split across cores - measured (the 30 slowest) and split: the
+		self-hosted compiler's tests on every worker (built once into a shared folder under a lock, kept between runs
+		while nothing changes - 31 s on one worker -> 14 s, 8 s reused), the library programs one case each, the
+		script rebuild test in three. The whole suite: 133 s before, 137 s after - no change: it is held by the
+		total work (CPU), not a slow tail
+	[ ] 61.5c The C run-time built once per run instead of in every program's GCC call - a hello world is 2,400 lines
+		of C, GCC about 310 ms of its 590 ms build; the change that would cut the work - only if approved
 	[ ] 61.6 Closing - L13.4 closed, the documents, Later checked again
 
 <a id="task-59"></a>

@@ -102,7 +102,7 @@ default 1,000,000) - into files/fusionSettings.xml once built; nothing else.
 - Tests: each setting type (int, bool, string, choice), the default, from the file, from the block, unknown,
   unclear, assigned; example syntax_settings_in_code
 
-#### 61.5 The tests themselves in parallel (L2.5, part)
+#### 61.5 The tests themselves in parallel (L2.5, part) - DONE 2026-11-28 (61.5c waits for approval)
 - Today: the suite is already spread over every core (pytest-xdist), about 1,050 s of work on 12 cores
 - What's slow: a test that builds many programs one after another runs on one core at the end, while the others wait
 - 61.5a measure: the 30 slowest tests (`--durations`), and how many programs each builds
@@ -110,6 +110,8 @@ default 1,000,000) - into files/fusionSettings.xml once built; nothing else.
 - 61.5c (if approved) build the C run-time once per run instead of in every program's GCC call - less work, not just
   spread wider; the leak-check build kept the same
 - Done when: the full `check.py` time before and after reported; no test lost (the count of checks the same or more)
+- Result: the suite 133 s before, 137 s after (3974 -> 3980 tests) - no gain: it is CPU-bound; the selfhost
+  group 31 s -> 14 s (8 s when its build is reused). The work itself is GCC on the embedded run-time (61.5c)
 
 #### 61.6 Closing
 - L13.4 `[modules] paths` closed - replaced by `[libraries]` (D.213)

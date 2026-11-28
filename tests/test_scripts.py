@@ -220,18 +220,27 @@ def test_run_builds_once_then_runs_the_kept_program(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ['cache', 'tidy.fusion']     # nothing next to it
 
 
-def test_a_change_builds_again(tmp_path):
+def test_a_change_to_the_script_builds_again(tmp_path):
     script = tmp_path / 'tidy.fusion'
     script.write_text('print("one")\n', encoding='utf-8')
     assert run_cmd(tmp_path, script)[1] == 'one\n'
     script.write_text('print("two")\n', encoding='utf-8')                  # the script
     assert run_cmd(tmp_path, script)[1] == 'two\n'
+    assert kept_builds(tmp_path) == 1                                       # one kept build per script
+
+
+def test_a_change_to_an_imported_file_builds_again(tmp_path):              # split in three (61.5b)
+    script = tmp_path / 'tidy.fusion'
     (tmp_path / 'words').mkdir()
     (tmp_path / 'words' / 'w.fusion').write_text('public string function word() : "three"\n', encoding='utf-8')
     script.write_text('import words\n\nprint(words.word())\n', encoding='utf-8')
     assert run_cmd(tmp_path, script)[1] == 'three\n'
     (tmp_path / 'words' / 'w.fusion').write_text('public string function word() : "four"\n', encoding='utf-8')
     assert run_cmd(tmp_path, script)[1] == 'four\n'                         # an imported file
+
+
+def test_a_settings_file_appearing_or_changing_builds_again(tmp_path):
+    script = tmp_path / 'tidy.fusion'
     script.write_text(LIMITED, encoding='utf-8')
     (tmp_path / 'settings.toml').write_text('[safety]\nmaxIterations = 9\n', encoding='utf-8')
     assert run_cmd(tmp_path, script)[1] == 'stopped at 9\n'                 # a settings file appeared

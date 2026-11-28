@@ -97,20 +97,20 @@ def test_a_variable_named_like_a_class_still_works():
     assert run_ok(main('int Int = 3\nprint("{@1}", Int + 1)')) == ['4']
 
 
-def test_library_programs_compile_without_warnings():
+@pytest.mark.parametrize('name', ['syntax_string_library', 'syntax_bytes', 'syntax_methods', 'syntax_lists',
+                                  'syntax_maps'])    # one case each - the cores share them (61.5b)
+def test_library_programs_compile_without_warnings(name):
     """Programs that really call the string library, bytes and formatNumber compile with no
     gcc warnings at -O2 under -Wall -Wextra (unused functions alone don't show them all)."""
     from tools.example_files import example_path
-    for name in ('syntax_string_library', 'syntax_bytes', 'syntax_methods', 'syntax_lists',
-                 'syntax_maps'):
-        path = example_path(name)
-        assert path.exists(), path
-        with open(path, encoding='utf-8') as f:
-            c_code = generate_c(f.read())
-        with tempfile.TemporaryDirectory() as tmp:
-            c_file = os.path.join(tmp, f'{name}.c')
-            with open(c_file, 'w', encoding='utf-8') as f:
-                f.write(c_code)
-            build = subprocess.run(['gcc', '-O2', '-Wall', '-Wextra', '-c', c_file, '-o',
-                                    os.path.join(tmp, 'x.o')], capture_output=True, text=True)
-            assert build.returncode == 0 and 'warning' not in build.stderr, f'{name}: {build.stderr}'
+    path = example_path(name)
+    assert path.exists(), path
+    with open(path, encoding='utf-8') as f:
+        c_code = generate_c(f.read())
+    with tempfile.TemporaryDirectory() as tmp:
+        c_file = os.path.join(tmp, f'{name}.c')
+        with open(c_file, 'w', encoding='utf-8') as f:
+            f.write(c_code)
+        build = subprocess.run(['gcc', '-O2', '-Wall', '-Wextra', '-c', c_file, '-o',
+                                os.path.join(tmp, 'x.o')], capture_output=True, text=True)
+        assert build.returncode == 0 and 'warning' not in build.stderr, f'{name}: {build.stderr}'
