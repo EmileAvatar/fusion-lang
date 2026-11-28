@@ -104,6 +104,37 @@ and the loop carries on. `loopCounter` is the pass count (below). In braces: `} 
 LoopLimitError a `catch` can handle; a `for` over a range or a collection has no limit, and a loop with its own
 `check >= N` uses that (D.218).
 
+#### `loop`: no condition of its own (Task 61.2)
+
+<!-- example: syntax_loop | task: 61.2 | folder: 01_basics -->
+```fusion
+int function firstSquareOver(int limit)
+    int n = 0
+    loop
+        n = n + 1
+        if n * n > limit
+            return n                        // a return ends it
+
+void function main()
+    int total = 0
+    loop
+        total = total + 7
+        if total > 30
+            break                           // a break only: [safety] loopLimit is added, just in case
+    print("total {total}")
+    loop
+        total = total - 3
+    with
+        check >= 4                          // a sure end - nothing added
+            print("after {loopCounter} passes: {total}")
+    int n = firstSquareOver(50)
+    print("first square over 50: {n}")
+```
+A `loop` needs a way out - a break, return, exit loop, exit(n) or a check - else it is a compile error. Without a
+sure end (`check >= N`, or a check on its `loopCounter`) the compiler adds `[safety] loopLimit` (default 1,000,000 -
+a LoopLimitError past it; 0 turns it off); a check on another value gets a warning, as it may never be true
+(D.230, D.233, D.234). A check reading only variables the loop never changes is an error in any loop.
+
 #### `loopCounter`: every loop's pass count (Task 61.1b)
 
 <!-- example: syntax_loop_counter | task: 61.1b | folder: 01_basics -->

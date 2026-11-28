@@ -254,6 +254,9 @@
     <setting name="maxIterations" type="int" default="0" task="56.5">
       <description>The passes a while loop may make - past it a LoopLimitError a catch can handle; 0: no limit (nothing added); a for over a range or a collection ends by itself; a loop with its own check &gt;= N uses that instead</description>
     </setting>
+    <setting name="loopLimit" type="int" default="1000000" task="61.2">
+      <description>The passes a `loop` without a sure end may make (only break / return, or checks that may never be true) - past it a LoopLimitError; 0: no limit; with maxIterations above 0 the smaller wins; a loop with check &gt;= N or check loopCounter &gt;= N has none added</description>
+    </setting>
   </section>
 
   <section name="build" description="What the built program does">

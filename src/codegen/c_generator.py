@@ -2738,7 +2738,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         record = {'name': node.label, 'c': f'fu_loop_{node.label or "pass"}_{self.label_count}',
                   'end_used': False, 'next_used': False, 'checks_used': False, 'checks_depth': None,
                   'counted': bool(getattr(node, 'has_checks', False) or _counts_passes(node) or limit),
-                  'limit': limit, 'where': self._where(node)}
+                  'limit': limit, 'limit_name': getattr(node, 'limit_name', 'maxIterations'),
+                  'where': self._where(node)}
         if record['counted']:
             self.emit(f"long long {record['c']}_pass = 0;")      # loopCounter - one more at each pass (61.1b)
         self.loop_records = getattr(self, 'loop_records', {})
@@ -2757,8 +2758,13 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         """[safety] maxIterations for this loop (Task 56.5, D.218): a while only, without a check >= N of its own;
         0 - no limit."""
         limit = getattr(self, 'max_iterations', 0)
-        if not limit or not isinstance(node, WhileStmt) or getattr(node, 'own_limit', False):
-            return 0
+        if not isinstance(node, WhileStmt) or getattr(node, 'own_limit', False):
+            limit = 0
+        if getattr(node, 'loop_limited', False):          # a `loop` without a sure end (61.2, D.230, D.233)
+            own = getattr(self, 'loop_limit', 1000000)
+            if own and (not limit or own < limit):
+                node.limit_name = 'loopLimit'
+                limit = own
         return limit
 
     def _jump_to_label(self, node, word: str) -> None:

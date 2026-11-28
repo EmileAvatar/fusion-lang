@@ -31,6 +31,7 @@ from .generics import take_generic_functions, variadic_parameters
 from .interfaces import check_interfaces
 from .case_names import check_case_names
 from .loop_counter import kept_name_errors
+from .loop_rules import check_loops
 from .ownership import check_ownership
 
 # [memory] assignment when no setting is given: "move" since Task 48.9 (D.102)
@@ -422,6 +423,9 @@ class SemanticAnalyzer:
         self.errors.extend(static_setup_order(ast))
         # readonly parameters: never changed, passed on to a change or kept (Task 32.2e)
         self.errors.extend(check_readonly(ast))
+        loop_errors, loop_warnings = check_loops(ast)          # how a loop ends (61.2, D.233, D.234)
+        self.errors.extend(loop_errors)
+        self.warnings.extend(loop_warnings)
         stack_errors, stack_warnings = check_stack_arrays(ast, self.stack_warn, self.stack_limit)   # 45.13
         self.errors.extend(check_many_dims_uses(ast))         # many dimensions: what 45.12a can't do yet
         self.errors.extend(stack_errors)

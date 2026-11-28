@@ -1222,7 +1222,7 @@ class Parser:
 
         # `outer: for ...` - a loop's label (Task 56.3, D.219)
         if self.check(TokenType.IDENTIFIER) and self.peek(1).type == TokenType.COLON \
-                and self.peek(2).type in (TokenType.FOR, TokenType.WHILE):
+                and self.peek(2).type in (TokenType.FOR, TokenType.WHILE, TokenType.LOOP):
             label = self.advance().value
             self.advance()
             loop = self.parse_statement()
@@ -1248,6 +1248,11 @@ class Parser:
         # While loop
         if self.match(TokenType.WHILE):
             return self.parse_while_statement()
+
+        # `loop` - no condition of its own (Task 61.2, D.233)
+        if self.check(TokenType.LOOP) and self.peek(1).type != TokenType.DOT:
+            self.advance()
+            return self.parse_loop_statement()
 
         # For loop
         if self.match(TokenType.FOR):
@@ -1950,6 +1955,21 @@ class Parser:
             body=body
         ))
 
+    def parse_loop_statement(self) -> ASTNode:
+        """`loop` body - runs until a break, return, exit loop or a check ends it (Task 61.2, D.233). Becomes a
+        `while true` marked is_loop: the checks after type checking (no way out an error; without a sure end
+        `[safety] loopLimit` is added - semantic/loop_rules.py)."""
+        loop_token = self.previous()
+        while self.match(TokenType.NEWLINE):
+            pass
+        body = self.parse_block_statement()
+        if self.match(TokenType.END):
+            self.consume(TokenType.LOOP, "Expected 'loop' after 'End'")
+        loop = WhileStmt(location=loop_token.location,
+                         condition=LiteralExpr(location=loop_token.location, value=True, type_hint='bool'), body=body)
+        loop.is_loop = True
+        return self._with_checks(loop)
+
     def _is_foreach(self) -> bool:
         """`foreach (T x in c)` or `foreach x in c` - a word, not a keyword (Task 32.4)."""
         if self.peek(1).type == TokenType.IDENTIFIER and self.peek(2).type == TokenType.IN:
@@ -2138,7 +2158,9 @@ class Parser:
                                     left=BinaryExpr(location=start.location, left=count(), operator='%', right=every),
                                     operator='==', right=LiteralExpr(location=start.location, value=0, type_hint='int')))
         ends = False
+        self.previous_count_check = False
         if self.match(TokenType.GREATER_EQUAL, TokenType.GREATER, TokenType.EQUAL):   # the passes so far
+            self.previous_count_check = True
             operator = self.previous().value
             limit = self.consume(TokenType.INTEGER, f"Expected the number of passes after '{operator}'")
             parts.append(BinaryExpr(location=start.location, left=count(), operator=operator, right=number(limit)))
@@ -2169,7 +2191,11 @@ class Parser:
         guard = parts[0]
         for part in parts[1:]:
             guard = BinaryExpr(location=start.location, left=guard, operator='and', right=part)
-        return IfStmt(location=start.location, condition=guard, then_branch=then, else_branch=None)
+        check = IfStmt(location=start.location, condition=guard, then_branch=then, else_branch=None)
+        # what the check is (61.2, D.234): 'count' - `>= N` on its own passes; 'condition' - its own expression
+        check.check_kind = None if not ends else ('count' if self.previous_count_check else 'condition')
+        check.check_condition = parts[-1] if ends else None
+        return check
 
     def parse_block_statement(self) -> ASTNode:
         """Parse block statement (braces, indentation, or End keyword).
@@ -2402,13 +2428,16 @@ class Parser:
         `money.Price p`, `List<int> xs`, `Point[3] pts`, a function, a type) is not."""
         kind = self.peek().type
         if kind in (TokenType.IF, TokenType.FOR, TokenType.WHILE, TokenType.MATCH, TokenType.TRY):
-            return True                                         # (return / break: not at the top - exit(n))
+            return True
+        if kind == TokenType.LOOP and self.peek(1).type != TokenType.DOT:
+            return True                                         # `loop` (61.2)                                         # (return / break: not at the top - exit(n))
         if kind != TokenType.IDENTIFIER:
             return False
         if self.peek().value in ('error', 'template', 'foreach', 'unchecked', 'struct') \
                 and self.peek(1).type == TokenType.IDENTIFIER:
             return False
-        if self.peek(1).type == TokenType.COLON and self.peek(2).type in (TokenType.FOR, TokenType.WHILE):
+        if self.peek(1).type == TokenType.COLON and self.peek(2).type in (TokenType.FOR, TokenType.WHILE,
+                                                                       TokenType.LOOP):
             return True                                         # `outer: for ...`
         ahead = 1
         while self.peek(ahead).type == TokenType.DOT and self.peek(ahead + 1).type == TokenType.IDENTIFIER:

@@ -88,6 +88,8 @@ class ProjectConfigError(Exception):
     """Raised when settings.toml exists but is malformed or contains an invalid value."""
 
 
+DEFAULT_LOOP_LIMIT = 1000000     # [safety] loopLimit (Task 61.2, D.230)
+
 @dataclass
 class IndentationConfig:
     """Mirrors src/lexer/indentation.py's IndentationTracker constructor parameters."""
@@ -393,6 +395,7 @@ class ProjectConfig:
     safety_mode: str = DEFAULT_SAFETY_MODE
     max_call_depth: Optional[int] = None   # [safety] max_call_depth - None: "max" (Task 27.2c)
     max_iterations: int = 0                # [safety] maxIterations - 0: no limit (Task 56.5, D.218)
+    loop_limit: int = 1000000              # [safety] loopLimit - a `loop` without a sure end (Task 61.2, D.230)
     backend: str = DEFAULT_BACKEND
     source_path: Optional[str] = None
     settings_format: str = "TOML"   # [project] fusionSettingFormat (Task 31)
@@ -1059,10 +1062,18 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
             raise ProjectConfigError(
                 f"{config_path}: safety.maxIterations must be a whole number - 0 for no limit, got {limit!r}")
         max_iterations = limit
-    for key in safety_section:
-        if key not in ("mode", "maxCallDepth", "maxIterations"):
+    # [safety] loopLimit (Task 61.2, D.230): a `loop` without a sure end stops past it; 0 - no limit
+    loop_limit = DEFAULT_LOOP_LIMIT
+    if "loopLimit" in safety_section:
+        limit = safety_section["loopLimit"]
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
             raise ProjectConfigError(
-                f"{config_path}: unknown setting safety.{key} (known: ['mode', 'maxCallDepth', 'maxIterations'])")
+                f"{config_path}: safety.loopLimit must be a whole number - 0 for no limit, got {limit!r}")
+        loop_limit = limit
+    known = ["mode", "maxCallDepth", "maxIterations", "loopLimit"]
+    for key in safety_section:
+        if key not in known:
+            raise ProjectConfigError(f"{config_path}: unknown setting safety.{key} (known: {known})")
 
     backend = DEFAULT_BACKEND
     backend_section = _require_table(data, "backend", config_path)
@@ -1098,6 +1109,7 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
         safety_mode=safety_mode,
         max_call_depth=max_call_depth,
         max_iterations=max_iterations,
+        loop_limit=loop_limit,
         backend=backend,
         source_path=config_path,
         settings_format=wanted_format or ("TOML" if from_block else format_of(config_path)),

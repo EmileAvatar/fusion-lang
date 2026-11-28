@@ -112,6 +112,40 @@ for ship in fleet
 end loop
 ```
 
+* **`loop`** (Task 61.2, D.230, D.233, D.234) - no condition of its own
+
+```fusion
+loop                                 // runs until a break, return, exit loop, exit(n) or a check ends it
+    line = readLine()
+    if line == "quit"
+        break                        // a break or return only: [safety] loopLimit is added, just in case
+with
+    check >= 100000                  // a sure end (the passes so far): nothing added
+```
+
+* A `loop` with no way out at all is a compile error. A break inside a loop or a `match` within it ends that, not
+  this loop; a labelled `break outer` / `continue outer` leaves it
+* A sure end: a check's `>= N` / `> N` / `== N`, or a check that reads this loop's `loopCounter`. Without one the
+  compiler adds `[safety] loopLimit` (default 1,000,000; 0 - none; with maxIterations above 0 the smaller wins) -
+  past it a LoopLimitError a `catch` can handle. Each check on another value (`check total >= 100`) is a warning:
+  it may never be true, so the limit stays
+* A check (in any loop) whose condition reads only local variables the loop never changes - not assigned, not the
+  loop variable, not passed to a call or a method called on - is an error: it is true at the first pass or never.
+  A condition with a call, a field or a module's variable can't be told, so it is allowed
+* A `loop` that ends only by `return` counts as returning on every path
+
+| How it ends | A check | `[safety] loopLimit` | Result |
+|---|---|---|---|
+| nothing | none | any | a compile error - no way out |
+| a break inside a nested loop / a match only | none | any | a compile error - that break ends the inner one |
+| break / return / exit(n) / `break outer` | none | 1,000,000 (default) | runs; stops with a LoopLimitError past 1,000,000 |
+| break / return | none | 0 | runs; nothing added |
+| break / return | none | 50, maxIterations 30 | the smaller: past 30 passes |
+| - | `check >= N` / `check loopCounter >= N` | any | ends at N; nothing added |
+| - | `check total >= 100` | 1,000,000 | a warning; ends when true, or a LoopLimitError |
+| - | `check limit < 3`, `limit` never changed | any | a compile error (any loop) |
+| - | `check xs[0] == 9`, `xs` passed to a call | any | allowed - the call may change it |
+
 * **The `...` Operator**
 
 Description: Multi-purpose operator for ranges, spreads, and variadic arguments.

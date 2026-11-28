@@ -1,0 +1,21 @@
+int function firstSquareOver(int limit)
+    int n = 0
+    loop
+        n = n + 1
+        if n * n > limit
+            return n                        // a return ends it
+
+void function main()
+    int total = 0
+    loop
+        total = total + 7
+        if total > 30
+            break                           // a break only: [safety] loopLimit is added, just in case
+    print("total {total}")
+    loop
+        total = total - 3
+    with
+        check >= 4                          // a sure end - nothing added
+            print("after {loopCounter} passes: {total}")
+    int n = firstSquareOver(50)
+    print("first square over 50: {n}")

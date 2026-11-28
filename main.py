@@ -161,6 +161,7 @@ def compile_file(source_path: str, out_base: str = None) -> int:
                                overflow_wrap=project_config.numbers.overflow_wrap)
     generator.rounding = project_config.numbers.rounding      # [numbers] rounding (47.8)
     generator.max_iterations = project_config.max_iterations    # [safety] maxIterations (56.5)
+    generator.loop_limit = project_config.loop_limit            # [safety] loopLimit (61.2)
     try:
         c_code = generator.generate(ast)
     except Exception as e:

@@ -160,6 +160,7 @@ statement =
     | for_statement
     | foreach_statement
     | while_statement
+    | loop_statement
     | match_statement
     | try_statement
     | throw_statement
@@ -222,6 +223,11 @@ foreach_statement =
 iterable = expression [ "..." expression [ "step" expression ] ] ;
 
 while_statement = [ loop_label ] "while" expression block [ end_marker ( "while" | "loop" ) ] [ with_part ] ;
+
+(* Task 61.2 (D.230, D.233, D.234): `loop` - no condition of its own; a break, return, exit loop, exit(n) or a
+   check ends it - none of them a compile error. Without a sure end (`check >= N`, a check on its loopCounter)
+   [safety] loopLimit is added (default 1,000,000) *)
+loop_statement = [ loop_label ] "loop" block [ end_marker "loop" ] [ with_part ] ;
 
 (* Task 56.4 (D.214-D.217): a loop's checks, run after each pass in order - `with` (indent), `} with {` (braces),
    `end loop with` (End). A check with a condition (or a pass count) runs its block, then ends the loop; without

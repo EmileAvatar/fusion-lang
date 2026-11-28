@@ -134,7 +134,11 @@ class ControlFlowValidator:
             return getattr(stmt, 'exhaustive', False) and all(self.check_returns(b) for b in bodies)
 
         elif isinstance(stmt, WhileStmt):
-            # While loops don't guarantee return (might not execute)
+            # A `loop` returns when nothing ends it but a return (61.2): no break of its own, no check - past
+            # loopLimit it stops with a LoopLimitError, never falls through. Other while loops might not run
+            if getattr(stmt, 'is_loop', False):
+                from .loop_rules import falls_out
+                return not falls_out(stmt)
             return False
 
         elif isinstance(stmt, ForStmt):

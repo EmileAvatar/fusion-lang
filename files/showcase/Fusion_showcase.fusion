@@ -547,6 +547,8 @@ void function controlFlow(int n) {
     }
     // [built] A loop's checks, after each pass (Task 56.4, D.214-D.217): with a condition - its block, then the
     //         loop ends; without one - a hook every pass / every Nth; loopCounter the pass count
+    // [built] `loop` - no condition; no way out an error; without a sure end [safety] loopLimit is
+    //         added (default 1,000,000); a check that never changes an error (61.2, D.230, D.233, D.234)
     while n < 1000000 {
         n = n + 1
     } with {

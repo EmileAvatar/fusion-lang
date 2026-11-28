@@ -75,7 +75,7 @@ default 1,000,000) - into files/fusionSettings.xml once built; nothing else.
 - Tests (a truth table in spec 070 - Rule 4c): 1 / 2 / 3 nested loops x read as alone / [i] x in the body / a check;
   loops one after another; a function's own loops; recursion; each error
 
-#### 61.2 The `loop` statement and a sure end (L7.2, D.230, D.233, D.234)
+#### 61.2 The `loop` statement and a sure end (L7.2, D.230, D.233, D.234) - DONE 2026-11-28
 - `loop` body - runs until `break`, `return`, `exit loop` or a `with` check ends it; braces or indented
 - No way out at all: an error
 - No sure end (only break / return, or checks the compiler can't be sure of - Q.104): the compiler adds

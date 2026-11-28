@@ -34,6 +34,7 @@ Syntax
    - Loop checks              a with part after the body: check 20 (a hook), check not ok() / check >= N (ends the
                               loop); loopCounter (nested [0] the outermost); exit loop outer; [safety] maxIterations - a LoopLimitError
    - Conditional              (cond) ? a : b
+   - loop                     no condition; needs a way out; [safety] loopLimit when no sure end (61.2)
    - match                    match, fall match, match as a value, _ for unused fields
    - let / var                type from the value; let set once
    - Operators                = == != === !== <>; and / or / not; hex / binary / octal numbers
