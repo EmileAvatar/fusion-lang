@@ -260,6 +260,45 @@ written, finer is a compile error, from a value a RangeError. A step that misses
 on a float or double, cases are ranges only (`case 0.0...0.49`) - a test, never `==`; they may not overlap, and an
 else is required.
 
+#### Arithmetic: + - * / and %
+
+<!-- example: syntax_arithmetic | task: 65 | folder: 01_basics -->
+```fusion
+void function main()
+    int a = 17
+    int b = 5
+    int sum = a + b                         // 22
+    int difference = a - b                  // 12
+    int product = a * b                     // 85
+    int quotient = a / b                    // 3 - two whole numbers give a whole number
+    int remainder = a % b                   // 2 - what is left over
+    print("{sum} {difference} {product} {quotient} {remainder}")
+
+    int down = -17 / 5                      // -3: division rounds toward zero
+    int left = -17 % 5                      // -2: the remainder has the sign of the left side
+    int order = 2 + 3 * 4 - 8 / 2           // 10: * / % first, then + -
+    print("{down} {left} {order}")
+
+    double exact = 17.0 / 5.0               // 3.4 - a double keeps the fraction
+    double part = 7.5 % 2.0                 // 1.5 - % works on doubles too
+    print("{exact} {part}")
+
+    int zero = 0
+    try
+        int never = a / zero                // dividing a whole number by 0
+    catch DivideByZeroError e
+        print("{e}")
+    try
+        int big = 2147483647
+        int tooBig = big * 2                // too big for an int
+    catch OverflowError e
+        print("{e}")
+```
+`/` on two whole numbers gives a whole number, rounded toward zero, and `%` gives what is left over, with the sign of
+the left side - as in C, Java and C#. A `double` keeps the fraction, and `%` works on it too. Whole-number arithmetic is
+checked: dividing by 0 is a DivideByZeroError, and a result too big for its type is an OverflowError - both errors a
+`catch` can handle, never a wrong number (`[numbers] overflowWrap = true` makes + - * wrap around instead).
+
 #### Module variables and constants: shared by a module's functions
 
 <!-- example: syntax_module_variables | task: 44.1 | folder: 01_basics -->

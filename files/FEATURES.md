@@ -407,6 +407,9 @@ then each point is decided and solved completely. One line per section and per l
 		[DONE 2026-12-01] 65.2a Section A: a page per Learn item (61 pages) - tools/site_lessons.py writes them from tutorial.json,
 			the example programs, their output and SYNTAX_REFERENCE; the newer features added (constants and assert,
 			do-while, loop, loop checks, loopCounter, modules and imports, namespaces, scripts, settings in the code)
+		[DONE 2026-12-01] 65.2c Arithmetic (user): the lesson had no division - syntax_arithmetic (+ - * / %, negatives,
+			doubles, the errors); tests/test_arithmetic.py (36); `%` on a float / double fixed (it wrote C's % - a GCC
+			error - now fmod); compound assignment found missing - L7.10
 		[ ] 65.2b Section B: a page per example program, each linking to the Section A pages it uses
 	[ ] 65.3 Ownership and Services: the sections their old indexes named (readonly; how a service runs - a plain
 		variable, atomics, a mailbox) - Services marked designed
@@ -1023,6 +1026,10 @@ Each time a task or section is finished, this list is checked for items the curr
 		[DONE - 61.2] L7.2 `loop`: a `loop { }` with no break / return inside is a compile error (user, 2026-10-24);
 			kept (user, 2026-11-28) - without a sure end [safety] loopLimit is added
 		[ ] L7.3 `++` and `--` as statements only (never inside an expression)
+		[ ] L7.10 Compound assignment: `c += 5`, `-=`, `*=`, `/=`, `%=` (found 2026-12-01 - the lexer reads them, the
+			parser doesn't: "Expected the end of the line ... found '+='"); the README's and Service.md's examples already
+			use `requests += 2` / `balance -= amount`; each the same as `c = c + 5` - checked for overflow and division
+			by 0 the same way; with L7.3
 		[ ] L7.4 `if` as a value: `string size = if a > 5 then "big" else "small"`
 		[DONE - 61.3] L7.5 do-while: the body runs at least once
 		[ ] L7.6 Guards in match: `case x if x < 0`

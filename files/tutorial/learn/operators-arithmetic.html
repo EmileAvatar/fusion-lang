@@ -110,30 +110,45 @@
     <main class="content">
       <h1>Arithmetic</h1>
       <div class="pager"><a class="button" href="operators.html">&#8249; Fusion Operators</a><a class="button next" href="operators-comparison.html">Comparison &#8250;</a></div>
-      <p>+ - * / and % work as in mathematics, in the usual order. Dividing two whole numbers gives a whole number; a result too big for its type is an error, never a wrong number.</p>
+      <p class="lead">Arithmetic: + - * / and %</p><p><code>/</code> on two whole numbers gives a whole number, rounded toward zero, and <code>%</code> gives what is left over, with the sign of the left side - as in C, Java and C#. A <code>double</code> keeps the fraction, and <code>%</code> works on it too. Whole-number arithmetic is checked: dividing by 0 is a DivideByZeroError, and a result too big for its type is an OverflowError - both errors a <code>catch</code> can handle, never a wrong number (<code>[numbers] overflowWrap = true</code> makes + - * wrap around instead).</p>
       <div class="example">
         <div class="example-title">Example</div>
-<pre class="fusion"><code><span class="type">int</span> <span class="kw">function</span> <span class="fn">add</span>(<span class="type">int</span> a, <span class="type">int</span> b) : a + b
+<pre class="fusion"><code><span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">int</span> a = <span class="num">17</span>
+    <span class="type">int</span> b = <span class="num">5</span>
+    <span class="type">int</span> sum = a + b                         <span class="com">// 22</span>
+    <span class="type">int</span> difference = a - b                  <span class="com">// 12</span>
+    <span class="type">int</span> product = a * b                     <span class="com">// 85</span>
+    <span class="type">int</span> quotient = a / b                    <span class="com">// 3 - two whole numbers give a whole number</span>
+    <span class="type">int</span> remainder = a % b                   <span class="com">// 2 - what is left over</span>
+    <span class="fn">print</span>(<span class="str">&quot;{sum} {difference} {product} {quotient} {remainder}&quot;</span>)
 
-<span class="type">int</span> <span class="kw">function</span> <span class="fn">subtract</span>(<span class="type">int</span> a, <span class="type">int</span> b) : a - b
+    <span class="type">int</span> down = -<span class="num">17</span> / <span class="num">5</span>                      <span class="com">// -3: division rounds toward zero</span>
+    <span class="type">int</span> left = -<span class="num">17</span> % <span class="num">5</span>                      <span class="com">// -2: the remainder has the sign of the left side</span>
+    <span class="type">int</span> order = <span class="num">2</span> + <span class="num">3</span> * <span class="num">4</span> - <span class="num">8</span> / <span class="num">2</span>           <span class="com">// 10: * / % first, then + -</span>
+    <span class="fn">print</span>(<span class="str">&quot;{down} {left} {order}&quot;</span>)
 
-<span class="type">int</span> <span class="kw">function</span> <span class="fn">multiply</span>(<span class="type">int</span> a, <span class="type">int</span> b) : a * b
+    <span class="type">double</span> exact = <span class="num">17.0</span> / <span class="num">5.0</span>               <span class="com">// 3.4 - a double keeps the fraction</span>
+    <span class="type">double</span> part = <span class="num">7.5</span> % <span class="num">2.0</span>                 <span class="com">// 1.5 - % works on doubles too</span>
+    <span class="fn">print</span>(<span class="str">&quot;{exact} {part}&quot;</span>)
 
-<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
-    <span class="type">int</span> x = <span class="num">10</span>
-    <span class="type">int</span> y = <span class="num">5</span>
-    <span class="type">int</span> sum = <span class="fn">add</span>(x, y)
-    <span class="type">int</span> diff = <span class="fn">subtract</span>(x, y)
-    <span class="type">int</span> prod = <span class="fn">multiply</span>(x, y)
-    <span class="fn">print</span>(<span class="str">&quot;Sum: {sum}&quot;</span>)
-    <span class="fn">print</span>(<span class="str">&quot;Diff: {diff}&quot;</span>)
-    <span class="fn">print</span>(<span class="str">&quot;Prod: {prod}&quot;</span>)
-<span class="kw">End</span> <span class="kw">function</span></code></pre>
-              <div class="example-output">Sum: 15
-Diff: 5
-Prod: 50</div>
+    <span class="type">int</span> zero = <span class="num">0</span>
+    <span class="kw">try</span>
+        <span class="type">int</span> never = a / zero                <span class="com">// dividing a whole number by 0</span>
+    <span class="kw">catch</span> <span class="type">DivideByZeroError</span> e
+        <span class="fn">print</span>(<span class="str">&quot;{e}&quot;</span>)
+    <span class="kw">try</span>
+        <span class="type">int</span> big = <span class="num">2147483647</span>
+        <span class="type">int</span> tooBig = big * <span class="num">2</span>                <span class="com">// too big for an int</span>
+    <span class="kw">catch</span> <span class="type">OverflowError</span> e
+        <span class="fn">print</span>(<span class="str">&quot;{e}&quot;</span>)</code></pre>
+              <div class="example-output">22 12 85 3 2
+-3 -2 10
+3.400000 1.500000
+17 / 0: division by zero
+2147483647 * 2 doesn&#x27;t fit in an int</div>
             </div>
-      <p class="source">The program <code>examples/01_basics/calculator.fusion</code> - built and run by the test suite.</p>
+      <p class="source">The program <code>examples/01_basics/syntax_arithmetic.fusion</code> - built and run by the test suite.</p>
       <div class="pager"><a class="button" href="operators.html">&#8249; Fusion Operators</a><a class="button next" href="operators-comparison.html">Comparison &#8250;</a></div>
     </main>
 

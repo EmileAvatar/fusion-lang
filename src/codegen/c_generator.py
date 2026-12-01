@@ -1217,6 +1217,12 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
 
         c_op = operator_map.get(op, op)
 
+        # % on a float or double: C's fmod - the remainder with the sign of the left side (C's % is whole numbers only)
+        if op == '%' and any(getattr(getattr(side, 'inferred_type', None), 'name', None) in ('float', 'double')
+                             for side in (node.left, node.right)):
+            self.includes.add('<math.h>')
+            return f'fmod({left}, {right})'
+
         # Whole-number / and % by zero: a DivideByZeroError, not a crash (Task 26.12)
         if op in ('/', '%') and self.int_division_can_fail(node):
             kind = self.wide_kind(node) or 'int'      # long (47.1), int128 / int256 (47.7)

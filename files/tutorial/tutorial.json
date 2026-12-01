@@ -119,8 +119,7 @@
           "items": [
             {
               "title": "Arithmetic",
-              "example": "01_basics/calculator",
-              "text": "+ - * / and % work as in mathematics, in the usual order. Dividing two whole numbers gives a whole number; a result too big for its type is an error, never a wrong number."
+              "example": "01_basics/syntax_arithmetic"
             },
             {
               "title": "Comparison",

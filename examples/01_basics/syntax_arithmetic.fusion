@@ -1,0 +1,29 @@
+void function main()
+    int a = 17
+    int b = 5
+    int sum = a + b                         // 22
+    int difference = a - b                  // 12
+    int product = a * b                     // 85
+    int quotient = a / b                    // 3 - two whole numbers give a whole number
+    int remainder = a % b                   // 2 - what is left over
+    print("{sum} {difference} {product} {quotient} {remainder}")
+
+    int down = -17 / 5                      // -3: division rounds toward zero
+    int left = -17 % 5                      // -2: the remainder has the sign of the left side
+    int order = 2 + 3 * 4 - 8 / 2           // 10: * / % first, then + -
+    print("{down} {left} {order}")
+
+    double exact = 17.0 / 5.0               // 3.4 - a double keeps the fraction
+    double part = 7.5 % 2.0                 // 1.5 - % works on doubles too
+    print("{exact} {part}")
+
+    int zero = 0
+    try
+        int never = a / zero                // dividing a whole number by 0
+    catch DivideByZeroError e
+        print("{e}")
+    try
+        int big = 2147483647
+        int tooBig = big * 2                // too big for an int
+    catch OverflowError e
+        print("{e}")
