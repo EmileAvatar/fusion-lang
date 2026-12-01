@@ -258,6 +258,9 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R9.3 Async across languages: one "colour" of function infecting the rest, a forgotten `await`, blocking the event loop
 		(JavaScript, Python), sync-over-async deadlocks (C#), `Pin` / `Send` (Rust), leaked goroutines (Go) - against Concurrency.md 11-14 and D.127
 	[ ] R9.4 For each pitfall: does Fusion avoid it, a rule or a setting - fed into Task 59, Symbols.md and the courses (L15.2)
+	[ ] R9.5 Four less common languages (user, 2026-12-01 - files/Research/Languages/Four_uncommon_languages.md): Gleam
+		(Erlang VM and JavaScript), Onyx (WebAssembly, data-oriented), Lobster (Python-like, compile-time memory
+		management - by Goose's designer), Mojo (Python syntax, C speed, AI) - what each does that Fusion could learn from
 
 #### R10 Money and decimals: COBOL and other languages - for Task 47 (47.2, 47.6) (user, 2026-11-23) [ ] [index](#index)
 	Findings: [files/Research/Money/Money.md](Research/Money/Money.md) (2026-11-24) - the preference holds; new: the steps
@@ -306,6 +309,11 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE 2026-11-27] R11.10 files/Fusion Structured Memory Architecture.md (user, 2026-11-27) - written; a new SVG of
 		the new kinds still to make (v4 shows them): FSMA as a whole - before, now and the
 		new kinds - explained for readers, with its pictures (v2 Complex, v4); perhaps a new SVG of the new kinds
+	[ ] R11.11 Goose explained (user, 2026-12-01 - FSMA/Goose_explained.md): data stacks and bump allocation; at most one
+		growable object per stack, on top; relative offsets instead of pointers - data written to a file or the network as
+		it is, checked when read; per-thread memory and copying queues; where it fits badly (long-lived, random, shared data)
+	[ ] R11.12 A special Data Stack for graph objects and hash tables (user, 2026-12-01) - what doesn't fit a normal data
+		stack (objects linked every way, entries added and removed at random): its own kind, how it frees, how it grows
 	[ ] R11.7 The decisions for the user, then a task (with Task 38 / 42); measured against today's counting (L16.0)
 
 #### R12 From source to machine code: the pipeline, IR, ABI and x86-64 - for Tasks 40 and 41 (user, 2026-11-26) [ ] [index](#index)
@@ -317,6 +325,36 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R12.2 A HIDL compiler (hidl_compiler_architecture_ast_ir_abi_x86_64_codegen.md): a HIDL AST, an LLVM-style
 		hardware IR, the ABI as a first-class contract (System V AMD64), x86-64 output, a MicrowaveController end to end,
 		and how it fits Fusion - for Task 41 (HIDL) and Task 40 (IR); what to take, what is Gemini's guess
+	[ ] R12.3 Mini-C (user, 2026-12-01 - files/Research/Compiler/MiniC/, ChatGPT; its links restored): a small C-like
+		language with fixed sizes, automatic cleanup, one owner, no semicolons - nearly all of it in Fusion already;
+		what is left to take. Compiler libraries: re2c / Lemon / Bison not for Fusion (a hand-written lexer and parser,
+		and the self-hosted compiler is in Fusion); QBE and LLVM for Task 40
+	[ ] R12.4 TinyCC (user: interesting) - https://bellard.org/tcc/ : a very small, fast C compiler with its own assembler
+		and linker; as Goose ships a small C compiler, Fusion could carry one - a program built where GCC isn't
+		installed, a fast build for scripts (Task 58) and tests (L2.5); its licence (LGPL) checked first
+	[ ] R12.5 Small compilers to study for the self-hosted compiler and the C backend: chibicc (the clearest), cproc
+		(a front end on the QBE backend), 8cc, lacc, jcc - links in MiniC_Summary.md; and QBE as a smaller backend than
+		LLVM for Task 40
+
+<a id="research-13"></a>
+#### R13 Security beyond memory safety (user, 2026-12-01) [ ] [index](#index)
+	files/Research/Security/Fusion_security_architecture.md (ChatGPT; reviews with a limited view - Rule 3c). Memory safety
+	is about 70% of security holes (Microsoft, 2019); the rest: authentication, permissions, injection, crypto, input,
+	logic, races, leaks, configuration, network, denial of service, the supply chain. Proper research later (user)
+	[ ] R13.1 The six layers against Fusion: memory, concurrency, types (built or designed); access, execution,
+		operations (not yet) - where each belongs: the compiler, the run-time, the library, the developer
+	[ ] R13.2 Capability permissions (user, 2026-12-01) - what code may touch (files, a database, the network) and who may
+		run it: control over who can do what in an app, for security-conscious companies and developers. Several forms,
+		each supported - how a developer uses permissions is up to them, not Fusion:
+		an annotation on a class, a function, or a piece of code inside a function
+		a permission block: checks the permission is allowed before what follows may run
+		(the annotation the user's own preference; the block for those who want it)
+		With Task 39 (library trust, D.122) and Task 42 (services); checked by the compiler where it can, by the
+		run-time otherwise - to research
+	[ ] R13.3 Resource limits on a service (memory, a timeout, workers) - enforced by the run-time; with Task 42 and
+		`[safety] loopLimit` (D.230)
+	[ ] R13.4 The library's part: parameterised SQL the natural default, input checking, cryptography in fusionlib
+		(never written by the developer) - with Task 43 / R8
 
 ---
 
@@ -813,6 +851,9 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 49.7 A migration report and sidecar notes per node: converted, needs review, unsupported
 	[ ] 49.8 Compiling C itself through its module (separate from migrating; GCC does it today)
 	[ ] 49.9 C++, Java, Python modules - each on its own
+	[ ] 49.10 Each language's bugs, quirks and patches (user, 2026-12-01): a language module carries a profile per
+		version of the behaviour programs rely on, so translated or compiled code keeps it - e.g. a Linux date tool
+		rewritten in Rust stopped updates, as it relied on a quirk of the C one (Ubuntu's coreutils, 2025)
 	Open: language modules are code the compiler runs - trust and sandboxing (Task 39);
 		their name next to `fusionlib.Lang` (files/FutureFeatures.md "Cross-Language Compilation Support")
 

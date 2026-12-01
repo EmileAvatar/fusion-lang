@@ -285,3 +285,8 @@ When a language feature or spec changes, update every affected file without aski
   Stack made by hand, the v4 picture - R11.9; `files/Fusion Structured Memory Architecture.md` - R11.10; tuples -
   L6.7; a block of text in print - L3.10; coalesce and other helpers - 43.9; `Result<T, E>` - L9.3; structs made
   without being declared - L8.10; vectorised loops - L16.7; HTML reference cards - L15.4
+- **Notes of 2026-12-01 (user)**, moved to research and scheduled in FEATURES: security beyond memory safety - R13
+  (`files/Research/Security/`; capability permissions - annotations and permission blocks, both - R13.2); Goose explained - R11.11; a Data Stack
+  for graphs and hash tables - R11.12; four less common languages - R9.5; Mini-C, compiler libraries, TinyCC and small
+  compilers - R12.3-R12.5 (`files/Research/Compiler/MiniC/`, links restored); each language's quirks in
+  `Lang.<language>.Fusion` - 49.10
