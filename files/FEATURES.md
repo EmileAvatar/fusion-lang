@@ -168,6 +168,14 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R2.4 Learning curve - familiar defaults, strict / relaxed ownership, errors that name the fix; the keyword count
 	[ ] R2.5 Shipping speed - watch the compiler's own speed (check.py's report)
 	[ ] R2.6 Popularity - "deliberately boring"; the memory-safe push - README's guarantees in a few lines
+	[ ] R2.7 README's opening claim (user, 2026-12-01): "It separates language semantics from implementation strategies,
+		allowing projects to configure how their code is compiled, executed, managed and optimized without changing what
+		the code means" - check it holds: which settings change only how code is checked or built (safety mode, ownership
+		strict / relaxed, build mode, loopLimit) and which change what a program does (overflowWrap, money rounding,
+		numbers as conditions); "executed" and "compiler platform" while C is the only backend; keep the claim true -
+		the design, or the wording
+	[ ] R2.8 README's "what Fusion takes from each language" (user, 2026-12-01) - checked against Decisions.md as the
+		languages are researched (R4, R9.5, R11.11), the user to advise on changes
 
 #### R3 Services: atomicity explained, and a second review's gaps - for Task 42 (42.00), decided in Task 59.6 [ ] [index](#index)
 	Files: [files/Research/Services/Fusion_Concurrency_Atomicity_and_Group_Services.md](Research/Services/Fusion_Concurrency_Atomicity_and_Group_Services.md)
