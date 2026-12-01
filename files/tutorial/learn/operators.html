@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fusion Operators - Fusion</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../index.html">Home</a>
+      <a class="tab active" href="../learn/learn.html">Learn</a>
+      <a class="tab" href="../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="learn.html">Fusion HOME</a>
+      <a href="intro.html">Fusion Intro</a>
+      <a href="get-started.html">Fusion Get Started</a>
+      <a href="syntax.html">Fusion Syntax</a>
+      <a href="output.html">Fusion Output</a>
+      <a href="comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="variables.html">Fusion Variables</a></summary>
+        <a href="variables-declaring.html">Declaring</a>
+        <a href="variables-let-and-var.html">let and var</a>
+        <a href="variables-const.html">const</a>
+        <a href="variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="data-types.html">Fusion Data Types</a>
+      <a href="type-casting.html">Fusion Type Casting</a>
+      <a href="user-input.html">Fusion User Input</a>
+      <details open>
+        <summary><a class="active" href="operators.html">Fusion Operators</a></summary>
+        <a href="operators-arithmetic.html">Arithmetic</a>
+        <a href="operators-comparison.html">Comparison</a>
+        <a href="operators-and-or-not.html">and, or, not</a>
+        <a href="operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="strings.html">Fusion Strings</a></summary>
+        <a href="strings-strings.html">Strings</a>
+        <a href="strings-interpolation.html">Interpolation</a>
+        <a href="strings-the-string-library.html">The string library</a>
+        <a href="strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="match.html">Fusion match</a></summary>
+        <a href="match-match.html">match</a>
+        <a href="match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="match-fall-match.html">fall match</a>
+      </details>
+      <a href="while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="for-loop.html">Fusion For Loop</a></summary>
+        <a href="for-loop-for.html">for</a>
+        <a href="for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="do-while.html">Fusion do-while</a>
+      <a href="loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="arrays.html">Fusion Arrays</a></summary>
+        <a href="arrays-arrays.html">Arrays</a>
+        <a href="arrays-growable-arrays.html">Growable arrays</a>
+        <a href="arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="functions.html">Fusion Functions</a>
+      <a href="parameters.html">Fusion Parameters</a>
+      <a href="lambdas.html">Fusion Lambdas</a>
+      <a href="any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="structs.html">Fusion Structs</a>
+      <a href="classes.html">Fusion Classes</a>
+      <a href="interfaces.html">Fusion Interfaces</a>
+      <a href="inheritance.html">Fusion Inheritance</a>
+      <a href="enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="lists.html">Fusion Lists</a>
+      <a href="maps.html">Fusion Maps</a>
+      <a href="generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="errors.html">Fusion Errors</a>
+      <a href="try-catch.html">Fusion try / catch</a>
+      <a href="null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="namespaces.html">Fusion Namespaces</a>
+      <a href="scripts.html">Fusion Scripts</a>
+      <a href="settings-in-the-code.html">Fusion Settings in the Code</a>
+    </aside>
+
+    <main class="content">
+      <h1>Fusion Operators</h1>
+      <div class="pager"><a class="button" href="user-input.html">&#8249; Fusion User Input</a><a class="button next" href="operators-arithmetic.html">Arithmetic &#8250;</a></div>
+      <p>Arithmetic, comparisons, and / or / not, and the conditional ? : - with the same order of operations as in mathematics. Whole-number arithmetic is checked: a result that doesn&#x27;t fit its type is an error, not a wrong number.</p>
+      <ul class="lesson-list"><li><a href="operators-arithmetic.html">Arithmetic</a></li><li><a href="operators-comparison.html">Comparison</a></li><li><a href="operators-and-or-not.html">and, or, not</a></li><li><a href="operators-the-conditional.html">The conditional (? :)</a></li></ul>
+      <div class="pager"><a class="button" href="user-input.html">&#8249; Fusion User Input</a><a class="button next" href="operators-arithmetic.html">Arithmetic &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

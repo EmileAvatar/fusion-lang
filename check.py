@@ -519,7 +519,13 @@ def check_site():
     """Task 65.5a: the site (files/tutorial/) holds together - links, anchors, tutorial.json's pages and examples."""
     sys.path.insert(0, str(ROOT / 'tools'))
     from site_links import site_problems
+    from site_lessons import written
     problems, waiting = site_problems()
+    stale = [p.name for p, text in written().items()                    # the Learn pages (65.2)
+             if not p.exists() or p.read_text(encoding='utf-8') != text]
+    if stale:
+        problems.append(f'{len(stale)} Learn page(s) out of date ({", ".join(stale[:5])}) - fix: '
+                        f'python tools/site_lessons.py')
     note = f' ({len(waiting)} lesson links wait for 65.2)' if waiting else ''
     summary = ('every link leads somewhere' + note) if not problems else f'{len(problems)} broken'
     return not problems, summary, '\n'.join(problems)

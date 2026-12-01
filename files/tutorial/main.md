@@ -18,9 +18,9 @@ Top bar
 |   +-- What works today
 |   +-- Start learning  -> Learn
 |
-+-- Learn                 the tutorial - its index                               learn/learn.html
++-- Learn                 the tutorial - a page per item (learn/<name>.html, tools/site_lessons.py)   learn/learn.html
 |   +-- Fusion HOME / Intro / Get Started / Syntax / Output / Comments
-|   +-- Fusion Variables (folds)      Declaring, let and var, const
+|   +-- Fusion Variables (folds)      Declaring, let and var, const, Constants and assert
 |   +-- Fusion Data Types / Type Casting / User Input
 |   +-- Fusion Operators (folds)      Arithmetic, Comparison, and / or / not, the conditional
 |   +-- Fusion Strings (folds)        Strings, Interpolation, the string library, Unicode and bytes
@@ -28,11 +28,14 @@ Top bar
 |   +-- Fusion match (folds)          match, ranges in a case, fall match
 |   +-- Fusion While Loop
 |   +-- Fusion For Loop (folds)       for, ranges and step, foreach
+|   +-- Fusion do-while / Fusion loop
+|   +-- Fusion Loop Checks (folds)    checks and labels, loopCounter
 |   +-- Fusion Arrays (folds)         arrays, growable, 2 and 3 dimensions
 |   +-- [Fusion Functions]            Functions, Parameters, Lambdas, Any number of values
 |   +-- [Fusion Classes]              Structs, Classes, Interfaces, Inheritance, Enums
 |   +-- [Fusion Collections]          Lists, Maps, Generics
 |   +-- [Fusion Errors]               Errors, try / catch, the null guard
+|   +-- [Fusion Programs]             Modules and imports, Namespaces, Scripts, Settings in the code
 |
 +-- Reference Sheets      the big ideas in detail, and reference cards          special/reference.html
 |   +-- About the sheets

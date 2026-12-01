@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fusion Inheritance - Fusion</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../index.html">Home</a>
+      <a class="tab active" href="../learn/learn.html">Learn</a>
+      <a class="tab" href="../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="learn.html">Fusion HOME</a>
+      <a href="intro.html">Fusion Intro</a>
+      <a href="get-started.html">Fusion Get Started</a>
+      <a href="syntax.html">Fusion Syntax</a>
+      <a href="output.html">Fusion Output</a>
+      <a href="comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="variables.html">Fusion Variables</a></summary>
+        <a href="variables-declaring.html">Declaring</a>
+        <a href="variables-let-and-var.html">let and var</a>
+        <a href="variables-const.html">const</a>
+        <a href="variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="data-types.html">Fusion Data Types</a>
+      <a href="type-casting.html">Fusion Type Casting</a>
+      <a href="user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="operators.html">Fusion Operators</a></summary>
+        <a href="operators-arithmetic.html">Arithmetic</a>
+        <a href="operators-comparison.html">Comparison</a>
+        <a href="operators-and-or-not.html">and, or, not</a>
+        <a href="operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="strings.html">Fusion Strings</a></summary>
+        <a href="strings-strings.html">Strings</a>
+        <a href="strings-interpolation.html">Interpolation</a>
+        <a href="strings-the-string-library.html">The string library</a>
+        <a href="strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="match.html">Fusion match</a></summary>
+        <a href="match-match.html">match</a>
+        <a href="match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="match-fall-match.html">fall match</a>
+      </details>
+      <a href="while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="for-loop.html">Fusion For Loop</a></summary>
+        <a href="for-loop-for.html">for</a>
+        <a href="for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="do-while.html">Fusion do-while</a>
+      <a href="loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="arrays.html">Fusion Arrays</a></summary>
+        <a href="arrays-arrays.html">Arrays</a>
+        <a href="arrays-growable-arrays.html">Growable arrays</a>
+        <a href="arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="functions.html">Fusion Functions</a>
+      <a href="parameters.html">Fusion Parameters</a>
+      <a href="lambdas.html">Fusion Lambdas</a>
+      <a href="any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="structs.html">Fusion Structs</a>
+      <a href="classes.html">Fusion Classes</a>
+      <a href="interfaces.html">Fusion Interfaces</a>
+      <a class="active" href="inheritance.html">Fusion Inheritance</a>
+      <a href="enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="lists.html">Fusion Lists</a>
+      <a href="maps.html">Fusion Maps</a>
+      <a href="generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="errors.html">Fusion Errors</a>
+      <a href="try-catch.html">Fusion try / catch</a>
+      <a href="null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="namespaces.html">Fusion Namespaces</a>
+      <a href="scripts.html">Fusion Scripts</a>
+      <a href="settings-in-the-code.html">Fusion Settings in the Code</a>
+    </aside>
+
+    <main class="content">
+      <h1>Fusion Inheritance</h1>
+      <div class="pager"><a class="button" href="interfaces.html">&#8249; Fusion Interfaces</a><a class="button next" href="enums.html">Fusion Enums &#8250;</a></div>
+      <p class="lead">Inheritance: <code>inherits</code>, <code>override</code>, <code>super</code>, <code>typeOf</code></p><p><code>abstract class</code> can&#x27;t be made and <code>abstract</code> functions must be given below; <code>sealed</code> stops a class being inherited or a function overridden; <code>protected</code> is for the class and the classes below it. Fusion favours holding an object (composition) over inheritance.</p>
+      <div class="example">
+        <div class="example-title">Example</div>
+<pre class="fusion"><code><span class="kw">class</span> <span class="type">Person</span>
+    <span class="kw">public</span> <span class="type">string</span> name
+    <span class="fn">constructor</span>(<span class="type">string</span> name)
+        <span class="kw">this</span>.name = name
+    <span class="type">string</span> <span class="kw">function</span> <span class="fn">greet</span>() : <span class="str">&quot;Hi, I am &quot;</span> + name
+
+<span class="kw">class</span> <span class="type">Employee</span> <span class="kw">inherits</span> <span class="type">Person</span>           <span class="com">// `extends` too - one parent only</span>
+    <span class="fn">constructor</span>(<span class="type">string</span> name)
+        <span class="fn">super</span>(name)                      <span class="com">// the parent&#x27;s constructor, first</span>
+    <span class="kw">override</span> <span class="type">string</span> <span class="kw">function</span> <span class="fn">greet</span>() : super.<span class="fn">greet</span>() + <span class="str">&quot; and I work&quot;</span>
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">Person</span> p = <span class="type">Employee</span>(<span class="str">&quot;Bob&quot;</span>)
+    <span class="fn">print</span>(p.<span class="fn">greet</span>())                     <span class="com">// Hi, I am Bob and I work - the object&#x27;s own</span>
+    <span class="fn">print</span>(<span class="fn">typeOf</span>(p))                     <span class="com">// Person.Employee</span></code></pre>
+              <div class="example-output">Hi, I am Bob and I work
+Person.Employee</div>
+            </div>
+      <p class="source">The program <code>examples/08_classes/syntax_inheritance.fusion</code> - built and run by the test suite.</p>
+      <div class="pager"><a class="button" href="interfaces.html">&#8249; Fusion Interfaces</a><a class="button next" href="enums.html">Fusion Enums &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

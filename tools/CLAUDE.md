@@ -13,6 +13,9 @@
 - `site_links.py` - the site holds together (Task 65.5a): every link, anchor and `#sheet=` in files/tutorial/,
   tutorial.json's pages and example programs; the "site" check in check.py (the lessons learn.html names but
   aren't written yet are counted apart until 65.2)
+- `site_lessons.py` - writes the tutorial's Learn pages (Task 65.2): one page per item of tutorial.json's Learn
+  index - its text, the real example program coloured, its output, SYNTAX_REFERENCE's heading and explanation, the
+  bar, the index, previous / next; `--check` (part of the "site" check) says when they are out of date
 - `settings_doc.py` - writes the "Built" part of files/spec/001-TomlSettings.md from
   files/fusionSettings.xml; the "settings" check in check.py (51.5)
 - `editors/build_grammar.py` - the syntax highlighting for editors (Task 36): one TextMate grammar written from the

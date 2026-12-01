@@ -95,6 +95,18 @@ body {
 }
 .sidebar details[open] > summary::after { content: "\25B4"; }
 .sidebar details > a { padding-left: 44px; font-size: 14px; }
+.sidebar summary > a {                /* an item with items of its own: its name opens its page, the caret folds */
+  display: inline;
+  padding: 0;
+  border: 0;
+}
+.sidebar summary > a:hover { background: none; text-decoration: underline; }
+.sidebar summary > a.active { background: none; font-weight: 700; }
+
+/* A Learn page (tools/site_lessons.py): its items, and where its example comes from */
+.lesson-list { line-height: 1.9; }
+.source { color: var(--muted); font-size: 14px; }
+
 .sidebar a.sidebar-group {            /* a section heading that opens its page (Task 64) - a heading, never folds */
   margin-top: 14px;
   padding: 4px 16px 4px 24px;

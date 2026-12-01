@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fusion Functions - Fusion</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../index.html">Home</a>
+      <a class="tab active" href="../learn/learn.html">Learn</a>
+      <a class="tab" href="../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="learn.html">Fusion HOME</a>
+      <a href="intro.html">Fusion Intro</a>
+      <a href="get-started.html">Fusion Get Started</a>
+      <a href="syntax.html">Fusion Syntax</a>
+      <a href="output.html">Fusion Output</a>
+      <a href="comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="variables.html">Fusion Variables</a></summary>
+        <a href="variables-declaring.html">Declaring</a>
+        <a href="variables-let-and-var.html">let and var</a>
+        <a href="variables-const.html">const</a>
+        <a href="variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="data-types.html">Fusion Data Types</a>
+      <a href="type-casting.html">Fusion Type Casting</a>
+      <a href="user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="operators.html">Fusion Operators</a></summary>
+        <a href="operators-arithmetic.html">Arithmetic</a>
+        <a href="operators-comparison.html">Comparison</a>
+        <a href="operators-and-or-not.html">and, or, not</a>
+        <a href="operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="strings.html">Fusion Strings</a></summary>
+        <a href="strings-strings.html">Strings</a>
+        <a href="strings-interpolation.html">Interpolation</a>
+        <a href="strings-the-string-library.html">The string library</a>
+        <a href="strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="match.html">Fusion match</a></summary>
+        <a href="match-match.html">match</a>
+        <a href="match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="match-fall-match.html">fall match</a>
+      </details>
+      <a href="while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="for-loop.html">Fusion For Loop</a></summary>
+        <a href="for-loop-for.html">for</a>
+        <a href="for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="do-while.html">Fusion do-while</a>
+      <a href="loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="arrays.html">Fusion Arrays</a></summary>
+        <a href="arrays-arrays.html">Arrays</a>
+        <a href="arrays-growable-arrays.html">Growable arrays</a>
+        <a href="arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a class="active" href="functions.html">Fusion Functions</a>
+      <a href="parameters.html">Fusion Parameters</a>
+      <a href="lambdas.html">Fusion Lambdas</a>
+      <a href="any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="structs.html">Fusion Structs</a>
+      <a href="classes.html">Fusion Classes</a>
+      <a href="interfaces.html">Fusion Interfaces</a>
+      <a href="inheritance.html">Fusion Inheritance</a>
+      <a href="enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="lists.html">Fusion Lists</a>
+      <a href="maps.html">Fusion Maps</a>
+      <a href="generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="errors.html">Fusion Errors</a>
+      <a href="try-catch.html">Fusion try / catch</a>
+      <a href="null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="namespaces.html">Fusion Namespaces</a>
+      <a href="scripts.html">Fusion Scripts</a>
+      <a href="settings-in-the-code.html">Fusion Settings in the Code</a>
+    </aside>
+
+    <main class="content">
+      <h1>Fusion Functions</h1>
+      <div class="pager"><a class="button" href="arrays-2-and-3-dimensions.html">&#8249; 2 and 3 dimensions</a><a class="button next" href="parameters.html">Fusion Parameters &#8250;</a></div>
+      <p>Fusion Functions Demo (Task 18.1) Demonstrates parameter default values, array parameters, and lambdas Parameters with defaults must come last, and each default must be a constant</p>
+      <div class="example">
+        <div class="example-title">Example</div>
+<pre class="fusion"><code><span class="com">// Fusion Functions Demo (Task 18.1)</span>
+<span class="com">// Demonstrates parameter default values, array parameters, and lambdas</span>
+
+<span class="com">// Parameters with defaults must come last, and each default must be a constant</span>
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">greet</span>(<span class="type">string</span> name = <span class="str">&quot;World&quot;</span>, <span class="type">string</span> greeting = <span class="str">&quot;Hello&quot;</span>)
+    <span class="fn">print</span>(<span class="str">&quot;{greeting}, {name}!&quot;</span>)
+<span class="kw">End</span> <span class="kw">function</span>
+
+<span class="type">int</span> <span class="kw">function</span> <span class="fn">offset</span>(<span class="type">int</span> value, <span class="type">int</span> by = -<span class="num">5</span>) : value + by
+
+<span class="com">// int[] accepts an array of any size - len() gives its actual length</span>
+<span class="type">int</span> <span class="kw">function</span> <span class="fn">sum</span>(<span class="type">int</span>[] values)
+    <span class="type">int</span> total = <span class="num">0</span>
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, <span class="fn">len</span>(values))
+        total = total + values[i]
+    <span class="kw">End</span> <span class="kw">for</span>
+    <span class="kw">return</span> total
+<span class="kw">End</span> <span class="kw">function</span>
+
+<span class="com">// Arrays are passed by reference: changes made here are seen by the caller</span>
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">doubleAll</span>(<span class="type">int</span>[] values)
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, <span class="fn">len</span>(values))
+        values[i] = values[i] * <span class="num">2</span>
+    <span class="kw">End</span> <span class="kw">for</span>
+<span class="kw">End</span> <span class="kw">function</span>
+
+<span class="com">// int[3] accepts only an array of exactly 3 elements (checked at compile time)</span>
+<span class="type">int</span> <span class="kw">function</span> <span class="fn">middle</span>(<span class="type">int</span>[<span class="num">3</span>] trio) : trio[<span class="num">1</span>]
+
+<span class="type">int</span> <span class="kw">function</span> <span class="fn">triple</span>(<span class="type">int</span> x) : x * <span class="num">3</span>
+
+<span class="com">// A parameter that holds a function: (int) : int means &quot;takes an int, returns an int&quot;</span>
+<span class="type">int</span> <span class="kw">function</span> <span class="fn">apply</span>((<span class="type">int</span>) : <span class="type">int</span> operation, <span class="type">int</span> value) : <span class="fn">operation</span>(value)
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="fn">print</span>(<span class="str">&quot;=== Fusion Functions Demo ===&quot;</span>)
+
+    <span class="com">// Default parameter values - omitted arguments use the declared default</span>
+    <span class="fn">greet</span>()
+    <span class="fn">greet</span>(<span class="str">&quot;Fusion&quot;</span>)
+    <span class="fn">greet</span>(<span class="str">&quot;Fusion&quot;</span>, <span class="str">&quot;Welcome&quot;</span>)
+
+    <span class="type">int</span> lower = <span class="fn">offset</span>(<span class="num">10</span>)
+    <span class="type">int</span> higher = <span class="fn">offset</span>(<span class="num">10</span>, <span class="num">2</span>)
+    <span class="fn">print</span>(<span class="str">&quot;offset(10) = {lower}, offset(10, 2) = {higher}&quot;</span>)
+
+    <span class="com">// Array parameters</span>
+    <span class="type">int</span>[] small = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>]
+    <span class="type">int</span>[] large = [<span class="num">10</span>, <span class="num">20</span>, <span class="num">30</span>, <span class="num">40</span>, <span class="num">50</span>]
+    <span class="type">int</span> smallSum = <span class="fn">sum</span>(small)
+    <span class="type">int</span> largeSum = <span class="fn">sum</span>(large)
+    <span class="type">int</span> literalSum = <span class="fn">sum</span>([<span class="num">7</span>, <span class="num">8</span>])
+    <span class="fn">print</span>(<span class="str">&quot;sum: {smallSum}, {largeSum}, {literalSum}&quot;</span>)
+
+    <span class="fn">doubleAll</span>(small)
+    <span class="type">int</span> mid = <span class="fn">middle</span>(small)
+    <span class="fn">print</span>(<span class="str">&quot;After doubleAll, middle of small = {mid}&quot;</span>)
+
+    <span class="com">// Lambdas and function values</span>
+    (<span class="type">int</span>) : <span class="type">int</span> op = triple
+    <span class="type">int</span> tripled = <span class="fn">op</span>(<span class="num">5</span>)
+    op = <span class="kw">func</span>(<span class="type">int</span> x) : x + <span class="num">100</span>
+    <span class="type">int</span> added = <span class="fn">op</span>(<span class="num">5</span>)
+    <span class="type">int</span> squared = <span class="fn">apply</span>(<span class="kw">func</span>(<span class="type">int</span> x) : x * x, <span class="num">7</span>)
+    <span class="type">int</span> viaName = <span class="fn">apply</span>(triple, <span class="num">7</span>)
+    <span class="fn">print</span>(<span class="str">&quot;tripled = {tripled}, added = {added}, squared = {squared}, viaName = {viaName}&quot;</span>)
+
+    <span class="fn">print</span>(<span class="str">&quot;All function tests passed!&quot;</span>)
+<span class="kw">End</span> <span class="kw">function</span></code></pre>
+              <div class="example-output">=== Fusion Functions Demo ===
+Hello, World!
+Hello, Fusion!
+Welcome, Fusion!
+offset(10) = 5, offset(10, 2) = 12
+sum: 6, 150, 15
+After doubleAll, middle of small = 4
+tripled = 15, added = 105, squared = 49, viaName = 21
+All function tests passed!</div>
+            </div>
+      <p class="source">The program <code>examples/02_functions/functions_demo.fusion</code> - built and run by the test suite.</p>
+      <div class="pager"><a class="button" href="arrays-2-and-3-dimensions.html">&#8249; 2 and 3 dimensions</a><a class="button next" href="parameters.html">Fusion Parameters &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

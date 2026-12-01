@@ -14,20 +14,21 @@ home page and `tutorial.json`; every other page is in a folder - `learn/` or `sp
 | `site.js` | The site's one script (rule 3): so far, a reference sheet shown on the right of the Reference Sheets page - `special/reference.html#sheet=ArrayCube.html` (Task 64); the bar and indexes from `tutorial.json` and the code colouring come later |
 | `tutorial.json` | The structure: the bar's parts, each part's page and index, each lesson's example program (`examples/<topic>/<name>`) - the data the JS will read |
 | `main.md` | The plan in words: the site as a simple text hierarchy - what will be built |
-| `learn/` | The tutorial (Section A, Task 65): `learn.html` - its index and first page; one page per index item to come |
+| `learn/` | The tutorial (Section A, Task 65.2): `learn.html` - its first page (written by hand; its index by the tool); one page per item of the Learn index - `intro.html`, `variables.html`, `variables-declaring.html` ... - **written by `tools/site_lessons.py`, never by hand**: each from tutorial.json (its text), the real example program (coloured), its output (from running it) and SYNTAX_REFERENCE's heading and explanation; `python tools/site_lessons.py` after a change - the `site` check says when they are out of date |
 | `special/` | **The holding place for special pages until they have a proper place in the top bar (user, 2026-12-01).** `reference.html` - Reference Sheets: what each page is; its index (shared by the pages below) a section heading per page. `ownership.html`, `services.html`, `hidl.html` (an idea - Task 41), `cross-compiler.html` (an idea - Task 49); the reference cards (L15.4 - each added to reference.html and its index): `FusionTypes.html`, `DataStructures.html`, `ArrayCube.html`, `fusion.ebnf.html` (written by `tools/ebnf_html.py`, never by hand) |
 
 The site is checked by `python check.py` (the `site` check - `tools/site_links.py`, Task 65.5a): every link and
-anchor, the sheets, tutorial.json's pages and example programs.
+anchor, the sheets, tutorial.json's pages and example programs - and the Learn pages up to date with
+`tools/site_lessons.py`.
 
 ## Rules
 0. A page in a folder links up: `../site.css`, `../index.html`, `../learn/learn.html` - the same top bar on every page, its links from that page's folder
 1. An index as w3schools' C# one (user, 2026-11-22): the main items always visible; only an item with items of its own
    folds (a caret on the right); a group heading never folds
 2. Two CSS files only: `site.css` for the site, `fusion-code.css` for Fusion code - never styles in a page
-3. One JS file (`site.js` - started in Task 64) for all interactivity - the bar and the indexes built from `tutorial.json`, and the colouring
-   of every `<pre class="fusion">` block (keywords, types - a capitalised name too -, function names, strings,
-   numbers, comments); until then a page's code is coloured by hand with fusion-code.css's spans
+3. Pages are written by tools where they can be (user, 2026-12-01 - Task 65): the Learn pages, their bar, index and
+   code colours by `tools/site_lessons.py`; one JS file (`site.js`) only for what must happen in the browser (a sheet
+   on the right); a page written by hand colours its code with fusion-code.css's spans
 4. Every example is a real program from `examples/` (built and run by the test suite) - copy it, don't invent code the
    compiler hasn't seen; a part not built yet is marked designed / idea (Services, HIDL, Cross Compiler)
 5. ASCII in the files (Rule 2) - HTML entities where a character needs it (the icon: `&#127959;&#65039;`)

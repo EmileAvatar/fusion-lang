@@ -404,6 +404,10 @@ then each point is decided and solved completely. One line per section and per l
 		each with its example program; the newer features as lessons: loop checks and `loopCounter`, `loop`,
 		do-while, `assert` and constants, importing names, namespaces, scripts (`python main.py run`), settings
 		in the code
+		[DONE 2026-12-01] 65.2a Section A: a page per Learn item (61 pages) - tools/site_lessons.py writes them from tutorial.json,
+			the example programs, their output and SYNTAX_REFERENCE; the newer features added (constants and assert,
+			do-while, loop, loop checks, loopCounter, modules and imports, namespaces, scripts, settings in the code)
+		[ ] 65.2b Section B: a page per example program, each linking to the Section A pages it uses
 	[ ] 65.3 Ownership and Services: the sections their old indexes named (readonly; how a service runs - a plain
 		variable, atomics, a mailbox) - Services marked designed
 	[ ] 65.4 Reference Sheets: each sheet's status checked against the compiler (Fusion Types, Data Structures); the

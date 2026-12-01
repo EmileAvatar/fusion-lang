@@ -3,96 +3,449 @@
   "about": "The site's structure. bar: the top bar's parts - not the tutorial itself; each part has its own index (left). In an index: a group is a heading that never folds; an item with items of its own folds (several may be open at once); every other item is a link, always visible. The JS (later) builds the bar and the indexes from this file; each lesson's example is a program from examples/.",
   "bar": [
     {
-      "id": "home", "title": "Home", "page": "index.html",
+      "id": "home",
+      "title": "Home",
+      "page": "index.html",
       "index": [
-        { "title": "Welcome" },
-        { "title": "What is Fusion?" },
-        { "title": "Why Fusion?" },
-        { "title": "Major features", "items": [
-          { "title": "Code as Infrastructure" }, { "title": "Syntax without lock-in" },
-          { "title": "One owner, one writer" }, { "title": "FSMA", "status": "research" },
-          { "title": "Services", "status": "designed" }, { "title": "Native through C" } ] },
-        { "title": "What works today" },
-        { "title": "Start learning", "page": "learn/learn.html" }
+        {
+          "title": "Welcome"
+        },
+        {
+          "title": "What is Fusion?"
+        },
+        {
+          "title": "Why Fusion?"
+        },
+        {
+          "title": "Major features",
+          "items": [
+            {
+              "title": "Code as Infrastructure"
+            },
+            {
+              "title": "Syntax without lock-in"
+            },
+            {
+              "title": "One owner, one writer"
+            },
+            {
+              "title": "FSMA",
+              "status": "research"
+            },
+            {
+              "title": "Services",
+              "status": "designed"
+            },
+            {
+              "title": "Native through C"
+            }
+          ]
+        },
+        {
+          "title": "What works today"
+        },
+        {
+          "title": "Start learning",
+          "page": "learn/learn.html"
+        }
       ]
     },
     {
-      "id": "learn", "title": "Learn", "page": "learn/learn.html",
+      "id": "learn",
+      "title": "Learn",
+      "page": "learn/learn.html",
       "index": [
-        { "title": "Fusion HOME", "page": "learn/learn.html" },
-        { "title": "Fusion Intro" },
-        { "title": "Fusion Get Started", "example": "01_basics/hello_world" },
-        { "title": "Fusion Syntax", "example": "01_basics/style_indent" },
-        { "title": "Fusion Output", "example": "12_files_and_programs/syntax_write" },
-        { "title": "Fusion Comments" },
-        { "title": "Fusion Variables", "items": [
-          { "title": "Declaring", "example": "01_basics/syntax_variables_and_control_flow" },
-          { "title": "let and var", "example": "01_basics/syntax_let_var" },
-          { "title": "const", "example": "01_basics/const_demo" } ] },
-        { "title": "Fusion Data Types" },
-        { "title": "Fusion Type Casting" },
-        { "title": "Fusion User Input", "example": "12_files_and_programs/syntax_program_io" },
-        { "title": "Fusion Operators", "items": [
-          { "title": "Arithmetic" }, { "title": "Comparison", "example": "01_basics/syntax_equality" },
-          { "title": "and, or, not" }, { "title": "The conditional (? :)", "example": "01_basics/syntax_conditional" } ] },
-        { "title": "Fusion Strings", "items": [
-          { "title": "Strings", "example": "03_strings/syntax_strings" },
-          { "title": "Interpolation", "example": "03_strings/syntax_interpolation" },
-          { "title": "The string library", "example": "03_strings/syntax_string_library" },
-          { "title": "Unicode and bytes", "example": "03_strings/syntax_unicode" } ] },
-        { "title": "Fusion If...Else", "example": "01_basics/control_flow" },
-        { "title": "Fusion match", "items": [
-          { "title": "match", "example": "06_match_and_enums/syntax_match" },
-          { "title": "Ranges in a case", "example": "01_basics/syntax_ranges" },
-          { "title": "fall match", "example": "06_match_and_enums/syntax_fall_match" } ] },
-        { "title": "Fusion While Loop" },
-        { "title": "Fusion For Loop", "items": [
-          { "title": "for" }, { "title": "Ranges and step", "example": "01_basics/syntax_ranges" },
-          { "title": "foreach", "example": "05_collections/syntax_foreach" } ] },
-        { "title": "Fusion Arrays", "items": [
-          { "title": "Arrays", "example": "04_arrays/syntax_arrays" },
-          { "title": "Growable arrays", "example": "04_arrays/syntax_growable_array" },
-          { "title": "2 and 3 dimensions", "example": "04_arrays/syntax_many_dims" } ] },
-        { "group": "Fusion Functions" },
-        { "title": "Fusion Functions", "example": "02_functions/functions_demo" },
-        { "title": "Fusion Parameters", "example": "02_functions/syntax_defaults_and_named_args" },
-        { "title": "Fusion Lambdas", "example": "02_functions/syntax_lambdas" },
-        { "title": "Fusion Any Number of Values", "example": "02_functions/syntax_variadic" },
-        { "group": "Fusion Classes" },
-        { "title": "Fusion Structs", "example": "07_structs/syntax_structs" },
-        { "title": "Fusion Classes", "example": "08_classes/syntax_classes" },
-        { "title": "Fusion Interfaces", "example": "08_classes/syntax_interfaces" },
-        { "title": "Fusion Inheritance", "example": "08_classes/syntax_inheritance" },
-        { "title": "Fusion Enums", "example": "06_match_and_enums/syntax_enums" },
-        { "group": "Fusion Collections" },
-        { "title": "Fusion Lists", "example": "05_collections/syntax_lists" },
-        { "title": "Fusion Maps", "example": "05_collections/syntax_maps" },
-        { "title": "Fusion Generics", "example": "09_generics/syntax_generics" },
-        { "group": "Fusion Errors" },
-        { "title": "Fusion Errors", "example": "10_errors_and_null/syntax_errors" },
-        { "title": "Fusion try / catch", "example": "10_errors_and_null/syntax_try" },
-        { "title": "Fusion Null Guard", "example": "10_errors_and_null/syntax_null_guard" }
+        {
+          "title": "Fusion HOME",
+          "page": "learn/learn.html"
+        },
+        {
+          "title": "Fusion Intro",
+          "text": "Fusion is a configurable programming language. You write a program one way, and each project chooses in its settings.toml how strictly it is checked, how its memory is managed and how it is built. Fusion compiles to C, and GCC turns that into a fast native program - no virtual machine. These lessons go through the language step by step; every example is a real program from the project's examples folder, built and run by its tests."
+        },
+        {
+          "title": "Fusion Get Started",
+          "example": "01_basics/hello_world",
+          "text": "Every Fusion program starts in main. Save this as hello_world.fusion, then run python main.py hello_world.fusion: Fusion writes hello_world.c and GCC builds hello_world.exe from it."
+        },
+        {
+          "title": "Fusion Syntax",
+          "example": "01_basics/style_indent"
+        },
+        {
+          "title": "Fusion Output",
+          "example": "12_files_and_programs/syntax_write"
+        },
+        {
+          "title": "Fusion Comments",
+          "text": "A comment starts with // and runs to the end of the line; /* ... */ covers several lines. The compiler ignores comments - they are notes for the people reading the code. Every example in these lessons uses them to say what a line does."
+        },
+        {
+          "title": "Fusion Variables",
+          "items": [
+            {
+              "title": "Declaring",
+              "example": "01_basics/syntax_variables_and_control_flow"
+            },
+            {
+              "title": "let and var",
+              "example": "01_basics/syntax_let_var"
+            },
+            {
+              "title": "const",
+              "example": "01_basics/const_demo"
+            },
+            {
+              "title": "Constants and assert",
+              "example": "01_basics/syntax_constants"
+            }
+          ],
+          "text": "A variable holds a value. Its type is written first - int count = 3 - or worked out from the value with let (set once) and var (may change). A const never changes after it is set."
+        },
+        {
+          "title": "Fusion Data Types",
+          "example": "01_basics/syntax_fusion_type"
+        },
+        {
+          "title": "Fusion Type Casting",
+          "text": "Fusion converts between number types only when nothing is lost: an int fits in a long or a double by itself, but a double into an int is written out - toInt(x) - and a value that doesn't fit is an error, never cut silently. Text and numbers convert with toString(x), toInt(text) and toDouble(text); a text that isn't a number is a NumberFormatError."
+        },
+        {
+          "title": "Fusion User Input",
+          "example": "12_files_and_programs/syntax_program_io"
+        },
+        {
+          "title": "Fusion Operators",
+          "items": [
+            {
+              "title": "Arithmetic",
+              "example": "01_basics/calculator",
+              "text": "+ - * / and % work as in mathematics, in the usual order. Dividing two whole numbers gives a whole number; a result too big for its type is an error, never a wrong number."
+            },
+            {
+              "title": "Comparison",
+              "example": "01_basics/syntax_equality"
+            },
+            {
+              "title": "and, or, not",
+              "text": "Conditions are joined with the words and, or and not - written out, as in Python: if age >= 18 and hasTicket. The right side is only worked out when it is needed. A number may be used as a condition too when the project allows it ([conditions] in settings.toml)."
+            },
+            {
+              "title": "The conditional (? :)",
+              "example": "01_basics/syntax_conditional"
+            }
+          ],
+          "text": "Arithmetic, comparisons, and / or / not, and the conditional ? : - with the same order of operations as in mathematics. Whole-number arithmetic is checked: a result that doesn't fit its type is an error, not a wrong number."
+        },
+        {
+          "title": "Fusion Strings",
+          "items": [
+            {
+              "title": "Strings",
+              "example": "03_strings/syntax_strings"
+            },
+            {
+              "title": "Interpolation",
+              "example": "03_strings/syntax_interpolation"
+            },
+            {
+              "title": "The string library",
+              "example": "03_strings/syntax_string_library"
+            },
+            {
+              "title": "Unicode and bytes",
+              "example": "03_strings/syntax_unicode"
+            }
+          ],
+          "text": "Text in double quotes. A string is never null, its characters are Unicode, and {name} inside it puts a value in. A string library comes built in."
+        },
+        {
+          "title": "Fusion If...Else",
+          "example": "01_basics/control_flow"
+        },
+        {
+          "title": "Fusion match",
+          "items": [
+            {
+              "title": "match",
+              "example": "06_match_and_enums/syntax_match"
+            },
+            {
+              "title": "Ranges in a case",
+              "example": "01_basics/syntax_ranges"
+            },
+            {
+              "title": "fall match",
+              "example": "06_match_and_enums/syntax_fall_match"
+            }
+          ],
+          "text": "match chooses between many values - each case a value, a list of values or a range - with an else for the rest."
+        },
+        {
+          "title": "Fusion While Loop",
+          "example": "01_basics/fizzbuzz",
+          "text": "while repeats its block as long as its condition is true - here counting from 1 to 20 and printing Fizz, Buzz or FizzBuzz on the way."
+        },
+        {
+          "title": "Fusion For Loop",
+          "items": [
+            {
+              "title": "for",
+              "example": "01_basics/control_flow"
+            },
+            {
+              "title": "Ranges and step",
+              "example": "01_basics/syntax_ranges"
+            },
+            {
+              "title": "foreach",
+              "example": "05_collections/syntax_foreach"
+            }
+          ],
+          "text": "for walks through a range of numbers or a collection; foreach walks any collection, your own classes too."
+        },
+        {
+          "title": "Fusion do-while",
+          "example": "01_basics/syntax_do_while"
+        },
+        {
+          "title": "Fusion loop",
+          "example": "01_basics/syntax_loop"
+        },
+        {
+          "title": "Fusion Loop Checks",
+          "text": "A loop can carry checks that run after every pass - a limit, a health check, a progress line - and loopCounter tells you which pass it is.",
+          "items": [
+            {
+              "title": "Checks and labels",
+              "example": "01_basics/syntax_loop_checks"
+            },
+            {
+              "title": "loopCounter",
+              "example": "01_basics/syntax_loop_counter"
+            }
+          ]
+        },
+        {
+          "title": "Fusion Arrays",
+          "items": [
+            {
+              "title": "Arrays",
+              "example": "04_arrays/syntax_arrays"
+            },
+            {
+              "title": "Growable arrays",
+              "example": "04_arrays/syntax_growable_array"
+            },
+            {
+              "title": "2 and 3 dimensions",
+              "example": "04_arrays/syntax_many_dims"
+            }
+          ],
+          "text": "An array holds a fixed number of values of one type; every index is checked. Growable arrays and arrays of 2 and 3 dimensions come with it."
+        },
+        {
+          "group": "Fusion Functions"
+        },
+        {
+          "title": "Fusion Functions",
+          "example": "02_functions/functions_demo"
+        },
+        {
+          "title": "Fusion Parameters",
+          "example": "02_functions/syntax_defaults_and_named_args"
+        },
+        {
+          "title": "Fusion Lambdas",
+          "example": "02_functions/syntax_lambdas"
+        },
+        {
+          "title": "Fusion Any Number of Values",
+          "example": "02_functions/syntax_variadic"
+        },
+        {
+          "group": "Fusion Classes"
+        },
+        {
+          "title": "Fusion Structs",
+          "example": "07_structs/syntax_structs"
+        },
+        {
+          "title": "Fusion Classes",
+          "example": "08_classes/syntax_classes"
+        },
+        {
+          "title": "Fusion Interfaces",
+          "example": "08_classes/syntax_interfaces"
+        },
+        {
+          "title": "Fusion Inheritance",
+          "example": "08_classes/syntax_inheritance"
+        },
+        {
+          "title": "Fusion Enums",
+          "example": "06_match_and_enums/syntax_enums"
+        },
+        {
+          "group": "Fusion Collections"
+        },
+        {
+          "title": "Fusion Lists",
+          "example": "05_collections/syntax_lists"
+        },
+        {
+          "title": "Fusion Maps",
+          "example": "05_collections/syntax_maps",
+          "text": "A Map keeps values by key - a word and its count, a name and its phone number. A key appears once; reading a key that isn't there is an error - has(key) asks first, get(key, default) gives a default instead."
+        },
+        {
+          "title": "Fusion Generics",
+          "example": "09_generics/syntax_generics"
+        },
+        {
+          "group": "Fusion Errors"
+        },
+        {
+          "title": "Fusion Errors",
+          "example": "10_errors_and_null/syntax_errors"
+        },
+        {
+          "title": "Fusion try / catch",
+          "example": "10_errors_and_null/syntax_try"
+        },
+        {
+          "title": "Fusion Null Guard",
+          "example": "10_errors_and_null/syntax_null_guard"
+        },
+        {
+          "group": "Fusion Programs"
+        },
+        {
+          "title": "Fusion Modules and Imports",
+          "example": "13_projects/shapes/main",
+          "text": "A program of several files: each folder next to the main file is a module. import brings in a whole module, one name, or several names at once - import geometry { square, circle } - and as gives one a new name. One import per line is the usual style; a block of imports works too."
+        },
+        {
+          "title": "Fusion Namespaces",
+          "example": "13_projects/suppliers/main",
+          "text": "A namespace is a supplier's group of modules, in a folder of its own - SQL/Database/ is namespace SQL, module Database. import SQL.Database brings in one module; import SQL as Q the whole namespace. A library from elsewhere is listed in settings.toml's [libraries]."
+        },
+        {
+          "title": "Fusion Scripts",
+          "example": "12_files_and_programs/syntax_script"
+        },
+        {
+          "title": "Fusion Settings in the Code",
+          "example": "12_files_and_programs/syntax_settings_in_code"
+        }
       ]
     },
-    { "id": "reference", "title": "Reference Sheets", "page": "special/reference.html", "index": [
-      { "title": "About the sheets", "page": "special/reference.html" },
-      { "group": "Ownership", "page": "special/ownership.html", "items": [
-        { "title": "One owner" }, { "title": "Moving", "example": "11_ownership/syntax_moving" },
-        { "title": "Borrowing", "example": "11_ownership/syntax_borrowing" },
-        { "title": "One writer", "example": "11_ownership/syntax_one_writer" },
-        { "title": "Settings: strict / relaxed" } ] },
-      { "group": "Services", "page": "special/services.html", "status": "designed", "items": [
-        { "title": "The problem" }, { "title": "What a service is" }, { "title": "Using a service" },
-        { "title": "Why it solves them" } ] },
-      { "group": "HIDL", "page": "special/hidl.html", "status": "idea", "items": [
-        { "title": "What HIDL will be" }, { "title": "Ideas" } ] },
-      { "group": "Cross Compiler", "page": "special/cross-compiler.html", "status": "idea", "items": [
-        { "title": "Other languages through Fusion" }, { "title": "How it is named" } ] },
-      { "group": "Reference sheets", "items": [
-        { "title": "Array Cube", "page": "special/ArrayCube.html" },
-        { "title": "Data Structures", "page": "special/DataStructures.html" },
-        { "title": "Fusion grammar (EBNF)", "page": "special/fusion.ebnf.html" },
-        { "title": "Fusion Types", "page": "special/FusionTypes.html" } ] } ] },
-    { "id": "github", "title": "GitHub", "link": "https://github.com/EmileAvatar/fusion-lang", "newTab": true }
+    {
+      "id": "reference",
+      "title": "Reference Sheets",
+      "page": "special/reference.html",
+      "index": [
+        {
+          "title": "About the sheets",
+          "page": "special/reference.html"
+        },
+        {
+          "group": "Ownership",
+          "page": "special/ownership.html",
+          "items": [
+            {
+              "title": "One owner"
+            },
+            {
+              "title": "Moving",
+              "example": "11_ownership/syntax_moving"
+            },
+            {
+              "title": "Borrowing",
+              "example": "11_ownership/syntax_borrowing"
+            },
+            {
+              "title": "One writer",
+              "example": "11_ownership/syntax_one_writer"
+            },
+            {
+              "title": "Settings: strict / relaxed"
+            }
+          ]
+        },
+        {
+          "group": "Services",
+          "page": "special/services.html",
+          "status": "designed",
+          "items": [
+            {
+              "title": "The problem"
+            },
+            {
+              "title": "What a service is"
+            },
+            {
+              "title": "Using a service"
+            },
+            {
+              "title": "Why it solves them"
+            }
+          ]
+        },
+        {
+          "group": "HIDL",
+          "page": "special/hidl.html",
+          "status": "idea",
+          "items": [
+            {
+              "title": "What HIDL will be"
+            },
+            {
+              "title": "Ideas"
+            }
+          ]
+        },
+        {
+          "group": "Cross Compiler",
+          "page": "special/cross-compiler.html",
+          "status": "idea",
+          "items": [
+            {
+              "title": "Other languages through Fusion"
+            },
+            {
+              "title": "How it is named"
+            }
+          ]
+        },
+        {
+          "group": "Reference sheets",
+          "items": [
+            {
+              "title": "Array Cube",
+              "page": "special/ArrayCube.html"
+            },
+            {
+              "title": "Data Structures",
+              "page": "special/DataStructures.html"
+            },
+            {
+              "title": "Fusion grammar (EBNF)",
+              "page": "special/fusion.ebnf.html"
+            },
+            {
+              "title": "Fusion Types",
+              "page": "special/FusionTypes.html"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "github",
+      "title": "GitHub",
+      "link": "https://github.com/EmileAvatar/fusion-lang",
+      "newTab": true
+    }
   ]
 }

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The string library - Fusion</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../index.html">Home</a>
+      <a class="tab active" href="../learn/learn.html">Learn</a>
+      <a class="tab" href="../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="learn.html">Fusion HOME</a>
+      <a href="intro.html">Fusion Intro</a>
+      <a href="get-started.html">Fusion Get Started</a>
+      <a href="syntax.html">Fusion Syntax</a>
+      <a href="output.html">Fusion Output</a>
+      <a href="comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="variables.html">Fusion Variables</a></summary>
+        <a href="variables-declaring.html">Declaring</a>
+        <a href="variables-let-and-var.html">let and var</a>
+        <a href="variables-const.html">const</a>
+        <a href="variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="data-types.html">Fusion Data Types</a>
+      <a href="type-casting.html">Fusion Type Casting</a>
+      <a href="user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="operators.html">Fusion Operators</a></summary>
+        <a href="operators-arithmetic.html">Arithmetic</a>
+        <a href="operators-comparison.html">Comparison</a>
+        <a href="operators-and-or-not.html">and, or, not</a>
+        <a href="operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details open>
+        <summary><a href="strings.html">Fusion Strings</a></summary>
+        <a href="strings-strings.html">Strings</a>
+        <a href="strings-interpolation.html">Interpolation</a>
+        <a class="active" href="strings-the-string-library.html">The string library</a>
+        <a href="strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="match.html">Fusion match</a></summary>
+        <a href="match-match.html">match</a>
+        <a href="match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="match-fall-match.html">fall match</a>
+      </details>
+      <a href="while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="for-loop.html">Fusion For Loop</a></summary>
+        <a href="for-loop-for.html">for</a>
+        <a href="for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="do-while.html">Fusion do-while</a>
+      <a href="loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="arrays.html">Fusion Arrays</a></summary>
+        <a href="arrays-arrays.html">Arrays</a>
+        <a href="arrays-growable-arrays.html">Growable arrays</a>
+        <a href="arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="functions.html">Fusion Functions</a>
+      <a href="parameters.html">Fusion Parameters</a>
+      <a href="lambdas.html">Fusion Lambdas</a>
+      <a href="any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="structs.html">Fusion Structs</a>
+      <a href="classes.html">Fusion Classes</a>
+      <a href="interfaces.html">Fusion Interfaces</a>
+      <a href="inheritance.html">Fusion Inheritance</a>
+      <a href="enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="lists.html">Fusion Lists</a>
+      <a href="maps.html">Fusion Maps</a>
+      <a href="generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="errors.html">Fusion Errors</a>
+      <a href="try-catch.html">Fusion try / catch</a>
+      <a href="null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="namespaces.html">Fusion Namespaces</a>
+      <a href="scripts.html">Fusion Scripts</a>
+      <a href="settings-in-the-code.html">Fusion Settings in the Code</a>
+    </aside>
+
+    <main class="content">
+      <h1>The string library</h1>
+      <div class="pager"><a class="button" href="strings-interpolation.html">&#8249; Interpolation</a><a class="button next" href="strings-unicode-and-bytes.html">Unicode and bytes &#8250;</a></div>
+      <p class="lead">String library: inspect, search, extract, change, pad, number bases, formatting, compare, mask</p>
+      <div class="example">
+        <div class="example-title">Example</div>
+<pre class="fusion"><code><span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">string</span> s = <span class="str">&quot;caf\u00e9 au lait&quot;</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, <span class="fn">isEmpty</span>(s), <span class="fn">isBlank</span>(<span class="str">&quot;  &quot;</span>), <span class="fn">isDigits</span>(<span class="str">&quot;2026&quot;</span>))
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">isLetters</span>(<span class="str">&quot;Caf\u00e9&quot;</span>), <span class="fn">countOf</span>(s, <span class="str">&quot;a&quot;</span>))         <span class="com">// letters: ASCII + Latin-1</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, <span class="fn">indexOf</span>(s, <span class="str">&quot;a&quot;</span>), <span class="fn">indexOf</span>(s, <span class="str">&quot;a&quot;</span>, <span class="num">2</span>), <span class="fn">lastIndexOf</span>(s, <span class="str">&quot;a&quot;</span>))
+    <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, <span class="fn">containsAny</span>(s, <span class="str">&quot;xyz!&quot;</span>))
+    <span class="fn">print</span>(<span class="str">&quot;[{@1}] [{@2}] [{@3}]&quot;</span>, <span class="fn">left</span>(s, <span class="num">4</span>), <span class="fn">right</span>(s, <span class="num">4</span>), <span class="fn">left</span>(s, <span class="num">99</span>))   <span class="com">// up to n: clamps</span>
+    <span class="fn">print</span>(<span class="fn">replace</span>(<span class="str">&quot;a-b-c&quot;</span>, <span class="str">&quot;-&quot;</span>, <span class="str">&quot; + &quot;</span>))                 <span class="com">// every match; replaceFirst for one</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">insert</span>(<span class="str">&quot;Ada&quot;</span>, <span class="num">3</span>, <span class="str">&quot;!&quot;</span>), <span class="fn">remove</span>(<span class="str">&quot;Ada Lovelace&quot;</span>, <span class="num">3</span>, <span class="num">9</span>))
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">repeat</span>(<span class="str">&quot;ab&quot;</span>, <span class="num">3</span>), <span class="fn">reverse</span>(s))
+    <span class="fn">print</span>(<span class="str">&quot;[{@1}] [{@2}]&quot;</span>, <span class="fn">trimStart</span>(<span class="str">&quot;  x  &quot;</span>), <span class="fn">trimEnd</span>(<span class="str">&quot;  x  &quot;</span>))
+    <span class="fn">print</span>(<span class="str">&quot;{@1} / {@2} / {@3}&quot;</span>, <span class="fn">toUpper</span>(s), <span class="fn">capitalize</span>(<span class="str">&quot;hello world&quot;</span>), <span class="fn">toTitle</span>(<span class="str">&quot;hello world&quot;</span>))
+    <span class="fn">print</span>(<span class="str">&quot;[{@1}] [{@2}] [{@3}]&quot;</span>, <span class="fn">padLeft</span>(<span class="str">&quot;7&quot;</span>, <span class="num">3</span>, <span class="str">&#x27;0&#x27;</span>), <span class="fn">padRight</span>(<span class="str">&quot;ab&quot;</span>, <span class="num">5</span>), <span class="fn">center</span>(<span class="str">&quot;ab&quot;</span>, <span class="num">6</span>, <span class="str">&#x27;*&#x27;</span>))
+    <span class="fn">print</span>(<span class="str">&quot;[{@1}]&quot;</span>, <span class="fn">truncate</span>(<span class="str">&quot;Hello world&quot;</span>, <span class="num">8</span>))       <span class="com">// the first 8 characters, nothing added</span>
+
+    <span class="type">int</span> flags = <span class="num">0xFF</span>                                   <span class="com">// also 0b1010, 0o17, 1_000_000</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, <span class="fn">toHex</span>(flags), <span class="fn">toHex</span>(<span class="str">&quot;255&quot;</span>, <span class="num">4</span>), <span class="fn">toBinary</span>(<span class="num">5</span>, <span class="num">8</span>))
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, <span class="fn">toHex</span>(-<span class="num">1</span>), <span class="fn">fromHex</span>(<span class="str">&quot;ffffffff&quot;</span>), <span class="fn">fromHex</span>(<span class="str">&quot;0x1F&quot;</span>))   <span class="com">// two&#x27;s complement</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, <span class="fn">toOctal</span>(<span class="num">8</span>), <span class="fn">toBase</span>(-<span class="num">255</span>, <span class="num">16</span>), <span class="fn">parseInt</span>(<span class="str">&quot;z&quot;</span>, <span class="num">36</span>))
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">bytesToHex</span>(<span class="str">&quot;Hi&quot;</span>), <span class="fn">hexToBytes</span>(<span class="str">&quot;4869&quot;</span>))
+
+    <span class="com">// formatNumber: Excel/.NET style, or printf style when the pattern starts with %</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, <span class="fn">formatNumber</span>(<span class="num">1234.5</span>, <span class="str">&quot;$#,##0.00&quot;</span>), <span class="fn">formatNumber</span>(<span class="num">7</span>, <span class="str">&quot;000&quot;</span>), <span class="fn">formatNumber</span>(<span class="num">0.256</span>, <span class="str">&quot;0.0%&quot;</span>))
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, <span class="fn">formatNumber</span>(<span class="num">3.14159</span>, <span class="str">&quot;%.2f&quot;</span>), <span class="fn">formatNumber</span>(<span class="num">42</span>, <span class="str">&quot;%05d&quot;</span>), <span class="fn">formatNumber</span>(<span class="num">3.5</span>, <span class="str">&quot;%.1f kg&quot;</span>))
+
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">equalsIgnoreCase</span>(<span class="str">&quot;Hello&quot;</span>, <span class="str">&quot;hELLO&quot;</span>), <span class="fn">compareIgnoreCase</span>(<span class="str">&quot;apple&quot;</span>, <span class="str">&quot;BANANA&quot;</span>))
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">compareNatural</span>(<span class="str">&quot;file2&quot;</span>, <span class="str">&quot;file10&quot;</span>), <span class="str">&quot;file2&quot;</span> &lt; <span class="str">&quot;file10&quot;</span>)   <span class="com">// -1 false</span>
+
+    <span class="fn">print</span>(<span class="fn">formatMask</span>(<span class="str">&quot;5551234567&quot;</span>, <span class="str">&quot;(###) ###-####&quot;</span>))   <span class="com">// # digit, A letter, ? any</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">mask</span>(<span class="str">&quot;4111111111111111&quot;</span>, <span class="num">6</span>, <span class="num">4</span>), <span class="fn">maskEmail</span>(<span class="str">&quot;alice@example.com&quot;</span>))</code></pre>
+              <div class="example-output">false true true
+true 3
+1 5 9
+false
+[café] [lait] [café au lait]
+a + b + c
+Ada! Ada
+ababab tial ua éfac
+[x  ] [  x]
+CAFÉ AU LAIT / Hello world / Hello World
+[007] [ab   ] [**ab**]
+[Hello wo]
+ff 00ff 00000101
+ffffffff -1 31
+10 -ff 35
+4869 Hi
+$1,234.50 007 25.6%
+3.14 00042 3.5 kg
+true -1
+-1 false
+(555) 123-4567
+411111******1111 a****@example.com</div>
+            </div>
+      <p class="source">The program <code>examples/03_strings/syntax_string_library.fusion</code> - built and run by the test suite.</p>
+      <div class="pager"><a class="button" href="strings-interpolation.html">&#8249; Interpolation</a><a class="button next" href="strings-unicode-and-bytes.html">Unicode and bytes &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

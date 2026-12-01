@@ -1,0 +1,306 @@
+"""The tutorial's Learn pages (Task 65.2 - Section A): one page per item of the Learn index in tutorial.json.
+
+    python tools/site_lessons.py            # write files/tutorial/learn/<name>.html and learn.html's index
+    python tools/site_lessons.py --check    # are the pages up to date (the "site" check uses it)
+
+Each page is made from what the project already has, so it keeps up as Fusion grows:
+- its text: the item's "text" in tutorial.json, else the explanation under its example in files/SYNTAX_REFERENCE.md,
+  else the example program's own opening comments
+- its example: the real program from examples/ (built and run by the test suite - the site's rule 4), coloured with
+  fusion-code.css's classes when the page is written
+- its output: from running the program's built exe (python check.py --build-examples makes them)
+- the Learn index on the left (the page's own item marked), the top bar, previous / next
+An item with items of its own (Fusion Variables) gets a page too, leading to its items.
+"""
+import html
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / 'files' / 'tutorial'
+LEARN = SITE / 'learn'
+EXAMPLES = ROOT / 'examples'
+REFERENCE = ROOT / 'files' / 'SYNTAX_REFERENCE.md'
+GITHUB = 'https://github.com/EmileAvatar/fusion-lang'
+
+sys.path.insert(0, str(ROOT))
+from src.lexer.keywords import KEYWORDS  # noqa: E402
+
+TYPE_WORDS = {'int', 'float', 'double', 'string', 'bool', 'char', 'byte', 'short', 'long', 'void', 'decimal',
+              'money', 'int128', 'int256', 'bytes', 'List', 'Map', 'Dictionary'}
+
+
+# ---------------------------------------------------------------- the code's colours (fusion-code.css)
+
+_TOKEN = re.compile(r'(?P<com>//[^\n]*|/\*.*?\*/)|(?P<str>"(?:\\.|[^"\\\n])*")|(?P<chr>\'(?:\\.|[^\'\\\n])+\')'
+                    r'|(?P<num>\b\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?[a-zA-Z]*\b)|(?P<word>[A-Za-z_][A-Za-z0-9_]*)'
+                    r'|(?P<other>.)', re.S)
+
+
+def colour(code: str) -> str:
+    """Fusion code as HTML, coloured with fusion-code.css's spans (kw type fn str num com)."""
+    out = []
+    tokens = list(_TOKEN.finditer(code))
+    for k, m in enumerate(tokens):
+        kind, text = m.lastgroup, html.escape(m.group())
+        if kind == 'com':
+            out.append(f'<span class="com">{text}</span>')
+        elif kind in ('str', 'chr'):
+            out.append(f'<span class="str">{text}</span>')
+        elif kind == 'num':
+            out.append(f'<span class="num">{text}</span>')
+        elif kind == 'word':
+            word = m.group()
+            following = code[m.end():m.end() + 1]
+            if word in TYPE_WORDS or (word[0].isupper() and word not in KEYWORDS):
+                out.append(f'<span class="type">{text}</span>')
+            elif word in KEYWORDS:
+                out.append(f'<span class="kw">{text}</span>')
+            elif following == '(':
+                out.append(f'<span class="fn">{text}</span>')
+            else:
+                out.append(text)
+        else:
+            out.append(text)
+    return ''.join(out)
+
+
+# ---------------------------------------------------------------- the text of a lesson
+
+def _inline(markdown: str) -> str:
+    text = html.escape(markdown)
+    text = re.sub(r'`([^`]+)`', r'<code>\1</code>', text)
+    text = re.sub(r'\*\*([^*]+)\*\*', r'<b>\1</b>', text)
+    text = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', text)
+    return text
+
+
+def reference_text(name: str) -> str:
+    """The explanation under an example's code in SYNTAX_REFERENCE.md, as paragraphs - or ''."""
+    lines = REFERENCE.read_text(encoding='utf-8').split('\n')
+    start = next((k for k, l in enumerate(lines) if l.startswith(f'<!-- example: {name} |')), None)
+    if start is None:
+        return ''
+    k = start + 1
+    while k < len(lines) and not lines[k].startswith('```'):
+        k += 1
+    k += 1
+    while k < len(lines) and not lines[k].startswith('```'):
+        k += 1                                   # the code itself
+    k += 1
+    paragraphs, current = [], []
+    while k < len(lines) and not lines[k].startswith(('####', '```', '<!--', '---', '## ')):
+        if lines[k].strip():
+            current.append(lines[k].strip())
+        elif current:
+            paragraphs.append(' '.join(current))
+            current = []
+        k += 1
+    if current:
+        paragraphs.append(' '.join(current))
+    return ''.join(f'<p>{_inline(p)}</p>' for p in paragraphs)
+
+
+def reference_heading(name: str) -> str:
+    """The SYNTAX_REFERENCE.md heading over an example - its one-line summary - or ''."""
+    lines = REFERENCE.read_text(encoding='utf-8').split('\n')
+    start = next((k for k, l in enumerate(lines) if l.startswith(f'<!-- example: {name} |')), None)
+    if start is None:
+        return ''
+    for k in range(start - 1, max(start - 4, -1), -1):
+        if lines[k].startswith('####'):
+            heading = re.sub(r'\s*\(Task [^)]*\)\s*$', '', lines[k].lstrip('#').strip())
+            return f'<p class="lead">{_inline(heading)}</p>'
+    return ''
+
+
+def program_comments(code: str) -> str:
+    said = []
+    for line in code.split('\n'):
+        if line.startswith('//'):
+            said.append(line[2:].strip())
+        elif line.strip():
+            break
+    return f'<p>{_inline(" ".join(said))}</p>' if said else ''
+
+
+def run_output(example: str) -> str:
+    exe = EXAMPLES / (example + '.exe')
+    if not exe.exists():
+        return ''
+    try:
+        ran = subprocess.run([str(exe), '--headless'], capture_output=True, timeout=20, stdin=subprocess.DEVNULL,
+                             cwd=str(exe.parent))
+    except (OSError, subprocess.TimeoutExpired):
+        return ''
+    text = ran.stdout.decode('utf-8', 'replace').replace('\r\n', '\n').strip('\n')
+    lines = [line for line in text.split('\n') if not line.startswith('[freed')]
+    if len(lines) > 40:
+        lines = lines[:40] + ['...']
+    return '\n'.join(lines)
+
+
+# ---------------------------------------------------------------- the pages
+
+def slug(title: str, parent: str = '') -> str:
+    word = re.sub(r'^Fusion ', '', title)
+    word = re.sub(r'[^a-z0-9]+', '-', word.lower()).strip('-') or 'page'
+    return f'{parent}-{word}' if parent else word
+
+
+def pages_in_order(index: list) -> list:
+    """Every page of the index, in reading order: (item, file name, parent item or None)."""
+    pages = []
+    for item in index:
+        if 'group' in item or item.get('page') == 'learn/learn.html':
+            continue
+        name = slug(item['title'])
+        pages.append((item, f'{name}.html', None))
+        for child in item.get('items', []):
+            pages.append((child, f'{slug(child["title"], name)}.html', item))
+    return pages
+
+
+def sidebar(index: list, current: str) -> str:
+    lines = ['<aside class="sidebar">', '      <div class="sidebar-title">Fusion Tutorial</div>',
+             f'      <a{" class=\"active\"" if current == "learn.html" else ""} href="learn.html">Fusion HOME</a>']
+    for item in index:
+        if 'group' in item:
+            lines.append(f'      <div class="sidebar-group">{html.escape(item["group"])}</div>')
+            continue
+        if item.get('page') == 'learn/learn.html':
+            continue
+        name = slug(item['title'])
+        page = f'{name}.html'
+        mark = ' class="active"' if page == current else ''
+        if not item.get('items'):
+            lines.append(f'      <a{mark} href="{page}">{html.escape(item["title"])}</a>')
+            continue
+        children = [(c, f'{slug(c["title"], name)}.html') for c in item['items']]
+        is_open = page == current or any(p == current for _, p in children)
+        lines.append(f'      <details{" open" if is_open else ""}>')
+        lines.append(f'        <summary><a{mark} href="{page}">{html.escape(item["title"])}</a></summary>')
+        for child, child_page in children:
+            child_mark = ' class="active"' if child_page == current else ''
+            lines.append(f'        <a{child_mark} href="{child_page}">{html.escape(child["title"])}</a>')
+        lines.append('      </details>')
+    lines.append('    </aside>')
+    return '\n'.join(lines)
+
+
+def top_bar() -> str:
+    return ('<header class="topbar">\n'
+            '    <a class="brand" href="../index.html">&#127959;&#65039; Fusion</a>\n'
+            '    <nav class="tabs">\n'
+            '      <a class="tab" href="../index.html">Home</a>\n'
+            '      <a class="tab active" href="../learn/learn.html">Learn</a>\n'
+            '      <a class="tab" href="../special/reference.html">Reference Sheets</a>\n'
+            f'      <a class="tab" href="{GITHUB}" target="_blank" rel="noopener">GitHub</a>\n'
+            '    </nav>\n'
+            '  </header>')
+
+
+def pager(before, after) -> str:
+    left = f'<a class="button" href="{before[1]}">&#8249; {html.escape(before[0]["title"])}</a>' if before else '<span></span>'
+    right = (f'<a class="button next" href="{after[1]}">{html.escape(after[0]["title"])} &#8250;</a>'
+             if after else '<span></span>')
+    return f'<div class="pager">{left}{right}</div>'
+
+
+def lesson_body(item: dict, parent_children: list) -> str:
+    example = item.get('example')
+    code = (EXAMPLES / (example + '.fusion')).read_text(encoding='utf-8') if example else ''
+    name = example.split('/')[-1] if example else ''
+    text = f'<p>{_inline(item["text"])}</p>' if item.get('text') else ''
+    if not text and example:
+        text = (reference_heading(name) + reference_text(name)) or program_comments(code)
+    parts = [text]
+    if parent_children:
+        parts.append('<ul class="lesson-list">' + ''.join(
+            f'<li><a href="{page}">{html.escape(child["title"])}</a></li>' for child, page in parent_children) + '</ul>')
+    if example:
+        output = run_output(example)
+        parts.append('<div class="example">\n        <div class="example-title">Example</div>\n'
+                     f'<pre class="fusion"><code>{colour(code.rstrip())}</code></pre>')
+        if output:
+            parts.append(f'        <div class="example-output">{html.escape(output)}</div>')
+        parts.append('      </div>')
+        parts.append(f'<p class="source">The program <code>examples/{html.escape(example)}.fusion</code> - built and run '
+                     f'by the test suite.</p>')
+    return '\n      '.join(p for p in parts if p)
+
+
+def page_html(index, item, page, before, after, children) -> str:
+    title = html.escape(item['title'])
+    return f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title} - Fusion</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  {top_bar()}
+
+  <div class="layout">
+
+    {sidebar(index, page)}
+
+    <main class="content">
+      <h1>{title}</h1>
+      {pager(before, after)}
+      {lesson_body(item, children)}
+      {pager(before, after)}
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>
+'''
+
+
+def written() -> dict:
+    """Every page the tool writes: path -> its text."""
+    data = json.loads((SITE / 'tutorial.json').read_text(encoding='utf-8'))
+    index = next(p for p in data['bar'] if p['id'] == 'learn')['index']
+    order = pages_in_order(index)
+    out = {}
+    for k, (item, page, parent) in enumerate(order):
+        before = order[k - 1][:2] if k > 0 else ({'title': 'Fusion HOME'}, 'learn.html')
+        after = order[k + 1][:2] if k + 1 < len(order) else None
+        children = [(c, p) for c, p, par in order if par is item]
+        out[LEARN / page] = page_html(index, item, page, before, after, children)
+    home = (LEARN / 'learn.html').read_text(encoding='utf-8')
+    home = re.sub(r'<aside class="sidebar">.*?</aside>', lambda _: sidebar(index, 'learn.html'), home, count=1, flags=re.S)
+    out[LEARN / 'learn.html'] = home
+    return out
+
+
+def main(argv) -> int:
+    pages = written()
+    if '--check' in argv:
+        stale = [p.name for p, text in pages.items()
+                 if not p.exists() or p.read_text(encoding='utf-8') != text]
+        if stale:
+            print(f'{len(stale)} Learn page(s) out of date - fix: python tools/site_lessons.py ({", ".join(stale[:5])})')
+            return 1
+        print('the Learn pages are up to date')
+        return 0
+    for path, text in pages.items():
+        path.write_text(text, encoding='utf-8', newline='\n')
+    print(f'wrote {len(pages) - 1} Learn pages and learn.html\'s index')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

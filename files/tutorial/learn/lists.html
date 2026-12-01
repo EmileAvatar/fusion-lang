@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fusion Lists - Fusion</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../index.html">Home</a>
+      <a class="tab active" href="../learn/learn.html">Learn</a>
+      <a class="tab" href="../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="learn.html">Fusion HOME</a>
+      <a href="intro.html">Fusion Intro</a>
+      <a href="get-started.html">Fusion Get Started</a>
+      <a href="syntax.html">Fusion Syntax</a>
+      <a href="output.html">Fusion Output</a>
+      <a href="comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="variables.html">Fusion Variables</a></summary>
+        <a href="variables-declaring.html">Declaring</a>
+        <a href="variables-let-and-var.html">let and var</a>
+        <a href="variables-const.html">const</a>
+        <a href="variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="data-types.html">Fusion Data Types</a>
+      <a href="type-casting.html">Fusion Type Casting</a>
+      <a href="user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="operators.html">Fusion Operators</a></summary>
+        <a href="operators-arithmetic.html">Arithmetic</a>
+        <a href="operators-comparison.html">Comparison</a>
+        <a href="operators-and-or-not.html">and, or, not</a>
+        <a href="operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="strings.html">Fusion Strings</a></summary>
+        <a href="strings-strings.html">Strings</a>
+        <a href="strings-interpolation.html">Interpolation</a>
+        <a href="strings-the-string-library.html">The string library</a>
+        <a href="strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="match.html">Fusion match</a></summary>
+        <a href="match-match.html">match</a>
+        <a href="match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="match-fall-match.html">fall match</a>
+      </details>
+      <a href="while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="for-loop.html">Fusion For Loop</a></summary>
+        <a href="for-loop-for.html">for</a>
+        <a href="for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="do-while.html">Fusion do-while</a>
+      <a href="loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="arrays.html">Fusion Arrays</a></summary>
+        <a href="arrays-arrays.html">Arrays</a>
+        <a href="arrays-growable-arrays.html">Growable arrays</a>
+        <a href="arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="functions.html">Fusion Functions</a>
+      <a href="parameters.html">Fusion Parameters</a>
+      <a href="lambdas.html">Fusion Lambdas</a>
+      <a href="any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="structs.html">Fusion Structs</a>
+      <a href="classes.html">Fusion Classes</a>
+      <a href="interfaces.html">Fusion Interfaces</a>
+      <a href="inheritance.html">Fusion Inheritance</a>
+      <a href="enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a class="active" href="lists.html">Fusion Lists</a>
+      <a href="maps.html">Fusion Maps</a>
+      <a href="generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="errors.html">Fusion Errors</a>
+      <a href="try-catch.html">Fusion try / catch</a>
+      <a href="null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="namespaces.html">Fusion Namespaces</a>
+      <a href="scripts.html">Fusion Scripts</a>
+      <a href="settings-in-the-code.html">Fusion Settings in the Code</a>
+    </aside>
+
+    <main class="content">
+      <h1>Fusion Lists</h1>
+      <div class="pager"><a class="button" href="enums.html">&#8249; Fusion Enums</a><a class="button next" href="maps.html">Fusion Maps &#8250;</a></div>
+      <p class="lead">Lists: <code>List&lt;T&gt;</code></p>
+      <div class="example">
+        <div class="example-title">Example</div>
+<pre class="fusion"><code><span class="kw">struct</span> <span class="type">Team</span>
+    <span class="type">string</span> name
+    <span class="type">List</span>&lt;<span class="type">string</span>&gt; members
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">List</span>&lt;<span class="type">int</span>&gt; numbers = [<span class="num">3</span>, <span class="num">1</span>, <span class="num">2</span>]                 <span class="com">// or List&lt;int&gt;() for an empty one</span>
+    numbers.<span class="fn">add</span>(<span class="num">10</span>)
+    numbers.<span class="fn">insert</span>(<span class="num">0</span>, <span class="num">7</span>)
+    numbers[<span class="num">1</span>] = <span class="num">5</span>                                <span class="com">// bounds-checked</span>
+    numbers.<span class="fn">sort</span>()
+    <span class="kw">for</span> n <span class="kw">in</span> numbers                              <span class="com">// each element in turn</span>
+        <span class="fn">print</span>(<span class="str">&quot;{n}&quot;</span>)
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, numbers.<span class="fn">len</span>(), numbers.<span class="fn">contains</span>(<span class="num">5</span>), numbers.<span class="fn">indexOf</span>(<span class="num">10</span>))
+
+    <span class="type">List</span>&lt;<span class="type">int</span>&gt; big = numbers.<span class="fn">filter</span>((<span class="type">int</span> x) : x &gt; <span class="num">2</span>)
+    <span class="type">int</span> total = numbers.<span class="fn">reduce</span>(<span class="num">0</span>, (<span class="type">int</span> sum, <span class="type">int</span> x) : sum + x)
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, big.<span class="fn">len</span>(), total)
+
+    <span class="type">List</span>&lt;<span class="type">string</span>&gt; names = [<span class="str">&quot;Ada&quot;</span>, <span class="str">&quot;Grace&quot;</span>]
+    <span class="type">List</span>&lt;<span class="type">string</span>&gt; copy = byVal names               <span class="com">// a copy - `copy = names` would move it</span>
+    copy.<span class="fn">add</span>(<span class="str">&quot;Linus&quot;</span>)
+    <span class="type">Team</span> t = <span class="type">Team</span>(<span class="str">&quot;core&quot;</span>, byVal names)            <span class="com">// a copy - names alone would move into it</span>
+    t.members.<span class="fn">add</span>(<span class="str">&quot;Ken&quot;</span>)
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, names.<span class="fn">len</span>(), copy.<span class="fn">len</span>(), t.members[<span class="num">2</span>])
+
+    <span class="type">List</span>&lt;<span class="type">List</span>&lt;<span class="type">int</span>&gt;&gt; grid = [[<span class="num">1</span>, <span class="num">2</span>], [<span class="num">3</span>, <span class="num">4</span>]]
+    grid[<span class="num">1</span>][<span class="num">0</span>] = <span class="num">9</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, grid == [[<span class="num">1</span>, <span class="num">2</span>], [<span class="num">9</span>, <span class="num">4</span>]])
+
+    <span class="type">List</span>&lt;<span class="type">string</span>&gt; parts = <span class="str">&quot;a,b,,c&quot;</span>.<span class="fn">split</span>(<span class="str">&quot;,&quot;</span>)      <span class="com">// every piece, empty ones too</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, parts.<span class="fn">len</span>(), parts.<span class="fn">join</span>(<span class="str">&quot; + &quot;</span>))   <span class="com">// also join(parts, &quot; + &quot;)</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">lines</span>(<span class="str">&quot;one\ntwo\n&quot;</span>).<span class="fn">len</span>(), <span class="fn">words</span>(<span class="str">&quot;  the quick  fox &quot;</span>).<span class="fn">join</span>(<span class="str">&quot;|&quot;</span>))</code></pre>
+              <div class="example-output">1
+2
+5
+7
+10
+5 true 4
+3 25
+2 3 Ken
+true
+4 a + b +  + c
+2 the|quick|fox</div>
+            </div>
+      <p class="source">The program <code>examples/05_collections/syntax_lists.fusion</code> - built and run by the test suite.</p>
+      <div class="pager"><a class="button" href="enums.html">&#8249; Fusion Enums</a><a class="button next" href="maps.html">Fusion Maps &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

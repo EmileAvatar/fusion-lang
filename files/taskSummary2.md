@@ -51,7 +51,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 - Done 2026-11-28: the site's pages into four folders (learn/, special/, hidl/, cross-compiler/)
 - Done 2026-11-28: Task 64 the site's top bar (Home, Learn, Reference Sheets, GitHub) and
   files/tutorial/special/reference.html - a folding group per page
-- **Next Action:** Task 65 (approved 2026-12-01) - 65.2 Section A, the Learn pages
+- **Next Action:** Task 65 (approved 2026-12-01) - 65.2b Section B, a page per example
 
 ---
 
@@ -86,7 +86,7 @@ sections; `fusion.toml` on 3 pages (now settings.toml - D.229); the home page's 
 - check.py `site`: every local link and every `#anchor` in files/tutorial/ exists; every example a page names exists
   in examples/; tutorial.json is valid and names only pages that exist
 
-#### 65.2 Section A - Learn: a page per index item
+#### 65.2 Section A - Learn: a page per index item - DONE 2026-12-01
 - learn/<name>.html for each item: what it is, the example, its output, a note, previous / next, the Learn index on
   the left (the page's own item marked); a group with items (Fusion Variables) has its own page too, leading to its
   items
