@@ -256,7 +256,7 @@ CON.016 [PLANNED] A timeout means the caller stopped waiting; a request ends com
 CON.017 [PLANNED] Settings with `service(x).X = ...`: Mailbox, WhenFull, Timeout, Scheduler, Priority, Rule, WorkerThreadType, ThreadPool (42.2, 42.14)
 CON.018 [PLANNED] Every thread has an ID, a parent and a place in the hierarchy; the hierarchy decides who gets a resource (42.7, 42.9)
 CON.019 [PLANNED] Concurrency trap checks: warnings by default, errors when `fusion.toml` says so (42.10)
-CON.020 [DESIGN] A `Transaction` interface: commit gives OK / FAILED, rollback - marks a call as part of a transaction (42.29, D.120)
+CON.020 [DESIGN] A `Transaction` interface: commit gives OK / FAILED, rollback - marks a call as part of a transaction (42.29, D.120) - the `transaction` keyword: `transaction.run { }`, also `service transaction.run { }` (one updates at a time), its data in a Data Stack<Transactional> (user, 2026-12-01 - 42.43, R11.13)
 CON.021 [DESIGN] Channels in a service: a default mailbox (no name), named channels, an interrupt channel, outbound channels; a `Channel` interface and a `ChannelType` enum (42.34)
 CON.022 [DESIGN] Kinds of threads: worker, writer, reader, field reader, watcher, scheduler, outbound - alone, combined or pooled (42.35)
 CON.023 [DESIGN] Sleep and wake: the parent holds the worker's channel and wakes it - instead of condition variables (42.36)

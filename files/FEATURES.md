@@ -322,6 +322,10 @@ then each point is decided and solved completely. One line per section and per l
 		it is, checked when read; per-thread memory and copying queues; where it fits badly (long-lived, random, shared data)
 	[ ] R11.12 A special Data Stack for graph objects and hash tables (user, 2026-12-01) - what doesn't fit a normal data
 		stack (objects linked every way, entries added and removed at random): its own kind, how it frees, how it grows
+	[ ] R11.13 Data Stack<Transactional> (user, 2026-12-01 - the v4 picture): a Data Stack for transactional data - the
+		rollback journal / undo log, a snapshot published at once on commit, a clean rollback on a conflict or an
+		abort; all-or-nothing across several objects. With 42.29 / 42.43 (the `transaction` keyword) - the storage and
+		the language designed together; the rough draft: files/Research/Services/Transactions.md
 	[ ] R11.7 The decisions for the user, then a task (with Task 38 / 42); measured against today's counting (L16.0)
 
 #### R12 From source to machine code: the pipeline, IR, ABI and x86-64 - for Tasks 40 and 41 (user, 2026-11-26) [ ] [index](#index)
@@ -724,6 +728,19 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 42.29 A `Transaction` interface (user, 2026-11-07 - D.120): commit gives OK / FAILED, rollback; marks a call
 		as part of a transaction - only OK commits. Design properly first. Also: a step that can't be undone
 		(a log line, a send) inside one - a warning "put it last, or in finally"?
+		With 42.43 (the `transaction` keyword) and Research R11.13 (its Data Stack); a rough draft of the interface and
+		how other languages do it: files/Research/Services/Transactions.md (not designed)
+	[ ] 42.43 The `transaction` keyword (user, 2026-12-01): `transaction.run { accountA.balance -= 500;
+		accountB.balance += 500 }` - every change in the block commits together or none does (a conflict or an error
+		rolls it all back); its data in a Data Stack<Transactional> (R11.13); the interface of 42.29
+		As a service too: `service transaction.run { ... }` - when several transactions run at once, only one updates
+		at a time (the others wait their turn); a transaction keeps things consistent, a service controls who gets
+		access - each usable alone or together
+		Run only on an object that implements `Transaction` (user, 2026-12-01): often a database, service, file or
+		app object brings its own - the developer supplies what to do, the object handles the transaction
+		(`transaction(ordersDb).run { ... }`); the developer implements it only for their own objects
+		To design: how it sits beside group services (42.3 / 42.20 - several resources in one step), what may be
+		inside one (no step that can't be undone - 42.29), nesting, a timeout; `transaction` reserved as a word
 	[ ] 42.30 Compare services with the actor model and other languages - Erlang / Elixir, Akka, Go, Rust
 		(user, 2026-11-10 - Notes/chat gpt actove vs service.md, from ChatGPT: limited knowledge of Fusion)
 		ChatGPT's name for it: an "Actor-inspired Resource Service Model" - the compiler finds the resources,
