@@ -30,11 +30,12 @@
       <a href="#why">Why Fusion?</a>
       <details>
         <summary>Major features</summary>
-        <a href="#configurable">Configurable</a>
+        <a href="#configurable">Code as Infrastructure</a>
         <a href="#styles">Syntax without lock-in</a>
         <a href="#ownership-feature">One owner, one writer</a>
+        <a href="#fsma-feature">FSMA</a>
         <a href="#services-feature">Services</a>
-        <a href="#generics">Generics</a>
+        <a href="#c-feature">Native through C</a>
       </details>
       <a href="#status">What works today</a>
       <a href="learn/learn.html">Start learning</a>
@@ -43,7 +44,8 @@
     <main class="content">
       <h1 id="welcome" class="welcome"><span class="logo">&#127959;&#65039;</span> Welcome to Fusion</h1>
       <p class="lead">Fusion is a configurable programming language. One language - and each project chooses how its code
-        is written, how memory is managed and how strict the compiler is, in one settings file: <code>fusion.toml</code>.</p>
+        is written, how memory is managed and how strict the compiler is, in one settings file: <code>settings.toml</code> -
+        only what it changes; <code>fusion.toml</code> lists every setting and its default.</p>
       <div class="pager"><span></span><a class="button next" href="learn/learn.html">Start learning &#8250;</a></div>
 
       <div class="card">
@@ -58,21 +60,27 @@
 
       <h2>Major features</h2>
       <div class="features">
-        <div class="feature" id="configurable"><h3>Configurable</h3>
-          <p>Safety, memory, settings and backend chosen per project in <code>fusion.toml</code>.</p></div>
-        <div class="feature" id="styles"><h3>Syntax without lock-in</h3>
+        <div class="feature" id="configurable"><h3>1. Code as Infrastructure</h3>
+          <p>A project describes the language it wants in <code>settings.toml</code> - safety, memory, how it is built.
+            Only what it changes; every setting has a safe default.</p></div>
+        <div class="feature" id="styles"><h3>2. Syntax without lock-in</h3>
           <p>Indentation, braces or <code>End</code> words - one meaning, your choice.</p></div>
-        <div class="feature" id="ownership-feature"><h3>One owner, one writer</h3>
-          <p>Every value has one owner; no crashes from freed memory, no leaks.</p></div>
-        <div class="feature" id="services-feature"><h3>Services <span class="tag">designed</span></h3>
+        <div class="feature" id="ownership-feature"><h3>3. One owner, one writer</h3>
+          <p>Every value has one owner, moved or lent - checked by the compiler. No garbage collector, no leaks, no
+            crashes from freed memory.</p></div>
+        <div class="feature" id="fsma-feature"><h3>4. FSMA <span class="tag">research</span></h3>
+          <p>The heap as Data Stacks, each with a purpose - a whole region freed in one step, made and managed by the
+            compiler.</p></div>
+        <div class="feature" id="services-feature"><h3>5. Services <span class="tag">designed</span></h3>
           <p>Shared state without locks: no race conditions, no deadlocks by design.</p></div>
-        <div class="feature" id="generics"><h3>Generics</h3>
-          <p>One function or class for many types - copied per type, no run-time cost.</p></div>
-        <div class="feature"><h3>HIDL <span class="tag">idea</span></h3>
-          <p>Hardware described in Fusion - testbenches and more.</p></div>
-        <div class="feature"><h3>Cross compiler <span class="tag">idea</span></h3>
-          <p>Other languages run through Fusion: <code>Lang.&lt;Language&gt;.Fusion</code>.</p></div>
+        <div class="feature" id="c-feature"><h3>6. Native through C</h3>
+          <p>Fusion compiles to plain, readable C, then to a native program - no virtual machine. Scripts too:
+            <code>python main.py run</code>.</p></div>
       </div>
+      <p>Also: generics, classes and interfaces, enums with data, exact decimals and money, loop safety checks,
+        namespaces - see the <a href="learn/learn.html">tutorial</a>. Coming: HIDL (hardware described in Fusion) and
+        the cross compiler (<code>Lang.&lt;Language&gt;.Fusion</code>) - in the
+        <a href="special/reference.html">Reference Sheets</a>.</p>
 
       <h2>Write it your way</h2>
       <div class="example">
@@ -87,8 +95,10 @@
         <div class="example-output">9</div>
       </div>
 
-      <div class="note" id="status">What works today is listed in the project's FeatureTree.md - every example on
-        this site is a real program from <code>examples/</code>, compiled and run by the test suite.</div>
+      <div class="note" id="status">What works today: every lesson in the <a href="learn/learn.html">tutorial</a>
+        is built - each example a real program from <code>examples/</code>, compiled and run by the test suite. A
+        <span class="tag">designed</span> or <span class="tag">research</span> tag marks what is planned; the full list
+        is the project's FeatureTree.md.</div>
     </main>
 
   </div>

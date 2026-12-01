@@ -1,3 +1,6 @@
+// A SAMPLE SHOWCASE ONLY (user, 2026-12-01) - samples of each feature, tagged; not the full definition.
+// The full, developed language: files/fusion-language-spec.md, files/spec/, Decisions.md, files/SYNTAX_REFERENCE.md
+// and the compiler in src/ (files/showcase/CLAUDE.md).
 // =============================================================================================
 // Fusion_showcase.fusion - what a finished Fusion will look like (Task 23.9, 2026-10-23)
 // =============================================================================================

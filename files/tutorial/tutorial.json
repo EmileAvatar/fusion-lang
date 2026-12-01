@@ -9,8 +9,9 @@
         { "title": "What is Fusion?" },
         { "title": "Why Fusion?" },
         { "title": "Major features", "items": [
-          { "title": "Configurable" }, { "title": "Syntax without lock-in" }, { "title": "One owner, one writer" },
-          { "title": "Services" }, { "title": "Generics" } ] },
+          { "title": "Code as Infrastructure" }, { "title": "Syntax without lock-in" },
+          { "title": "One owner, one writer" }, { "title": "FSMA", "status": "research" },
+          { "title": "Services", "status": "designed" }, { "title": "Native through C" } ] },
         { "title": "What works today" },
         { "title": "Start learning", "page": "learn/learn.html" }
       ]
@@ -75,17 +76,17 @@
     },
     { "id": "reference", "title": "Reference Sheets", "page": "special/reference.html", "index": [
       { "title": "About the sheets", "page": "special/reference.html" },
-      { "group": "Ownership", "page": "learn/ownership.html", "items": [
+      { "group": "Ownership", "page": "special/ownership.html", "items": [
         { "title": "One owner" }, { "title": "Moving", "example": "11_ownership/syntax_moving" },
         { "title": "Borrowing", "example": "11_ownership/syntax_borrowing" },
         { "title": "One writer", "example": "11_ownership/syntax_one_writer" },
         { "title": "Settings: strict / relaxed" } ] },
-      { "group": "Services", "page": "learn/services.html", "status": "designed", "items": [
+      { "group": "Services", "page": "special/services.html", "status": "designed", "items": [
         { "title": "The problem" }, { "title": "What a service is" }, { "title": "Using a service" },
         { "title": "Why it solves them" } ] },
-      { "group": "HIDL", "page": "hidl/hidl.html", "status": "idea", "items": [
+      { "group": "HIDL", "page": "special/hidl.html", "status": "idea", "items": [
         { "title": "What HIDL will be" }, { "title": "Ideas" } ] },
-      { "group": "Cross Compiler", "page": "cross-compiler/cross-compiler.html", "status": "idea", "items": [
+      { "group": "Cross Compiler", "page": "special/cross-compiler.html", "status": "idea", "items": [
         { "title": "Other languages through Fusion" }, { "title": "How it is named" } ] },
       { "group": "Reference sheets", "items": [
         { "title": "Array Cube", "page": "special/ArrayCube.html" },

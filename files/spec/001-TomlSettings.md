@@ -10,7 +10,7 @@ its default. Names are camelCase and read in any case, `_` ignored (`tab_width` 
   compiler checks against) by `python tools/settings_doc.py` - never edited here
 - **Decided, not built** - written by hand when a setting is decided; moves to Built once the
   feature is built and the setting is in `files/fusionSettings.xml`
-- Every setting a finished Fusion will have, as a file: `files/showcase/fusion.toml` - the reference (D.227); a
+- Every setting a finished Fusion will have, as a sample file: `files/showcase/fusion.toml` - a showcase only (the full list: `files/fusionSettings.xml`, D.227); a
   project's own `settings.toml` holds only what it changes, and none is ever written by itself
 - **In the code** (Task 58.2, D.224, D.226): a `Fusion.Settings { ... }` block first in the file that starts the
   program is used instead of the settings file - `maxIterations = 100000` (the name alone when one section has it),

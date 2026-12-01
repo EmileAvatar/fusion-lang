@@ -515,6 +515,16 @@ def check_links():
     return not problems, 'every link leads somewhere' if not problems else f'{len(problems)} broken', '\n'.join(problems)
 
 
+def check_site():
+    """Task 65.5a: the site (files/tutorial/) holds together - links, anchors, tutorial.json's pages and examples."""
+    sys.path.insert(0, str(ROOT / 'tools'))
+    from site_links import site_problems
+    problems, waiting = site_problems()
+    note = f' ({len(waiting)} lesson links wait for 65.2)' if waiting else ''
+    summary = ('every link leads somewhere' + note) if not problems else f'{len(problems)} broken'
+    return not problems, summary, '\n'.join(problems)
+
+
 def check_decisions():
     path = ROOT / 'Decisions.md'
     text = path.read_text(encoding='utf-8')
@@ -778,7 +788,7 @@ def main(argv):
     return 0 if run_checks(quick='--quick' in argv, docs='--docs' in argv) else 1
 
 
-DOC_CHECKS = [('builtins', check_builtins), ('editors', check_editors), ('ebnf', check_ebnf), ('decisions', check_decisions), ('nav', check_nav), ('links', check_links),
+DOC_CHECKS = [('builtins', check_builtins), ('editors', check_editors), ('ebnf', check_ebnf), ('decisions', check_decisions), ('nav', check_nav), ('links', check_links), ('site', check_site),
               ('settings', check_settings_doc), ('ascii', check_ascii)]
 
 
@@ -807,7 +817,7 @@ def run_checks(quick: bool, docs: bool = False) -> bool:
     elif not quick:
         checks += [('examples', check_examples), ('leaks', check_leaks),
                    ('reference', check_reference_sync), ('builtins', check_builtins), ('editors', check_editors),
-                   ('ebnf', check_ebnf), ('runtime', check_runtime), ('decisions', check_decisions), ('nav', check_nav), ('links', check_links), ('settings', check_settings_doc),
+                   ('ebnf', check_ebnf), ('runtime', check_runtime), ('decisions', check_decisions), ('nav', check_nav), ('links', check_links), ('site', check_site), ('settings', check_settings_doc),
                    ('ascii', check_ascii)]
     all_ok = True
     details = []

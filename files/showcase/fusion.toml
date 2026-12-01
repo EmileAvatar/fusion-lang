@@ -1,5 +1,9 @@
 # fusion.toml - every project setting a finished Fusion will have (Task 23.9, 2026-10-23)
 #
+# A SAMPLE SHOWCASE ONLY (user, 2026-12-01) - not the file the compiler reads. The full list of settings is
+# files/fusionSettings.xml (the compiler's master) and src/config/project_config.py. An app's own changes go in
+# its settings.toml (D.227).
+#
 # Goes with Fusion_showcase.fusion. Each setting has a comment line before it:
 #   [built]     the compiler reads it today      [designed]  in the language spec, not built
 #   [idea]      not designed yet                 [rejected]  decided against

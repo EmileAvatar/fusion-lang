@@ -4,7 +4,7 @@ A site in the style of w3schools. The top bar holds the site's parts - Home, Lea
 - not the tutorial itself; each part may have its own index on the left. Plain HTML, no build step.
 
 The main folder holds only the site's frame (user, 2026-11-28): this file, the CSS, the JS (`site.js`), `main.md`, the
-home page and `tutorial.json`; every other page is in one of four folders.
+home page and `tutorial.json`; every other page is in a folder - `learn/` or `special/`.
 
 | File / folder | What it is |
 |---|---|
@@ -14,10 +14,11 @@ home page and `tutorial.json`; every other page is in one of four folders.
 | `site.js` | The site's one script (rule 3): so far, a reference sheet shown on the right of the Reference Sheets page - `special/reference.html#sheet=ArrayCube.html` (Task 64); the bar and indexes from `tutorial.json` and the code colouring come later |
 | `tutorial.json` | The structure: the bar's parts, each part's page and index, each lesson's example program (`examples/<topic>/<name>`) - the data the JS will read |
 | `main.md` | The plan in words: the site as a simple text hierarchy - what will be built |
-| `learn/` | The learning pages: `learn.html` (the tutorial's index, as w3schools' C# one, and its first page), `ownership.html` (one owner, moving, borrowing, one writer), `services.html` (the problem, what a service is - designed) |
-| `special/` | `reference.html` - Reference Sheets: what each sheet is; its index (shared by the Ownership, Services, HIDL and Cross Compiler pages) a folding group per page. Pages made for a topic, and the reference cards (more to come - L15.4, each added to reference.html and its index): `FusionTypes.html` (every type: default, range, size, status), `DataStructures.html` (every data structure, Fusion's and other languages'), `ArrayCube.html` (an array of 3 dimensions as a cube), `fusion.ebnf.html` (the grammar - written by `tools/ebnf_html.py`, never by hand) |
-| `hidl/` | HIDL - `hidl.html` (an idea - a first page); its pages once HIDL exists (Task 41) |
-| `cross-compiler/` | The cross compiler - `cross-compiler.html` (an idea - a first page); its pages once Fusion loads other languages (Task 49) |
+| `learn/` | The tutorial (Section A, Task 65): `learn.html` - its index and first page; one page per index item to come |
+| `special/` | **The holding place for special pages until they have a proper place in the top bar (user, 2026-12-01).** `reference.html` - Reference Sheets: what each page is; its index (shared by the pages below) a section heading per page. `ownership.html`, `services.html`, `hidl.html` (an idea - Task 41), `cross-compiler.html` (an idea - Task 49); the reference cards (L15.4 - each added to reference.html and its index): `FusionTypes.html`, `DataStructures.html`, `ArrayCube.html`, `fusion.ebnf.html` (written by `tools/ebnf_html.py`, never by hand) |
+
+The site is checked by `python check.py` (the `site` check - `tools/site_links.py`, Task 65.5a): every link and
+anchor, the sheets, tutorial.json's pages and example programs.
 
 ## Rules
 0. A page in a folder links up: `../site.css`, `../index.html`, `../learn/learn.html` - the same top bar on every page, its links from that page's folder

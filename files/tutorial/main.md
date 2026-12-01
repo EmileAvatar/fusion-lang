@@ -13,7 +13,8 @@ Top bar
 |   +-- What is Fusion?
 |   +-- Why Fusion?
 |   +-- Major features   (folds)
-|   |   +-- Configurable / Syntax without lock-in / One owner, one writer / Services / Generics
+|   |   +-- Code as Infrastructure / Syntax without lock-in / One owner, one writer / FSMA / Services /
+|   |       Native through C   (as README's six features - 2026-12-01)
 |   +-- What works today
 |   +-- Start learning  -> Learn
 |
@@ -35,7 +36,7 @@ Top bar
 |
 +-- Reference Sheets      the big ideas in detail, and reference cards          special/reference.html
 |   +-- About the sheets
-|   +-- [Ownership]              One owner / Moving / Borrowing / One writer / Settings     learn/ownership.html
+|   +-- [Ownership]              One owner / Moving / Borrowing / One writer / Settings     special/ownership.html
 |   +-- [Services]               The problem / What a service is / Using one / Why    (designed - Task 42)
 |   +-- [HIDL]                   What HIDL will be / Ideas                             (an idea - Task 41)
 |   +-- [Cross Compiler]         Other languages through Fusion / How it is named      (an idea - Task 49)
@@ -46,6 +47,6 @@ Top bar
 `[...]` a group heading - never folds. `(folds)` an item with items of its own - several may be open at once.
 
 **Built so far (2026-11-22) - a first version to work with, completed later:** `index.html` (Home), `learn/learn.html`
-(the Learn index and its first page), `learn/ownership.html`, `learn/services.html`, `hidl/hidl.html`, `cross-compiler/cross-compiler.html` (a
+(the Learn index and its first page), `special/ownership.html`, `special/services.html`, `special/hidl.html`, `special/cross-compiler.html` (a
 first page each, with its own index), `site.css`, `fusion-code.css`, `tutorial.json`. **2026-11-28 (Task 64):** the top bar is Home, Learn, Reference Sheets, GitHub; Ownership, Services, HIDL and Cross Compiler share the Reference Sheets index (`special/reference.html`), their own group open; a heading opens its page, a sheet opens on the right of the Reference Sheets page (`site.js`). **Next:** the JS - it
 builds the bar and each part's index from `tutorial.json`; then a page per lesson.

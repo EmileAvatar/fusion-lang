@@ -10,6 +10,9 @@
   files/spec/ and files/future/ (order: each folder's index.md); the "nav" check in check.py (51.5)
 - `doc_links.py` - checks every relative link in the .md documents leads to a file and a heading
   (or `<a id>`); the "links" check in check.py (51.6)
+- `site_links.py` - the site holds together (Task 65.5a): every link, anchor and `#sheet=` in files/tutorial/,
+  tutorial.json's pages and example programs; the "site" check in check.py (the lessons learn.html names but
+  aren't written yet are counted apart until 65.2)
 - `settings_doc.py` - writes the "Built" part of files/spec/001-TomlSettings.md from
   files/fusionSettings.xml; the "settings" check in check.py (51.5)
 - `editors/build_grammar.py` - the syntax highlighting for editors (Task 36): one TextMate grammar written from the
