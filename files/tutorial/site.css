@@ -137,18 +137,18 @@ body {
 }
 
 .pager { display: flex; justify-content: space-between; margin: 8px 0 24px; }
-.button {
+.button {                              /* previous and next look the same: green (user, 2026-12-01) */
   display: inline-block;
   padding: 6px 18px;
-  border: 1px solid var(--text);
+  border: 1px solid var(--accent);
   border-radius: 5px;
-  color: var(--text);
+  background: var(--accent);
+  color: #ffffff;
   text-decoration: none;
   font-size: 16px;
 }
-.button.next { background: var(--accent); border-color: var(--accent); color: #ffffff; }
-.content a.button { color: var(--text); }
-.content a.button.next { color: #ffffff; }
+.button:hover { filter: brightness(0.92); }
+.content a.button, .content a.button.next { color: #ffffff; }
 
 .card { border: 1px solid var(--line); border-radius: 6px; padding: 8px 24px 16px; margin: 16px 0; }
 
