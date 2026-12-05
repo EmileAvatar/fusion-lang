@@ -15,7 +15,9 @@
   aren't written yet are counted apart until 65.2)
 - `site_lessons.py` - writes the tutorial's Learn pages (Task 65.2): one page per item of tutorial.json's Learn
   index - its text, the real example program coloured, its output, SYNTAX_REFERENCE's heading and explanation, the
-  bar, the index, previous / next; `--check` (part of the "site" check) says when they are out of date
+  bar, the index, previous / next; and the Examples section (65.2b) - a page per topic folder and per program, with
+  "Lessons it uses" worked out from tutorial.json and what the program's code uses (`USES`); `--check` (part of the
+  "site" check) says when they are out of date
 - `settings_doc.py` - writes the "Built" part of files/spec/001-TomlSettings.md from
   files/fusionSettings.xml; the "settings" check in check.py (51.5)
 - `editors/build_grammar.py` - the syntax highlighting for editors (Task 36): one TextMate grammar written from the

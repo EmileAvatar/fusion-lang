@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jagged arrays: each row its own length (setStorage(Storage.JAGG)) - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a class="active" href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>Jagged arrays: each row its own length (setStorage(Storage.JAGG))</h1>
+      <div class="pager"><a class="button" href="syntax_growable_array.html">&#8249; A growable array: int:[] or int[[]]</a><a class="button next" href="syntax_length.html">Length: len and length, with or without brackets &#8250;</a></div>
+      <p>A jagged array is a growable array of 2 dimensions whose rows each have their own length (D.144, D.153). It says so right after it is made - <code>j.setStorage(Storage.JAGG)</code>, the next line or in its set-up block (D.147); on a plain array that is an error. <code>j.rows</code> is how many rows, <code>j[r].columns</code> one row&#x27;s length, and <code>j.columns</code> - no row given - is 0 (D.163); <code>j.length</code> is an error that says which to use. Only <code>j[x][y]</code> outside a row is an IndexError. <code>foreach</code> follows <code>[arrays] order</code>: columns first by default (each column a new array from the rows long enough for it), <code>order = &quot;rows&quot;</code> gives each row as it is. A row passes to an <code>int[]</code> parameter. Passing the whole, copying, <code>toList</code>, <code>toCSV</code>, <code>==</code>, <code>j[][1]</code> and 3 dimensions come later; <code>setStorage(Storage.FLAT)</code> / <code>null</code> is the default (one block), <code>RECT</code> comes later (D.164).</p>
+      <div class="example">
+        <div class="example-title">examples/04_arrays/syntax_jagged.fusion</div>
+<pre class="fusion"><code><span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">int</span>:[][] j = [[<span class="num">1</span>], [<span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>], [<span class="num">5</span>, <span class="num">6</span>]]
+    j.<span class="fn">setStorage</span>(<span class="type">Storage</span>.<span class="type">JAGG</span>)                  <span class="com">// right after the declaration (or in its set-up block)</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, j.rows, j.columns, j[<span class="num">1</span>].columns)   <span class="com">// 3 0 3 - no row given: 0 columns</span>
+    j[<span class="num">0</span>].<span class="fn">add</span>(<span class="num">9</span>)                         <span class="com">// one row grows on its own</span>
+    j.<span class="fn">add</span>([<span class="num">7</span>, <span class="num">8</span>])                       <span class="com">// a new row</span>
+    foreach (<span class="type">int</span>[] column <span class="kw">in</span> j)         <span class="com">// columns first (the default order): rows too short skipped</span>
+        <span class="fn">print</span>(<span class="str">&quot;{@1} slots, first {@2}&quot;</span>, column.length, column[<span class="num">0</span>])
+    <span class="type">int</span>:[][] empty
+    empty.<span class="fn">setStorage</span>(<span class="type">Storage</span>.<span class="type">JAGG</span>)
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, empty.rows, empty.columns)              <span class="com">// 0 0 - an array is empty by default</span></code></pre>
+      </div>
+      <div class="example-output">3 0 3
+4 slots, first 1
+4 slots, first 9
+1 slots, first 4
+0 0</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../for-loop-foreach.html">foreach</a> &middot; <a href="../../arrays-arrays.html">Arrays</a> &middot; <a href="../../functions.html">Fusion Functions</a></p>
+      <div class="pager"><a class="button" href="syntax_growable_array.html">&#8249; A growable array: int:[] or int[[]]</a><a class="button next" href="syntax_length.html">Length: len and length, with or without brackets &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

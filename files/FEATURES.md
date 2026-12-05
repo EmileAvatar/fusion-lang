@@ -269,6 +269,10 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R9.5 Four less common languages (user, 2026-12-01 - files/Research/Languages/Four_uncommon_languages.md): Gleam
 		(Erlang VM and JavaScript), Onyx (WebAssembly, data-oriented), Lobster (Python-like, compile-time memory
 		management - by Goose's designer), Mojo (Python syntax, C speed, AI) - what each does that Fusion could learn from
+	[ ] R9.6 Three languages for 2030 (a YouTuber's view - files/Research/Languages/Three_languages_2030.md):
+		JavaScript, Go, Rust; Java, Python, C++ stay. Go's easy cloud services and Rust's safe systems are what Fusion's
+		services and ownership combine - an argument for README. A viewer's comment: AI may write code humans don't read
+		- Fusion's answer: code stays readable for review ("never trust code"), and good for AI agents (L2.1's errors)
 
 #### R10 Money and decimals: COBOL and other languages - for Task 47 (47.2, 47.6) (user, 2026-11-23) [ ] [index](#index)
 	Findings: [files/Research/Money/Money.md](Research/Money/Money.md) (2026-11-24) - the preference holds; new: the steps
@@ -347,6 +351,12 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R12.5 Small compilers to study for the self-hosted compiler and the C backend: chibicc (the clearest), cproc
 		(a front end on the QBE backend), 8cc, lacc, jcc - links in MiniC_Summary.md; and QBE as a smaller backend than
 		LLVM for Task 40
+	[ ] R12.6 A Compiler-Explorer-style view (user, 2026-12-05 - files/Research/Tools/Seven_free_tools.md): Compiler
+		Explorer (godbolt.org) shows code beside the instructions it compiles to; for Fusion: Fusion -> C -> assembly side
+		by side - soon a `--asm` option keeping GCC's assembly (gcc -S) next to the .c (for the tutorial and L16.0);
+		after 1.0, Fusion added to Compiler Explorer itself. The video's other tools as ideas: TL;DR pages (with L2.3's
+		console), an Exercism track, a Jupyter kernel (R7.3), Learn Git Branching's draw-as-you-type style (the site),
+		Ollama's warning - a local AI server left open to the internet (R13)
 
 <a id="research-13"></a>
 #### R13 Security beyond memory safety (user, 2026-12-01) [ ] [index](#index)
@@ -367,6 +377,24 @@ then each point is decided and solved completely. One line per section and per l
 		`[safety] loopLimit` (D.230)
 	[ ] R13.4 The library's part: parameterised SQL the natural default, input checking, cryptography in fusionlib
 		(never written by the developer) - with Task 43 / R8
+	[ ] R13.5 Untrusted input in the types (ChatGPT, 2026-12-05 - files/Research/Security/VM_Docker_OS_security.md section
+		6.1): `Input<String>` from outside and `Validated<String>` after checking - the compiler refuses an Input where
+		trusted data is needed (a query, a command, a path); beside parameterised SQL, not instead of it
+	[ ] R13.6 The compiler's security report and a release pipeline (same file, sections 4-7): `[PASS] ownership`,
+		`[PASS] array bounds` ...; what tools catch - scanning the code (SAST), testing it running (DAST), checking the
+		libraries (SCA), fuzzing, sanitizers - and which Fusion makes part of compiling; nothing released until they pass
+		(check.py's leak check is a small version, for the compiler itself)
+
+#### R14 A Fusion OS - long-term idea (user, 2026-12-05) [ ] [index](#index)
+	files/Research/Security/VM_Docker_OS_security.md (ChatGPT, a part of a longer chat on VMs and Docker; Rule 3c)
+	[ ] R14.1 Small systems to study: FreeRTOS, Zephyr, Contiki-NG, TinyOS - most for microcontrollers, without the memory
+		protection (MMU) needed to keep untrusted programs apart
+	[ ] R14.2 Two ways: A - a tiny Fusion Runtime OS; B - a stripped-down Linux booting straight into Fusion (reusing
+		drivers, scheduling, process isolation; it can host Docker) - B first (the file's advice)
+	[ ] R14.3 Four layers kept apart: hardware, kernel, the Fusion runtime (services, Data Stacks, ownership),
+		applications. FSMA's Data Stacks don't replace the OS's memory manager - the OS hands out pages, Fusion manages
+		objects within them - so Fusion keeps one memory model on Linux, Windows or its own OS (with R11)
+	[ ] R14.4 An OS's twenty systems and the order to build them (the file's sections 1-20) - for reference
 
 ---
 
@@ -410,7 +438,8 @@ then each point is decided and solved completely. One line per section and per l
 		[DONE 2026-12-01] 65.2c Arithmetic (user): the lesson had no division - syntax_arithmetic (+ - * / %, negatives,
 			doubles, the errors); tests/test_arithmetic.py (36); `%` on a float / double fixed (it wrote C's % - a GCC
 			error - now fmod); compound assignment found missing - L7.10
-		[ ] 65.2b Section B: a page per example program, each linking to the Section A pages it uses
+		[DONE 2026-12-05] 65.2b Section B - Examples, in Learn (user): a page per topic folder (13) and per program (130 -
+			a project with every file), each with its output and "Lessons it uses" linking to Section A; the same tool
 	[ ] 65.3 Ownership and Services: the sections their old indexes named (readonly; how a service runs - a plain
 		variable, atomics, a mailbox) - Services marked designed
 	[ ] 65.4 Reference Sheets: each sheet's status checked against the compiler (Fusion Types, Data Structures); the
@@ -442,6 +471,10 @@ then each point is decided and solved completely. One line per section and per l
 		needs a reference count, as Task 38's Shared does (`[structs] stringStorage =
 		"pooled"` waits for this)
 	[POSTPONED - needs fusionlib.Crypto] 29.5 Secure string storage, constant-time comparison
+	[ ] 29.7 `[strings] assignment = "copy" | "move"` (user, 2026-12-05 - D.244): copy the default (as today); move -
+		a string owned as a List is (`string b = a` hands it over, `byVal a` copies, passing lends it) - for when
+		memory is restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in
+		Ownership.md for each case, tests both ways
 
 <a id="task-31"></a>
 #### 31 Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [POSTPONED] [index](#index)

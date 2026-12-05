@@ -51,7 +51,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 - Done 2026-11-28: the site's pages into four folders (learn/, special/, hidl/, cross-compiler/)
 - Done 2026-11-28: Task 64 the site's top bar (Home, Learn, Reference Sheets, GitHub) and
   files/tutorial/special/reference.html - a folding group per page
-- **Next Action:** Task 65 (approved 2026-12-01) - 65.2b Section B, a page per example
+- **Next Action:** Task 65 - 65.3 Ownership and Services sections, 65.4 Reference Sheets, 65.5b tags, 65.6 JS
 
 ---
 
@@ -95,7 +95,7 @@ sections; `fusion.toml` on 3 pages (now settings.toml - D.229); the home page's 
 - A chapter at a time (Basics, Variables, Operators, Strings, Control flow, Arrays, Functions, Classes, Collections,
   Errors, the new ones), each shipped when its pages pass the check
 
-#### 65.2b Section B - Examples: a page per example program
+#### 65.2b Section B - Examples: a page per example program - DONE 2026-12-05 (in Learn, user)
 - examples/<topic>/<name>.fusion -> a page: the program, its output, what it shows, and links to every Section A page
   it uses (from tutorial.json, and the features the program uses)
 - A top-bar part of its own - "Examples" - beside Learn, or under Learn (to ask when it is built)

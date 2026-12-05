@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>errors demo - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a class="active" href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>errors demo</h1>
+      <div class="pager"><a class="button" href="../../examples-errors-and-null.html">&#8249; Errors and null</a><a class="button next" href="syntax_error_types.html">Custom error types &#8250;</a></div>
+      <p>Errors: functions that can fail, capturing, try / catch / finally, throw, error types and built-in failures (Tasks 26.6, 26.13). Run it with the argument &quot;uncaught&quot; to see an error nobody catches</p>
+      <div class="example">
+        <div class="example-title">examples/10_errors_and_null/errors_demo.fusion</div>
+<pre class="fusion"><code><span class="com">// Errors: functions that can fail, capturing, try / catch / finally, throw, error types and</span>
+<span class="com">// built-in failures (Tasks 26.6, 26.13). Run it with the argument &quot;uncaught&quot; to see an error</span>
+<span class="com">// nobody catches</span>
+<span class="kw">struct</span> <span class="type">Setting</span>
+    <span class="type">string</span> name
+    <span class="type">int</span> value
+
+error <span class="type">SettingError</span>                             <span class="com">// a custom error type (Task 26.9)</span>
+    <span class="type">string</span> line
+
+error <span class="type">NoNameError</span> : <span class="type">SettingError</span>
+    message = <span class="str">&quot;A setting needs a name&quot;</span>
+
+<span class="type">Setting</span>, <span class="type">Error</span> <span class="kw">function</span> <span class="fn">parseSetting</span>(<span class="type">string</span> line)
+    <span class="type">List</span>&lt;<span class="type">string</span>&gt; parts = <span class="fn">split</span>(line, <span class="str">&quot;=&quot;</span>)
+    <span class="kw">if</span> parts.<span class="fn">len</span>() != <span class="num">2</span>
+        <span class="kw">return</span> <span class="type">SettingError</span>(<span class="str">&quot;Not &#x27;name=value&#x27;&quot;</span>, <span class="num">1</span>, line)
+    <span class="type">string</span> name = parts[<span class="num">0</span>].<span class="fn">trim</span>()
+    <span class="kw">if</span> name.<span class="fn">isEmpty</span>()
+        <span class="kw">return</span> <span class="type">NoNameError</span>(code = <span class="num">2</span>, line = line)
+    <span class="type">int</span> value = <span class="fn">toInt</span>(parts[<span class="num">1</span>].<span class="fn">trim</span>())         <span class="com">// &quot;12x&quot;: a built-in failure - it bubbles up</span>
+    <span class="kw">return</span> <span class="type">Setting</span>(name, value)
+
+<span class="type">int</span> <span class="kw">function</span> <span class="fn">total</span>(<span class="type">List</span>&lt;<span class="type">string</span>&gt; lines)
+    <span class="type">int</span> sum = <span class="num">0</span>
+    <span class="kw">for</span> line <span class="kw">in</span> lines
+        <span class="type">Setting</span> s = <span class="fn">parseSetting</span>(line)         <span class="com">// not captured: an error goes to the caller</span>
+        sum = sum + s.value
+    <span class="kw">return</span> sum
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>(<span class="type">string</span>... args)
+    <span class="kw">for</span> line <span class="kw">in</span> [<span class="str">&quot;width = 80&quot;</span>, <span class="str">&quot;height=24&quot;</span>, <span class="str">&quot;depth&quot;</span>, <span class="str">&quot;=5&quot;</span>, <span class="str">&quot;size = 12x&quot;</span>]
+        <span class="type">Setting</span> s, err = <span class="fn">parseSetting</span>(line)
+        <span class="kw">match</span> err                              <span class="com">// on the error&#x27;s type</span>
+            <span class="kw">case</span> <span class="type">NoNameError</span>: <span class="fn">print</span>(<span class="str">&quot;skip ({@1}): {err} - &#x27;{err.line}&#x27;&quot;</span>, err.code)
+            <span class="kw">case</span> <span class="type">SettingError</span>: <span class="fn">print</span>(<span class="str">&quot;skip ({@1}): {err}: {err.line}&quot;</span>, err.code)
+            <span class="kw">case</span> <span class="type">NumberFormatError</span>: <span class="fn">print</span>(<span class="str">&quot;skip: {err.kind}: {err}&quot;</span>)
+            <span class="kw">else</span>: <span class="fn">print</span>(<span class="str">&quot;{s.name} = {s.value}&quot;</span>)
+
+    <span class="kw">try</span>
+        <span class="fn">print</span>(<span class="str">&quot;total: {@1}&quot;</span>, <span class="fn">total</span>([<span class="str">&quot;a=1&quot;</span>, <span class="str">&quot;b=2&quot;</span>]))
+        <span class="fn">print</span>(<span class="str">&quot;total: {@1}&quot;</span>, <span class="fn">total</span>([<span class="str">&quot;a=1&quot;</span>, <span class="str">&quot;b=oops&quot;</span>]))
+    <span class="kw">catch</span> <span class="type">SettingError</span> err                     <span class="com">// typed catches: the first that matches</span>
+        <span class="fn">print</span>(<span class="str">&quot;bad setting: {err}&quot;</span>)
+    <span class="kw">catch</span> err
+        <span class="fn">print</span>(<span class="str">&quot;total failed: {err.kind}: {err}&quot;</span>)
+    <span class="kw">finally</span>
+        <span class="fn">print</span>(<span class="str">&quot;totals done&quot;</span>)
+
+    <span class="type">int</span> zero = <span class="num">0</span>
+    <span class="kw">try</span>
+        <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, <span class="fn">readText</span>(<span class="str">&quot;no_such_settings.txt&quot;</span>))
+    <span class="kw">catch</span> <span class="type">FileNotFoundError</span> err                <span class="com">// Fusion&#x27;s own error types (Task 26.12)</span>
+        <span class="fn">print</span>(<span class="str">&quot;{err.kind}: {err.path}&quot;</span>)
+    <span class="kw">try</span>
+        <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, <span class="num">10</span> / zero)
+    <span class="kw">catch</span> <span class="type">ArithmeticError</span> err
+        <span class="fn">print</span>(<span class="str">&quot;{err.kind}: {err}&quot;</span>)
+
+    <span class="kw">if</span> <span class="fn">len</span>(args) &gt; <span class="num">0</span> <span class="kw">and</span> args[<span class="num">0</span>] == <span class="str">&quot;uncaught&quot;</span>
+        <span class="kw">throw</span> <span class="type">Error</span>(<span class="str">&quot;nobody catches this&quot;</span>)     <span class="com">// stops the program: exit code 1</span>
+    <span class="fn">print</span>(<span class="str">&quot;all handled&quot;</span>)</code></pre>
+      </div>
+      <div class="example-output">width = 80
+height = 24
+skip (1): Not &#x27;name=value&#x27;: depth
+skip (2): A setting needs a name - &#x27;=5&#x27;
+skip: NumberFormatError: &#x27;12x&#x27; is not a whole number (check with isInt first)
+total: 3
+total failed: NumberFormatError: &#x27;oops&#x27; is not a whole number (check with isInt first)
+totals done
+FileNotFoundError: no_such_settings.txt
+DivideByZeroError: 10 / 0: division by zero
+all handled</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-arithmetic.html">Arithmetic</a> &middot; <a href="../../operators-comparison.html">Comparison</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../if-else.html">Fusion If...Else</a> &middot; <a href="../../match-match.html">match</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../structs.html">Fusion Structs</a> &middot; <a href="../../lists.html">Fusion Lists</a> &middot; <a href="../../errors.html">Fusion Errors</a> &middot; <a href="../../try-catch.html">Fusion try / catch</a></p>
+      <div class="pager"><a class="button" href="../../examples-errors-and-null.html">&#8249; Errors and null</a><a class="button next" href="syntax_error_types.html">Custom error types &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

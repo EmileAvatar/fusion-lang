@@ -36,6 +36,8 @@ Top bar
 |   +-- [Fusion Collections]          Lists, Maps, Generics
 |   +-- [Fusion Errors]               Errors, try / catch, the null guard
 |   +-- [Fusion Programs]             Modules and imports, Namespaces, Scripts, Settings in the code
+|   +-- [Fusion Examples]             a page per topic folder of examples/ (Basics ... Projects), and a page per
+|                                     program - its code, output and the lessons it uses (Section B, 65.2b)
 |
 +-- Reference Sheets      the big ideas in detail, and reference cards          special/reference.html
 |   +-- About the sheets

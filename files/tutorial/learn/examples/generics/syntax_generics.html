@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generic functions: one function for many types - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a class="active" href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>Generic functions: one function for many types</h1>
+      <div class="pager"><a class="button" href="syntax_generic_statics.html">&#8249; Statics on a generic class: one set per copy</a><a class="button next" href="syntax_variadic_pack.html">syntax variadic pack &#8250;</a></div>
+      <p>A generic function names its types in <code>&lt;...&gt;</code> after its name, or uses T, K, V (Type, Key, Value - and T1, K2 ...) in its signature (D.166); a struct, class or enum can&#x27;t be named T, K or V. At a call the types come from the arguments, or are written - <code>first&lt;int&gt;(numbers)</code>; where they can&#x27;t be worked out the error says to write them. One C function is made for each set of types used (<code>first__int</code>, <code>first__string</code>) - no run-time cost. Without a condition a T can be stored, passed, returned, compared with <code>==</code> and printed. A generic struct (<code>struct Pair&lt;A, B&gt;</code>) is made once per set of types used too - <code>Pair&lt;int, string&gt;</code>; its types come from the values given, or are written; it works as any struct (copies, <code>==</code>, a field of another struct, <code>List&lt;Pair&lt;int, string&gt;&gt;</code>). A generic class (<code>class Box&lt;T&gt;</code>) and a generic struct&#x27;s methods are copied with it - <code>Box&lt;int&gt;</code> gets its own <code>take</code>, <code>put</code> and constructors; the types come from the constructor&#x27;s values, or are written (<code>Box&lt;string&gt;(&quot;hat&quot;)</code>); inside its own methods <code>Box(...)</code> and <code>Box&lt;T&gt;</code> mean this copy. A generic class may have a parent and interfaces that don&#x27;t name T (<code>class Tag&lt;T&gt; inherits Named implements Printable</code>) - each copy builds on them; one naming T (<code>inherits Box&lt;T&gt;</code>) - the next section; statics come later (33.3c). Stored where its type is written - a variable, a field, a parameter, a result - a generic class or struct takes its types from there: <code>Garage&lt;string&gt; g = Garage()</code> (D.171); the arguments are then checked against them (<code>Box&lt;Car&gt; b = Box(&quot;hat&quot;)</code> - expected Car, got string). With <code>var</code> / <code>let</code> there is no type on the left: write it.</p>
+      <div class="example">
+        <div class="example-title">examples/09_generics/syntax_generics.fusion</div>
+<pre class="fusion"><code><span class="type">T</span> <span class="kw">function</span> first&lt;<span class="type">T</span>&gt;(<span class="type">List</span>&lt;<span class="type">T</span>&gt; items) : items[<span class="num">0</span>]               <span class="com">// the type parameters after the name</span>
+<span class="type">T</span> <span class="kw">function</span> <span class="fn">last</span>(<span class="type">List</span>&lt;<span class="type">T</span>&gt; items) : items[items.<span class="fn">len</span>() - <span class="num">1</span>]     <span class="com">// also accepted: T, K, V (and T1, K2) in a signature</span>
+<span class="type">V</span> <span class="kw">function</span> valueOf&lt;<span class="type">K</span>, <span class="type">V</span>&gt;(<span class="type">Map</span>&lt;<span class="type">K</span>, <span class="type">V</span>&gt; m, <span class="type">K</span> key) : m[key]       <span class="com">// Key and Value</span>
+<span class="type">T1</span> <span class="kw">function</span> second&lt;<span class="type">T</span>, <span class="type">T1</span>&gt;(<span class="type">List</span>&lt;<span class="type">T</span>&gt; a, <span class="type">List</span>&lt;<span class="type">T1</span>&gt; b) : b[<span class="num">0</span>]    <span class="com">// several types - the result may be any of them</span>
+
+<span class="kw">struct</span> <span class="type">Pair</span>&lt;<span class="type">A</span>, <span class="type">B</span>&gt;                                           <span class="com">// a generic struct (33.2b)</span>
+    <span class="type">A</span> first
+    <span class="type">B</span> second
+    <span class="type">A</span> <span class="kw">function</span> <span class="fn">left</span>() : first                               <span class="com">// methods too (33.2c)</span>
+
+<span class="kw">class</span> <span class="type">Box</span>&lt;<span class="type">T</span>&gt;                                                <span class="com">// a generic class (33.2c)</span>
+    <span class="type">T</span> item
+    <span class="fn">constructor</span>(<span class="type">T</span> item)
+        <span class="kw">this</span>.item = item
+    <span class="type">T</span> <span class="kw">function</span> <span class="fn">take</span>() : item
+    <span class="type">void</span> <span class="kw">function</span> <span class="fn">put</span>(<span class="type">T</span> x)
+        item = x
+
+<span class="kw">class</span> <span class="type">Named</span>
+    <span class="kw">public</span> <span class="type">string</span> name
+
+<span class="kw">class</span> <span class="type">Tag</span>&lt;<span class="type">T</span>&gt; <span class="kw">inherits</span> <span class="type">Named</span>                                 <span class="com">// a parent and interfaces too (33.3a)</span>
+    <span class="type">T</span> value
+    <span class="fn">constructor</span>(<span class="type">string</span> name, <span class="type">T</span> value)
+        <span class="kw">this</span>.name = name
+        <span class="kw">this</span>.value = value
+
+<span class="kw">class</span> <span class="type">Garage</span>&lt;<span class="type">T</span>&gt;                                             <span class="com">// no constructor: a List starts empty</span>
+    <span class="type">List</span>&lt;<span class="type">T</span>&gt; items
+    <span class="type">void</span> <span class="kw">function</span> <span class="fn">park</span>(<span class="type">T</span> item)
+        items.<span class="fn">add</span>(item)
+    <span class="type">int</span> <span class="kw">function</span> <span class="fn">count</span>() : items.<span class="fn">len</span>()
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">List</span>&lt;<span class="type">int</span>&gt; numbers = [<span class="num">3</span>, <span class="num">1</span>, <span class="num">2</span>]
+    <span class="type">List</span>&lt;<span class="type">string</span>&gt; names = [<span class="str">&quot;Ada&quot;</span>, <span class="str">&quot;Bo&quot;</span>]
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, <span class="fn">first</span>(numbers), <span class="fn">first</span>(names), <span class="fn">last</span>(names))    <span class="com">// 3 Ada Bo - types from the arguments</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, first&lt;<span class="type">int</span>&gt;(numbers))                                    <span class="com">// 3 - or written</span>
+    <span class="type">Map</span>&lt;<span class="type">string</span>, <span class="type">int</span>&gt; ages
+    ages[<span class="str">&quot;Ada&quot;</span>] = <span class="num">36</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">valueOf</span>(ages, <span class="str">&quot;Ada&quot;</span>), <span class="fn">second</span>(numbers, names))      <span class="com">// 36 Ada</span>
+    <span class="type">Pair</span>&lt;<span class="type">int</span>, <span class="type">string</span>&gt; p = <span class="type">Pair</span>(<span class="num">1</span>, <span class="str">&quot;one&quot;</span>)                                  <span class="com">// types from the values, or Pair&lt;int, string&gt;(...)</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, p.first, p.second)                                 <span class="com">// 1 one</span>
+    <span class="type">Box</span>&lt;<span class="type">string</span>&gt; b = <span class="type">Box</span>(<span class="str">&quot;hat&quot;</span>)                                            <span class="com">// T from the constructor&#x27;s values</span>
+    b.<span class="fn">put</span>(<span class="str">&quot;cap&quot;</span>)
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, b.<span class="fn">take</span>(), p.<span class="fn">left</span>())                                <span class="com">// cap 1</span>
+    <span class="type">Garage</span>&lt;<span class="type">string</span>&gt; g = <span class="type">Garage</span>()                                           <span class="com">// T from the left - written once (33.5)</span>
+    g.<span class="fn">park</span>(<span class="str">&quot;van&quot;</span>)
+    <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, g.<span class="fn">count</span>())                                              <span class="com">// 1</span>
+    <span class="type">Named</span> n = <span class="type">Tag</span>(<span class="str">&quot;size&quot;</span>, <span class="num">42</span>)                                             <span class="com">// a Tag&lt;int&gt; where a Named is expected</span>
+    <span class="fn">print</span>(n.name)                                                         <span class="com">// size</span></code></pre>
+      </div>
+      <div class="example-output">3 Ada Bo
+3
+36 Ada
+1 one
+cap 1
+1
+size</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../structs.html">Fusion Structs</a> &middot; <a href="../../classes.html">Fusion Classes</a> &middot; <a href="../../inheritance.html">Fusion Inheritance</a> &middot; <a href="../../lists.html">Fusion Lists</a> &middot; <a href="../../maps.html">Fusion Maps</a> &middot; <a href="../../generics.html">Fusion Generics</a></p>
+      <div class="pager"><a class="button" href="syntax_generic_statics.html">&#8249; Statics on a generic class: one set per copy</a><a class="button next" href="syntax_variadic_pack.html">syntax variadic pack &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

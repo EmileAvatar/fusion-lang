@@ -54,6 +54,9 @@ nullBecomesEmpty = false
 # Task 29.1); a const string is fixed (29.2)
 # [designed] Identical text stored once (Task 29.4 - postponed to Task 38)
 pooling = false
+# [designed] string b = a: "copy" (a value, as an int) or "move" (owned as a List is; byVal copies) - for
+# restricted memory or strict ownership (D.244, Task 29.7)
+assignment = "copy"
 # [designed] Strings may be null (default false - "" instead) (Task 30.3)
 # [built] Note: an Iterator's next() past the end gives null for a string, List or Map
 # whatever this says - null means no more items; check hasNext() first (D.094)

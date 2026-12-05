@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>control flow - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a class="active" href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>control flow</h1>
+      <div class="pager"><a class="button" href="const_demo.html">&#8249; const demo</a><a class="button next" href="factorial.html">factorial &#8250;</a></div>
+      <p>Control flow: if / else if / else, while, for, nested loops, break, continue, early return, looping over arrays, lists and maps (Task 16.1)</p>
+      <div class="example">
+        <div class="example-title">examples/01_basics/control_flow.fusion</div>
+<pre class="fusion"><code><span class="com">// Control flow: if / else if / else, while, for, nested loops, break, continue,</span>
+<span class="com">// early return, looping over arrays, lists and maps (Task 16.1)</span>
+
+<span class="type">string</span> <span class="kw">function</span> <span class="fn">grade</span>(<span class="type">int</span> score)
+    <span class="kw">if</span> score &gt;= <span class="num">90</span>
+        <span class="kw">return</span> <span class="str">&quot;A&quot;</span>
+    <span class="kw">else</span> <span class="kw">if</span> score &gt;= <span class="num">75</span>
+        <span class="kw">return</span> <span class="str">&quot;B&quot;</span>
+    <span class="kw">else</span> <span class="kw">if</span> score &gt;= <span class="num">50</span>
+        <span class="kw">return</span> <span class="str">&quot;C&quot;</span>
+    <span class="kw">else</span>
+        <span class="kw">return</span> <span class="str">&quot;F&quot;</span>
+
+<span class="com">// Early return from inside a loop: the first index holding `wanted`, or -1</span>
+<span class="type">int</span> <span class="kw">function</span> <span class="fn">find</span>(<span class="type">int</span>[] values, <span class="type">int</span> wanted)
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, <span class="fn">len</span>(values))
+        <span class="kw">if</span> values[i] = wanted          <span class="com">// `=` compares inside a condition</span>
+            <span class="kw">return</span> i
+    <span class="kw">return</span> -<span class="num">1</span>
+
+<span class="type">bool</span> <span class="kw">function</span> <span class="fn">isPrime</span>(<span class="type">int</span> n)
+    <span class="kw">if</span> n &lt; <span class="num">2</span>
+        <span class="kw">return</span> <span class="kw">false</span>
+    <span class="type">int</span> d = <span class="num">2</span>
+    <span class="kw">while</span> d * d &lt;= n
+        <span class="kw">if</span> n % d == <span class="num">0</span>
+            <span class="kw">return</span> <span class="kw">false</span>
+        d = d + <span class="num">1</span>
+    <span class="kw">return</span> <span class="kw">true</span>
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="com">// else if chain</span>
+    <span class="kw">for</span> score <span class="kw">in</span> [<span class="num">95</span>, <span class="num">80</span>, <span class="num">50</span>, <span class="num">12</span>]
+        <span class="fn">print</span>(<span class="str">&quot;{score} -&gt; {@1}&quot;</span>, <span class="fn">grade</span>(score))
+
+    <span class="com">// while with a countdown</span>
+    <span class="type">int</span> left = <span class="num">3</span>
+    <span class="type">string</span> countdown = <span class="str">&quot;&quot;</span>
+    <span class="kw">while</span> left &gt; <span class="num">0</span>
+        countdown = countdown + <span class="str">&quot;{left} &quot;</span>
+        left = left - <span class="num">1</span>
+    <span class="fn">print</span>(<span class="str">&quot;countdown: {countdown}go&quot;</span>)
+
+    <span class="com">// continue skips, break stops</span>
+    <span class="type">List</span>&lt;<span class="type">string</span>&gt; primes
+    <span class="kw">for</span> n <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">100</span>)
+        <span class="kw">if</span> <span class="kw">not</span> <span class="fn">isPrime</span>(n)
+            <span class="kw">continue</span>
+        primes.<span class="fn">add</span>(<span class="str">&quot;{n}&quot;</span>)
+        <span class="kw">if</span> primes.<span class="fn">len</span>() == <span class="num">8</span>
+            <span class="kw">break</span>
+    <span class="fn">print</span>(<span class="str">&quot;first primes: {@1}&quot;</span>, primes.<span class="fn">join</span>(<span class="str">&quot;, &quot;</span>))
+
+    <span class="com">// nested loops: break leaves only the inner loop</span>
+    <span class="kw">for</span> row <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">4</span>)
+        <span class="type">string</span> line = <span class="str">&quot;&quot;</span>
+        <span class="kw">for</span> col <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">10</span>)
+            <span class="kw">if</span> col &gt; row * <span class="num">2</span>
+                <span class="kw">break</span>
+            line = line + <span class="fn">toString</span>(row * col) + <span class="str">&quot; &quot;</span>
+        <span class="fn">print</span>(<span class="str">&quot;row {row}: {@1}&quot;</span>, line.<span class="fn">trimEnd</span>())
+
+    <span class="com">// early return</span>
+    <span class="type">int</span>[] values = [<span class="num">4</span>, <span class="num">8</span>, <span class="num">15</span>, <span class="num">16</span>, <span class="num">23</span>, <span class="num">42</span>]
+    <span class="fn">print</span>(<span class="str">&quot;15 is at {@1}, 99 is at {@2}&quot;</span>, <span class="fn">find</span>(values, <span class="num">15</span>), <span class="fn">find</span>(values, <span class="num">99</span>))
+
+    <span class="com">// looping over a map: keys in the order they were added</span>
+    <span class="type">Map</span>&lt;<span class="type">string</span>, <span class="type">int</span>&gt; stock
+    stock[<span class="str">&quot;apples&quot;</span>] = <span class="num">3</span>
+    stock[<span class="str">&quot;pears&quot;</span>] = <span class="num">0</span>
+    stock[<span class="str">&quot;plums&quot;</span>] = <span class="num">7</span>
+    <span class="type">int</span> total = <span class="num">0</span>
+    <span class="kw">for</span> fruit <span class="kw">in</span> stock
+        <span class="kw">if</span> stock[fruit] == <span class="num">0</span>
+            <span class="fn">print</span>(<span class="str">&quot;{fruit}: sold out&quot;</span>)
+            <span class="kw">continue</span>
+        total = total + stock[fruit]
+    <span class="fn">print</span>(<span class="str">&quot;in stock: {total}&quot;</span>)</code></pre>
+      </div>
+      <div class="example-output">95 -&gt; A
+80 -&gt; B
+50 -&gt; C
+12 -&gt; F
+countdown: 3 2 1 go
+first primes: 2, 3, 5, 7, 11, 13, 17, 19
+row 1: 1 2
+row 2: 2 4 6 8
+row 3: 3 6 9 12 15 18
+15 is at 2, 99 is at -1
+pears: sold out
+in stock: 10</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-arithmetic.html">Arithmetic</a> &middot; <a href="../../operators-comparison.html">Comparison</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../if-else.html">Fusion If...Else</a> &middot; <a href="../../while-loop.html">Fusion While Loop</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../arrays-arrays.html">Arrays</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../lists.html">Fusion Lists</a> &middot; <a href="../../maps.html">Fusion Maps</a></p>
+      <div class="pager"><a class="button" href="const_demo.html">&#8249; const demo</a><a class="button next" href="factorial.html">factorial &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

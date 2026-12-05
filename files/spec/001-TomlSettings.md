@@ -214,6 +214,7 @@ Decided (in `Decisions.md`, a design document or `files/FEATURES.md`), not built
 | Setting | Values | Default | What it does | Decision / task |
 |---|---|---|---|---|
 | `pooling` | `true` / `false` | `false` | Identical text stored once | 29.4 (postponed to 38) |
+| `assignment` | `copy` / `move` | `copy` | `string b = a` copies; `move` - owned as a List is (`byVal a` copies) - for restricted memory or strict ownership | D.244, 29.7 |
 
 #### [arrays], [lists], [maps]
 | Setting | Values | Default | What it does | Decision / task |

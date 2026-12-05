@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interfaces: interface, implements, is, a cast in front - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a class="active" href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>Interfaces: interface, implements, is, a cast in front</h1>
+      <div class="pager"><a class="button" href="syntax_inheritance.html">&#8249; Inheritance: inherits, override, super, typeOf</a><a class="button next" href="syntax_methods.html">Methods: name.toUpper(), String.toUpper(name) &#8250;</a></div>
+      <p>A class may implement several interfaces (<code>implements Shape, Named</code>), and an interface may build on several (<code>interface Item implements Sized, Named</code>). A function with code in an interface is a default method - only with <code>[interfaces] defaultMethods = true</code>.</p>
+      <div class="example">
+        <div class="example-title">examples/08_classes/syntax_interfaces.fusion</div>
+<pre class="fusion"><code><span class="kw">interface</span> <span class="type">Shape</span>
+    <span class="type">float</span> <span class="kw">function</span> <span class="fn">area</span>()
+    <span class="type">string</span> <span class="kw">function</span> <span class="fn">name</span>()
+
+<span class="kw">class</span> <span class="type">Circle</span> <span class="kw">implements</span> <span class="type">Shape</span>
+    <span class="kw">public</span> <span class="type">float</span> r
+    <span class="fn">constructor</span>(<span class="type">float</span> r)
+        <span class="kw">this</span>.r = r
+    <span class="type">float</span> <span class="kw">function</span> <span class="fn">area</span>() : <span class="num">3.0</span> * r * r
+    <span class="type">string</span> <span class="kw">function</span> <span class="fn">name</span>() : <span class="str">&quot;circle&quot;</span>
+
+<span class="kw">class</span> <span class="type">Square</span> <span class="kw">implements</span> <span class="type">Shape</span>
+    <span class="type">float</span> side
+    <span class="fn">constructor</span>(<span class="type">float</span> side)
+        <span class="kw">this</span>.side = side
+    <span class="type">float</span> <span class="kw">function</span> <span class="fn">area</span>() : side * side
+    <span class="type">string</span> <span class="kw">function</span> <span class="fn">name</span>() : <span class="str">&quot;square&quot;</span>
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">List</span>&lt;<span class="type">Shape</span>&gt; shapes = [<span class="type">Circle</span>(<span class="num">1.0</span>), <span class="type">Square</span>(<span class="num">2.0</span>)]
+    <span class="kw">for</span> s <span class="kw">in</span> shapes
+        <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, s.<span class="fn">name</span>(), s.<span class="fn">area</span>())  <span class="com">// each object&#x27;s own function</span>
+    <span class="type">Shape</span> first = shapes[<span class="num">0</span>]
+    <span class="kw">if</span> first <span class="kw">is</span> <span class="type">Circle</span>
+        <span class="type">Circle</span> c = (<span class="type">Circle</span>)first                 <span class="com">// back to the class - checked while running</span>
+        <span class="fn">print</span>(<span class="str">&quot;radius {@1}&quot;</span>, c.r)
+    <span class="kw">try</span>
+        <span class="type">Square</span> q = (<span class="type">Square</span>)first                 <span class="com">// not a Square: a CastError</span>
+    <span class="kw">catch</span> <span class="type">CastError</span> e
+        <span class="fn">print</span>(e.message)                         <span class="com">// a Circle is not a Square</span></code></pre>
+      </div>
+      <div class="example-output">circle 3.000000
+square 4.000000
+radius 1.000000
+a Circle is not a Square</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../if-else.html">Fusion If...Else</a> &middot; <a href="../../while-loop.html">Fusion While Loop</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../classes.html">Fusion Classes</a> &middot; <a href="../../interfaces.html">Fusion Interfaces</a> &middot; <a href="../../lists.html">Fusion Lists</a> &middot; <a href="../../try-catch.html">Fusion try / catch</a></p>
+      <div class="pager"><a class="button" href="syntax_inheritance.html">&#8249; Inheritance: inherits, override, super, typeOf</a><a class="button next" href="syntax_methods.html">Methods: name.toUpper(), String.toUpper(name) &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-11-28
+Updated: 2026-12-05
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -221,6 +221,7 @@ Strings
    - String pooling, secure strings, StringBuilder [postponed]
    - Full expressions in {...}, Unicode case / normalization, Base64 / JSON escaping, regex [postponed]
    - Paged / memory-mapped strings [postponed]
+   - [strings] assignment         string b = a copies (default) or moves - for restricted memory / strict ownership [planned]
 
 Collections
    - Set<T>, slices numbers[0...1], Map literals [design]

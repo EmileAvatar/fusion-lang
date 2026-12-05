@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ranges: 1...10 in a loop and in a match - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a class="active" href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>Ranges: 1...10 in a loop and in a match</h1>
+      <div class="pager"><a class="button" href="syntax_overflow.html">&#8249; Whole numbers: overflow and wrapping</a><a class="button next" href="syntax_variables_and_control_flow.html">Variables, constants, control flow &#8250;</a></div>
+      <p><code>a...b</code> counts from a to b, both ends included - <code>range(a, b + 1)</code>; the end and the step are worked out once, before the first turn. <code>step</code> (D.170) - a word only after a range, so a variable may still be called step: only the values within the range run - <code>0...13 step 5</code> gives 0 5 10, with a warning that 5 doesn&#x27;t land on 13 (<code>[ranges] strictStep = true</code> makes it an error); a negative step counts down (<code>10...0 step -2</code>). A step of 0 is a compile error when written, a RangeError while running when it comes from a value - a loop that never ends can&#x27;t be made. Numbers written against the step&#x27;s way (<code>10...1</code>, <code>1...10 step -2</code>) are an error that says what to write; from values such a range runs no turns, as <code>range</code> does. <code>range(a, b, step)</code> leaves b out and counts down with a negative step. A case <code>0...9</code> matches whole numbers or characters from its first end to its last; it may not overlap another case.</p><p>Ranges over a float, double, decimal or money (Task 47.6) are turned on by <code>[ranges] decimals = true</code> - off, such a range is an error saying how. The range takes the widest kind of its parts (money, decimal, double, float); each value is start + n * step, worked out from its count, so <code>0.0...1.0 step 0.1</code> ends on 1.0 exactly; decimal and money ranges are exact, and money&#x27;s currencies must agree (a CurrencyError). The step must be written (<code>[ranges] stepRequired</code>; false uses <code>defaultStep</code>, 0.1), and may be no finer than <code>[ranges] rangeMaxStep</code> places (3 - 0.001): written, finer is a compile error, from a value a RangeError. A step that misses the end warns, as above. In a match on a float or double, cases are ranges only (<code>case 0.0...0.49</code>) - a test, never <code>==</code>; they may not overlap, and an else is required.</p>
+      <div class="example">
+        <div class="example-title">examples/01_basics/syntax_ranges.fusion</div>
+<pre class="fusion"><code><span class="type">string</span> <span class="kw">function</span> <span class="fn">grade</span>(<span class="type">int</span> score)
+    <span class="kw">match</span> score
+        <span class="kw">case</span> <span class="num">90</span>...<span class="num">100</span>                       <span class="com">// both ends included</span>
+            <span class="kw">return</span> <span class="str">&quot;A&quot;</span>
+        <span class="kw">case</span> <span class="num">80</span>...<span class="num">89</span>, <span class="num">79</span>
+            <span class="kw">return</span> <span class="str">&quot;B&quot;</span>
+        <span class="kw">else</span>
+            <span class="kw">return</span> <span class="str">&quot;C&quot;</span>
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">int</span> total = <span class="num">0</span>
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="num">1</span>...<span class="num">10</span>                         <span class="com">// 1 to 10 - the same as range(1, 11)</span>
+        total = total + i
+    <span class="fn">print</span>(<span class="str">&quot;{total}&quot;</span>)                        <span class="com">// 55</span>
+    <span class="type">int</span> n = <span class="num">3</span>
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="num">0</span>...n - <span class="num">1</span>                      <span class="com">// any whole-number values</span>
+        <span class="fn">print</span>(<span class="str">&quot;{i}&quot;</span>)                        <span class="com">// 0 1 2</span>
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="num">10</span>...<span class="num">0</span> step -<span class="num">5</span>                 <span class="com">// a step; a negative one counts down</span>
+        <span class="fn">print</span>(<span class="str">&quot;{i}&quot;</span>)                        <span class="com">// 10 5 0</span>
+    <span class="type">char</span> c = <span class="str">&#x27;q&#x27;</span>
+    <span class="type">string</span> kind = <span class="kw">match</span> c
+        <span class="str">&#x27;a&#x27;</span>...<span class="str">&#x27;z&#x27;</span> : <span class="str">&quot;lower&quot;</span>                 <span class="com">// characters too</span>
+        <span class="str">&#x27;A&#x27;</span>...<span class="str">&#x27;Z&#x27;</span> : <span class="str">&quot;upper&quot;</span>
+        <span class="kw">else</span> : <span class="str">&quot;other&quot;</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2}&quot;</span>, <span class="fn">grade</span>(<span class="num">95</span>), kind)     <span class="com">// A lower</span>
+    <span class="com">// Decimals and money (47.6) - [ranges] decimals = true in settings.toml</span>
+    <span class="type">double</span> last = <span class="num">0.0</span>
+    <span class="kw">for</span> x <span class="kw">in</span> <span class="num">0.0</span>...<span class="num">1.0</span> step <span class="num">0.1</span>             <span class="com">// each value start + n * step - nothing drifts</span>
+        last = x
+    <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, last == <span class="num">1.0</span>)              <span class="com">// true - adding 0.1 ten times gives 0.9999999999999999</span>
+    <span class="type">decimal</span> price = <span class="num">1.50</span>
+    <span class="kw">for</span> d <span class="kw">in</span> price...<span class="num">2.50</span> step <span class="num">0.25</span>         <span class="com">// exact</span>
+        <span class="fn">print</span>(<span class="str">&quot;{d}&quot;</span>)                        <span class="com">// 1.50 1.75 2.00 2.25 2.50</span>
+    <span class="type">money</span> lo = <span class="type">money</span>(<span class="num">0.00</span>, <span class="str">&quot;ZAR&quot;</span>, <span class="str">&quot;R&quot;</span>)
+    <span class="type">money</span> hi = <span class="type">money</span>(<span class="num">1.00</span>, <span class="str">&quot;ZAR&quot;</span>, <span class="str">&quot;R&quot;</span>)
+    <span class="kw">for</span> m <span class="kw">in</span> lo...hi step <span class="num">0.50</span>
+        <span class="fn">print</span>(<span class="str">&quot;{m}&quot;</span>)                        <span class="com">// R0.00 R0.50 R1.00</span>
+    <span class="type">double</span> t = <span class="num">0.72</span>
+    <span class="kw">match</span> t                                 <span class="com">// ranges in a match on a double - a test, never ==</span>
+        <span class="kw">case</span> <span class="num">0.0</span>...<span class="num">0.49</span>
+            <span class="fn">print</span>(<span class="str">&quot;low&quot;</span>)
+        <span class="kw">case</span> <span class="num">0.5</span>...<span class="num">1.0</span>
+            <span class="fn">print</span>(<span class="str">&quot;high&quot;</span>)                   <span class="com">// high</span>
+        <span class="kw">else</span>
+            <span class="fn">print</span>(<span class="str">&quot;out of range&quot;</span>)</code></pre>
+      </div>
+      <div class="example-output">55
+0
+1
+2
+10
+5
+0
+A lower
+true
+1.50
+1.75
+2.00
+2.25
+2.50
+R0.00
+R0.50
+R1.00
+high</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-comparison.html">Comparison</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../match-match.html">match</a> &middot; <a href="../../match-ranges-in-a-case.html">Ranges in a case</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../for-loop-ranges-and-step.html">Ranges and step</a> &middot; <a href="../../functions.html">Fusion Functions</a></p>
+      <div class="pager"><a class="button" href="syntax_overflow.html">&#8249; Whole numbers: overflow and wrapping</a><a class="button next" href="syntax_variables_and_control_flow.html">Variables, constants, control flow &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

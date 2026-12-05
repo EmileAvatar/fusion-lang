@@ -164,12 +164,18 @@ def pages_in_order(index: list) -> list:
     return pages
 
 
-def sidebar(index: list, current: str) -> str:
+def sidebar(index: list, current: str, base: str = '') -> str:
+    """The Learn index; `current` - the page marked (a path from learn/); `base` - from the page's folder to learn/."""
     lines = ['<aside class="sidebar">', '      <div class="sidebar-title">Fusion Tutorial</div>',
-             f'      <a{" class=\"active\"" if current == "learn.html" else ""} href="learn.html">Fusion HOME</a>']
+             f'      <a{" class=\"active\"" if current == "learn.html" else ""} href="{base}learn.html">Fusion HOME</a>']
     for item in index:
         if 'group' in item:
             lines.append(f'      <div class="sidebar-group">{html.escape(item["group"])}</div>')
+            if item.get('from') == 'examples/':                    # the Examples section (65.2b): a topic each
+                for topic, title, _ in example_topics():
+                    page = f'examples-{topic}.html'
+                    mark = ' class="active"' if current == page or current.startswith(f'examples/{topic}/') else ''
+                    lines.append(f'      <a{mark} href="{base}{page}">{html.escape(title)}</a>')
             continue
         if item.get('page') == 'learn/learn.html':
             continue
@@ -177,27 +183,27 @@ def sidebar(index: list, current: str) -> str:
         page = f'{name}.html'
         mark = ' class="active"' if page == current else ''
         if not item.get('items'):
-            lines.append(f'      <a{mark} href="{page}">{html.escape(item["title"])}</a>')
+            lines.append(f'      <a{mark} href="{base}{page}">{html.escape(item["title"])}</a>')
             continue
         children = [(c, f'{slug(c["title"], name)}.html') for c in item['items']]
         is_open = page == current or any(p == current for _, p in children)
         lines.append(f'      <details{" open" if is_open else ""}>')
-        lines.append(f'        <summary><a{mark} href="{page}">{html.escape(item["title"])}</a></summary>')
+        lines.append(f'        <summary><a{mark} href="{base}{page}">{html.escape(item["title"])}</a></summary>')
         for child, child_page in children:
             child_mark = ' class="active"' if child_page == current else ''
-            lines.append(f'        <a{child_mark} href="{child_page}">{html.escape(child["title"])}</a>')
+            lines.append(f'        <a{child_mark} href="{base}{child_page}">{html.escape(child["title"])}</a>')
         lines.append('      </details>')
     lines.append('    </aside>')
     return '\n'.join(lines)
 
 
-def top_bar() -> str:
+def top_bar(up: str = '../') -> str:
     return ('<header class="topbar">\n'
-            '    <a class="brand" href="../index.html">&#127959;&#65039; Fusion</a>\n'
+            f'    <a class="brand" href="{up}index.html">&#127959;&#65039; Fusion</a>\n'
             '    <nav class="tabs">\n'
-            '      <a class="tab" href="../index.html">Home</a>\n'
-            '      <a class="tab active" href="../learn/learn.html">Learn</a>\n'
-            '      <a class="tab" href="../special/reference.html">Reference Sheets</a>\n'
+            f'      <a class="tab" href="{up}index.html">Home</a>\n'
+            f'      <a class="tab active" href="{up}learn/learn.html">Learn</a>\n'
+            f'      <a class="tab" href="{up}special/reference.html">Reference Sheets</a>\n'
             f'      <a class="tab" href="{GITHUB}" target="_blank" rel="noopener">GitHub</a>\n'
             '    </nav>\n'
             '  </header>')
@@ -269,6 +275,156 @@ def page_html(index, item, page, before, after, children) -> str:
 '''
 
 
+# ---------------------------------------------------------------- Section B: the examples (65.2b)
+
+def example_topics() -> list:
+    """(topic, title, [example paths without .fusion]) for each numbered folder of examples/, in order."""
+    topics = []
+    for folder in sorted(p for p in EXAMPLES.iterdir() if p.is_dir() and re.match(r'\d\d_', p.name)):
+        title = folder.name[3:].replace('_', ' ')
+        title = title[0].upper() + title[1:]
+        if folder.name.endswith('projects'):
+            programs = [f'{folder.name}/{p.parent.name}/main' for p in sorted(folder.glob('*/main.fusion'))]
+        else:
+            programs = [f'{folder.name}/{p.stem}' for p in sorted(folder.glob('*.fusion'))]
+        topics.append((folder.name[3:].replace('_', '-'), title, programs))
+    return topics
+
+
+def example_title(example: str) -> str:
+    parts = example.split('/')
+    if parts[-1] == 'main':
+        return f'{parts[-2]} (a project)'
+    heading = reference_heading(parts[-1])
+    if heading:
+        text = re.sub(r'<[^>]+>', '', heading)
+        return html.unescape(text)
+    return parts[-1].replace('_', ' ')
+
+
+# what a program uses -> the Learn lesson that explains it (its title in tutorial.json)
+USES = [
+    (r'^\s*(?:[A-Za-z_][\w<>, \[\]]*\s)?\w+\s*=\s*[^=]', 'Declaring'), (r'\blet\b|\bvar\b', 'let and var'),
+    (r'^\s*const\b', 'const'), (r'\bassert\b', 'Constants and assert'),
+    (r'\bstring\b', 'Strings'), (r'"[^"\n]*\{[A-Za-z@]', 'Interpolation'),
+    (r'\w\s*[%/]\s*\w', 'Arithmetic'), (r'==|!=', 'Comparison'), (r'\band\b|\bor\b|\bnot\b', 'and, or, not'),
+    (r'\bif\b', 'Fusion If...Else'), (r'\bmatch\b', 'match'), (r'\bwhile\b', 'Fusion While Loop'),
+    (r'\bfor\b', 'for'), (r'\bforeach\b', 'foreach'), (r'\bdo\b', 'Fusion do-while'), (r'^\s*loop\b', 'Fusion loop'),
+    (r'\bcheck\b', 'Checks and labels'), (r'loopCounter', 'loopCounter'),
+    (r'\b(?:int|string|double|bool|float|long|char|byte)\[', 'Arrays'),
+    (r'\bfunction\b', 'Fusion Functions'), (r'\bfunc\s*\(', 'Fusion Lambdas'),
+    (r'\bstruct\b', 'Fusion Structs'), (r'\bclass\b', 'Fusion Classes'), (r'\binterface\b|\bimplements\b', 'Fusion Interfaces'),
+    (r'\binherits\b|\bsuper\b', 'Fusion Inheritance'), (r'\benum\b', 'Fusion Enums'),
+    (r'\bList<', 'Fusion Lists'), (r'\bMap<', 'Fusion Maps'), (r'<T\b|<K\b', 'Fusion Generics'),
+    (r'\bcatch\b', 'Fusion try / catch'), (r'\bError\b', 'Fusion Errors'), (r'\?\.|\?\?', 'Fusion Null Guard'),
+    (r'\bimport\b', 'Fusion Modules and Imports'), (r'\bnamespace\b', 'Fusion Namespaces'),
+]
+
+
+def lesson_pages(index: list) -> dict:
+    """Each lesson's title -> its page (from learn/)."""
+    return {item['title']: page for item, page, _ in pages_in_order(index)}
+
+
+def lessons_used(example: str, code: str, index: list) -> list:
+    """(title, page) of every lesson the example uses - those naming it first, then what its code uses - in index order."""
+    pages = lesson_pages(index)
+    found = {item['title'] for item, _, _ in pages_in_order(index) if item.get('example') == example}
+    for pattern, title in USES:
+        if title in pages and re.search(pattern, code, re.M):
+            found.add(title)
+    return [(item['title'], page) for item, page, _ in pages_in_order(index) if item['title'] in found]
+
+
+def page_shell(title: str, up: str, aside: str, body: str) -> str:
+    """A tutorial page: `up` from its folder to the site's top folder."""
+    return f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{html.escape(title)} - Fusion</title>
+  <link rel="stylesheet" href="{up}site.css">
+  <link rel="stylesheet" href="{up}fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  {top_bar(up)}
+
+  <div class="layout">
+
+    {aside}
+
+    <main class="content">
+      <h1>{html.escape(title)}</h1>
+      {body}
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>
+'''
+
+
+def example_pages(index: list) -> dict:
+    """Section B: a page per topic (learn/examples-<topic>.html) and per program (learn/examples/<topic>/<name>.html)."""
+    out = {}
+    topics = example_topics()
+    for t, (topic, title, programs) in enumerate(topics):
+        rows = []
+        for example in programs:
+            name = example.split('/')[-2] if example.endswith('/main') else example.split('/')[-1]
+            rows.append(f'<li><a href="examples/{topic}/{name}.html">{html.escape(example_title(example))}</a></li>')
+        before = (({'title': topics[t - 1][1]}, f'examples-{topics[t - 1][0]}.html') if t > 0 else None)
+        after = (({'title': topics[t + 1][1]}, f'examples-{topics[t + 1][0]}.html') if t + 1 < len(topics) else None)
+        body = (f'{pager(before, after)}\n      <p class="lead">{len(programs)} example programs - each a real program from '
+                f'<code>examples/</code>, built and run by the test suite.</p>\n      <ul class="lesson-list">'
+                + ''.join(rows) + '</ul>')
+        out[LEARN / f'examples-{topic}.html'] = page_shell(f'Examples: {title}', '../',
+                                                           sidebar(index, f'examples-{topic}.html'), body)
+        for k, example in enumerate(programs):
+            name = example.split('/')[-2] if example.endswith('/main') else example.split('/')[-1]
+            page = f'examples/{topic}/{name}.html'
+
+            def link(other):
+                other_name = other.split('/')[-2] if other.endswith('/main') else other.split('/')[-1]
+                return ({'title': example_title(other)}, f'{other_name}.html')
+            ex_before = link(programs[k - 1]) if k > 0 else ({'title': title}, f'../../examples-{topic}.html')
+            ex_after = link(programs[k + 1]) if k + 1 < len(programs) else None
+            out[LEARN / 'examples' / topic / f'{name}.html'] = page_shell(
+                example_title(example), '../../../', sidebar(index, page, '../../'),
+                example_body(example, index, ex_before, ex_after))
+    return out
+
+
+def example_body(example: str, index: list, before, after) -> str:
+    source = EXAMPLES / (example + '.fusion')
+    code = source.read_text(encoding='utf-8')
+    name = example.split('/')[-1]
+    text = (reference_text(name) if name != 'main' else '') or program_comments(code)
+    parts = [pager(before, after), text]
+    files = [(source, code)]
+    if name == 'main':                                       # a project: its other files too
+        files += [(p, p.read_text(encoding='utf-8')) for p in sorted(source.parent.rglob('*.fusion')) if p != source]
+    for path, text_of in files:
+        shown = path.relative_to(EXAMPLES.parent).as_posix()
+        parts.append(f'<div class="example">\n        <div class="example-title">{html.escape(shown)}</div>\n'
+                     f'<pre class="fusion"><code>{colour(text_of.rstrip())}</code></pre>\n      </div>')
+    output = run_output(example)
+    if output:
+        parts.append(f'<div class="example-output">{html.escape(output)}</div>')
+    used = lessons_used(example, '\n'.join(t for _, t in files), index)
+    if used:
+        parts.append('<h2>Lessons it uses</h2>\n      <p>' + ' &middot; '.join(
+            f'<a href="../../{page}">{html.escape(title)}</a>' for title, page in used) + '</p>')
+    parts.append(pager(before, after))
+    return '\n      '.join(p for p in parts if p)
+
+
 def written() -> dict:
     """Every page the tool writes: path -> its text."""
     data = json.loads((SITE / 'tutorial.json').read_text(encoding='utf-8'))
@@ -283,6 +439,7 @@ def written() -> dict:
     home = (LEARN / 'learn.html').read_text(encoding='utf-8')
     home = re.sub(r'<aside class="sidebar">.*?</aside>', lambda _: sidebar(index, 'learn.html'), home, count=1, flags=re.S)
     out[LEARN / 'learn.html'] = home
+    out.update(example_pages(index))                     # Section B - the examples (65.2b)
     return out
 
 
@@ -297,6 +454,7 @@ def main(argv) -> int:
         print('the Learn pages are up to date')
         return 0
     for path, text in pages.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8', newline='\n')
     print(f'wrote {len(pages) - 1} Learn pages and learn.html\'s index')
     return 0

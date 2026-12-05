@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>structs demo - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a class="active" href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>structs demo</h1>
+      <div class="pager"><a class="button" href="../../examples-structs.html">&#8249; Structs</a><a class="button next" href="syntax_struct_commas.html">Commas between struct fields &#8250;</a></div>
+      <p>Fusion Structs Demo (Task 18.2) Structs are pure value types: fields only - behaviour lives in ordinary functions. Also shows named arguments (Task 18.2.2), {@N} placeholders (18.2.2b), nesting (18.2.3) and functions returning arrays (18.2.4) Indentation style</p>
+      <div class="example">
+        <div class="example-title">examples/07_structs/structs_demo.fusion</div>
+<pre class="fusion"><code><span class="com">// Fusion Structs Demo (Task 18.2)</span>
+<span class="com">// Structs are pure value types: fields only - behaviour lives in ordinary functions.</span>
+<span class="com">// Also shows named arguments (Task 18.2.2), {@N} placeholders (18.2.2b), nesting (18.2.3)</span>
+<span class="com">// and functions returning arrays (18.2.4)</span>
+
+<span class="com">// Indentation style</span>
+<span class="kw">struct</span> <span class="type">Point</span>
+    <span class="type">int</span> x
+    <span class="type">int</span> y
+
+<span class="com">// Braces style, with field defaults</span>
+<span class="kw">struct</span> <span class="type">Player</span> {
+    <span class="type">string</span> name
+    <span class="type">float</span> health = <span class="num">100.0</span>
+    <span class="type">int</span> score
+}
+
+<span class="com">// End keyword style</span>
+<span class="kw">struct</span> <span class="type">Book</span>
+    <span class="type">string</span> title
+    <span class="type">bool</span> available = <span class="kw">true</span>
+<span class="kw">End</span> <span class="kw">struct</span>
+
+<span class="com">// Structs are passed and returned by value (a copy)</span>
+<span class="type">Point</span> <span class="kw">function</span> <span class="fn">add</span>(<span class="type">Point</span> a, <span class="type">Point</span> b)
+    <span class="kw">return</span> <span class="type">Point</span>(a.x + b.x, a.y + b.y)
+<span class="kw">End</span> <span class="kw">function</span>
+
+<span class="com">// Changes the function&#x27;s own copy - the caller&#x27;s struct is untouched</span>
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">moveRight</span>(<span class="type">Point</span> p)
+    p.x = p.x + <span class="num">100</span>
+    <span class="fn">print</span>(<span class="str">&quot;Inside moveRight: x = {p.x}&quot;</span>)
+<span class="kw">End</span> <span class="kw">function</span>
+
+<span class="com">// Nesting (Task 18.2.3): a struct can hold other structs and fixed-size arrays</span>
+<span class="kw">struct</span> <span class="type">Rect</span>
+    <span class="type">Point</span> min
+    <span class="type">Point</span> max
+    <span class="type">string</span> label = <span class="str">&quot;box&quot;</span>
+
+<span class="kw">struct</span> <span class="type">Team</span>
+    <span class="type">string</span> name
+    <span class="type">int</span>[<span class="num">3</span>] scores
+    <span class="type">Point</span>[<span class="num">2</span>] positions
+
+<span class="com">// Arrays (including arrays of structs) are passed by reference</span>
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">nudge</span>(<span class="type">Point</span>[] points)
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, <span class="fn">len</span>(points))
+        points[i].x = points[i].x + <span class="num">1</span>
+    <span class="kw">End</span> <span class="kw">for</span>
+<span class="kw">End</span> <span class="kw">function</span>
+
+<span class="com">// Functions can return fixed-size arrays (Task 18.2.4) - the size is part of the type</span>
+<span class="type">Point</span>[<span class="num">2</span>] <span class="kw">function</span> <span class="fn">diagonal</span>(<span class="type">int</span> size)
+    <span class="kw">return</span> [<span class="type">Point</span>(<span class="num">0</span>, <span class="num">0</span>), <span class="type">Point</span>(size, size)]
+<span class="kw">End</span> <span class="kw">function</span>
+
+<span class="type">int</span> <span class="kw">function</span> <span class="fn">total</span>(<span class="type">int</span>[] values)
+    <span class="type">int</span> sum = <span class="num">0</span>
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, <span class="fn">len</span>(values))
+        sum = sum + values[i]
+    <span class="kw">End</span> <span class="kw">for</span>
+    <span class="kw">return</span> sum
+<span class="kw">End</span> <span class="kw">function</span>
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="com">// The compiler-generated constructor takes the fields in declaration order</span>
+    <span class="type">Point</span> a = <span class="type">Point</span>(<span class="num">3</span>, <span class="num">4</span>)
+
+    <span class="com">// Assigning copies the whole struct</span>
+    <span class="type">Point</span> b = a
+    b.x = <span class="num">10</span>
+    <span class="fn">print</span>(<span class="str">&quot;a = ({a.x}, {a.y}), b = ({b.x}, {b.y})&quot;</span>)
+
+    <span class="type">Point</span> sum = <span class="fn">add</span>(a, b)
+    <span class="fn">print</span>(<span class="str">&quot;a + b = ({sum.x}, {sum.y})&quot;</span>)
+
+    <span class="fn">moveRight</span>(a)
+    <span class="fn">print</span>(<span class="str">&quot;After moveRight: a.x = {a.x}&quot;</span>)
+
+    <span class="com">// Fields with defaults can be left off the end; a struct declared without a value</span>
+    <span class="com">// starts with every field at its default, or zero</span>
+    <span class="type">Player</span> ada = <span class="type">Player</span>(<span class="str">&quot;Ada&quot;</span>, <span class="num">75</span>, <span class="num">10</span>)
+    ada.score = ada.score + <span class="num">5</span>
+    <span class="fn">print</span>(<span class="str">&quot;{ada.name}: health {ada.health}, score {ada.score}&quot;</span>)
+    <span class="type">Player</span> newcomer
+    <span class="fn">print</span>(<span class="str">&quot;Newcomer score: {newcomer.score}, health {newcomer.health}&quot;</span>)
+
+    <span class="com">// String fields can be changed</span>
+    <span class="type">Book</span> book = <span class="type">Book</span>(<span class="str">&quot;Dune&quot;</span>)
+    book.title = <span class="str">&quot;Dune Messiah&quot;</span>
+    <span class="kw">if</span> book.available
+        <span class="fn">print</span>(<span class="str">&quot;{book.title} is available&quot;</span>)
+    <span class="kw">End</span> <span class="kw">if</span>
+
+    <span class="kw">const</span> <span class="type">Point</span> <span class="type">ORIGIN</span> = <span class="type">Point</span>(<span class="num">0</span>, <span class="num">0</span>)
+    <span class="fn">print</span>(<span class="str">&quot;Origin: ({ORIGIN.x}, {ORIGIN.y})&quot;</span>)
+
+    <span class="com">// Named arguments: any order, and any field with a default can be skipped</span>
+    <span class="type">Point</span> named = <span class="type">Point</span>(y = <span class="num">8</span>, x = <span class="num">7</span>)
+    <span class="fn">print</span>(<span class="str">&quot;Named point: ({named.x}, {named.y})&quot;</span>)
+    <span class="type">Player</span> scorer = <span class="type">Player</span>(score = <span class="num">42</span>, name = <span class="str">&quot;Linus&quot;</span>)
+    <span class="fn">print</span>(<span class="str">&quot;{scorer.name}: health {scorer.health}, score {scorer.score}&quot;</span>)
+
+    <span class="com">// Named arguments work for function calls too</span>
+    <span class="type">Point</span> shifted = <span class="fn">add</span>(b = <span class="type">Point</span>(<span class="num">1</span>, <span class="num">1</span>), a = named)
+    <span class="fn">print</span>(<span class="str">&quot;Shifted: ({shifted.x}, {shifted.y})&quot;</span>)
+
+    <span class="com">// Positional placeholders (Task 18.2.2b): {@N} is print&#x27;s Nth argument after the text,</span>
+    <span class="com">// in any order and as often as needed</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@2} ({@3}) beat {@1} ({@4})&quot;</span>, ada.name, scorer.name, scorer.score, ada.score)
+
+    <span class="com">// Nested structs: copying a Rect copies the Points inside it too</span>
+    <span class="type">Rect</span> box = <span class="type">Rect</span>(<span class="type">Point</span>(<span class="num">0</span>, <span class="num">0</span>), <span class="type">Point</span>(<span class="num">4</span>, <span class="num">3</span>))
+    <span class="type">Rect</span> bigger = box
+    bigger.max.x = <span class="num">40</span>
+    <span class="fn">print</span>(<span class="str">&quot;{box.label}: max.x = {box.max.x}, bigger max.x = {bigger.max.x}&quot;</span>)
+
+    <span class="com">// Array fields start zeroed; arrays of structs can be passed to functions</span>
+    <span class="type">Team</span> team = <span class="type">Team</span>(<span class="str">&quot;Blue&quot;</span>, [<span class="num">3</span>, <span class="num">5</span>, <span class="num">7</span>])
+    team.scores[<span class="num">0</span>] = <span class="num">10</span>
+    <span class="fn">nudge</span>(team.positions)
+    <span class="fn">print</span>(<span class="str">&quot;{team.name} total {@1}, first position x = {@2}&quot;</span>, <span class="fn">total</span>(team.scores), team.positions[<span class="num">0</span>].x)
+
+    <span class="com">// A returned array can be stored, assigned to an array, or indexed directly</span>
+    <span class="type">Point</span>[<span class="num">2</span>] ends = <span class="fn">diagonal</span>(<span class="num">9</span>)
+    team.positions = <span class="fn">diagonal</span>(<span class="num">2</span>)
+    <span class="fn">print</span>(<span class="str">&quot;Diagonal ends at ({@1}, {@2}); team now at x = {@3}; diagonal(4)[1].y = {@4}&quot;</span>, ends[<span class="num">1</span>].x, ends[<span class="num">1</span>].y, team.positions[<span class="num">1</span>].x, <span class="fn">diagonal</span>(<span class="num">4</span>)[<span class="num">1</span>].y)
+    <span class="fn">print</span>(<span class="str">&quot;All struct tests passed!&quot;</span>)
+<span class="kw">End</span> <span class="kw">function</span></code></pre>
+      </div>
+      <div class="example-output">a = (3, 4), b = (10, 4)
+a + b = (13, 8)
+Inside moveRight: x = 103
+After moveRight: a.x = 3
+Ada: health 75.000000, score 15
+Newcomer score: 0, health 100.000000
+Dune Messiah is available
+Origin: (0, 0)
+Named point: (7, 8)
+Linus: health 100.000000, score 42
+Shifted: (8, 9)
+Linus (42) beat Ada (15)
+box: max.x = 4, bigger max.x = 40
+Blue total 22, first position x = 1
+Diagonal ends at (9, 9); team now at x = 2; diagonal(4)[1].y = 4
+All struct tests passed!</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../variables-const.html">const</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../if-else.html">Fusion If...Else</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../arrays-arrays.html">Arrays</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../structs.html">Fusion Structs</a></p>
+      <div class="pager"><a class="button" href="../../examples-structs.html">&#8249; Structs</a><a class="button next" href="syntax_struct_commas.html">Commas between struct fields &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

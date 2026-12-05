@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A List of your own: implements List&lt;T&gt; - the core five, the rest added - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a class="active" href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>A List of your own: implements List&lt;T&gt; - the core five, the rest added</h1>
+      <div class="pager"><a class="button" href="syntax_list_collection.html">&#8249; syntax list collection</a><a class="button next" href="syntax_list_options.html">List options: noDuplicates(), noNull(), readOnly() in the set-up block &#8250;</a></div>
+      <p>A class implementing <code>List&lt;T&gt;</code> writes the core five - <code>len()</code>, <code>get(i)</code>, <code>set(i, v)</code>, <code>insert(i, v)</code>, <code>removeAt(i)</code> (D.174); Fusion adds every other List method it doesn&#x27;t write, built from them: <code>add</code>, <code>contains</code>, <code>indexOf</code>, <code>remove</code>, <code>clear</code>, <code>toList</code>, <code>copyPart</code> / <code>copyPartAt</code> / <code>slice</code> / <code>sliceAt</code>, <code>filter</code>, <code>sortBy</code>. A class may write any of them itself to do better (a faster <code>contains</code>). <code>map</code>, <code>reduce</code>, <code>sort</code> and <code>join</code> aren&#x27;t added - the class writes them if it needs them. Inside the class, <code>get</code> and <code>set</code> are called <code>this.get(i)</code> / <code>this.set(i, v)</code> (they are words of <code>property</code>). A <code>List&lt;int&gt;</code> variable, parameter or field may hold one (D.175) - <code>List&lt;int&gt; xs = Ring()</code>, its type from the List - and then everything a List does works on it: <code>xs[i]</code>, <code>xs[i] = v</code>, <code>foreach</code>, <code>len(xs)</code>, <code>==</code>, <code>+</code>, <code>map</code>, <code>join</code> ... Each List operation checks which List it is - Fusion&#x27;s own goes the direct way as before; reading many at once from a List of your own works on a copy.</p>
+      <div class="example">
+        <div class="example-title">examples/05_collections/syntax_list_implementation.fusion</div>
+<pre class="fusion"><code><span class="kw">class</span> <span class="type">Ring</span>&lt;<span class="type">T</span>&gt; <span class="kw">implements</span> <span class="type">List</span>&lt;<span class="type">T</span>&gt;                      <span class="com">// writes the core five ...</span>
+    <span class="type">List</span>&lt;<span class="type">T</span>&gt; items
+    <span class="type">int</span> <span class="kw">function</span> <span class="fn">len</span>() : items.<span class="fn">len</span>()
+    <span class="type">T</span> <span class="kw">function</span> <span class="kw">get</span>(<span class="type">int</span> i) : items[i]
+    <span class="type">void</span> <span class="kw">function</span> <span class="kw">set</span>(<span class="type">int</span> i, <span class="type">T</span> value)
+        items[i] = value
+    <span class="type">void</span> <span class="kw">function</span> <span class="fn">insert</span>(<span class="type">int</span> i, <span class="type">T</span> value)
+        items.<span class="fn">insert</span>(i, value)
+    <span class="type">void</span> <span class="kw">function</span> <span class="fn">removeAt</span>(<span class="type">int</span> i)
+        items.<span class="fn">removeAt</span>(i)
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">Ring</span>&lt;<span class="type">int</span>&gt; r = <span class="type">Ring</span>()
+    r.<span class="fn">add</span>(<span class="num">5</span>)                                          <span class="com">// ... and Fusion adds the rest from them</span>
+    r.<span class="fn">add</span>(<span class="num">3</span>)
+    r.<span class="fn">add</span>(<span class="num">9</span>)
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, r.<span class="fn">len</span>(), r.<span class="fn">contains</span>(<span class="num">3</span>), r.<span class="fn">indexOf</span>(<span class="num">9</span>))      <span class="com">// 3 true 2</span>
+    r.<span class="fn">sortBy</span>(<span class="kw">func</span>(<span class="type">int</span> a, <span class="type">int</span> b) : a - b)
+    <span class="type">List</span>&lt;<span class="type">int</span>&gt; sorted = r.<span class="fn">toList</span>()
+    <span class="fn">print</span>(<span class="str">&quot;{@1} {@2} {@3}&quot;</span>, sorted[<span class="num">0</span>], sorted[<span class="num">1</span>], sorted[<span class="num">2</span>])            <span class="com">// 3 5 9</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, r.<span class="fn">filter</span>(<span class="kw">func</span>(<span class="type">int</span> x) : x &gt; <span class="num">4</span>).<span class="fn">len</span>())                 <span class="com">// 2</span>
+    <span class="type">List</span>&lt;<span class="type">int</span>&gt; xs = <span class="type">Ring</span>()                             <span class="com">// a List&lt;int&gt; holding one (33.3d2): T from the List</span>
+    xs.<span class="fn">add</span>(<span class="num">4</span>)
+    xs[<span class="num">0</span>] = <span class="num">6</span>                                         <span class="com">// set back through Ring&#x27;s set</span>
+    <span class="kw">for</span> x <span class="kw">in</span> xs
+        <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, x)                              <span class="com">// 6</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, <span class="fn">len</span>(xs))                            <span class="com">// 1</span></code></pre>
+      </div>
+      <div class="example-output">3 true 2
+3 5 9
+2
+6
+1</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../lambdas.html">Fusion Lambdas</a> &middot; <a href="../../classes.html">Fusion Classes</a> &middot; <a href="../../interfaces.html">Fusion Interfaces</a> &middot; <a href="../../lists.html">Fusion Lists</a> &middot; <a href="../../generics.html">Fusion Generics</a></p>
+      <div class="pager"><a class="button" href="syntax_list_collection.html">&#8249; syntax list collection</a><a class="button next" href="syntax_list_options.html">List options: noDuplicates(), noNull(), readOnly() in the set-up block &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

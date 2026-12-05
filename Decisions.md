@@ -122,6 +122,7 @@ STR.007 [BUILT] An unchangeable string is `const string` - no new type
 STR.008 [DESIGN] Raw strings `r"..."`; multi-line strings; a format inside `{value:pattern}`
 STR.009 [POSTPONED] Full expressions inside `{...}`; full Unicode case and normalization; Base64 / URL / JSON escaping; regex
 STR.010 [POSTPONED] Paged / memory-mapped strings
+STR.011 [PARTIAL] `string b = a` copies [BUILT]; `[strings] assignment = "copy" | "move"` - a string owned as a List is, for restricted memory or strict ownership [DESIGN] (D.244, FEATURES 29.7)
 
 #### COL - arrays, Lists, Maps
 COL.001 [BUILT] Fixed-size arrays, bounds always checked
@@ -541,5 +542,6 @@ SET.025 [POSTPONED] Precepts: `c.precept.fusion`, `java.precept.fusion`, ... - a
 | D.241 | Importing some names (Q.111 A and C): `import geometry { square, circle }` and `from geometry import square, circle` - the same; each name as `import geometry.square` (no prefix, public only, a clash an error); over several lines in { }; `from geometry import *` as `import geometry.*` | both familiar (JavaScript, Python); one set of rules | MOD.005 | 2026-11-28 | files/spec/150-Modules.md | ACTIVE (built 63.1) |
 | D.242 | Renaming as it is imported (Q.112 A): `{ square as sq }`, `from geometry import square as sq`, `import geometry.square as sq` - known only as `sq` in that file | a name that clashes with the file's own, or a long one | MOD.005 | 2026-11-28 | files/spec/150-Modules.md | ACTIVE (built 63.2) |
 | D.243 | Grouped import blocks (Q.113, user): `import` alone, then one import per indented line - or `import { ... }`; one import per line stays the default style in the documents and examples | some developers prefer a block | MOD.008 | 2026-11-28 | files/spec/150-Modules.md | ACTIVE (built 63.3) |
+| D.244 | `string b = a` copies (Q.114 A, user): a string acts as a value, as an int does - assigning, passing, storing and returning copy it; `[strings] assignment = "copy"` (default) / `"move"` - with move a string is owned as a List is: `string b = a` hands it over, `a` can't be used until it gets a new value, `byVal a` copies - for when memory is restricted or strict ownership is wanted | familiar (Java, C#, Python); a project short of memory, or wanting one rule for everything on the heap, switches it | STR.011 | 2026-12-05 | files/Ownership.md truth table 1 | ACTIVE (copy built; the setting planned) |
 
 [< Main](Main.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [OpenQuestions >](OpenQuestions.md) <!-- nav -->

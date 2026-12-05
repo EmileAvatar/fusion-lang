@@ -124,6 +124,8 @@ Car mine = fleet.removeAt(0)   // taking an element out is a move
 | `T x = p` inside f, p a parameter (D.172) | copy | copy | **move**: f keeps p - `f(a)` moves a; p after it an error (a readonly p, `byRef p`, a loop value: a borrow) | move | one more reader |
 | `a = T(...)` after a move | - | - | allowed: alive again | allowed | allowed |
 
+The string column is `[strings] assignment = "copy"`, the default (D.244). With `"move"` a string follows the List / Map / object column: `string b = a` moves, `byVal a` copies, `f(a)` borrows - for restricted memory or strict ownership (planned - FEATURES 29.7).
+
 #### Truth table 2: a struct holding a collection (D4)
 
 The collection belongs to the struct. It only lends itself - moving it out would break the

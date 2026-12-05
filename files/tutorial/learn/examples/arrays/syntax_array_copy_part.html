@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Copying a part: copyPart / copyPartAt - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a class="active" href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>Copying a part: copyPart / copyPartAt</h1>
+      <div class="pager"><a class="button" href="syntax_array_combine.html">&#8249; Combining arrays: a + b + c</a><a class="button next" href="syntax_array_csv.html">toCSV on arrays of plain values &#8250;</a></div>
+      <p>Both copy and leave the original unchanged (D.046); <code>slice</code> / <code>sliceAt</code> are quick typing for them. Positions count from 0. An array gives a new array (on the heap - <code>int:[] g = a.copyPart(0, 2)</code> makes it growable), a List a new List; a string is copied, an object shared.</p>
+      <div class="example">
+        <div class="example-title">examples/04_arrays/syntax_array_copy_part.fusion</div>
+<pre class="fusion"><code><span class="type">void</span> <span class="kw">function</span> <span class="fn">show</span>(<span class="type">int</span>[] xs)
+    foreach (<span class="type">int</span> x <span class="kw">in</span> xs)
+        <span class="fn">write</span>(<span class="str">&quot;{x} &quot;</span>)
+    <span class="fn">print</span>(<span class="str">&quot;|&quot;</span>)
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">int</span>[] some = [<span class="num">20</span>, <span class="num">30</span>, <span class="num">40</span>]
+    <span class="fn">show</span>(some.<span class="fn">copyPart</span>(<span class="num">1</span>, <span class="num">2</span>))           <span class="com">// 30 40 |    - start, count</span>
+    <span class="fn">show</span>(some.<span class="fn">copyPart</span>(<span class="num">1</span>, <span class="num">9</span>))           <span class="com">// 30 40 |    - a count past the end stops there</span>
+    <span class="fn">show</span>(some.<span class="fn">copyPartAt</span>(<span class="num">0</span>, <span class="num">1</span>))         <span class="com">// 20 30 |    - start, end - the end included</span>
+    <span class="fn">show</span>(some.<span class="fn">sliceAt</span>(<span class="num">2</span>, <span class="num">0</span>))            <span class="com">// 40 30 20 | - start after end: reversed</span>
+    <span class="kw">try</span>
+        <span class="fn">show</span>(some.<span class="fn">slice</span>(<span class="num">3</span>, <span class="num">1</span>))          <span class="com">// a start outside: an IndexError</span>
+    <span class="kw">catch</span> <span class="type">IndexError</span> e
+        <span class="fn">print</span>(<span class="str">&quot;{e}&quot;</span>)
+    <span class="type">List</span>&lt;<span class="type">string</span>&gt; names = [<span class="str">&quot;a&quot;</span>, <span class="str">&quot;b&quot;</span>, <span class="str">&quot;c&quot;</span>]
+    <span class="type">List</span>&lt;<span class="type">string</span>&gt; last = names.<span class="fn">copyPart</span>(<span class="num">1</span>, <span class="num">2</span>)      <span class="com">// Lists the same: a new List</span>
+    <span class="fn">print</span>(<span class="str">&quot;{@1}&quot;</span>, last.<span class="fn">len</span>())           <span class="com">// 2</span></code></pre>
+      </div>
+      <div class="example-output">30 40 |
+30 40 |
+20 30 |
+40 30 20 |
+copyPart: start 3 is outside the array (length 3)
+2</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../for-loop-foreach.html">foreach</a> &middot; <a href="../../arrays-arrays.html">Arrays</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../lists.html">Fusion Lists</a> &middot; <a href="../../try-catch.html">Fusion try / catch</a></p>
+      <div class="pager"><a class="button" href="syntax_array_combine.html">&#8249; Combining arrays: a + b + c</a><a class="button next" href="syntax_array_csv.html">toCSV on arrays of plain values &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

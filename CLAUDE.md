@@ -290,3 +290,7 @@ When a language feature or spec changes, update every affected file without aski
   for graphs and hash tables - R11.12; four less common languages - R9.5; Mini-C, compiler libraries, TinyCC and small
   compilers - R12.3-R12.5 (`files/Research/Compiler/MiniC/`, links restored); each language's quirks in
   `Lang.<language>.Fusion` - 49.10
+- **Notes of 2026-12-05 (user)**, moved to research and scheduled in FEATURES: seven free tools, the Compiler Explorer
+  view (Fusion -> C -> assembly) - R12.6 (`files/Research/Tools/`); three languages for 2030 - R9.6; VMs, Docker, a
+  small OS and security - R13.5 (untrusted input in the types), R13.6 (a security report), R14 (a Fusion OS)
+  (`files/Research/Security/VM_Docker_OS_security.md`)

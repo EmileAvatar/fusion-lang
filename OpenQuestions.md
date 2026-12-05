@@ -30,26 +30,7 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
-#### Q.114 What `string b = a` does: a copy, or a move (user, 2026-12-01 - files/Ownership.md truth table 1)
-The tutorial's strings lesson says "an independent copy". The user asks: shouldn't this be ownership - a move - with
-`byVal` the way to copy?
-```fusion
-string a = "quiet"
-string b = a                // today: a copy - a and b are two strings (as an int); Ownership.md truth table 1
-b = "LOUD"
-print("{a} {b}")            // today: quiet LOUD
-
-A: keep the copy - a string acts as a value, as an int does; familiar from Java, C# and Python (their strings can't
-   change, so sharing looks like copying); D.138 - a string is never null
-B: a move, as a List or an object - `string b = a` hands it over, `a` can't be used after it until it gets a new
-   value; `string b = byVal a` copies; one rule for everything that lives on the heap, and no hidden copy
-C: shared until changed (copy-on-write) - `string b = a` costs nothing; the copy is made only when one of them changes;
-   both stay usable, as A, without A's cost
-```
-- Today: assigning, passing (a copy), storing and returning a string all copy it (Ownership.md truth table 1); a
-  `const string` never changes (STR.007); D.128 - a string is changed in place and copied to another thread freely
-- B changes many programs and examples (every `string b = a` after which `a` is still used); C keeps them working
-
+Earlier: Q.114 (A - `string b = a` copies; `[strings] assignment = "copy" | "move"` for restricted memory or strict ownership) answered 2026-12-05: Decisions.md D.244.
 Earlier: Q.111 (A and C - `import geometry { a, b }` and `from geometry import a, b`), Q.112 (A - `as` on a name) and Q.113 (import blocks, indented or in { }; one per line the default) answered 2026-11-28: Decisions.md D.241-D.243.
 Earlier: Q.107 (A - constants worked out while compiling), Q.108 (A - one assert, compile-time when all constants; out of a release build), Q.109 (A - own functions while compiling, after self-hosting) and Q.110 (A - making types or code rejected) answered 2026-11-28: Decisions.md D.237-D.240.
 Earlier: Q.105 (`loopCounter` - nested loops an array, the outermost [0], alone [0], each function its own) and Q.106 (B - a one-slot array read as its slot, reading only) answered 2026-11-28: Decisions.md D.235, D.236.

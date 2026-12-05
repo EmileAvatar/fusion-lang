@@ -336,6 +336,10 @@
         {
           "title": "Fusion Settings in the Code",
           "example": "12_files_and_programs/syntax_settings_in_code"
+        },
+        {
+          "group": "Fusion Examples",
+          "from": "examples/"
         }
       ]
     },
