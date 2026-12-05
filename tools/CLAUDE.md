@@ -11,13 +11,16 @@
 - `doc_links.py` - checks every relative link in the .md documents leads to a file and a heading
   (or `<a id>`); the "links" check in check.py (51.6)
 - `site_links.py` - the site holds together (Task 65.5a): every link, anchor and `#sheet=` in files/tutorial/,
-  tutorial.json's pages and example programs; the "site" check in check.py (the lessons learn.html names but
-  aren't written yet are counted apart until 65.2)
+  tutorial.json's pages and example programs, and the tags (65.5b - one of built / planned / designed / research /
+  idea; a status in tutorial.json shown on its page); the "site" check in check.py
 - `site_lessons.py` - writes the tutorial's Learn pages (Task 65.2): one page per item of tutorial.json's Learn
   index - its text, the real example program coloured, its output, SYNTAX_REFERENCE's heading and explanation, the
   bar, the index, previous / next; and the Examples section (65.2b) - a page per topic folder and per program, with
   "Lessons it uses" worked out from tutorial.json and what the program's code uses (`USES`); `--check` (part of the
   "site" check) says when they are out of date
+- `site_reference.py` - keeps the site's hand-written pages in step (Tasks 64, 65): the top bar on every page, the
+  Reference Sheets index on the pages it covers, `special/reference.html` itself, a slim bar back to the site on each
+  reference sheet (the grammar's through `ebnf_html.py`); `--check` is part of the "site" check
 - `settings_doc.py` - writes the "Built" part of files/spec/001-TomlSettings.md from
   files/fusionSettings.xml; the "settings" check in check.py (51.5)
 - `editors/build_grammar.py` - the syntax highlighting for editors (Task 36): one TextMate grammar written from the

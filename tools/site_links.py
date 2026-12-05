@@ -48,7 +48,52 @@ def site_problems() -> tuple:
                 line = f'{where}: {target} - no element with id "{anchor}"'
                 (waiting if linked == WAITING_PAGE and page == WAITING_PAGE else problems).append(line)
     problems += _structure_problems()
+    problems += tag_problems()
     return problems, waiting
+
+
+TAG_WORDS = ('built', 'planned', 'designed', 'research', 'idea')     # as FeatureTree.md's tags (Task 65.5b)
+
+
+def _tag_word(text: str) -> str:
+    word = re.sub(r'^(an?|the)\s+', '', text.strip().lower())
+    return word.split()[0].strip('-,.') if word else ''
+
+
+def tag_problems() -> list:
+    """Every `<span class="tag">` says a known status, and a page tutorial.json gives a status shows that tag."""
+    problems = []
+    for page in sorted(SITE.rglob('*.html')):
+        where = page.relative_to(SITE).as_posix()
+        for tag in re.findall(r'<span class="tag">([^<]*)</span>', page.read_text(encoding='utf-8')):
+            if _tag_word(tag) not in TAG_WORDS:
+                problems.append(f'{where}: tag "{tag}" - not one of {", ".join(TAG_WORDS)}')
+    try:
+        data = json.loads((SITE / 'tutorial.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return problems
+    home = (SITE / 'index.html').read_text(encoding='utf-8') if (SITE / 'index.html').exists() else ''
+
+    def walk(items):
+        for item in items:
+            status = item.get('status')
+            if status:
+                if item.get('page'):
+                    path = SITE / item['page']
+                    text = path.read_text(encoding='utf-8') if path.exists() else ''
+                    heading = re.search(r'<h1[^>]*>(.*?)</h1>', text, re.S)
+                    tags = re.findall(r'<span class="tag">([^<]*)</span>', heading.group(1)) if heading else []
+                    if status not in [_tag_word(t) for t in tags]:
+                        problems.append(f'{item["page"]}: tutorial.json says "{status}" - its heading has no such tag')
+                else:                                   # a home-page feature: its card says the same
+                    card = re.search(r'<h3>[^<]*' + re.escape(item['title']) + r'[^<]*(<span class="tag">([^<]*)</span>)?',
+                                     home)
+                    if card and _tag_word(card.group(2) or '') != status:
+                        problems.append(f'index.html: the {item["title"]} card - tutorial.json says "{status}"')
+            walk(item.get('items', []))
+    for part in data.get('bar', []):
+        walk(part.get('index', []))
+    return problems
 
 
 def _structure_problems() -> list:

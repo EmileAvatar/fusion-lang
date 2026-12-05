@@ -98,7 +98,6 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
-| [65](#task-65) | The site up to date: what is built, shown to the people reading it | 2 | open |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [59](#task-59) | Review the research points: Rust, Zig, `comptime`, the service gaps - before self-hosting | 2 | open |
@@ -420,36 +419,6 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 55.3 DSLs: Martin Fowler, "Introduction to Domain Specific Languages" (external vs internal DSLs,
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
-
-<a id="task-65"></a>
-#### 65 The site up to date: what is built, shown to the people reading it (user, 2026-11-28 - L15.3, L15.4) [ ] [index](#index)
-	So a reader of files/tutorial/ sees what Fusion has today - each page matched to the compiler, FeatureTree.md and
-	Decisions.md; every example a real program from examples/ (the site's rule 4). Its plan in files/taskSummary2.md
-	when it starts.
-	[DONE 2026-12-01] 65.1 Outdated words: `fusion.toml` -> `settings.toml` (D.229) on index.html, learn.html, ownership.html; the
-		home page's "What works today" and its features (scripts, namespaces, loop safety, comptime) as built
-	[ ] 65.2 Learn: the lessons its index names but don't exist yet (47 links, no section) - one section per lesson,
-		each with its example program; the newer features as lessons: loop checks and `loopCounter`, `loop`,
-		do-while, `assert` and constants, importing names, namespaces, scripts (`python main.py run`), settings
-		in the code
-		[DONE 2026-12-01] 65.2a Section A: a page per Learn item (61 pages) - tools/site_lessons.py writes them from tutorial.json,
-			the example programs, their output and SYNTAX_REFERENCE; the newer features added (constants and assert,
-			do-while, loop, loop checks, loopCounter, modules and imports, namespaces, scripts, settings in the code)
-		[DONE 2026-12-01] 65.2c Arithmetic (user): the lesson had no division - syntax_arithmetic (+ - * / %, negatives,
-			doubles, the errors); tests/test_arithmetic.py (36); `%` on a float / double fixed (it wrote C's % - a GCC
-			error - now fmod); compound assignment found missing - L7.10
-		[DONE 2026-12-05] 65.2b Section B - Examples, in Learn (user): a page per topic folder (13) and per program (130 -
-			a project with every file), each with its output and "Lessons it uses" linking to Section A; the same tool
-	[ ] 65.3 Ownership and Services: the sections their old indexes named (readonly; how a service runs - a plain
-		variable, atomics, a mailbox) - Services marked designed
-	[ ] 65.4 Reference Sheets: each sheet's status checked against the compiler (Fusion Types, Data Structures); the
-		top bar on the sheets (Fusion grammar through tools/ebnf_html.py); new cards as they come (L15.4)
-	[ ] 65.5 Built / designed / idea tags on every page match FeatureTree.md - and a check (check.py) that every
-		link and anchor in the site exists, so it stays up to date
-		[DONE 2026-12-01] 65.5a The `site` check (tools/site_links.py, tests/test_site_links.py): every link,
-			anchor, `#sheet=`, tutorial.json page and example - the 47 lessons learn.html names counted apart until 65.2
-	[ ] 65.6 The JS (site.js): the bar and the indexes from tutorial.json, the colouring of Fusion code (the site's
-		rule 3) - so a page is written once, not its bar and index by hand
 
 <a id="task-59"></a>
 #### 59 Review the research points: Rust, Zig, `comptime`, the service gaps (user, 2026-11-17) [ ] [index](#index)
@@ -1128,7 +1097,7 @@ Each time a task or section is finished, this list is checked for items the curr
 			a curated course for beginners and one for experienced professionals, so the language is easy to pick up;
 			a skill.md so other AIs can learn and write Fusion. The goal: people want to program in Fusion.
 			Use the Rust complaints (Research R4.1, Points.md) as a guide - what puts people off a language
-		[ ] L15.3 The tutorial site files/tutorial/ (user, 2026-11-22 - w3schools style: tabs on top, a folding index on
+		[DONE - Tasks 64, 65: the bar, Learn and Examples pages written by tools, the Reference Sheets, the site check; its review below stays open] L15.3 The tutorial site files/tutorial/ (user, 2026-11-22 - w3schools style: tabs on top, a folding index on
 			the left, the lesson on the right) - started 2026-11-22: index.html (Home), learn.html (the Learn index), site.css, fusion-code.css,
 			tutorial.json (the structure), main.md (the plan as a text hierarchy), CLAUDE.md; next: one JS file (the bar
 			and index from tutorial.json), then a page per lesson - each example a real program from examples/

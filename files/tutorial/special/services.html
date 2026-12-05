@@ -28,6 +28,7 @@
       <a href="../special/ownership.html#one-owner">One owner</a>
       <a href="../special/ownership.html#moving">Moving</a>
       <a href="../special/ownership.html#borrowing">Borrowing</a>
+      <a href="../special/ownership.html#readonly">readonly</a>
       <a href="../special/ownership.html#one-writer">One writer</a>
       <a href="../special/ownership.html#settings">Settings: strict / relaxed</a>
       <a class="sidebar-group" href="../special/services.html">Services</a>
@@ -35,6 +36,10 @@
       <a href="../special/services.html#what-a-service-is">What a service is</a>
       <a href="../special/services.html#using-a-service">Using a service</a>
       <a href="../special/services.html#why-it-solves-them">Why it solves them</a>
+      <a href="../special/services.html#how-a-service-runs">How a service runs</a>
+      <a href="../special/services.html#a-plain-variable">- a plain variable</a>
+      <a href="../special/services.html#atomics">- atomics</a>
+      <a href="../special/services.html#a-mailbox">- a mailbox</a>
       <a class="sidebar-group" href="../special/hidl.html">HIDL</a>
       <a href="../special/hidl.html#what-hidl-will-be">What HIDL will be</a>
       <a href="../special/hidl.html#ideas">Ideas</a>
@@ -86,7 +91,20 @@
       <p>No race conditions - only the service changes its data, one request at a time. No hand-written locks. No
         deadlocks by design - a caller never holds a lock while waiting. No cost when not needed - a service used by
         one thread is a plain variable.</p>
-      <div class="note">More pages to come - the full design is in the project's files/Service.md.</div>
+      <h2 id="how-a-service-runs">How a service runs <span class="tag">designed</span></h2>
+      <p>The developer says <em>what</em> is shared; the compiler decides <em>how</em> it is protected, by how the
+        service is used:</p>
+      <h3 id="a-plain-variable">A plain variable</h3>
+      <p>A service only one thread uses needs no protection at all - it compiles to an ordinary variable, at no cost.</p>
+      <h3 id="atomics">Atomics</h3>
+      <p>A simple value such as an <code>int</code> that several threads change uses the CPU's atomic instructions:
+        <code>requests += 2</code> is one indivisible step, with no lock.</p>
+      <h3 id="a-mailbox">A mailbox</h3>
+      <p>Anything larger gets a queue of requests - its mailbox - served by a worker thread, one request at a time.
+        A caller sends a request and, unless it says <code>async</code>, waits for the reply; a service finishes one
+        request before it starts the next.</p>
+      <div class="note">Services are designed, not built yet (Task 42) - these pages show the plan. The full design is
+        in the project's files/Service.md.</div>
     </main>
 
   </div>

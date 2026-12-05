@@ -1043,3 +1043,32 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 		Reference sheets group (Array Cube, Data Structures, Fusion grammar, Fusion Types); several groups open at once
 	[DONE 2026-11-28] 64.3 The Ownership, Services, HIDL and Cross Compiler pages share that index - their own group open
 	[DONE 2026-11-28] 64.4 tutorial.json, main.md and the site's CLAUDE.md in step; no broken link
+
+#### 65 The site up to date: what is built, shown to the people reading it (user, 2026-11-28 - L15.3, L15.4) [DONE 2026-12-05] [index](#index)
+	So a reader of files/tutorial/ sees what Fusion has today - each page matched to the compiler, FeatureTree.md and
+	Decisions.md; every example a real program from examples/ (the site's rule 4). Its plan in files/taskSummary2.md
+	when it starts.
+	[DONE 2026-12-01] 65.1 Outdated words: `fusion.toml` -> `settings.toml` (D.229) on index.html, learn.html, ownership.html; the
+		home page's "What works today" and its features (scripts, namespaces, loop safety, comptime) as built
+	[DONE 2026-12-05] 65.2 Learn: the lessons its index names but don't exist yet (47 links, no section) - one section per lesson,
+		each with its example program; the newer features as lessons: loop checks and `loopCounter`, `loop`,
+		do-while, `assert` and constants, importing names, namespaces, scripts (`python main.py run`), settings
+		in the code
+		[DONE 2026-12-01] 65.2a Section A: a page per Learn item (61 pages) - tools/site_lessons.py writes them from tutorial.json,
+			the example programs, their output and SYNTAX_REFERENCE; the newer features added (constants and assert,
+			do-while, loop, loop checks, loopCounter, modules and imports, namespaces, scripts, settings in the code)
+		[DONE 2026-12-01] 65.2c Arithmetic (user): the lesson had no division - syntax_arithmetic (+ - * / %, negatives,
+			doubles, the errors); tests/test_arithmetic.py (36); `%` on a float / double fixed (it wrote C's % - a GCC
+			error - now fmod); compound assignment found missing - L7.10
+		[DONE 2026-12-05] 65.2b Section B - Examples, in Learn (user): a page per topic folder (13) and per program (130 -
+			a project with every file), each with its output and "Lessons it uses" linking to Section A; the same tool
+	[DONE 2026-12-05] 65.3 Ownership and Services: the sections their old indexes named (readonly; how a service runs - a plain
+		variable, atomics, a mailbox) - Services marked designed
+	[DONE 2026-12-05] 65.4 Reference Sheets: each sheet's status checked against the compiler (Fusion Types, Data Structures); the
+		top bar on the sheets (Fusion grammar through tools/ebnf_html.py); new cards as they come (L15.4)
+	[DONE 2026-12-05] 65.5 Built / designed / idea tags on every page match FeatureTree.md - and a check (check.py) that every
+		link and anchor in the site exists, so it stays up to date
+		[DONE 2026-12-01] 65.5a The `site` check (tools/site_links.py, tests/test_site_links.py): every link,
+			anchor, `#sheet=`, tutorial.json page and example - the 47 lessons learn.html names counted apart until 65.2
+	[DONE 2026-12-05 - the tools write the bar, indexes and colours; site.js keeps the sheet on the right] 65.6 The JS (site.js): the bar and the indexes from tutorial.json, the colouring of Fusion code (the site's
+		rule 3) - so a page is written once, not its bar and index by hand

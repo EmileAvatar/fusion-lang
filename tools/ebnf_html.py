@@ -221,6 +221,13 @@ pre { margin: 0; padding: 10px 14px; background: var(--code-bg); border-top: 1px
 """
 
 
+def _sheet_bar() -> str:
+    """The slim bar back to the site every reference sheet has - the same as tools/site_reference.py's."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from site_reference import SHEET_BAR
+    return SHEET_BAR
+
+
 def build_page(text: str) -> str:
     anchors = task_anchors()
     nav, body, counts = [], [], {}
@@ -269,6 +276,7 @@ def build_page(text: str) -> str:
         '<!DOCTYPE html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         '<title>Fusion Grammar</title>', f'<style>{CSS}</style>', '</head>', '<body>',
+        _sheet_bar(),                                     # back to the site (Task 65.4 - tools/site_reference.py)
         '<header id="top"><h1>Fusion grammar</h1>',
         '<p class="sub">files/fusion.ebnf, one card per entry - written by tools/ebnf_html.py; do not edit by hand. '
         'A task links to files/FEATURES.md (a finished one to the archive), a decision to Decisions.md.</p>',

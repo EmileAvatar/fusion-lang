@@ -8328,3 +8328,65 @@ Today: `import money.Price` - one name, no prefix; `import money.*` - every publ
 - Tests (tests/test_import_names.py) - each rule a row in spec 150's truth table; an example in
   examples/13_projects (a module and a main file); spec 150, fusion.ebnf, SYNTAX_REFERENCE, FeatureTree, the
   showcase, Decisions MOD.005 BUILT; FEATURES L10.1 done; the Later list checked again
+
+---
+
+## Task 65 (done 2026-12-05) - The site up to date (user, 2026-12-01 - FEATURES 65; L15.3, L15.4)
+
+**Settings:** none. **Goal:** a reader of files/tutorial/ sees what Fusion has today, and the site stays up to date
+by itself as Fusion grows.
+
+Today: 46 Learn lessons listed (37 with an example program), none written - learn.html has their links but no
+sections; `fusion.toml` on 3 pages (now settings.toml - D.229); the home page's features and "what works today" from
+2026-11-22; every page's bar and index copied by hand.
+
+#### The user's answers (2026-12-01)
+- **The two settings files** (D.227): `fusion.toml` holds every setting at its default - strictly for the compiler:
+  used inside it, by the IDE to show which options exist, and by a product's settings view to show the defaults;
+  `settings.toml` is the developer's app, storing only what it changes. The pages say so
+- **Two sections:**
+  - **Section A - Learn:** one page per item of the index - Fusion Intro, Fusion Get Started, Fusion Variables, and
+    one each for Declaring, let and var, const ... - no large page
+  - **Section B - Examples:** one page per example program, each linking to the Section A pages it uses
+- Still to confirm: the pages made by a tool (`tools/site_lessons.py`) from the example programs, their output,
+  SYNTAX_REFERENCE's explanations and tutorial.json - so the site keeps up as Fusion grows; then site.js keeps only
+  what must happen in the browser
+
+#### 65.1 Small fixes first - DONE 2026-12-01
+- The pages say `settings.toml` for an app's changes, and `fusion.toml` for the full list of settings and their
+  defaults (index.html, learn/learn.html, learn/ownership.html)
+- The home page: its features as README's six (Code as Infrastructure, Syntax, One Owner, FSMA, Services, the C
+  generator) - built / designed / research tags; "What works today" pointing at the two sections
+
+#### 65.5a A check that the site holds together (before the big part, so nothing breaks unseen) - DONE 2026-12-01
+- check.py `site`: every local link and every `#anchor` in files/tutorial/ exists; every example a page names exists
+  in examples/; tutorial.json is valid and names only pages that exist
+
+#### 65.2 Section A - Learn: a page per index item - DONE 2026-12-01
+- learn/<name>.html for each item: what it is, the example, its output, a note, previous / next, the Learn index on
+  the left (the page's own item marked); a group with items (Fusion Variables) has its own page too, leading to its
+  items
+- New items for what was built since 2026-11-22 (tutorial.json and main.md first - the site's rule 6): loop checks
+  and loopCounter, `loop`, do-while, constants and `assert`, importing names, namespaces, scripts, settings in the code
+- A chapter at a time (Basics, Variables, Operators, Strings, Control flow, Arrays, Functions, Classes, Collections,
+  Errors, the new ones), each shipped when its pages pass the check
+
+#### 65.2b Section B - Examples: a page per example program - DONE 2026-12-05 (in Learn, user)
+- examples/<topic>/<name>.fusion -> a page: the program, its output, what it shows, and links to every Section A page
+  it uses (from tutorial.json, and the features the program uses)
+- A top-bar part of its own - "Examples" - beside Learn, or under Learn (to ask when it is built)
+
+#### 65.3 Ownership and Services
+- Ownership: the readonly section (the example syntax_readonly)
+- Services: how a service runs - a plain variable, atomics, a mailbox - marked designed (Task 42), from Service.md
+
+#### 65.4 Reference Sheets
+- The top bar on the four sheets (the grammar through tools/ebnf_html.py); each sheet's statuses checked against
+  the compiler (Fusion Types, Data Structures); reference.html in step
+
+#### 65.5b Tags
+- Built / designed / idea / research tags on every page match FeatureTree.md - part of the `site` check where it
+  can be (a page tag against a FeatureTree line)
+
+#### 65.6 The JS (after C)
+- site.js: what is left for the browser - the sheet on the right; anything else the tool can't do

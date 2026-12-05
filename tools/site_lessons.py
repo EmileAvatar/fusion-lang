@@ -127,7 +127,25 @@ def program_comments(code: str) -> str:
     return f'<p>{_inline(" ".join(said))}</p>' if said else ''
 
 
+_OUTPUTS: dict = {}
+
+
+def run_all(examples) -> None:
+    """Run every example once, side by side, so building the pages (and the site check) takes seconds."""
+    from concurrent.futures import ThreadPoolExecutor
+    todo = [e for e in set(examples) if e not in _OUTPUTS]
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for example, output in zip(todo, pool.map(_run_once, todo)):
+            _OUTPUTS[example] = output
+
+
 def run_output(example: str) -> str:
+    if example not in _OUTPUTS:
+        _OUTPUTS[example] = _run_once(example)
+    return _OUTPUTS[example]
+
+
+def _run_once(example: str) -> str:
     exe = EXAMPLES / (example + '.exe')
     if not exe.exists():
         return ''
@@ -430,6 +448,8 @@ def written() -> dict:
     data = json.loads((SITE / 'tutorial.json').read_text(encoding='utf-8'))
     index = next(p for p in data['bar'] if p['id'] == 'learn')['index']
     order = pages_in_order(index)
+    run_all([item['example'] for item, _, _ in order if item.get('example')]
+            + [e for _, _, programs in example_topics() for e in programs])
     out = {}
     for k, (item, page, parent) in enumerate(order):
         before = order[k - 1][:2] if k > 0 else ({'title': 'Fusion HOME'}, 'learn.html')

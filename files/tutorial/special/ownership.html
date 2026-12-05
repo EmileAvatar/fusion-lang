@@ -28,6 +28,7 @@
       <a href="../special/ownership.html#one-owner">One owner</a>
       <a href="../special/ownership.html#moving">Moving</a>
       <a href="../special/ownership.html#borrowing">Borrowing</a>
+      <a href="../special/ownership.html#readonly">readonly</a>
       <a href="../special/ownership.html#one-writer">One writer</a>
       <a href="../special/ownership.html#settings">Settings: strict / relaxed</a>
       <a class="sidebar-group" href="../special/services.html">Services</a>
@@ -35,6 +36,10 @@
       <a href="../special/services.html#what-a-service-is">What a service is</a>
       <a href="../special/services.html#using-a-service">Using a service</a>
       <a href="../special/services.html#why-it-solves-them">Why it solves them</a>
+      <a href="../special/services.html#how-a-service-runs">How a service runs</a>
+      <a href="../special/services.html#a-plain-variable">- a plain variable</a>
+      <a href="../special/services.html#atomics">- atomics</a>
+      <a href="../special/services.html#a-mailbox">- a mailbox</a>
       <a class="sidebar-group" href="../special/hidl.html">HIDL</a>
       <a href="../special/hidl.html#what-hidl-will-be">What HIDL will be</a>
       <a href="../special/hidl.html#ideas">Ideas</a>
@@ -77,6 +82,35 @@
       <h2 id="borrowing">Borrowing</h2>
       <p>Passing a value to a function lends it for the call - it is back afterwards. A function that keeps what it is
         given (stores or returns it) takes it instead, and the call moves the argument.</p>
+
+      <h2 id="readonly">readonly</h2>
+      <p>A parameter marked <code>readonly</code> is lent for reading only: the function may read it, but not change it -
+        not set a field, not call a method that changes it, not pass it on to something that does. The compiler follows
+        the calls to check. <code>byVal</code> makes a copy the function may change.</p>
+      <div class="example">
+        <div class="example-title">Example</div>
+<pre class="fusion"><code><span class="kw">class</span> <span class="type">Account</span>
+    <span class="kw">public</span> <span class="type">int</span> balance
+    <span class="type">void</span> <span class="kw">function</span> <span class="fn">deposit</span>(<span class="type">int</span> amount)
+        balance = balance + amount
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">report</span>(readonly <span class="type">Account</span> a, readonly <span class="type">List</span>&lt;<span class="type">int</span>&gt; moves)
+    <span class="fn">print</span>(<span class="fn">format</span>(<span class="str">&quot;balance {@1}, {@2} moves&quot;</span>, a.balance, moves.<span class="fn">length</span>()))
+    <span class="type">List</span>&lt;<span class="type">int</span>&gt; sorted = byVal moves              <span class="com">// a copy may change</span>
+    sorted.<span class="fn">sort</span>()
+    <span class="com">// a.balance = 0      - error: &#x27;a&#x27; is readonly - report may read it but not change it</span>
+    <span class="com">// a.deposit(5)       - error: report calls deposit, which changes a</span>
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">Account</span> acc = <span class="type">Account</span>()
+    acc.<span class="fn">deposit</span>(<span class="num">40</span>)
+    <span class="type">List</span>&lt;<span class="type">int</span>&gt; moves = <span class="type">List</span>&lt;<span class="type">int</span>&gt;()
+    moves.<span class="fn">add</span>(<span class="num">40</span>)
+    <span class="fn">report</span>(acc, moves)</code></pre>
+        <div class="example-output">balance 40, 1 moves</div>
+      </div>
+      <p class="source">The program <code>examples/11_ownership/syntax_readonly.fusion</code> - built and run by the test
+        suite.</p>
 
       <h2 id="one-writer">One writer</h2>
       <p>A value several threads use gets exactly one writer - a <a href="services.html">service</a> - so two threads

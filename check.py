@@ -526,6 +526,10 @@ def check_site():
     if stale:
         problems.append(f'{len(stale)} Learn page(s) out of date ({", ".join(stale[:5])}) - fix: '
                         f'python tools/site_lessons.py')
+    from site_reference import written as reference_pages            # the bar, the Reference index, the sheets (65)
+    stale = [p.name for p, text in reference_pages().items() if p.read_text(encoding='utf-8') != text]
+    if stale:
+        problems.append(f'{len(stale)} page(s) out of step ({", ".join(stale)}) - fix: python tools/site_reference.py')
     note = f' ({len(waiting)} lesson links wait for 65.2)' if waiting else ''
     summary = ('every link leads somewhere' + note) if not problems else f'{len(problems)} broken'
     return not problems, summary, '\n'.join(problems)
