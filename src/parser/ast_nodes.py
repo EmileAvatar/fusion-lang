@@ -459,6 +459,7 @@ class AssignmentStmt(ASTNode):
     """
     target: ASTNode  # Usually IdentifierExpr
     value: ASTNode
+    compound: Optional[str] = None   # `+=`, `++` ... - value is the long form (Task 66.1, D.247)
 
 
 @dataclass
@@ -561,6 +562,20 @@ class MatchPattern(ASTNode):
     value: Optional[ASTNode] = None
     dotted: bool = False      # `case files.FileError` - an error type from a module (26.10)
     is_null: bool = False     # `case null` (Task 30.12)
+    binds: Optional[str] = None   # `case x if x < 0` - x takes the matched value (Task 66.5, D.246)
+
+
+@dataclass
+class GuardStmt(ASTNode):
+    """`case x if x < 0` - the guard, kept as the first statement of the case's body so it is checked in the
+    case's own scope (its names); the C code tests it before choosing the case (Task 66.5, D.246)."""
+    condition: ASTNode
+
+
+def case_guard(case):
+    """A case's guard condition, or None."""
+    statements = getattr(getattr(case, 'body', None), 'statements', None) or []   # a MatchArm has none
+    return statements[0].condition if statements and isinstance(statements[0], GuardStmt) else None
 
 
 @dataclass

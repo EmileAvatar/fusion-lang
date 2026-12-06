@@ -43,6 +43,7 @@
       <details>
         <summary><a href="../../operators.html">Fusion Operators</a></summary>
         <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-and-power.html">+=, ++ and ** power</a>
         <a href="../../operators-comparison.html">Comparison</a>
         <a href="../../operators-and-or-not.html">and, or, not</a>
         <a href="../../operators-the-conditional.html">The conditional (? :)</a>
@@ -54,11 +55,16 @@
         <a href="../../strings-the-string-library.html">The string library</a>
         <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
       </details>
-      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../if-else.html">Fusion If...Else</a></summary>
+        <a href="../../if-else-if-else-if-else.html">if, else if, else</a>
+        <a href="../../if-else-elif.html">elif</a>
+      </details>
       <details>
         <summary><a href="../../match.html">Fusion match</a></summary>
         <a href="../../match-match.html">match</a>
         <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-switch-default-and-guards.html">switch, default and guards</a>
         <a href="../../match-fall-match.html">fall match</a>
       </details>
       <a href="../../while-loop.html">Fusion While Loop</a>
@@ -123,8 +129,8 @@
 
     <main class="content">
       <h1>match that gives a value</h1>
-      <div class="pager"><a class="button" href="syntax_match.html">&#8249; match</a><span></span></div>
-      <p>One value per case - no code, though a function call may fetch it; every possible value covered; it never falls through. <code>_</code> and <code>else</code> both mean &quot;anything else&quot; (<code>_</code> preferred here, <code>else</code> in a match statement, which takes <code>_</code> too).</p>
+      <div class="pager"><a class="button" href="syntax_match.html">&#8249; match</a><a class="button next" href="syntax_switch_guards.html">switch, default and guards &#8250;</a></div>
+      <p>One value per case - no code, though a function call may fetch it; every possible value covered; it never falls through. <code>default</code>, <code>_</code> and <code>else</code> all mean &quot;anything else&quot; - <code>default</code> preferred in a match statement, <code>_</code> or <code>default</code> here (D.248).</p>
       <div class="example">
         <div class="example-title">examples/06_match_and_enums/syntax_match_value.fusion</div>
 <pre class="fusion"><code><span class="kw">enum</span> <span class="type">Light</span>: <span class="type">RED</span> <span class="type">YELLOW</span> <span class="type">GREEN</span>
@@ -143,7 +149,7 @@
       <div class="example-output">Weekend many go</div>
       <h2>Lessons it uses</h2>
       <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../variables-let-and-var.html">let and var</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../match-match.html">match</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../enums.html">Fusion Enums</a></p>
-      <div class="pager"><a class="button" href="syntax_match.html">&#8249; match</a><span></span></div>
+      <div class="pager"><a class="button" href="syntax_match.html">&#8249; match</a><a class="button next" href="syntax_switch_guards.html">switch, default and guards &#8250;</a></div>
     </main>
 
   </div>

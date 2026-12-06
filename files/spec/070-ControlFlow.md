@@ -10,7 +10,7 @@
 
 ## Control Flow
 
-**Status:** [PARTLY] if / else if / else, while, for over ranges, arrays, lists and maps, break, continue, return are built (01-04, 18.5.1); `=` compares inside a condition (18.3.5); `match` built (25.3); `switch` / `elif` as aliases (FEATURES Later); the conditional operator `(c) ? a : b` built (30.7); numbers as conditions built (30.9); loop labels and loop safety limits: no task yet
+**Status:** [PARTLY] if / else if / else, while, for over ranges, arrays, lists and maps, break, continue, return are built (01-04, 18.5.1); `=` compares inside a condition (18.3.5); `match` built (25.3); `switch`, `default`, `elif` and guards in match cases built (66.4, 66.5); compound assignment, `++` / `--` and `**` built (66.1-66.3); the conditional operator `(c) ? a : b` built (30.7); numbers as conditions built (30.9); loop labels and loop safety limits: no task yet
 
 Description: Natural language constructs for program flow with safety features.
 
@@ -20,9 +20,20 @@ Description: Natural language constructs for program flow with safety features.
 
 Description: Clear and readable branching with multiple comparison operators.
 
-* **Preferred forms** (user, 2026-10-24): `else if` and `switch` are used in docs and
-  examples; `elif` is an alias for `else if`, and `match` / `switch` are interchangeable
-  (aliases planned - FEATURES Later)
+* **Preferred forms** (user, 2026-10-24; D.248): `else if` and `elif` are the same, in every block style;
+  `match` / `switch` are interchangeable (built 66.4). In a match, `case` and `default` are the preferred
+  words - `else` and `_` still mean the rest, one of them, once
+* **Guards** (66.5, D.246): `case x if x < 0` - a name that isn't an enum value takes the matched value; a guard may
+  follow any case (`case 1...9 if bonus`, `case Number(v) if v > 9`); the case is chosen when its values match and
+  the guard holds, else the next case is tried; a guarded case never makes the match complete. A guard in a match
+  that gives a value comes later
+* **Compound assignment, `++` / `--`, `**`** (66.1-66.3, D.245, D.247): `c += 5` is `c = c + 5` (`-= *= /= %= **=`
+  too; `+=` on a string appends) - checked the same way; on a `short` / `byte` the result goes back to its type,
+  checked. `i++` / `i--` on whole numbers only, a statement only. A target that calls a function
+  (`a[next()] += 1`) is an error. `**` is above `*` and unary minus, right to left (`2 ** 3 ** 2` = 512,
+  `-2 ** 2` = -4); whole numbers give a whole number (an OverflowError when it doesn't fit), a double on either
+  side a double; a whole number to a negative power is a compile error when written, an ArithmeticError while
+  running
 * **A condition** is a bool - or a number, by the project's setting (Task 30.9, built; see
   "Null Handling"): `[conditions] numbers = "positive"` by default, so `if count` means
   `if count > 0`

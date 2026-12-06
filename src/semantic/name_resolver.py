@@ -15,7 +15,7 @@ from src.parser.ast_nodes import (
     EnumDecl, EnumType, EnumStaticCall, EnumValueExpr, MatchStmt, ErrorType, ErrorMakeExpr, ErrorDecl,
     ErrorActiveExpr, TryStmt, ThrowStmt, UncheckedStmt,
     ListType, MapType, NewCollectionExpr, COLLECTION_TYPE_NAMES, ConditionalExpr, IsNullExpr,
-    MatchExpr, PassingExpr,
+    MatchExpr, PassingExpr, case_guard, GuardStmt,
 )
 from .symbol_table import SymbolTable
 from .symbol import Symbol
@@ -420,6 +420,8 @@ class NameResolver:
         can hold an enum - and check its values."""
         # JUNE alone - a value of some enum, allowed where that enum is expected (45.17, D.150)
         self.enum_value_names = {}            # a value's name -> the enums that have it
+        self.every_enum_value = {v.name for d in program.declarations if isinstance(d, EnumDecl)
+                                 for v in d.variants}
         for d in program.declarations:
             if isinstance(d, EnumDecl):
                 for v in d.variants:
@@ -888,12 +890,20 @@ class NameResolver:
                 self.resolve_block(stmt.finally_body)
         elif isinstance(stmt, ThrowStmt):
             self.resolve_expression(stmt.value)
+        elif isinstance(stmt, GuardStmt):             # case x if ... (66.5)
+            self.resolve_expression(stmt.condition)
         elif isinstance(stmt, MatchStmt):             # Task 25.3
             self.resolve_expression(stmt.subject)
             for case in stmt.cases:
                 # case Number(n): n is a variable of the case's block (Task 25.4) - its type
                 # is set by the type checker, which knows the matched enum
                 names = [n for p in case.patterns for n in p.bindings if n != '_']
+                pattern = case.patterns[0]
+                if case_guard(case) is not None and len(case.patterns) == 1 and pattern.name is not None \
+                        and not pattern.dotted and not pattern.bindings \
+                        and pattern.name not in getattr(self, 'every_enum_value', ()):
+                    pattern.binds, pattern.name = pattern.name, None      # case x if x < 0 (66.5, D.246)
+                    names.append(pattern.binds)
                 self.resolve_block(case.body, bindings=names)
             if stmt.else_body is not None:
                 self.resolve_block(stmt.else_body)

@@ -165,6 +165,27 @@ void function main()
 `do` body `while cond` (D.231): the body runs once, then the condition decides each next pass. `break`, labels
 (`outer: do`), `loopCounter` and the `with` part as in any loop; `[safety] maxIterations` counts it as a `while`.
 
+#### `elif`: another way to write `else if` (Task 66.4)
+
+<!-- example: syntax_elif | task: 66.4 | folder: 01_basics -->
+```fusion
+void function main()
+    for n in [3, 7, 20]
+        if n < 5
+            print("{n} is small")
+        elif n < 10                         // the same as else if
+            print("{n} is middle")
+        else
+            print("{n} is big")
+    int k = 7
+    if k == 1 {
+        print("one")
+    } elif k == 7 {                         // in braces too, and before End if
+        print("seven")
+    }
+```
+`elif` is `else if` in every block style (D.248) - use whichever reads better; `match` / `switch` for a list of values.
+
 #### `loopCounter`: every loop's pass count (Task 61.1b)
 
 <!-- example: syntax_loop_counter | task: 61.1b | folder: 01_basics -->
@@ -298,6 +319,52 @@ void function main()
 the left side - as in C, Java and C#. A `double` keeps the fraction, and `%` works on it too. Whole-number arithmetic is
 checked: dividing by 0 is a DivideByZeroError, and a result too big for its type is an OverflowError - both errors a
 `catch` can handle, never a wrong number (`[numbers] overflowWrap = true` makes + - * wrap around instead).
+
+#### Compound assignment, `++` / `--` and `**` power (Task 66.1-66.3)
+
+<!-- example: syntax_compound_power | task: 66.1 | folder: 01_basics -->
+```fusion
+void function main()
+    int count = 10
+    count += 5                              // count = count + 5: 15
+    count -= 3                              // 12
+    count *= 2                              // 24
+    count /= 5                              // 4 - whole numbers stay whole
+    count %= 3                              // 1
+    count++                                 // 2 - a statement on its own line, never inside an expression
+    count--                                 // 1
+    print("count {count}")
+
+    string name = "Ann"
+    name += "!"                             // a string appends
+    int[3] scores = [1, 2, 3]
+    scores[1] += 10                         // an element, a field or a Map entry too
+    print("{name} {@1}", scores[1])
+
+    int kilo = 2 ** 10                      // 1024 - power, whole numbers give a whole number
+    int tower = 2 ** 3 ** 2                 // 512 - right to left: 2 ** 9
+    int minus = -2 ** 2                     // -4 - ** before the minus
+    double root = 2.0 ** 0.5                // a double on either side gives a double
+    kilo **= 2                              // 1048576
+    print("{kilo} {tower} {minus} {root}")
+
+    int big = 2147483647
+    try
+        big += 1                            // checked as big = big + 1
+    catch OverflowError e
+        print("{e}")
+    int ten = 10
+    try
+        int never = ten ** 20               // too big for an int
+    catch OverflowError e
+        print("{e}")
+```
+Each compound form is the long one - `count += 5` is `count = count + 5` - checked the same way: an OverflowError when
+the result doesn't fit, a DivideByZeroError for `/= 0` and `%= 0`; on a `short` or `byte` the result goes back to its
+type, checked (D.247). `++` / `--` work on whole numbers only, as statements. The target is read twice, so one that
+calls a function (`a[next()] += 1`) is an error - written in full. `**` is above `*` and unary minus and groups right to
+left, as in maths and Python; a whole number to a negative power is a fraction - a compile error when written, an
+ArithmeticError while running; write a double (`2.0 ** -1`) (D.245).
 
 #### Module variables and constants: shared by a module's functions
 
@@ -1392,9 +1459,45 @@ void function main()
                 print("operator")
             }
             case '7': continue            // continue acts on the loop; break ends the match
-            else: print("other")          // on an int, char or string: else is required
+            default: print("other")       // on an int, char or string: default is required
         }
 ```
+
+#### `switch`, `default` and guards (Task 66.4, 66.5)
+
+<!-- example: syntax_switch_guards | task: 66.4 | folder: 06_match_and_enums -->
+```fusion
+enum Token
+    Number(int value)
+    Word(string text)
+    Stop
+
+string function describe(int n)
+    switch n                              // another word for match
+        case 0: return "zero"
+        case x if x < 0: return "negative {x}"   // a new name takes the value, then the guard
+        case 1...9 if n % 2 == 0: return "small even"
+        case 1...9: return "small odd"
+        default: return "big"             // a guarded case never covers its values
+
+void function main()
+    for n in [-4, 0, 6, 7, 42]
+        print(describe(n))
+    for t in [Token.Number(12), Token.Number(3), Token.Word("go"), Token.Stop]
+        match t
+            case Number(v) if v > 9: print("big number {v}")
+            case Number(v): print("number {v}")
+            case Word(w): print("word {w}")
+            case Stop: print("stop")
+    string size = switch 7 { 7 : "lucky", default : "plain" }
+    print(size)
+```
+`switch` is `match` under a familiar name - every form the same (D.248). `case` and `default` are the preferred words;
+`else` and `_` still mean the rest - one of them, once. A guard (`case ... if condition`) follows any case: the case is
+chosen when its values match and the guard holds, else the next case is tried. A name that isn't an enum value
+(`case x if x < 0`) takes the matched value, for its guard and body. A guarded case never makes the match complete - an
+enum value with only a guarded case still needs another case or a `default` (D.246). A guard in a match that gives a
+value comes later.
 
 #### `fall match`: falls through until `break`
 
@@ -1415,7 +1518,7 @@ void function main()
             break                        // stop falling
     match level                          // a plain match never falls through
         case HIGH: print("high")
-        else: print("not high")
+        default: print("not high")
 ```
 
 #### `let` and `var`: the type comes from the value
@@ -1461,8 +1564,8 @@ void function main()
     print("{day} {size} {action}")      // Weekend many go
 ```
 One value per case - no code, though a function call may fetch it; every possible value
-covered; it never falls through. `_` and `else` both mean "anything else" (`_` preferred
-here, `else` in a match statement, which takes `_` too).
+covered; it never falls through. `default`, `_` and `else` all mean "anything else" - `default`
+preferred in a match statement, `_` or `default` here (D.248).
 
 #### `write`: print without ending the line
 

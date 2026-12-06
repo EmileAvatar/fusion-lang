@@ -1,0 +1,14 @@
+void function main()
+    for n in [3, 7, 20]
+        if n < 5
+            print("{n} is small")
+        elif n < 10                         // the same as else if
+            print("{n} is middle")
+        else
+            print("{n} is big")
+    int k = 7
+    if k == 1 {
+        print("one")
+    } elif k == 7 {                         // in braces too, and before End if
+        print("seven")
+    }

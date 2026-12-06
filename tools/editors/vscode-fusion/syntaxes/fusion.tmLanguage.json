@@ -145,7 +145,7 @@
       "patterns": [
         {
           "name": "keyword.control.fusion",
-          "match": "(?<![\\w.])\\b(continue|finally|foreach|assert|return|async|await|break|catch|match|throw|while|case|else|fall|loop|step|End|end|for|try|do|go|if)\\b"
+          "match": "(?<![\\w.])\\b(continue|default|finally|foreach|assert|return|switch|async|await|break|catch|match|throw|while|case|elif|else|fall|loop|step|End|end|for|try|do|go|if)\\b"
         },
         {
           "name": "storage.type.fusion",
@@ -169,7 +169,7 @@
         },
         {
           "name": "keyword.other.reserved.fusion",
-          "match": "(?<![\\w.])\\b(synchronized|transaction|comptime|operator|volatile|channel|default|hotpath|atomic|choice|delete|export|extern|nameof|record|select|sizeof|switch|typeof|unsafe|defer|macro|trait|union|using|where|yield|base|elif|goto|impl|lock|move|self|type|mut|out|ref)\\b"
+          "match": "(?<![\\w.])\\b(synchronized|transaction|comptime|operator|volatile|channel|hotpath|atomic|choice|delete|export|extern|nameof|record|select|sizeof|typeof|unsafe|defer|macro|trait|union|using|where|yield|base|goto|impl|lock|move|self|type|mut|out|ref)\\b"
         }
       ]
     },

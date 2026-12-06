@@ -32,6 +32,8 @@ class TokenType(Enum):
     RETURN = auto()
     MATCH = auto()
     CASE = auto()
+    ELIF = auto()           # elif - else if (Task 66.4, D.248)
+    DEFAULT = auto()        # default - the rest of a match / switch (Task 66.4, D.248)
 
     # ============================================================
     # KEYWORDS - Functions (4 tokens)
@@ -225,7 +227,7 @@ _KEYWORD_TYPES: Set[TokenType] = {
     # Control Flow
     TokenType.IF, TokenType.ELSE, TokenType.FOR, TokenType.WHILE,
     TokenType.LOOP, TokenType.DO, TokenType.ASSERT, TokenType.END, TokenType.BREAK, TokenType.CONTINUE,
-    TokenType.RETURN, TokenType.MATCH, TokenType.CASE,
+    TokenType.RETURN, TokenType.MATCH, TokenType.CASE, TokenType.ELIF, TokenType.DEFAULT,
 
     # Functions
     TokenType.FUNCTION, TokenType.FUNC, TokenType.ASYNC, TokenType.AWAIT,

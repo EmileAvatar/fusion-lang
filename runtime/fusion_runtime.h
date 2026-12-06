@@ -1710,6 +1710,34 @@ static inline long long fusion_neg_long(long long a, const char* where) {
     if (a == FUSION_LONG_MIN) { fusion_fail(FUSION_KIND_OverflowError, where, "-(%lld) doesn't fit in a long", a); return 0; }
     return -a;
 }
+// a ** b on whole numbers (Task 66.3, D.245): by squaring, each step checked - an OverflowError when it
+// doesn't fit; a negative exponent an ArithmeticError (a fraction - a double is needed)
+static inline long long fusion_pow_long(long long a, long long b, const char* where) {
+    long long r = 1, base = a, e = b;
+    if (b < 0) { fusion_fail(FUSION_KIND_ArithmeticError, where, "%lld ** %lld: a negative power is a fraction - use a double", a, b); return 0; }
+    while (e > 0) {
+        if ((e & 1) && __builtin_mul_overflow(r, base, &r)) goto too_big;
+        e >>= 1;
+        if (e > 0 && __builtin_mul_overflow(base, base, &base)) goto too_big;
+    }
+    return r;
+too_big:
+    fusion_fail(FUSION_KIND_OverflowError, where, "%lld ** %lld doesn't fit in a long", a, b);
+    return 0;
+}
+static inline int fusion_pow_int(int a, int b, const char* where) {
+    int r = 1, base = a, e = b;
+    if (b < 0) { fusion_fail(FUSION_KIND_ArithmeticError, where, "%d ** %d: a negative power is a fraction - use a double", a, b); return 0; }
+    while (e > 0) {
+        if ((e & 1) && __builtin_mul_overflow(r, base, &r)) goto too_big;
+        e >>= 1;
+        if (e > 0 && __builtin_mul_overflow(base, base, &base)) goto too_big;
+    }
+    return r;
+too_big:
+    fusion_fail(FUSION_KIND_OverflowError, where, "%d ** %d doesn't fit in an int", a, b);
+    return 0;
+}
 static inline long long fusion_wrap_add_long(long long a, long long b) { return (long long)((unsigned long long)a + (unsigned long long)b); }
 static inline long long fusion_wrap_sub_long(long long a, long long b) { return (long long)((unsigned long long)a - (unsigned long long)b); }
 static inline long long fusion_wrap_mul_long(long long a, long long b) { return (long long)((unsigned long long)a * (unsigned long long)b); }

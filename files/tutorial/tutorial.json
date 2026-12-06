@@ -122,6 +122,10 @@
               "example": "01_basics/syntax_arithmetic"
             },
             {
+              "title": "+=, ++ and ** power",
+              "example": "01_basics/syntax_compound_power"
+            },
+            {
               "title": "Comparison",
               "example": "01_basics/syntax_equality"
             },
@@ -134,7 +138,7 @@
               "example": "01_basics/syntax_conditional"
             }
           ],
-          "text": "Arithmetic, comparisons, and / or / not, and the conditional ? : - with the same order of operations as in mathematics. Whole-number arithmetic is checked: a result that doesn't fit its type is an error, not a wrong number."
+          "text": "Arithmetic, the short forms += and ++, the power **, comparisons, and / or / not, and the conditional ? : - with the same order of operations as in mathematics. Whole-number arithmetic is checked: a result that doesn't fit its type is an error, not a wrong number."
         },
         {
           "title": "Fusion Strings",
@@ -160,7 +164,17 @@
         },
         {
           "title": "Fusion If...Else",
-          "example": "01_basics/control_flow"
+          "items": [
+            {
+              "title": "if, else if, else",
+              "example": "01_basics/control_flow"
+            },
+            {
+              "title": "elif",
+              "example": "01_basics/syntax_elif"
+            }
+          ],
+          "text": "if runs its block when the condition is true; else if (or elif) tries the next condition, and else takes the rest."
         },
         {
           "title": "Fusion match",
@@ -174,11 +188,15 @@
               "example": "01_basics/syntax_ranges"
             },
             {
+              "title": "switch, default and guards",
+              "example": "06_match_and_enums/syntax_switch_guards"
+            },
+            {
               "title": "fall match",
               "example": "06_match_and_enums/syntax_fall_match"
             }
           ],
-          "text": "match chooses between many values - each case a value, a list of values or a range - with an else for the rest."
+          "text": "match (or switch) chooses between many values - each case a value, a list of values or a range, with a guard if needed - and default for the rest."
         },
         {
           "title": "Fusion While Loop",

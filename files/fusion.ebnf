@@ -200,8 +200,12 @@ variable_declaration =
 template_declaration = "template" "string" identifier "=" string_literal ;
 
 (* The target: a variable, an element, a field - x = 1, a[0] = 1, m["k"] = 2, p.x = 3.
-   Assignment is a statement, never an expression; only "=" (no += - PLANNED) *)
-assignment = postfix "=" expression ;
+   Assignment is a statement, never an expression. `c += 5` is `c = c + 5`, `i++` is `i = i + 1` - checked the same
+   way; ++ / -- on whole numbers only; a target that calls a function is an error (66.1, 66.2, D.247) *)
+assignment =
+      postfix "=" expression
+    | postfix ( "+=" | "-=" | "*=" | "/=" | "%=" | "**=" ) expression
+    | postfix ( "++" | "--" ) ;
 
 return_statement = "return" [ expression { "," expression } ] ;
 
@@ -213,10 +217,10 @@ unchecked_statement = "unchecked" block [ end_marker "unchecked" ] ;
 
 (* ========== Control flow ========== *)
 
-(* Inside a condition (if, else if, while) "=" compares, the same as "==" (Task 18.3.5) *)
+(* Inside a condition (if, else if, while) "=" compares, the same as "==" (Task 18.3.5); elif is else if (D.248) *)
 if_statement =
     "if" expression block
-    { "else" "if" expression block }
+    { ( "else" "if" | "elif" ) expression block }
     [ "else" block ]
     [ end_marker "if" ] ;
 
@@ -254,24 +258,27 @@ with_part = "with" ( INDENT check_line { check_line } DEDENT | "{" check_line { 
 check_line = "check" [ integer ] [ ( ">=" | ">" | "==" ) integer | expression ] [ block ] NEWLINE ;
 
 (* Task 25.3: a match statement - indented, braced or closed by End match. A case body is a
-   block, or one statement after ":". `fall match` falls through until break (30.13) *)
+   block, or one statement after ":". `fall match` falls through until break (30.13). `switch` is another word for
+   match; default the preferred word for the rest - one of default / else / _, once (66.4, D.248). A guard: the
+   case is chosen when its values match and the guard holds; a name that isn't an enum value takes the value
+   (case x if x < 0); a guarded case never makes the match complete (66.5, D.246) *)
 match_statement =
-    [ "fall" ] "match" expression
+    [ "fall" ] ( "match" | "switch" ) expression
     ( INDENT match_case { match_case } [ match_else ] DEDENT
     | "{" match_case { match_case } [ match_else ] "}" )
-    [ end_marker "match" ] ;
+    [ end_marker ( "match" | "switch" ) ] ;
 
-match_case = "case" pattern { "," pattern } case_body ;
-match_else = ( "else" | "_" | "case" "_" ) case_body ;
+match_case = "case" pattern { "," pattern } [ "if" expression ] case_body ;
+match_else = ( "default" | "else" | "_" | "case" "_" ) case_body ;
 case_body  = ":" statement | block ;
 
 (* Task 46.2: a match that gives a value - one value per case, never falls through:
    string day = match n { 6, 7 : "Weekend", _ : "Weekday" } *)
 match_expression =
-    "match" expression
+    ( "match" | "switch" ) expression
     ( "{" value_case { ( "," | NEWLINE ) value_case } "}"
     | INDENT value_case { NEWLINE value_case } DEDENT ) ;
-value_case = ( pattern { "," pattern } | "_" | "else" ) ":" expression ;
+value_case = ( pattern { "," pattern } | "_" | "default" | "else" ) ":" expression ;
 
 (* An enum value - bare: Red, Circle(r) (its data, in field order; _ skips one - 25.4);
    an error type: MissingConfig, files.FileError (26.10); a constant: 42, -1, 'x', "go";
@@ -319,7 +326,10 @@ unary =
     | "(" type ")" unary                       (* a cast in front: (Shape)aCircle - D.082 *)
     | passing unary                            (* byVal a - a copy; byRef a - shared (32.10a) *)
     | "readonly" unary                         (* f(readonly a) - the caller's demand (48.3) *)
-    | postfix ;
+    | power ;
+
+(* Task 66.3 (D.245): above unary minus, right to left - 2 ** 3 ** 2 is 512, -2 ** 2 is -4 *)
+power = postfix [ "**" unary ] ;
 
 postfix =
     primary [ "<" type { "," type } ">" ]      (* first<int>(xs), Box<int>.made - types written (33) *)
@@ -517,8 +527,8 @@ DEDENT  = ? the lexer: the indentation shrinks - one per level ? ;
 (* ========== Keywords (src/lexer/keywords.py) ========== *)
 
 (* A keyword can't be a name (after "." it may be a member name):
-   Control:      if else for while loop match case break continue return try catch finally
-                 throw go async await End end
+   Control:      if else elif for while loop do assert match switch case default break continue
+                 return try catch finally throw go async await End end
    Declarations: function func class struct interface enum Enum inherits implements property
                  get set import new cast namespace module
    Modifiers:    public private internal protected static virtual override abstract sealed
@@ -531,24 +541,24 @@ DEDENT  = ? the lexer: the indentation shrinks - one per level ? ;
    message code _ (SYN.041)
 
    Reserved for a planned feature - an error as a name that says what for (Task 61, D.162):
-   check unsafe hotpath extern switch elif assert channel lock where defer comptime union
-   choice operator yield
-   Reserved for future use: export using default typeof sizeof nameof select atomic
+   check unsafe hotpath extern channel lock where defer comptime union choice operator yield
+   Reserved for future use: export using typeof sizeof nameof select atomic
    transaction goto delete volatile synchronized self base ref out mut move macro type record
    trait impl *)
 
 (* ========== Operator precedence (highest first) ========== *)
 
 (* 1. postfix:        () [] . ?.
-   2. unary:          - ! not  (Type)x  byVal byRef readonly
-   3. multiplicative: * / %
-   4. additive:       + -
-   5. comparison:     < > <= >=
-   6. equality:       == != === !== ("=" inside a condition), is [not] null / Type
-   7. and &&
-   8. or ||
-   9. ??
-   10. ? :
+   2. power:          ** (right to left)
+   3. unary:          - ! not  (Type)x  byVal byRef readonly
+   4. multiplicative: * / %
+   5. additive:       + -
+   6. comparison:     < > <= >=
+   7. equality:       == != === !== ("=" inside a condition), is [not] null / Type
+   8. and &&
+   9. or ||
+   10. ??
+   11. ? :
    Ranges (...) are not an operator: they belong to for / foreach and to case patterns *)
 
 (* ===================================================================== *)
@@ -556,9 +566,6 @@ DEDENT  = ? the lexer: the indentation shrinks - one per level ? ;
 (* ===================================================================== *)
 
 (* Operators the lexer reads and the parser rejects today:
-   +=  -=  *=  /=  %=  **=  - compound assignment
-   **                       - power
-   ++  --                   - increment / decrement
    ?[                       - a guarded index
    <>                       - another spelling of != (VB) *)
 
@@ -567,10 +574,6 @@ money_literal = digits "." digits "m" ;
 
 (* SYN.014 (42.16): an int of milliseconds; ns / us a long of nanoseconds - never mixed *)
 duration_literal = digits ( "ms" | "s" | "min" | "h" | "us" | "ns" ) ;
-
-(* SYN.018 / D.065: aliases *)
-switch_statement = "switch" expression ( INDENT match_case { match_case } [ match_else ] DEDENT ) ;
-elif_clause      = "elif" expression block ;          (* the same as else if *)
 
 (* An endless loop *)
 loop_statement = "loop" block [ end_marker "loop" ] ;

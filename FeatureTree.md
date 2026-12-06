@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-05
+Updated: 2026-12-06
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -35,12 +35,16 @@ Syntax
    - Loop checks              a with part after the body: check 20 (a hook), check not ok() / check >= N (ends the
                               loop); loopCounter (nested [0] the outermost); exit loop outer; [safety] maxIterations - a LoopLimitError
    - Conditional              (cond) ? a : b
+   - Compound assignment      c += 5, -= *= /= %= **=; i++ / i-- statements only (66.1, 66.2)
+   - ** power                 2 ** 10; right to left, above unary minus; whole numbers checked (66.3)
    - loop                     no condition; needs a way out; [safety] loopLimit when no sure end (61.2)
    - do-while                 do ... while cond - the body runs at least once (61.3)
    - assert                   constants checked while compiling; else while running, out of a release build (62.2)
    - comptime                 consts worked out while compiling, int[BUFFER] (62.1); own functions after
                               self-hosting (D.239); making types or code rejected (D.240)
    - match                    match, fall match, match as a value, _ for unused fields
+   - switch / default / elif  switch another word for match; default the rest; elif is else if (66.4)
+   - Match guards             case x if x < 0, case 1...9 if bonus (66.5)
    - let / var                type from the value; let set once
    - Operators                = == != === !== <>; and / or / not; hex / binary / octal numbers
    - Method form              name.toUpper() is String.toUpper(name); works for your own functions
@@ -112,7 +116,7 @@ Classes
    - Classes                  objects by reference, counted, freed at last holder
    - Constructors             several; this(...); new optional
    - Statics                  three set-up forms, run before main
-   - Visibility               private / internal / public / protected; namespace A.B
+   - Visibility               private / internal / public / protected; namespace A.B; private on a top-level type (57.2)
    - Interfaces               several, building on others, as a type, is, casts, default methods
    - Inheritance              one parent, override, sealed, abstract, super
    - Default / ToString       implements Default (never null), implements ToString
@@ -192,16 +196,12 @@ Concurrency (Task 42) - nothing built yet
 
 Syntax
    - Duration literals [planned]     500ms, 5s, 2min
-   - switch / elif aliases [design]
-   - loop { } [design]               must have break / return
-   - ++ / -- [design]                statements only
-   - if as a value, do-while [design]
-   - Match guards [design]           case x if x < 0
-   - assert [design]
+   - if as a value [design]
+   - Guards in a match value [design]  x if x < 0 : "neg"
    - Extension methods, overloading [design]
    - Copy with changes, tuples [design]   a with { x = 5 }
    - Evaluation order [design]       operands in written order
-   - ** power, @annotations [design]
+   - @annotations [planned]          Task 69
    - #Region, doc comments [design]
    - ''' comment blocks, comment levels [design]
    - Semicolons, other languages' syntax [design]
@@ -242,12 +242,10 @@ Classes
    - virtual [design]                reserved, not used
    - Builder pattern [postponed]
    - Form D (anonymous class) [postponed]
-   - private on top-level items [postponed]
 
 Modules & libraries
    - Shared libraries .dll / .so [postponed]
    - Library trust / sandbox [design]
-   - Partial imports, grouped imports [design]
    - Other code: DLLs, assembly, outside compilers [design]
    - Callbacks and events [design]
    - Data formats module [design]    JSON, XML, TOML, YAML, INI, MD

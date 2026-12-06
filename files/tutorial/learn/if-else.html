@@ -43,6 +43,7 @@
       <details>
         <summary><a href="operators.html">Fusion Operators</a></summary>
         <a href="operators-arithmetic.html">Arithmetic</a>
+        <a href="operators-and-power.html">+=, ++ and ** power</a>
         <a href="operators-comparison.html">Comparison</a>
         <a href="operators-and-or-not.html">and, or, not</a>
         <a href="operators-the-conditional.html">The conditional (? :)</a>
@@ -54,11 +55,16 @@
         <a href="strings-the-string-library.html">The string library</a>
         <a href="strings-unicode-and-bytes.html">Unicode and bytes</a>
       </details>
-      <a class="active" href="if-else.html">Fusion If...Else</a>
+      <details open>
+        <summary><a class="active" href="if-else.html">Fusion If...Else</a></summary>
+        <a href="if-else-if-else-if-else.html">if, else if, else</a>
+        <a href="if-else-elif.html">elif</a>
+      </details>
       <details>
         <summary><a href="match.html">Fusion match</a></summary>
         <a href="match-match.html">match</a>
         <a href="match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="match-switch-default-and-guards.html">switch, default and guards</a>
         <a href="match-fall-match.html">fall match</a>
       </details>
       <a href="while-loop.html">Fusion While Loop</a>
@@ -123,103 +129,10 @@
 
     <main class="content">
       <h1>Fusion If...Else</h1>
-      <div class="pager"><a class="button" href="strings-unicode-and-bytes.html">&#8249; Unicode and bytes</a><a class="button next" href="match.html">Fusion match &#8250;</a></div>
-      <p>Control flow: if / else if / else, while, for, nested loops, break, continue, early return, looping over arrays, lists and maps (Task 16.1)</p>
-      <div class="example">
-        <div class="example-title">Example</div>
-<pre class="fusion"><code><span class="com">// Control flow: if / else if / else, while, for, nested loops, break, continue,</span>
-<span class="com">// early return, looping over arrays, lists and maps (Task 16.1)</span>
-
-<span class="type">string</span> <span class="kw">function</span> <span class="fn">grade</span>(<span class="type">int</span> score)
-    <span class="kw">if</span> score &gt;= <span class="num">90</span>
-        <span class="kw">return</span> <span class="str">&quot;A&quot;</span>
-    <span class="kw">else</span> <span class="kw">if</span> score &gt;= <span class="num">75</span>
-        <span class="kw">return</span> <span class="str">&quot;B&quot;</span>
-    <span class="kw">else</span> <span class="kw">if</span> score &gt;= <span class="num">50</span>
-        <span class="kw">return</span> <span class="str">&quot;C&quot;</span>
-    <span class="kw">else</span>
-        <span class="kw">return</span> <span class="str">&quot;F&quot;</span>
-
-<span class="com">// Early return from inside a loop: the first index holding `wanted`, or -1</span>
-<span class="type">int</span> <span class="kw">function</span> <span class="fn">find</span>(<span class="type">int</span>[] values, <span class="type">int</span> wanted)
-    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, <span class="fn">len</span>(values))
-        <span class="kw">if</span> values[i] = wanted          <span class="com">// `=` compares inside a condition</span>
-            <span class="kw">return</span> i
-    <span class="kw">return</span> -<span class="num">1</span>
-
-<span class="type">bool</span> <span class="kw">function</span> <span class="fn">isPrime</span>(<span class="type">int</span> n)
-    <span class="kw">if</span> n &lt; <span class="num">2</span>
-        <span class="kw">return</span> <span class="kw">false</span>
-    <span class="type">int</span> d = <span class="num">2</span>
-    <span class="kw">while</span> d * d &lt;= n
-        <span class="kw">if</span> n % d == <span class="num">0</span>
-            <span class="kw">return</span> <span class="kw">false</span>
-        d = d + <span class="num">1</span>
-    <span class="kw">return</span> <span class="kw">true</span>
-
-<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
-    <span class="com">// else if chain</span>
-    <span class="kw">for</span> score <span class="kw">in</span> [<span class="num">95</span>, <span class="num">80</span>, <span class="num">50</span>, <span class="num">12</span>]
-        <span class="fn">print</span>(<span class="str">&quot;{score} -&gt; {@1}&quot;</span>, <span class="fn">grade</span>(score))
-
-    <span class="com">// while with a countdown</span>
-    <span class="type">int</span> left = <span class="num">3</span>
-    <span class="type">string</span> countdown = <span class="str">&quot;&quot;</span>
-    <span class="kw">while</span> left &gt; <span class="num">0</span>
-        countdown = countdown + <span class="str">&quot;{left} &quot;</span>
-        left = left - <span class="num">1</span>
-    <span class="fn">print</span>(<span class="str">&quot;countdown: {countdown}go&quot;</span>)
-
-    <span class="com">// continue skips, break stops</span>
-    <span class="type">List</span>&lt;<span class="type">string</span>&gt; primes
-    <span class="kw">for</span> n <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">100</span>)
-        <span class="kw">if</span> <span class="kw">not</span> <span class="fn">isPrime</span>(n)
-            <span class="kw">continue</span>
-        primes.<span class="fn">add</span>(<span class="str">&quot;{n}&quot;</span>)
-        <span class="kw">if</span> primes.<span class="fn">len</span>() == <span class="num">8</span>
-            <span class="kw">break</span>
-    <span class="fn">print</span>(<span class="str">&quot;first primes: {@1}&quot;</span>, primes.<span class="fn">join</span>(<span class="str">&quot;, &quot;</span>))
-
-    <span class="com">// nested loops: break leaves only the inner loop</span>
-    <span class="kw">for</span> row <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">4</span>)
-        <span class="type">string</span> line = <span class="str">&quot;&quot;</span>
-        <span class="kw">for</span> col <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">10</span>)
-            <span class="kw">if</span> col &gt; row * <span class="num">2</span>
-                <span class="kw">break</span>
-            line = line + <span class="fn">toString</span>(row * col) + <span class="str">&quot; &quot;</span>
-        <span class="fn">print</span>(<span class="str">&quot;row {row}: {@1}&quot;</span>, line.<span class="fn">trimEnd</span>())
-
-    <span class="com">// early return</span>
-    <span class="type">int</span>[] values = [<span class="num">4</span>, <span class="num">8</span>, <span class="num">15</span>, <span class="num">16</span>, <span class="num">23</span>, <span class="num">42</span>]
-    <span class="fn">print</span>(<span class="str">&quot;15 is at {@1}, 99 is at {@2}&quot;</span>, <span class="fn">find</span>(values, <span class="num">15</span>), <span class="fn">find</span>(values, <span class="num">99</span>))
-
-    <span class="com">// looping over a map: keys in the order they were added</span>
-    <span class="type">Map</span>&lt;<span class="type">string</span>, <span class="type">int</span>&gt; stock
-    stock[<span class="str">&quot;apples&quot;</span>] = <span class="num">3</span>
-    stock[<span class="str">&quot;pears&quot;</span>] = <span class="num">0</span>
-    stock[<span class="str">&quot;plums&quot;</span>] = <span class="num">7</span>
-    <span class="type">int</span> total = <span class="num">0</span>
-    <span class="kw">for</span> fruit <span class="kw">in</span> stock
-        <span class="kw">if</span> stock[fruit] == <span class="num">0</span>
-            <span class="fn">print</span>(<span class="str">&quot;{fruit}: sold out&quot;</span>)
-            <span class="kw">continue</span>
-        total = total + stock[fruit]
-    <span class="fn">print</span>(<span class="str">&quot;in stock: {total}&quot;</span>)</code></pre>
-              <div class="example-output">95 -&gt; A
-80 -&gt; B
-50 -&gt; C
-12 -&gt; F
-countdown: 3 2 1 go
-first primes: 2, 3, 5, 7, 11, 13, 17, 19
-row 1: 1 2
-row 2: 2 4 6 8
-row 3: 3 6 9 12 15 18
-15 is at 2, 99 is at -1
-pears: sold out
-in stock: 10</div>
-            </div>
-      <p class="source">The program <code>examples/01_basics/control_flow.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="strings-unicode-and-bytes.html">&#8249; Unicode and bytes</a><a class="button next" href="match.html">Fusion match &#8250;</a></div>
+      <div class="pager"><a class="button" href="strings-unicode-and-bytes.html">&#8249; Unicode and bytes</a><a class="button next" href="if-else-if-else-if-else.html">if, else if, else &#8250;</a></div>
+      <p>if runs its block when the condition is true; else if (or elif) tries the next condition, and else takes the rest.</p>
+      <ul class="lesson-list"><li><a href="if-else-if-else-if-else.html">if, else if, else</a></li><li><a href="if-else-elif.html">elif</a></li></ul>
+      <div class="pager"><a class="button" href="strings-unicode-and-bytes.html">&#8249; Unicode and bytes</a><a class="button next" href="if-else-if-else-if-else.html">if, else if, else &#8250;</a></div>
     </main>
 
   </div>

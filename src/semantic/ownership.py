@@ -600,7 +600,7 @@ class _FunctionCheck:
     def _case(self, case, state: State) -> Optional[State]:
         """A case's names (`case Function(name, params)`) are new for its body: a variable
         of the same name outside is set aside, then back as it was."""
-        bound = {b for pattern in case.patterns for b in pattern.bindings}
+        bound = {b for pattern in case.patterns for b in pattern.bindings + ([pattern.binds] if pattern.binds else [])}
         head = dict(state)
         outside = {name: head.pop(name) for name in bound if name in head}
         end = self.statement(case.body, head)

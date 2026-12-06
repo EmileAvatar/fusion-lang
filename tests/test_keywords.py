@@ -20,8 +20,9 @@ class TestKeywordTable:
         """Verify expected number of keywords."""
         # 70 keywords (including the special cases 'Enum'/'enum' and 'End'/'end'); `end` a
         # keyword again (Task 61, D.162); let, var and service (Task 46, 2026-10-29)
-        assert KEYWORD_COUNT == 76      # int128, int256 (47.7); module (57.1); check (56.4); do (61.3); assert (62.2)
-        assert len(KEYWORDS) == 76
+        # int128, int256 (47.7); module (57.1); check (56.4); do (61.3); assert (62.2); switch, default, elif (66.4)
+        assert KEYWORD_COUNT == 79
+        assert len(KEYWORDS) == 79
 
     def test_keyword_table_is_dict(self):
         """Verify KEYWORDS is a dictionary."""

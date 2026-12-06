@@ -21,6 +21,7 @@ from src.parser.ast_nodes import (
     IdentifierExpr, ListType, LiteralExpr, MatchStmt, MemberExpr, ParameterDecl,
     PrimitiveType, ProgramNode, StructType, TypeNode, UnaryExpr, VarDeclStmt,
 )
+from src.parser.ast_nodes import case_guard
 from .errors import SemanticError
 
 # The number that means "no value" (Task 30.11) - FUSION_ENUM_NULL in the C run-time
@@ -373,7 +374,12 @@ class EnumRulesMixin:
                             "from the one above it; use 'match'", pattern.location))
         all_patterns = [case.patterns for case in node.cases]
         for case in node.cases:
-            case.patterns = [p for p in case.patterns if not p.is_null]
+            for pattern in case.patterns:
+                if pattern.binds:                     # case x if x < 0 - x is the matched value (66.5, D.246)
+                    symbol = getattr(case.body, 'scope', None) and case.body.scope.lookup(pattern.binds)
+                    if symbol is not None:
+                        symbol.data_type = subject_type
+            case.patterns = [p for p in case.patterns if not p.is_null and not p.binds]
         try:
             self._check_cases_by_type(node, subject_type)
         finally:
@@ -485,7 +491,8 @@ class EnumRulesMixin:
                 if pattern.name in handled:
                     self.errors.append(SemanticError(
                         f"'{pattern.name}' is already handled by an earlier case", pattern.location))
-                handled.add(pattern.name)
+                if case_guard(case) is None:          # a guarded case never covers its value (D.246)
+                    handled.add(pattern.name)
                 if pattern.bindings and not variant.fields:
                     self.errors.append(SemanticError(
                         f"'{pattern.name}' carries no data - write just case {pattern.name}",
@@ -556,14 +563,16 @@ class EnumRulesMixin:
                     if any(low <= b and a <= high for a, b in spans):
                         self.errors.append(SemanticError(
                             "This value is already handled by an earlier case", pattern.location))
-                    spans.append((low, high))
+                    if case_guard(case) is None:      # a guarded case never covers its values (D.246)
+                        spans.append((low, high))
                     continue
                 value = pattern.value
                 key = ('-', value.operand.value) if isinstance(value, UnaryExpr) else value.value
                 if key in seen:
                     self.errors.append(SemanticError(
                         "This value is already handled by an earlier case", pattern.location))
-                seen.add(key)
+                if case_guard(case) is None:
+                    seen.add(key)
         if node.else_body is None:
             self.errors.append(SemanticError(
                 f"A match on {subject_type.name} needs an else (or _) - its values can't all "
@@ -599,7 +608,8 @@ class EnumRulesMixin:
                     self.errors.append(SemanticError(
                         "This range overlaps an earlier case - both ends are included (case 0.0...0.49, "
                         "case 0.5...1.0)", pattern.location))
-                spans.append((low, high))
+                if case_guard(case) is None:
+                    spans.append((low, high))
         if node.else_body is None:
             self.errors.append(SemanticError(
                 f"A match on {subject_type.name} needs an else (or _) - its values can't all be listed",

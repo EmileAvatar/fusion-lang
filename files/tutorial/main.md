@@ -22,10 +22,10 @@ Top bar
 |   +-- Fusion HOME / Intro / Get Started / Syntax / Output / Comments
 |   +-- Fusion Variables (folds)      Declaring, let and var, const, Constants and assert
 |   +-- Fusion Data Types / Type Casting / User Input
-|   +-- Fusion Operators (folds)      Arithmetic, Comparison, and / or / not, the conditional
+|   +-- Fusion Operators (folds)      Arithmetic, +=, ++ and **, Comparison, and / or / not, the conditional
 |   +-- Fusion Strings (folds)        Strings, Interpolation, the string library, Unicode and bytes
-|   +-- Fusion If...Else
-|   +-- Fusion match (folds)          match, ranges in a case, fall match
+|   +-- Fusion If...Else (folds)      if, else if, else; elif
+|   +-- Fusion match (folds)          match, ranges in a case, switch, default and guards, fall match
 |   +-- Fusion While Loop
 |   +-- Fusion For Loop (folds)       for, ranges and step, foreach
 |   +-- Fusion do-while / Fusion loop

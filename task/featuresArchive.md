@@ -1072,3 +1072,16 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 			anchor, `#sheet=`, tutorial.json page and example - the 47 lessons learn.html names counted apart until 65.2
 	[DONE 2026-12-05 - the tools write the bar, indexes and colours; site.js keeps the sheet on the right] 65.6 The JS (site.js): the bar and the indexes from tutorial.json, the colouring of Fusion code (the site's
 		rule 3) - so a page is written once, not its bar and index by hand
+
+<a id="task-66"></a>
+#### 66 Small syntax gaps (user, 2026-12-06) [DONE 2026-12-06] [index](#index)
+	Everyday forms other languages have, each decided already - parser and checker work, each with tests and an example
+	[DONE 2026-12-06] 66.1 Compound assignment `+= -= *= /= %=` (was L7.10) - the same as `c = c + 5`: overflow and division by 0
+		checked the same way; README's and Service.md's examples use it
+	[DONE 2026-12-06] 66.2 `++` / `--` as statements only, never inside an expression (was L7.3, SYN.020)
+	[DONE 2026-12-06] 66.3 `**` power (SYN.035) - the lexer reads it already
+	[DONE 2026-12-06] 66.4 `switch` an alias of `match`, `elif` of `else if` (was L7.1, SYN.018, D.065) - `match` stays the form in
+		docs and examples
+	[DONE 2026-12-06] 66.5 Guards in match cases: `case x if x < 0` (was L7.6, SYN.022)
+	[DONE 2026-12-06] 66.6 The documents: SYNTAX_REFERENCE, spec, fusion.ebnf, the editors' grammar, the site's lessons, Decisions,
+		FeatureTree, the showcase

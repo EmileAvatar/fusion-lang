@@ -3,7 +3,7 @@
 This module provides keyword lookup functionality to distinguish between
 Fusion's reserved keywords and user-defined identifiers.
 
-Keywords: KEYWORD_COUNT (70, including the special cases 'Enum' and 'End'). `end` is a keyword
+Keywords: KEYWORD_COUNT (79, including the special cases 'Enum' and 'End'). `end` is a keyword
 again (Task 61, D.162): it closes a block like `End` and is never a name.
 
 RESERVED_WORDS (Task 61): words kept for a planned feature or for the future. They are not
@@ -33,7 +33,10 @@ KEYWORDS: Dict[str, TokenType] = {
     'continue': TokenType.CONTINUE,
     'return': TokenType.RETURN,
     'match': TokenType.MATCH,
+    'switch': TokenType.MATCH,      # another word for match (Task 66.4, D.248)
     'case': TokenType.CASE,
+    'default': TokenType.DEFAULT,   # the rest of a match / switch (D.248)
+    'elif': TokenType.ELIF,         # else if (D.248)
 
     # ============================================================
     # Function Keywords (4)
@@ -193,8 +196,6 @@ _FOR_A_FEATURE = {
     'unsafe': 'unsafe blocks (Task 42.40)',
     'hotpath': 'hot-path services (Task 42.23)',
     'extern': 'calling C libraries (extern "C")',
-    'switch': 'an alias of match (D.065)',
-    'elif': 'an alias of else if (SYN.018)',
     'channel': 'channels in a service (Task 42.34)',
     'lock': 'locks inside unsafe (Task 42.38)',
     'where': 'conditions on generic types (Task 33)',
@@ -208,7 +209,7 @@ _FOR_A_FEATURE = {
 
 # Words reserved for the future, from other languages (Task 61, D.162)
 _FOR_THE_FUTURE = (
-    'export', 'using', 'default', 'typeof', 'sizeof', 'nameof', 'select', 'atomic',
+    'export', 'using', 'typeof', 'sizeof', 'nameof', 'select', 'atomic',
     'transaction',
     'goto', 'delete', 'volatile', 'synchronized', 'self', 'base', 'ref', 'out', 'mut', 'move',
     'macro', 'type', 'record', 'trait', 'impl',

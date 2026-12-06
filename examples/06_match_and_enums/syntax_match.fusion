@@ -15,5 +15,5 @@ void function main()
                 print("operator")
             }
             case '7': continue            // continue acts on the loop; break ends the match
-            else: print("other")          // on an int, char or string: else is required
+            default: print("other")       // on an int, char or string: default is required
         }

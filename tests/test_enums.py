@@ -334,7 +334,7 @@ def test_a_match_without_every_case_returning_needs_a_return():
 
 @pytest.mark.parametrize("source, message", [
     ('match 1\n', "Expected the cases of 'match'"),
-    ('match 1\n    else: print("x")\n    case 1: print("y")\n', "'else' must be the last part"),
+    ('match 1\n    else: print("x")\n    case 1: print("y")\n', "'default' .or else. must be the last part"),
     ('match l\n    case Red print("x")\n', "Expected the body of the case"),
 ])
 def test_match_parse_errors(source, message):

@@ -43,6 +43,7 @@
       <details>
         <summary><a href="operators.html">Fusion Operators</a></summary>
         <a href="operators-arithmetic.html">Arithmetic</a>
+        <a href="operators-and-power.html">+=, ++ and ** power</a>
         <a href="operators-comparison.html">Comparison</a>
         <a href="operators-and-or-not.html">and, or, not</a>
         <a href="operators-the-conditional.html">The conditional (? :)</a>
@@ -54,11 +55,16 @@
         <a href="strings-the-string-library.html">The string library</a>
         <a href="strings-unicode-and-bytes.html">Unicode and bytes</a>
       </details>
-      <a href="if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="if-else.html">Fusion If...Else</a></summary>
+        <a href="if-else-if-else-if-else.html">if, else if, else</a>
+        <a href="if-else-elif.html">elif</a>
+      </details>
       <details open>
         <summary><a href="match.html">Fusion match</a></summary>
         <a href="match-match.html">match</a>
         <a class="active" href="match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="match-switch-default-and-guards.html">switch, default and guards</a>
         <a href="match-fall-match.html">fall match</a>
       </details>
       <a href="while-loop.html">Fusion While Loop</a>
@@ -123,7 +129,7 @@
 
     <main class="content">
       <h1>Ranges in a case</h1>
-      <div class="pager"><a class="button" href="match-match.html">&#8249; match</a><a class="button next" href="match-fall-match.html">fall match &#8250;</a></div>
+      <div class="pager"><a class="button" href="match-match.html">&#8249; match</a><a class="button next" href="match-switch-default-and-guards.html">switch, default and guards &#8250;</a></div>
       <p class="lead">Ranges: <code>1...10</code> in a loop and in a match</p><p><code>a...b</code> counts from a to b, both ends included - <code>range(a, b + 1)</code>; the end and the step are worked out once, before the first turn. <code>step</code> (D.170) - a word only after a range, so a variable may still be called step: only the values within the range run - <code>0...13 step 5</code> gives 0 5 10, with a warning that 5 doesn&#x27;t land on 13 (<code>[ranges] strictStep = true</code> makes it an error); a negative step counts down (<code>10...0 step -2</code>). A step of 0 is a compile error when written, a RangeError while running when it comes from a value - a loop that never ends can&#x27;t be made. Numbers written against the step&#x27;s way (<code>10...1</code>, <code>1...10 step -2</code>) are an error that says what to write; from values such a range runs no turns, as <code>range</code> does. <code>range(a, b, step)</code> leaves b out and counts down with a negative step. A case <code>0...9</code> matches whole numbers or characters from its first end to its last; it may not overlap another case.</p><p>Ranges over a float, double, decimal or money (Task 47.6) are turned on by <code>[ranges] decimals = true</code> - off, such a range is an error saying how. The range takes the widest kind of its parts (money, decimal, double, float); each value is start + n * step, worked out from its count, so <code>0.0...1.0 step 0.1</code> ends on 1.0 exactly; decimal and money ranges are exact, and money&#x27;s currencies must agree (a CurrencyError). The step must be written (<code>[ranges] stepRequired</code>; false uses <code>defaultStep</code>, 0.1), and may be no finer than <code>[ranges] rangeMaxStep</code> places (3 - 0.001): written, finer is a compile error, from a value a RangeError. A step that misses the end warns, as above. In a match on a float or double, cases are ranges only (<code>case 0.0...0.49</code>) - a test, never <code>==</code>; they may not overlap, and an else is required.</p>
       <div class="example">
         <div class="example-title">Example</div>
@@ -192,7 +198,7 @@ R1.00
 high</div>
             </div>
       <p class="source">The program <code>examples/01_basics/syntax_ranges.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="match-match.html">&#8249; match</a><a class="button next" href="match-fall-match.html">fall match &#8250;</a></div>
+      <div class="pager"><a class="button" href="match-match.html">&#8249; match</a><a class="button next" href="match-switch-default-and-guards.html">switch, default and guards &#8250;</a></div>
     </main>
 
   </div>

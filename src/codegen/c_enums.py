@@ -26,6 +26,7 @@ acts on the loop around it; `break` jumps to the match's end label (Task 30.12):
 
 from dataclasses import dataclass, fields as dataclass_fields, is_dataclass
 
+from src.parser.ast_nodes import case_guard
 from src.parser.ast_nodes import (EnumDecl, EnumStaticCall, EnumType, EnumValueExpr, ListType,
                                   LiteralExpr, MatchStmt, PrimitiveType, StructDecl, StructField,
                                   StructType, TypeNode)
@@ -392,18 +393,23 @@ class EnumsMixin:
         else:
             subject = self._declare_temp('val', self.map_type(subject_type))
             self.emit_line(f'{subject} = {self.visit(node.subject)}')
-        choice = '0'
-        for number in range(len(node.cases), 0, -1):
-            tests = ' || '.join(self._pattern_test(subject, subject_type, p)
-                                for p in node.cases[number - 1].patterns)
-            choice = f'({tests}) ? {number} : {choice}'
+        guarded = any(case_guard(case) is not None for case in node.cases)
         chosen = self._declare_temp('val', 'int')
-        self.emit_line(f'{chosen} = {choice}')
-        self.flush_temps()          # a temporary subject is no longer needed
+        if guarded:
+            self._guarded_choice(node, subject, subject_type, chosen)
+        else:
+            choice = '0'
+            for number in range(len(node.cases), 0, -1):
+                tests = ' || '.join(self._pattern_test(subject, subject_type, p)
+                                    for p in node.cases[number - 1].patterns)
+                choice = f'({tests}) ? {number} : {choice}'
+            self.emit_line(f'{chosen} = {choice}')
+            self.flush_temps()          # a temporary subject is no longer needed
         keyword = 'if'
         # Every value has a case: the last one runs whenever the others don't - so C
         # (and GCC's "end of non-void function" check) sees that one always runs
-        covers_all = node.else_body is None and getattr(node, 'exhaustive', False)
+        covers_all = node.else_body is None and getattr(node, 'exhaustive', False) \
+            and case_guard(node.cases[-1]) is None
         if covers_all and self.can_be_null_enum(subject_type) and not getattr(node, 'has_null_case', False):
             # Every value has a case, but null has none and there is no else: a NullError
             # (Task 30.11) - checked first, so C still sees one case always run
@@ -495,14 +501,53 @@ class EnumsMixin:
             self.dedent()
             self.emit('}')
 
+    def _guarded_choice(self, node, subject: str, subject_type, chosen: str) -> None:
+        """A match with a guard (Task 66.5, D.246): the cases tested in order - a guarded one only when its
+        values match, with its names set (`case x if x < 0`, `case Number(n) if n > 9`); the first that holds
+        is chosen."""
+        self.emit_line(f'{chosen} = 0')
+        for number, case in enumerate(node.cases, 1):
+            tests = ' || '.join(self._pattern_test(subject, subject_type, p) for p in case.patterns)
+            self.emit(f'if ({chosen} == 0 && ({tests})) {{')
+            self.indent()
+            guard = case_guard(case)
+            if guard is None:
+                self.emit_line(f'{chosen} = {number}')
+            else:
+                self.push_scope('block')
+                self._declare_bindings(case, subject, subject_type)
+                self.emit_line(f'if ({self.visit(guard)}) {chosen} = {number}')
+                self.flush_temps()
+                self.pop_scope()
+            self.dedent()
+            self.emit('}')
+        self.flush_temps()
+
+    def visit_GuardStmt(self, node) -> str:
+        return ''                    # tested before the case is chosen (_guarded_choice)
+
     def _case_body(self, case, subject: str, subject_type) -> None:
-        """A case's body - after `case Number(n)`, n holds a copy of the value's data."""
+        """A case's body - after `case Number(n)`, n holds a copy of the value's data; after
+        `case x if ...`, x a copy of the value."""
         pattern = case.patterns[0]
-        if not pattern.bindings:
+        if not pattern.bindings and not pattern.binds:
             self.visit(case.body)
             return
-        struct = self.data_struct(subject_type)
         self.push_scope('block')
+        self._declare_bindings(case, subject, subject_type)
+        self.visit(case.body)
+        self.pop_scope()
+
+    def _declare_bindings(self, case, subject: str, subject_type) -> None:
+        pattern = case.patterns[0]
+        if pattern.binds:
+            value = self.copy_code(subject_type, subject) if self.is_managed(subject_type) else subject
+            self.emit_line(f'{self.map_type(subject_type)} {pattern.binds} = {value}')
+            self.register_owned(pattern.binds, subject_type, case.location)
+            return
+        if not pattern.bindings:
+            return
+        struct = self.data_struct(subject_type)
         for name, f in zip(pattern.bindings, struct.enum_decl.variant(pattern.name).fields):
             if name == '_':
                 continue
@@ -512,14 +557,14 @@ class EnumsMixin:
             value = self.copy_code(f.field_type, field) if self.is_managed(f.field_type) else field
             self.emit_line(f'{self.map_type(f.field_type)} {name} = {value}')
             self.register_owned(name, f.field_type, case.location)
-        self.visit(case.body)
-        self.pop_scope()
 
     @staticmethod
     def _stored_field_type(struct, name: str):
         return next(f.field_type for f in struct.fields if f.name == name)
 
     def _pattern_test(self, subject: str, subject_type, pattern) -> str:
+        if pattern.binds:
+            return '1'                   # case x if ... - any value; the guard decides (66.5)
         if pattern.is_null:
             # case null (Task 30.12) - only an enum can be null today
             if not self.can_be_null_enum(subject_type):

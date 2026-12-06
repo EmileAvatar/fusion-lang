@@ -1248,10 +1248,15 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
                 return f'({left} {c_op} {right})'
             return self.checked_code(f'fusion_{name}_int({left}, {right}, {self._where(node)})', 'int')
 
-        # Special case: power operator
+        # a ** b (Task 66.3, D.245): a double by C's pow; whole numbers checked - an OverflowError when it
+        # doesn't fit, an ArithmeticError for a negative exponent
         if op == '**':
-            self.includes.add('<math.h>')
-            return f'pow({left}, {right})'
+            if getattr(node.inferred_type, 'name', None) == 'double':
+                self.includes.add('<math.h>')
+                return f'pow((double)({left}), (double)({right}))'
+            kind = 'long' if getattr(node.inferred_type, 'name', None) == 'long' else 'int'
+            return self.checked_code(f'fusion_pow_{kind}({left}, {right}, {self._where(node)})',
+                                     self.whole_c_type(kind))
 
         # Add parentheses for clarity
         return f'({left} {c_op} {right})'

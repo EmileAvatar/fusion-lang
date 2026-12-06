@@ -452,7 +452,15 @@ class Parser:
             return PassingExpr(location=word.location, value=self.parse_unary(),
                                by_val=False, is_readonly=True)
 
-        return self.parse_call()
+        return self.parse_power()
+
+    def parse_power(self) -> ASTNode:
+        """`2 ** 10` - above `*` and unary minus, right to left: `2 ** 3 ** 2` is 2 ** 9, `-2 ** 2` is
+        -(2 ** 2) (Task 66.3, D.245)."""
+        base = self.parse_call()
+        if self.match(TokenType.POWER):
+            return BinaryExpr(location=base.location, left=base, operator='**', right=self.parse_unary())
+        return base
 
     def _passing_word(self):
         """True for `byVal` / `byValue`, False for `byRef`, before a value or a type; None
@@ -1364,10 +1372,15 @@ class Parser:
         # Otherwise, parse as expression (could be assignment)
         expr = self.parse_expression()
 
+        # `c += 5`, `i++` - the long form `c = c + 5` (Task 66.1, 66.2, D.247)
+        if any(self.check(kind) for kind in self.COMPOUND_ASSIGN + self.STEP_TOKENS):
+            return self._compound_assignment(expr)
+
         # Check for assignment: expr = value
         if self.match(TokenType.ASSIGN):
             value = self.parse_expression()
             self.reject_compare_with_single_equals()   # Task 27.2
+            self._reject_step_inside()
             self.consume_statement_terminator()
             return AssignmentStmt(
                 location=expr.location,
@@ -1381,6 +1394,57 @@ class Parser:
             location=expr.location,
             expression=expr
         )
+
+    COMPOUND_ASSIGN = (TokenType.PLUS_ASSIGN, TokenType.MINUS_ASSIGN, TokenType.MULTIPLY_ASSIGN,
+                       TokenType.DIVIDE_ASSIGN, TokenType.MODULO_ASSIGN, TokenType.POWER_ASSIGN)
+    STEP_TOKENS = (TokenType.INCREMENT, TokenType.DECREMENT)
+
+    def _compound_assignment(self, target: ASTNode) -> ASTNode:
+        """`c += 5` is `c = c + 5`, `i++` is `i = i + 1` - checked the same way: overflow, division by 0,
+        a readonly target (Task 66.1, 66.2, D.247). `++` / `--` are statements only. The target is read
+        twice, so one that calls a function (`a[next()] += 1`) is an error - written in full instead."""
+        token = self.advance()
+        if token.type in (TokenType.INCREMENT, TokenType.DECREMENT):
+            operator = '+' if token.type == TokenType.INCREMENT else '-'
+            value = LiteralExpr(location=token.location, value=1, type_hint='int')
+        else:
+            operator = token.value[:-1]
+            value = self.parse_expression()
+            self._reject_step_inside()
+        if not self._plain_target(target):
+            raise ParserError(token, f"'{token.value}' needs a plain target - a name, a field or an "
+                                     f"element whose index calls nothing; write it in full: x = x {operator} ...")
+        self.consume_statement_terminator()
+        long_form = BinaryExpr(location=token.location, left=copy.deepcopy(target),
+                               operator=operator, right=value)
+        return AssignmentStmt(location=target.location, target=target, value=long_form,
+                              compound=token.value)
+
+    def _plain_target(self, node: ASTNode) -> bool:
+        """A name, a field, an element - nothing in it that calls a function or changes anything."""
+        if isinstance(node, IdentifierExpr):
+            return True
+        if isinstance(node, MemberExpr):
+            return not node.guarded and self._plain_target(node.object)
+        if isinstance(node, IndexExpr):
+            return node.index is not None and self._plain_target(node.array) \
+                and self._plain_value(node.index)
+        return False
+
+    def _plain_value(self, node: ASTNode) -> bool:
+        if isinstance(node, LiteralExpr):
+            return True
+        if isinstance(node, UnaryExpr):
+            return self._plain_value(node.operand)
+        if isinstance(node, BinaryExpr):
+            return self._plain_value(node.left) and self._plain_value(node.right)
+        return self._plain_target(node)
+
+    def _reject_step_inside(self) -> None:
+        """`x = i++` - `++` / `--` are statements only (SYN.020, D.247)."""
+        if any(self.check(kind) for kind in self.STEP_TOKENS):
+            raise ParserError(self.peek(), f"'{self.peek().value}' is a statement only, never inside "
+                                           f"an expression - write it on its own line")
 
     def _growable_brackets(self, base_type: TypeNode, name: str = None):
         """`int:[]` / `int[[]]` - a growable array (Task 45.3, D.141): on the heap, it grows and
@@ -1706,9 +1770,12 @@ class Parser:
         # Then branch (block)
         then_branch = self.parse_block_statement()
 
-        # Optional else branch
+        # Optional else branch - `elif` is `else if` (Task 66.4, D.248)
         else_branch = None
-        if self.match(TokenType.ELSE):
+        self._skip_newlines_before(TokenType.ELIF)
+        if self.match(TokenType.ELIF):
+            else_branch = self.parse_if_statement()
+        elif self.match(TokenType.ELSE):
             # Skip newlines after else
             while self.match(TokenType.NEWLINE):
                 pass
@@ -1760,8 +1827,9 @@ class Parser:
             if self.check(closing) or self.is_at_end():
                 break
             if else_body is not None:
-                raise ParserError(self.peek(), "'else' must be the last part of a match")
-            if self.match(TokenType.ELSE) or self._match_anything_else():
+                raise ParserError(self.peek(), "'default' (or else) must be the last part of a match - "
+                                               "one of them, once (D.248)")
+            if self.match(TokenType.ELSE, TokenType.DEFAULT) or self._match_anything_else():
                 else_body = self.parse_case_body()
                 continue
             if self.check(TokenType.IDENTIFIER) or self.check(TokenType.INTEGER) \
@@ -1770,12 +1838,15 @@ class Parser:
                                                "'case' - a match without 'case' gives a value, "
                                                "and is assigned: string s = match n { 1 : \"a\", "
                                                "_ : \"b\" }")
-            case_token = self.consume(TokenType.CASE, "Expected 'case' or 'else' inside 'match'")
+            case_token = self.consume(TokenType.CASE, "Expected 'case' or 'default' inside 'match'")
             patterns = [self.parse_match_pattern()]
             while self.match(TokenType.COMMA):
                 patterns.append(self.parse_match_pattern())
-            cases.append(MatchCase(location=case_token.location, patterns=patterns,
-                                   body=self.parse_case_body()))
+            guard = self.parse_expression() if self.match(TokenType.IF) else None    # 66.5, D.246
+            body = self.parse_case_body()
+            if guard is not None:
+                body.statements.insert(0, GuardStmt(location=guard.location, condition=guard))
+            cases.append(MatchCase(location=case_token.location, patterns=patterns, body=body))
         self.consume(closing, "Expected the end of 'match'")
         while self.match(TokenType.NEWLINE):
             pass
@@ -1830,19 +1901,23 @@ class Parser:
             if self.check(closing) or self.is_at_end():
                 break
             if else_value is not None:
-                raise ParserError(self.peek(), "'_' (or else) must be the last case of a match")
+                raise ParserError(self.peek(), "'default' (or _ / else) must be the last case of a match - "
+                                               "one of them, once (D.248)")
             if self.check(TokenType.CASE):
                 raise ParserError(self.peek(), "A match that gives a value has no 'case' - "
                                                "write 6, 7 : \"Weekend\"; a match with 'case' is "
                                                "a statement and can't be assigned")
             location = self.peek().location
-            if self.match(TokenType.ELSE) or self._match_anything_else():
+            if self.match(TokenType.ELSE, TokenType.DEFAULT) or self._match_anything_else():
                 self.consume(TokenType.COLON, "Expected ':' and the value")
                 else_value = self.parse_expression()
             else:
                 patterns = [self.parse_match_pattern()]
                 while self.match(TokenType.COMMA):
                     patterns.append(self.parse_match_pattern())
+                if self.check(TokenType.IF):
+                    raise ParserError(self.peek(), "A guard (case x if x < 0) works in a match statement - in a "
+                                                   "match that gives a value it comes later")
                 self.consume(TokenType.COLON, "Expected ':' and the value after the case's values")
                 cases.append(MatchArm(location=location, patterns=patterns,
                                       value=self.parse_expression()))

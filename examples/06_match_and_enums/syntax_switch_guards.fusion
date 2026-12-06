@@ -1,0 +1,24 @@
+enum Token
+    Number(int value)
+    Word(string text)
+    Stop
+
+string function describe(int n)
+    switch n                              // another word for match
+        case 0: return "zero"
+        case x if x < 0: return "negative {x}"   // a new name takes the value, then the guard
+        case 1...9 if n % 2 == 0: return "small even"
+        case 1...9: return "small odd"
+        default: return "big"             // a guarded case never covers its values
+
+void function main()
+    for n in [-4, 0, 6, 7, 42]
+        print(describe(n))
+    for t in [Token.Number(12), Token.Number(3), Token.Word("go"), Token.Stop]
+        match t
+            case Number(v) if v > 9: print("big number {v}")
+            case Number(v): print("number {v}")
+            case Word(w): print("word {w}")
+            case Stop: print("stop")
+    string size = switch 7 { 7 : "lucky", default : "plain" }
+    print(size)

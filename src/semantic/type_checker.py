@@ -377,6 +377,35 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         return PrimitiveType(location=wider.location,
                              name='int' if wider.name in ('byte', 'short') else wider.name)
 
+    def power_type(self, node, left_type, right_type) -> TypeNode:
+        """`a ** b` (Task 66.3, D.245): whole numbers give a whole number (int, or long with a long), checked
+        for overflow; a float or double on either side gives a double; a negative whole exponent an error."""
+        names = [getattr(left_type, 'name', None), getattr(right_type, 'name', None)]
+        for side, kind in ((node.left, left_type), (node.right, right_type)):
+            if not self.is_numeric_type(kind):
+                self.errors.append(SemanticError(
+                    f"'**' works on numbers - got {self.type_to_string(kind)}", side.location))
+                return PrimitiveType(location=node.location, name='int')
+        later = [n for n in names if n in ('decimal', 'money', 'int128', 'int256')]
+        if later:
+            self.errors.append(SemanticError(
+                f"'**' on a {later[0]} comes later - multiply it out, or use a long or a double", node.location))
+            return PrimitiveType(location=node.location, name=later[0])
+        if set(names) & {'float', 'double'}:
+            self.written_as_double(node.left)
+            self.written_as_double(node.right)
+            return PrimitiveType(location=node.location, name='double')
+        exponent = node.right
+        negative = isinstance(exponent, UnaryExpr) and exponent.operator == '-' \
+            and isinstance(exponent.operand, LiteralExpr)
+        if negative or (isinstance(exponent, LiteralExpr) and isinstance(exponent.value, int)
+                        and not isinstance(exponent.value, bool) and exponent.value < 0):
+            self.errors.append(SemanticError(
+                "A whole number to a negative power is a fraction - write a double: 2.0 ** -1 (D.245)",
+                exponent.location))
+        wider = self.get_wider_type(left_type, right_type)
+        return PrimitiveType(location=node.location, name='long' if wider.name == 'long' else 'int')
+
     def is_numeric_type(self, type_node: TypeNode) -> bool:
         """Check if type is numeric (int, float, double).
 
@@ -1101,6 +1130,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                         f"use toBytes(...) first, or toByte(n) for a single byte",
                         operand.location))
             return PrimitiveType(location=node.location, name='bytes')
+
+        if node.operator == '**':
+            return self.power_type(node, left_type, right_type)
 
         # An int beside a float becomes a float (Task 27.2f)
         if node.operator in ('+', '-', '*', '/', '%', '<', '>', '<=', '>=', '==', '!='):
@@ -3320,6 +3352,21 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Args:
             node: Assignment statement node
         """
+        if node.compound:                                   # `c += 5`, `i++` (Task 66.1, 66.2, D.247)
+            name = getattr(self._typed_once(node.target), 'name', None)
+            if node.compound in ('++', '--') and name is not None \
+                    and name not in ('int', 'long', 'short', 'byte', 'int128', 'int256'):
+                self.errors.append(SemanticError(
+                    f"'{node.compound}' works on whole numbers only - this is a {name}; write "
+                    f"x = x {node.compound[0]} 1 (D.247)", node.location))
+                return
+            if name in ('short', 'byte') and not getattr(node, 'narrowed', False):
+                # a short's `s * 2` is an int - back to a short, checked: past its range an OverflowError
+                node.narrowed = True
+                convert = 'toShort' if name == 'short' else 'toByte'
+                node.value = CallExpr(location=node.value.location,
+                                      callee=IdentifierExpr(location=node.value.location, name=convert),
+                                      arguments=[node.value])
         # `s = null` on a Default type (32.5b): the old object goes, a new default one comes
         if isinstance(node.value, LiteralExpr) and node.value.type_hint == 'null' \
                 and isinstance(node.target, (IdentifierExpr, MemberExpr)):
@@ -3687,6 +3734,15 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         self.visit(node.then_branch)
         if node.else_branch:
             self.visit(node.else_branch)
+
+    def visit_GuardStmt(self, node) -> None:
+        """`case x if x < 0` - the guard is a condition (Task 66.5, D.246)."""
+        node.condition = self.numbers_as_bool(self.one_slot(node.condition))
+        condition_type = self.visit(node.condition)
+        if not self.is_bool_type(condition_type):
+            self.errors.append(SemanticError(
+                f"A case's guard (case x if ...) must be bool, got {self.type_to_string(condition_type)}",
+                node.condition.location))
 
     def numbers_as_bool(self, condition):
         """Numbers as conditions (Task 30.9, [conditions] numbers): in an `if` / `while`

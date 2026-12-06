@@ -43,6 +43,7 @@
       <details>
         <summary><a href="../../operators.html">Fusion Operators</a></summary>
         <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-and-power.html">+=, ++ and ** power</a>
         <a href="../../operators-comparison.html">Comparison</a>
         <a href="../../operators-and-or-not.html">and, or, not</a>
         <a href="../../operators-the-conditional.html">The conditional (? :)</a>
@@ -54,11 +55,16 @@
         <a href="../../strings-the-string-library.html">The string library</a>
         <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
       </details>
-      <a href="../../if-else.html">Fusion If...Else</a>
+      <details>
+        <summary><a href="../../if-else.html">Fusion If...Else</a></summary>
+        <a href="../../if-else-if-else-if-else.html">if, else if, else</a>
+        <a href="../../if-else-elif.html">elif</a>
+      </details>
       <details>
         <summary><a href="../../match.html">Fusion match</a></summary>
         <a href="../../match-match.html">match</a>
         <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-switch-default-and-guards.html">switch, default and guards</a>
         <a href="../../match-fall-match.html">fall match</a>
       </details>
       <a href="../../while-loop.html">Fusion While Loop</a>
@@ -141,7 +147,7 @@
             <span class="kw">break</span>                        <span class="com">// stop falling</span>
     <span class="kw">match</span> level                          <span class="com">// a plain match never falls through</span>
         <span class="kw">case</span> <span class="type">HIGH</span>: <span class="fn">print</span>(<span class="str">&quot;high&quot;</span>)
-        <span class="kw">else</span>: <span class="fn">print</span>(<span class="str">&quot;not high&quot;</span>)</code></pre>
+        <span class="kw">default</span>: <span class="fn">print</span>(<span class="str">&quot;not high&quot;</span>)</code></pre>
       </div>
       <div class="example-output">check the windows
 check the door

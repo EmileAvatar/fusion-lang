@@ -129,6 +129,14 @@ class ConstantValues:
                 quotient = abs(a) // abs(b) * (1 if (a < 0) == (b < 0) else -1)     # C: toward 0
                 return quotient if op == '/' else a - b * quotient
             return a / b if op == '/' else _c_fmod(a, b)
+        if op == '**':                                   # Task 66.3, D.245
+            if isinstance(a, int) and isinstance(b, int):
+                if b < 0:
+                    raise NotConstant("a whole number to a negative power", node)
+                if abs(a) > 1 and b > 512:
+                    raise NotConstant("a power too large to work out", node)
+                return a ** b
+            return float(a) ** float(b)
         raise NotConstant(f"'{op}' isn't worked out in an enum's data", node)
 
 

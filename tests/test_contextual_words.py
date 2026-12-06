@@ -51,7 +51,7 @@ def test_end_function_lowercase_still_closes_a_function():
     ('defer', 'an idea'),
     ('type', 'future use'),                  # from other languages
     ('goto', 'future use'),
-    ('default', 'future use'),
+    ('typeof', 'future use'),
 ])
 def test_a_reserved_word_as_a_name_says_what_it_is_kept_for(word, kept_for):
     with pytest.raises(LexerError) as info:

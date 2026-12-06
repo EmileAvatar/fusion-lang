@@ -13,4 +13,4 @@ void function main()
             break                        // stop falling
     match level                          // a plain match never falls through
         case HIGH: print("high")
-        else: print("not high")
+        default: print("not high")

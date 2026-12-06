@@ -101,6 +101,11 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [59](#task-59) | Review the research points: Rust, Zig, `comptime`, the service gaps - before self-hosting | 2 | open |
+| [67](#task-67) | Errors you can follow: stack traces, `fix:` hints, `--errors json`, `?` | 2 | open |
+| [68](#task-68) | Classes completed: properties, static constants, `virtual`, callbacks and events | 2 | open |
+| [69](#task-69) | Annotations and documentation: `@name`, doc comments, `#Region`, comment levels | 2 | open |
+| [70](#task-70) | Copying and settings: `copy` / `copyDeep`, `[strings] assignment`, `[project]`, `[threads]`, strict extras | 2 | open |
+| [71](#task-71) | String settings - kinds of string | 2 | open |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
 | [31](#task-31) | Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) | 2 | postponed |
 | [35](#task-35) | Self-hosting phase 2 - fully independent | 2 | open |
@@ -447,16 +452,58 @@ then each point is decided and solved completely. One line per section and per l
 		decided here, built with Task 42
 	[ ] 59.7 Rust's rewrite pitfalls P1-P15 - Research R4.6, Points.md section 6; and other languages' pitfalls - Research R9
 
+<a id="task-67"></a>
+#### 67 Errors you can follow (user, 2026-12-06) [ ] [index](#index)
+	[ ] 67.1 Every error carries a stack trace (FUN.013)
+	[ ] 67.2 Errors for tools and AI agents: every error in one form (line, what failed, a `fix:` hint), and
+		`--errors json` (was L2.1, SET.009)
+	[ ] 67.3 `?` after a call: return its error from this function at once - `loadConfig("x")?` (was L9.1)
+
+<a id="task-68"></a>
+#### 68 Classes completed (user, 2026-12-06) [ ] [index](#index)
+	[ ] 68.1 Properties: `property Name: type { get; set; }`, computed and indexed ones (CLS.011)
+	[ ] 68.2 A constant in a class is always static (CLS.012)
+	[ ] 68.3 `virtual` - reserved today; decide its job (CLS.018)
+	[ ] 68.4 Callbacks and events (MOD.007)
+
+<a id="task-69"></a>
+#### 69 Annotations and documentation (user, 2026-12-06) [ ] [index](#index)
+	[ ] 69.1 Annotations `@name(...)` (SYN.035) - the form capability permissions use (R13.2)
+	[ ] 69.2 Documentation comments; `#Region` / `#End Region`; documentation written from them (SYN.032)
+	[ ] 69.3 `'''` comment blocks; comment levels 0-5; coding hints (SYN.036)
+
+<a id="task-70"></a>
+#### 70 Copying and settings (user, 2026-12-06) [ ] [index](#index)
+	[ ] 70.1 `copy(x)` follows `[memory] copy` (deep by default); `copyDeep(x)` always deep (MEM.008)
+	[ ] 70.2 `[strings] assignment = "copy" | "move"` (was 29.7 - D.244): copy the default (as today); move - a string
+		owned as a List is (`string b = a` hands it over, `byVal a` copies, passing lends it) - for when memory is
+		restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in Ownership.md
+		for each case, tests both ways
+	[ ] 70.3 `[project]` name, version, the file that holds main (SET.019)
+	[ ] 70.4 `[threads] enabled` - threads off for small devices (SET.021)
+	[ ] 70.5 Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited (SET.022)
+	[ ] 70.6 A minimum variable-name length in strict mode (default 3; loop counters and type parameters excepted) (SYN.038)
+
+<a id="task-71"></a>
+#### 71 String settings - kinds of string (user, 2026-12-05) [ ] [index](#index)
+	Settings for a string - per string, or a profile a string type takes; the questions go to OpenQuestions.md when
+	planned. Input: files/Research/Strings/Google_string_types.md (Google AI - input, not decisions)
+	[ ] 71.1 The settings: a maximum capacity (`fixed(n)` today), never pooled, copy only, a maximum size, mutable,
+		readonly, a template string (mainly for interpolation - templates built in 29.3)
+	[ ] 71.2 The kinds: a small status string as an enum (a limited range of values); a normal string up to 64KB,
+		pooled or not; size classes 255 bytes, 8KB, 16KB, 32KB, 64KB ... up to 4GB; encodings ASCII, UTF-8, UTF-16; an
+		ultra large string up to 4GB
+	[ ] 71.3 With what exists: `fixed(n) string` (47.5), `[strings] maxLength` / `encoding` (built), pooling (29.4),
+		assignment copy / move (70.2), templates (29.3), paged / memory-mapped strings (STR.010), FSMA's StringPool
+		Data Stack (R11)
+
 <a id="task-29"></a>
 #### 29 Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) [POSTPONED] [index](#index)
 	[POSTPONED to 38] 29.4 String pooling: `[strings] pooling` (default off) and `pool(s)` -
 		needs a reference count, as Task 38's Shared does (`[structs] stringStorage =
 		"pooled"` waits for this)
 	[POSTPONED - needs fusionlib.Crypto] 29.5 Secure string storage, constant-time comparison
-	[ ] 29.7 `[strings] assignment = "copy" | "move"` (user, 2026-12-05 - D.244): copy the default (as today); move -
-		a string owned as a List is (`string b = a` hands it over, `byVal a` copies, passing lends it) - for when
-		memory is restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in
-		Ownership.md for each case, tests both ways
+	[MOVED to 70.2] 29.7 `[strings] assignment = "copy" | "move"` (D.244)
 
 <a id="task-31"></a>
 #### 31 Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [POSTPONED] [index](#index)
@@ -522,6 +569,7 @@ then each point is decided and solved completely. One line per section and per l
 		numbers`, Task 30.9) - e.g. on `if count` (user, 2026-10-27)
 	[ ] 36.10 A quick fix: write `public static` on a structured module's top-level function or variable that
 		lacks it - the compiler's warning (D.212, Task 57; user, 2026-11-27)
+	[ ] 36.11 `--asm`: keep GCC's assembly (gcc -S) next to the .c - Fusion, C and assembly side by side (R12.6)
 
 <a id="task-37"></a>
 #### 37 Deferred decisions (rest of 15 - user: after self-hosting, some become own sub-tasks) [ ] [index](#index)
@@ -590,6 +638,7 @@ then each point is decided and solved completely. One line per section and per l
 		[ ] 41.11e Flash wear (user, 2026-11-25): ordinary RAM (DRAM) doesn't wear out and the OS chooses where data
 			physically sits, but a microcontroller's flash (about 10,000-100,000 writes) and EEPROM (100,000-1,000,000)
 			do - a program saving values there needs wear levelling (writes spread over the cells); FRAM / MRAM don't wear
+	[ ] 41.12 A `bit` type and bit-level operations (TYP.014)
 
 <a id="task-42"></a>
 #### 42 Concurrency: services and threads (user, 2026-10-23) [ ] [index](#index)
@@ -948,7 +997,7 @@ Each time a task or section is finished, this list is checked for items the curr
 			collects settings, then `build()` makes the result - a different idea from form B
 			set-up (files/Classes.md section 4)
 	L2 Tools
-		[ ] L2.1 Errors for tools and AI agents: every error in one form (line, what failed, a `fix:`
+		[MOVED to 67.2] L2.1 Errors for tools and AI agents: every error in one form (line, what failed, a `fix:`
 			hint), and an optional machine-readable output (`--errors json`)
 		[POSTPONED - needs `extern`] L2.2 A Fusion library other programs load: a `.dll` / `.so` with a
 			C interface, so Python and other languages can call Fusion code
@@ -1035,21 +1084,25 @@ Each time a task or section is finished, this list is checked for items the curr
 			[a real need, D.164] 45.15 RECT storage - reusing JAGG's per-row blocks
 			[a class of its own, later] 45.11b An Excel file, several files, a custom CSV or a binary file for many dimensions (D.151)
 	L7 Control flow
-		[ ] L7.1 `switch` as an alias of `match` (familiar from VB.NET); `elif` an alias for `else if`
+		[MOVED to 66.4] L7.1 `switch` as an alias of `match` (familiar from VB.NET); `elif` an alias for `else if`
 			`match` stays the form in docs and examples (user, 2026-10-31 - D.065)
 			`else if` for 2-3 checks; `match` / `switch` for a list of values
 		[DONE - 61.2] L7.2 `loop`: a `loop { }` with no break / return inside is a compile error (user, 2026-10-24);
 			kept (user, 2026-11-28) - without a sure end [safety] loopLimit is added
-		[ ] L7.3 `++` and `--` as statements only (never inside an expression)
-		[ ] L7.10 Compound assignment: `c += 5`, `-=`, `*=`, `/=`, `%=` (found 2026-12-01 - the lexer reads them, the
+		[MOVED to 66.2] L7.3 `++` and `--` as statements only (never inside an expression)
+		[MOVED to 66.1] L7.10 Compound assignment: `c += 5`, `-=`, `*=`, `/=`, `%=` (found 2026-12-01 - the lexer reads them, the
 			parser doesn't: "Expected the end of the line ... found '+='"); the README's and Service.md's examples already
 			use `requests += 2` / `balance -= amount`; each the same as `c = c + 5` - checked for overflow and division
 			by 0 the same way; with L7.3
 		[ ] L7.4 `if` as a value: `string size = if a > 5 then "big" else "small"`
 		[DONE - 61.3] L7.5 do-while: the body runs at least once
-		[ ] L7.6 Guards in match: `case x if x < 0`
+		[MOVED to 66.5] L7.6 Guards in match: `case x if x < 0`
 		[DONE 2026-11-22] L7.7 Ranges in match cases: `case 0...9` - with 33.2f
 		[DONE - 62.2] L7.8 `assert cond, "message"` - an AssertionError when false
+		[ ] L7.11 Guards in a match that gives a value: `x if x < 0 : "negative"` (from 66.5, D.246 - a
+			statement only today)
+		[ ] L7.12 `**` on int128 / int256 / decimal / money, and wrapping with `[numbers] overflowWrap` or in an
+			`unchecked` block (from 66.3 - an error "comes later" / always checked today)
 		[ ] L7.9 A range in a number of steps (user, 2026-11-22 - Q.041, left out for now as it may confuse):
 			`for x in 0.0...2.5 step %5` - 5 equal steps, the size worked out (0.5)
 	L8 Types, enums and structs
@@ -1079,7 +1132,7 @@ Each time a task or section is finished, this list is checked for items the curr
 	L9 Errors
 		[ ] L9.3 `Result<Customer, DatabaseError> customer = database.getCustomer(id)` (user, 2026-11-27) - a value or its
 			error in one, as Rust's Result, beside Fusion's `Customer, Error function` (Task 26) - to discuss
-		[ ] L9.1 `?` after a call: return its error from this function at once (`loadConfig("x")?`)
+		[MOVED to 67.3] L9.1 `?` after a call: return its error from this function at once (`loadConfig("x")?`)
 		[POSTPONED - with each feature] L9.2 More error types (Task 26 list, 2026-10-16): NetworkError /
 			TimeoutError (a network module), ParseError (JSON / data modules), CancelledError
 			(threads), AssertionError (an `assert` statement - built 62.2), NotSupportedError (a backend that

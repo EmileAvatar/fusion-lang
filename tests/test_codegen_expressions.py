@@ -240,13 +240,14 @@ class TestBinaryOperations:
         assert result == '(a || b)'
 
     def test_power(self):
-        """Test power: a ** b -> pow(a, b) and adds math.h"""
+        """Test power: a double's a ** b -> pow and adds math.h (whole numbers: tests/test_power.py, 66.3)"""
         gen = CCodeGenerator()
         left = IdentifierExpr(location=loc(), name='a')
         right = IdentifierExpr(location=loc(), name='b')
-        node = BinaryExpr(location=loc(), left=left, operator='**', right=right)
+        node = BinaryExpr(location=loc(), left=left, operator='**', right=right,
+                          inferred_type=PrimitiveType(location=loc(), name='double'))
         result = gen.visit_BinaryExpr(node)
-        assert result == 'pow(a, b)'
+        assert result == 'pow((double)(a), (double)(b))'
         assert '<math.h>' in gen.includes
 
 

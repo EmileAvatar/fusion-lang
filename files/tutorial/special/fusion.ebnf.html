@@ -57,7 +57,7 @@ pre { margin: 0; padding: 10px 14px; background: var(--code-bg); border-top: 1px
 <!-- /fusion-sheet-bar -->
 <header id="top"><h1>Fusion grammar</h1>
 <p class="sub">files/fusion.ebnf, one card per entry - written by tools/ebnf_html.py; do not edit by hand. A task links to files/FEATURES.md (a finished one to the archive), a decision to Decisions.md.</p>
-<div class="legend"><span><i class="dot built"></i>built (90)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (4)</span></div>
+<div class="legend"><span><i class="dot built"></i>built (91)</span><span><i class="dot planned"></i>planned / postponed / partial (8)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (4)</span></div>
 <div class="intro">Fusion Programming Language - EBNF Grammar
 
 No version number until the compiler hosts itself (FEATURES 35.7).
@@ -87,7 +87,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#control-flow">Control flow</a>
 <div class="rules"><a href="#control-flow-if-statement">if_statement</a>, <a href="#control-flow-for-statement">for_statement</a>, <a href="#control-flow-for-statement">loop_label</a>, <a href="#control-flow-foreach-statement">foreach_statement</a>, <a href="#control-flow-iterable">iterable</a>, <a href="#control-flow-while-statement">while_statement</a>, <a href="#control-flow-loop-statement">loop_statement</a>, <a href="#control-flow-do-while-statement">do_while_statement</a>, <a href="#control-flow-with-part">with_part</a>, <a href="#control-flow-with-part">check_line</a>, <a href="#control-flow-match-statement">match_statement</a>, <a href="#control-flow-match-case">match_case</a>, <a href="#control-flow-match-case">match_else</a>, <a href="#control-flow-match-case">case_body</a>, <a href="#control-flow-match-expression">match_expression</a>, <a href="#control-flow-match-expression">value_case</a>, <a href="#control-flow-pattern">pattern</a>, <a href="#control-flow-try-statement">try_statement</a></div>
 <a class="sec" href="#expressions-lowest-precedence-first">Expressions (lowest precedence first)</a>
-<div class="rules"><a href="#expressions-lowest-precedence-first-expression">expression</a>, <a href="#expressions-lowest-precedence-first-conditional">conditional</a>, <a href="#expressions-lowest-precedence-first-coalesce">coalesce</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_or</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_and</a>, <a href="#expressions-lowest-precedence-first-equality">equality</a>, <a href="#expressions-lowest-precedence-first-comparison">comparison</a>, <a href="#expressions-lowest-precedence-first-comparison">additive</a>, <a href="#expressions-lowest-precedence-first-comparison">multiplicative</a>, <a href="#expressions-lowest-precedence-first-unary">unary</a>, <a href="#expressions-lowest-precedence-first-postfix">postfix</a>, <a href="#expressions-lowest-precedence-first-member-name">member_name</a>, <a href="#expressions-lowest-precedence-first-primary">primary</a>, <a href="#expressions-lowest-precedence-first-lambda">lambda</a>, <a href="#expressions-lowest-precedence-first-argument-list">argument_list</a>, <a href="#expressions-lowest-precedence-first-argument">argument</a></div>
+<div class="rules"><a href="#expressions-lowest-precedence-first-expression">expression</a>, <a href="#expressions-lowest-precedence-first-conditional">conditional</a>, <a href="#expressions-lowest-precedence-first-coalesce">coalesce</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_or</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_and</a>, <a href="#expressions-lowest-precedence-first-equality">equality</a>, <a href="#expressions-lowest-precedence-first-comparison">comparison</a>, <a href="#expressions-lowest-precedence-first-comparison">additive</a>, <a href="#expressions-lowest-precedence-first-comparison">multiplicative</a>, <a href="#expressions-lowest-precedence-first-unary">unary</a>, <a href="#expressions-lowest-precedence-first-power">power</a>, <a href="#expressions-lowest-precedence-first-postfix">postfix</a>, <a href="#expressions-lowest-precedence-first-member-name">member_name</a>, <a href="#expressions-lowest-precedence-first-primary">primary</a>, <a href="#expressions-lowest-precedence-first-lambda">lambda</a>, <a href="#expressions-lowest-precedence-first-argument-list">argument_list</a>, <a href="#expressions-lowest-precedence-first-argument">argument</a></div>
 <a class="sec" href="#literals">Literals</a>
 <div class="rules"><a href="#literals-literal">literal</a>, <a href="#literals-integer-literal">integer_literal</a>, <a href="#literals-float-literal">float_literal</a>, <a href="#literals-float-literal">exponent</a>, <a href="#literals-string-literal">string_literal</a>, <a href="#literals-string-literal">interpolation</a>, <a href="#literals-char-literal">char_literal</a>, <a href="#literals-boolean-literal">boolean_literal</a>, <a href="#literals-array-literal">array_literal</a>, <a href="#literals-escape-sequence">escape_sequence</a>, <a href="#literals-digits">digits</a>, <a href="#literals-digits">digit</a>, <a href="#literals-digits">hex_digit</a>, <a href="#literals-digits">binary_digit</a>, <a href="#literals-digits">octal_digit</a></div>
 <a class="sec" href="#classes">Classes</a>
@@ -105,7 +105,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#keywords-src-lexer-keywords-py">Keywords (src/lexer/keywords.py)</a>
 <a class="sec" href="#operator-precedence-highest-first">Operator precedence (highest first)</a>
 <a class="sec" href="#planned-designed-not-built">Planned - designed, not built</a>
-<div class="rules"><a href="#planned-designed-not-built-money-literal">money_literal</a>, <a href="#planned-designed-not-built-duration-literal">duration_literal</a>, <a href="#planned-designed-not-built-switch-statement">switch_statement</a>, <a href="#planned-designed-not-built-switch-statement">elif_clause</a>, <a href="#planned-designed-not-built-loop-statement">loop_statement</a>, <a href="#planned-designed-not-built-property-declaration">property_declaration</a>, <a href="#planned-designed-not-built-fixed-size-type">fixed_size_type</a>, <a href="#planned-designed-not-built-shared-declaration">shared_declaration</a>, <a href="#planned-designed-not-built-pointer-type">pointer_type</a>, <a href="#planned-designed-not-built-service-declaration">service_declaration</a>, <a href="#planned-designed-not-built-service-declaration">service_class</a>, <a href="#planned-designed-not-built-service-declaration">service_run</a>, <a href="#planned-designed-not-built-service-declaration">service_setting</a>, <a href="#planned-designed-not-built-service-declaration">service_group</a>, <a href="#planned-designed-not-built-service-declaration">hotpath_function</a>, <a href="#planned-designed-not-built-go-statement">go_statement</a>, <a href="#planned-designed-not-built-go-statement">await_expression</a>, <a href="#planned-designed-not-built-go-statement">async_function</a>, <a href="#planned-designed-not-built-go-statement">channel_send</a>, <a href="#planned-designed-not-built-go-statement">channel_receive</a>, <a href="#planned-designed-not-built-annotation">annotation</a>, <a href="#planned-designed-not-built-unsafe-block">unsafe_block</a></div></nav>
+<div class="rules"><a href="#planned-designed-not-built-money-literal">money_literal</a>, <a href="#planned-designed-not-built-duration-literal">duration_literal</a>, <a href="#planned-designed-not-built-loop-statement">loop_statement</a>, <a href="#planned-designed-not-built-property-declaration">property_declaration</a>, <a href="#planned-designed-not-built-fixed-size-type">fixed_size_type</a>, <a href="#planned-designed-not-built-shared-declaration">shared_declaration</a>, <a href="#planned-designed-not-built-pointer-type">pointer_type</a>, <a href="#planned-designed-not-built-service-declaration">service_declaration</a>, <a href="#planned-designed-not-built-service-declaration">service_class</a>, <a href="#planned-designed-not-built-service-declaration">service_run</a>, <a href="#planned-designed-not-built-service-declaration">service_setting</a>, <a href="#planned-designed-not-built-service-declaration">service_group</a>, <a href="#planned-designed-not-built-service-declaration">hotpath_function</a>, <a href="#planned-designed-not-built-go-statement">go_statement</a>, <a href="#planned-designed-not-built-go-statement">await_expression</a>, <a href="#planned-designed-not-built-go-statement">async_function</a>, <a href="#planned-designed-not-built-go-statement">channel_send</a>, <a href="#planned-designed-not-built-go-statement">channel_receive</a>, <a href="#planned-designed-not-built-annotation">annotation</a>, <a href="#planned-designed-not-built-unsafe-block">unsafe_block</a></div></nav>
 <main>
 <h2 id="layout-and-block-styles">Layout and block styles</h2>
 <div class="card" id="layout-and-block-styles-1">
@@ -462,13 +462,17 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
 </div>
 <div class="card" id="statements-assignment">
 <div class="head">
-<span class="task">-</span>
+<a class="task" href="../../../task/featuresArchive.md">66.1</a>
 <span class="status built">built</span>
 <div class="comment">The target: a variable, an element, a field - x = 1, a[0] = 1, m[&quot;k&quot;] = 2, p.x = 3.
-   Assignment is a statement, never an expression; only &quot;=&quot; (no += - PLANNED)</div>
+   Assignment is a statement, never an expression. `c += 5` is `c = c + 5`, `i++` is `i = i + 1` - checked the same
+   way; ++ / -- on whole numbers only; a target that calls a function is an error (66.1, 66.2, D.247)</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">assignment</span> <span class="o">=</span> <span class="nt">postfix</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">;</span></pre>
+<pre><span class="rule">assignment</span> <span class="o">=</span>
+      <span class="nt">postfix</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span>
+    <span class="o">|</span> <span class="nt">postfix</span> <span class="o">(</span> <span class="s">&quot;+=&quot;</span> <span class="o">|</span> <span class="s">&quot;-=&quot;</span> <span class="o">|</span> <span class="s">&quot;*=&quot;</span> <span class="o">|</span> <span class="s">&quot;/=&quot;</span> <span class="o">|</span> <span class="s">&quot;%=&quot;</span> <span class="o">|</span> <span class="s">&quot;**=&quot;</span> <span class="o">)</span> <span class="nt">expression</span>
+    <span class="o">|</span> <span class="nt">postfix</span> <span class="o">(</span> <span class="s">&quot;++&quot;</span> <span class="o">|</span> <span class="s">&quot;--&quot;</span> <span class="o">)</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="statements-return-statement">
 <div class="head">
@@ -503,12 +507,12 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
 <div class="head">
 <a class="task" href="../../../task/featuresArchive.md">18.3</a>
 <span class="status built">built</span>
-<div class="comment">Inside a condition (if, else if, while) &quot;=&quot; compares, the same as &quot;==&quot; (Task 18.3.5)</div>
+<div class="comment">Inside a condition (if, else if, while) &quot;=&quot; compares, the same as &quot;==&quot; (Task 18.3.5); elif is else if (D.248)</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">if_statement</span> <span class="o">=</span>
     <span class="s">&quot;if&quot;</span> <span class="nt">expression</span> <span class="nt">block</span>
-    <span class="o">{</span> <span class="s">&quot;else&quot;</span> <span class="s">&quot;if&quot;</span> <span class="nt">expression</span> <span class="nt">block</span> <span class="o">}</span>
+    <span class="o">{</span> <span class="o">(</span> <span class="s">&quot;else&quot;</span> <span class="s">&quot;if&quot;</span> <span class="o">|</span> <span class="s">&quot;elif&quot;</span> <span class="o">)</span> <span class="nt">expression</span> <span class="nt">block</span> <span class="o">}</span>
     <span class="o">[</span> <span class="s">&quot;else&quot;</span> <span class="nt">block</span> <span class="o">]</span>
     <span class="o">[</span> <span class="nt">end_marker</span> <span class="s">&quot;if&quot;</span> <span class="o">]</span> <span class="o">;</span></pre>
 </div>
@@ -594,14 +598,17 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <a class="task" href="../../../task/featuresArchive.md">25.3</a>
 <span class="status built">built</span>
 <div class="comment">Task 25.3: a match statement - indented, braced or closed by End match. A case body is a
-   block, or one statement after &quot;:&quot;. `fall match` falls through until break (30.13)</div>
+   block, or one statement after &quot;:&quot;. `fall match` falls through until break (30.13). `switch` is another word for
+   match; default the preferred word for the rest - one of default / else / _, once (66.4, D.248). A guard: the
+   case is chosen when its values match and the guard holds; a name that isn&#x27;t an enum value takes the value
+   (case x if x &lt; 0); a guarded case never makes the match complete (66.5, D.246)</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">match_statement</span> <span class="o">=</span>
-    <span class="o">[</span> <span class="s">&quot;fall&quot;</span> <span class="o">]</span> <span class="s">&quot;match&quot;</span> <span class="nt">expression</span>
+    <span class="o">[</span> <span class="s">&quot;fall&quot;</span> <span class="o">]</span> <span class="o">(</span> <span class="s">&quot;match&quot;</span> <span class="o">|</span> <span class="s">&quot;switch&quot;</span> <span class="o">)</span> <span class="nt">expression</span>
     <span class="o">(</span> <span class="nt">INDENT</span> <span class="nt">match_case</span> <span class="o">{</span> <span class="nt">match_case</span> <span class="o">}</span> <span class="o">[</span> <span class="nt">match_else</span> <span class="o">]</span> <span class="nt">DEDENT</span>
     <span class="o">|</span> <span class="s">&quot;{&quot;</span> <span class="nt">match_case</span> <span class="o">{</span> <span class="nt">match_case</span> <span class="o">}</span> <span class="o">[</span> <span class="nt">match_else</span> <span class="o">]</span> <span class="s">&quot;}&quot;</span> <span class="o">)</span>
-    <span class="o">[</span> <span class="nt">end_marker</span> <span class="s">&quot;match&quot;</span> <span class="o">]</span> <span class="o">;</span></pre>
+    <span class="o">[</span> <span class="nt">end_marker</span> <span class="o">(</span> <span class="s">&quot;match&quot;</span> <span class="o">|</span> <span class="s">&quot;switch&quot;</span> <span class="o">)</span> <span class="o">]</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="control-flow-match-case">
 <div class="head">
@@ -610,8 +617,8 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <div class="comment">&nbsp;</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">match_case</span> <span class="o">=</span> <span class="s">&quot;case&quot;</span> <span class="nt">pattern</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">pattern</span> <span class="o">}</span> <span class="nt">case_body</span> <span class="o">;</span>
-<span class="rule">match_else</span> <span class="o">=</span> <span class="o">(</span> <span class="s">&quot;else&quot;</span> <span class="o">|</span> <span class="s">&quot;_&quot;</span> <span class="o">|</span> <span class="s">&quot;case&quot;</span> <span class="s">&quot;_&quot;</span> <span class="o">)</span> <span class="nt">case_body</span> <span class="o">;</span>
+<pre><span class="rule">match_case</span> <span class="o">=</span> <span class="s">&quot;case&quot;</span> <span class="nt">pattern</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">pattern</span> <span class="o">}</span> <span class="o">[</span> <span class="s">&quot;if&quot;</span> <span class="nt">expression</span> <span class="o">]</span> <span class="nt">case_body</span> <span class="o">;</span>
+<span class="rule">match_else</span> <span class="o">=</span> <span class="o">(</span> <span class="s">&quot;default&quot;</span> <span class="o">|</span> <span class="s">&quot;else&quot;</span> <span class="o">|</span> <span class="s">&quot;_&quot;</span> <span class="o">|</span> <span class="s">&quot;case&quot;</span> <span class="s">&quot;_&quot;</span> <span class="o">)</span> <span class="nt">case_body</span> <span class="o">;</span>
 <span class="rule">case_body</span>  <span class="o">=</span> <span class="s">&quot;:&quot;</span> <span class="nt">statement</span> <span class="o">|</span> <span class="nt">block</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="control-flow-match-expression">
@@ -623,10 +630,10 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">match_expression</span> <span class="o">=</span>
-    <span class="s">&quot;match&quot;</span> <span class="nt">expression</span>
+    <span class="o">(</span> <span class="s">&quot;match&quot;</span> <span class="o">|</span> <span class="s">&quot;switch&quot;</span> <span class="o">)</span> <span class="nt">expression</span>
     <span class="o">(</span> <span class="s">&quot;{&quot;</span> <span class="nt">value_case</span> <span class="o">{</span> <span class="o">(</span> <span class="s">&quot;,&quot;</span> <span class="o">|</span> <span class="nt">NEWLINE</span> <span class="o">)</span> <span class="nt">value_case</span> <span class="o">}</span> <span class="s">&quot;}&quot;</span>
     <span class="o">|</span> <span class="nt">INDENT</span> <span class="nt">value_case</span> <span class="o">{</span> <span class="nt">NEWLINE</span> <span class="nt">value_case</span> <span class="o">}</span> <span class="nt">DEDENT</span> <span class="o">)</span> <span class="o">;</span>
-<span class="rule">value_case</span> <span class="o">=</span> <span class="o">(</span> <span class="nt">pattern</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">pattern</span> <span class="o">}</span> <span class="o">|</span> <span class="s">&quot;_&quot;</span> <span class="o">|</span> <span class="s">&quot;else&quot;</span> <span class="o">)</span> <span class="s">&quot;:&quot;</span> <span class="nt">expression</span> <span class="o">;</span></pre>
+<span class="rule">value_case</span> <span class="o">=</span> <span class="o">(</span> <span class="nt">pattern</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">pattern</span> <span class="o">}</span> <span class="o">|</span> <span class="s">&quot;_&quot;</span> <span class="o">|</span> <span class="s">&quot;default&quot;</span> <span class="o">|</span> <span class="s">&quot;else&quot;</span> <span class="o">)</span> <span class="s">&quot;:&quot;</span> <span class="nt">expression</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="control-flow-pattern">
 <div class="head">
@@ -731,7 +738,16 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
     <span class="o">|</span> <span class="s">&quot;(&quot;</span> <span class="nt">type</span> <span class="s">&quot;)&quot;</span> <span class="nt">unary</span>                       <span class="c">(* a cast in front: (Shape)aCircle - D.082 *)</span>
     <span class="o">|</span> <span class="nt">passing</span> <span class="nt">unary</span>                            <span class="c">(* byVal a - a copy; byRef a - shared (32.10a) *)</span>
     <span class="o">|</span> <span class="s">&quot;readonly&quot;</span> <span class="nt">unary</span>                         <span class="c">(* f(readonly a) - the caller&#x27;s demand (48.3) *)</span>
-    <span class="o">|</span> <span class="nt">postfix</span> <span class="o">;</span></pre>
+    <span class="o">|</span> <span class="nt">power</span> <span class="o">;</span></pre>
+</div>
+<div class="card" id="expressions-lowest-precedence-first-power">
+<div class="head">
+<a class="task" href="../../../task/featuresArchive.md">66.3</a>
+<span class="status built">built</span>
+<div class="comment">Task 66.3 (D.245): above unary minus, right to left - 2 ** 3 ** 2 is 512, -2 ** 2 is -4</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">power</span> <span class="o">=</span> <span class="nt">postfix</span> <span class="o">[</span> <span class="s">&quot;**&quot;</span> <span class="nt">unary</span> <span class="o">]</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="expressions-lowest-precedence-first-postfix">
 <div class="head">
@@ -1169,8 +1185,8 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <a class="task" href="../../../task/featuresArchive.md">61</a>
 <span class="status built">built</span>
 <div class="comment">A keyword can&#x27;t be a name (after &quot;.&quot; it may be a member name):
-   Control:      if else for while loop match case break continue return try catch finally
-                 throw go async await End end
+   Control:      if else elif for while loop do assert match switch case default break continue
+                 return try catch finally throw go async await End end
    Declarations: function func class struct interface enum Enum inherits implements property
                  get set import new cast namespace module
    Modifiers:    public private internal protected static virtual override abstract sealed
@@ -1183,9 +1199,8 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
    message code _ (SYN.041)
 
    Reserved for a planned feature - an error as a name that says what for (Task 61, D.162):
-   check unsafe hotpath extern switch elif assert channel lock where defer comptime union
-   choice operator yield
-   Reserved for future use: export using default typeof sizeof nameof select atomic
+   check unsafe hotpath extern channel lock where defer comptime union choice operator yield
+   Reserved for future use: export using typeof sizeof nameof select atomic
    transaction goto delete volatile synchronized self base ref out mut move macro type record
    trait impl</div>
 <a class="top" href="#top">top</a>
@@ -1197,15 +1212,16 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <span class="task">-</span>
 <span class="status built">built</span>
 <div class="comment">1. postfix:        () [] . ?.
-   2. unary:          - ! not  (Type)x  byVal byRef readonly
-   3. multiplicative: * / %
-   4. additive:       + -
-   5. comparison:     &lt; &gt; &lt;= &gt;=
-   6. equality:       == != === !== (&quot;=&quot; inside a condition), is [not] null / Type
-   7. and &amp;&amp;
-   8. or ||
-   9. ??
-   10. ? :
+   2. power:          ** (right to left)
+   3. unary:          - ! not  (Type)x  byVal byRef readonly
+   4. multiplicative: * / %
+   5. additive:       + -
+   6. comparison:     &lt; &gt; &lt;= &gt;=
+   7. equality:       == != === !== (&quot;=&quot; inside a condition), is [not] null / Type
+   8. and &amp;&amp;
+   9. or ||
+   10. ??
+   11. ? :
    Ranges (...) are not an operator: they belong to for / foreach and to case patterns</div>
 <a class="top" href="#top">top</a>
 </div>
@@ -1216,9 +1232,6 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <span class="task">-</span>
 <span class="status notbuilt">not built</span>
 <div class="comment">Operators the lexer reads and the parser rejects today:
-   +=  -=  *=  /=  %=  **=  - compound assignment
-   **                       - power
-   ++  --                   - increment / decrement
    ?[                       - a guarded index
    &lt;&gt;                       - another spelling of != (VB)</div>
 <a class="top" href="#top">top</a>
@@ -1241,16 +1254,6 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">duration_literal</span> <span class="o">=</span> <span class="nt">digits</span> <span class="o">(</span> <span class="s">&quot;ms&quot;</span> <span class="o">|</span> <span class="s">&quot;s&quot;</span> <span class="o">|</span> <span class="s">&quot;min&quot;</span> <span class="o">|</span> <span class="s">&quot;h&quot;</span> <span class="o">|</span> <span class="s">&quot;us&quot;</span> <span class="o">|</span> <span class="s">&quot;ns&quot;</span> <span class="o">)</span> <span class="o">;</span></pre>
-</div>
-<div class="card" id="planned-designed-not-built-switch-statement">
-<div class="head">
-<a class="task" href="../../../Decisions.md">SYN.018</a>
-<span class="status planned">planned</span>
-<div class="comment">SYN.018 / D.065: aliases</div>
-<a class="top" href="#top">top</a>
-</div>
-<pre><span class="rule">switch_statement</span> <span class="o">=</span> <span class="s">&quot;switch&quot;</span> <span class="nt">expression</span> <span class="o">(</span> <span class="nt">INDENT</span> <span class="nt">match_case</span> <span class="o">{</span> <span class="nt">match_case</span> <span class="o">}</span> <span class="o">[</span> <span class="nt">match_else</span> <span class="o">]</span> <span class="nt">DEDENT</span> <span class="o">)</span> <span class="o">;</span>
-<span class="rule">elif_clause</span>      <span class="o">=</span> <span class="s">&quot;elif&quot;</span> <span class="nt">expression</span> <span class="nt">block</span> <span class="o">;</span>          <span class="c">(* the same as else if *)</span></pre>
 </div>
 <div class="card" id="planned-designed-not-built-loop-statement">
 <div class="head">

@@ -8390,3 +8390,50 @@ sections; `fusion.toml` on 3 pages (now settings.toml - D.229); the home page's 
 
 #### 65.6 The JS (after C)
 - site.js: what is left for the browser - the sheet on the right; anything else the tool can't do
+
+## Task 66 (done 2026-12-06) - Small syntax gaps (user, 2026-12-06 - D.245-D.248)
+
+Settings: none (each form is a fixed rule; no switch needed - a project that dislikes `++` simply doesn't write it).
+The lexer already reads every token (`+=`, `**`, `++`, `**=`); `switch` and `elif` are reserved words today.
+
+#### 66.1 Compound assignment `+= -= *= /= %= **=` (Q.117)
+- Parser: after an assignable target (a name, a field, `a[i]`, a Map entry), a compound operator - a new node
+  `CompoundAssignStmt(target, op, value)`
+- Checker: the same rules as `target = target op value` (types, readonly / const, ownership); the target worked out
+  once - `a[next()] += 1` calls `next()` once
+- C: through the existing binary-operator code, so overflow, division by 0 and `fmod` behave as with `+ - * / %`;
+  a string's `+=` appends in place
+- Tests: tests/test_compound_assign.py - each operator on each number type, overflow, by 0, a field, an array
+  slot, a Map entry, a readonly target an error, a string; README's and Service.md's examples compile
+
+#### 66.2 `++` / `--` (Q.117)
+- A statement only: `i++` / `i--` (and `++i`?) - the same as `i += 1`; inside an expression a clear error that says
+  "a statement only - write i += 1 on its own line"
+- Tests in test_compound_assign.py
+
+#### 66.3 `**` power (Q.115)
+- Precedence and grouping as decided; whole numbers by a checked loop in the run-time (`fusion_pow_int`), doubles
+  by `pow`; a constant `2 ** 10` worked out while compiling (comptime level 1)
+- tests/test_power.py
+
+#### 66.4 `switch` / `elif` (Q.118)
+- `switch` read as `match` (statement and value forms); `elif` as `else if` - indented, braces and `End if`
+- Taken off the reserved-words list; the editors' grammar rebuilt (`build_grammar.py --vsix`)
+- tests/test_switch_elif.py
+
+#### 66.5 Match guards (Q.116)
+- `MatchCase.guard` (and `MatchArm.guard` for a match value); the name bound like an enum's data
+- Coverage: a guarded case never makes the match complete
+- tests/test_match_guards.py, with Rule 4b - a guard on a nullable value, with and without `case null`
+
+#### 66.6 The documents
+- SYNTAX_REFERENCE (one example each -> examples/01_basics), spec 070-ControlFlow and the operators page,
+  files/fusion.ebnf (+ `tools/ebnf_html.py`), the site's lessons (`tools/site_lessons.py`), Decisions (SYN.018,
+  SYN.020, SYN.022, SYN.035, L7 lines), FeatureTree, the showcase
+- Ship with `--full` when 66 is complete
+
+#### Built
+- 66.1-66.5 as planned; `a[next()] += 1` is an error (written in full), not worked out once; a short / byte
+  compound goes back to its type through toShort / toByte (checked); `default` a keyword, `else` / `_` still
+  accepted (one of them, once); a guard in a match value comes later (L7.11); `**` on wide numbers, decimal
+  and money later, and never wraps yet (L7.12); the self-hosted lexer knows switch / default / elif

@@ -115,10 +115,10 @@ void function variables() {
     int x = 1, y = 2, z = 3
     // [built] Number literals: hex, binary, octal, and _ to group digits
     int flags = 0xFF + 0b1010 + 0o17 + 1_000_000
-    // [designed] Compound assignment
+    // [built] Compound assignment - the long form, checked the same way (66.1, D.247)
     count += 5
     count *= 2
-    // [idea] ++ and -- as statements only (never inside an expression)
+    // [built] ++ and -- as statements only (never inside an expression), whole numbers only (66.2)
     count++
 }
 
@@ -364,7 +364,7 @@ void function operators() {
     if a > 0 and not (b > 5 or a < 0) {
         print("ok")
     }
-    // [designed] ** for powers
+    // [built] ** for powers - above unary minus, right to left; whole numbers checked (66.3, D.245)
     int cube = a ** 3
     // [designed] Bit operators
     int bits = (a & 0xF) | (b << 2) ^ ~a
@@ -480,7 +480,7 @@ void function controlFlow(int n) {
     // [built] if / else if / else
     if n > 10 {
         print("big")
-    } elif n > 5 {                // [designed] elif: an alias for else if (less typing)
+    } elif n > 5 {                // [built] elif: the same as else if (66.4, D.248)
         print("medium")
     } else {
         print("small")
@@ -537,15 +537,16 @@ void function controlFlow(int n) {
         }
         else: print("other")
     }
-    // [designed] switch: an alias for match - the two are interchangeable (user, 2026-10-23)
+    // [built] switch: another word for match; case and default the preferred words (66.4, D.248)
     switch n {
         case 0: print("zero")
-        else: print("not zero")
+        default: print("not zero")
     }
-    // [idea] Guards in match: a case with a condition
+    // [built] Guards in match: a case with a condition; a new name takes the value (66.5, D.246)
     match n {
         case x if x < 0: print("negative")
-        else: print("not negative")
+        case 1...9 if n % 2 == 0: print("small even")
+        default: print("other")
     }
     // [idea] Ranges in match cases
     match n {

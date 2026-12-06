@@ -58,11 +58,11 @@ SYN.014 [PLANNED] Duration literals: `500ms`, `5s`, `2min` an int of millisecond
 SYN.015 [REJECTED] An `I` prefix on interface names
 SYN.016 [BUILT] Identifiers are ASCII; Trojan Source and look-alike letters are rejected
 SYN.017 [BUILT] `_` for an unused `match` field
-SYN.018 [DESIGN] `switch` as an alias of `match` (VB.NET); `elif` for `else if`
-SYN.019 [DESIGN] `loop { }` - no break / return inside is a compile error; the keyword may be dropped
-SYN.020 [DESIGN] `++` / `--` as statements only, never inside an expression
+SYN.018 [BUILT] `switch` as an alias of `match`; `default` for the rest; `elif` for `else if` (D.248, Task 66.4)
+SYN.019 [BUILT] `loop { }` - built as SYN.045 (Task 61.2)
+SYN.020 [BUILT] `++` / `--` as statements only, never inside an expression; compound assignment `+=` ... (D.247, Task 66.1, 66.2)
 SYN.021 [PARTIAL] `if` as a value [DESIGN]; do-while [BUILT 61.3, D.231]
-SYN.022 [PARTIAL] Guards and ranges in match cases: ranges `case 0...9` built (33.2f, D.169); guards `case x if x < 0` designed
+SYN.022 [PARTIAL] Guards and ranges in match cases: ranges `case 0...9` built (33.2f, D.169); guards `case x if x < 0` built in a match statement (66.5, D.246); in a match that gives a value designed
 SYN.023 [BUILT] `assert cond, "message"` - all constants: checked while compiling; else an AssertionError while running, left out of a release build (D.238, Task 62.2)
 SYN.024 [BUILT] Type tests `if s is string`; `typeOf(x)` as text (32.5a, 32.7)
 SYN.025 [DESIGN] Extension methods (`extend string { }`); function overloading by parameter types
@@ -75,7 +75,7 @@ SYN.031 [POSTPONED] `'` comments (VB style) - off so `'c'` works; maybe only at 
 SYN.032 [DESIGN] `#Region` / `#End Region`; documentation comments; documentation written from them
 SYN.033 [PARTIAL] Loop checks: a `with` part after the body holding `check` blocks (Task 56, D.214-D.220); loop labels; an iteration limit (`[safety] maxIterations`) [BUILT 56]; `check interrupt(...)` with Task 42 (42.26, 42.27) [DESIGN]
 SYN.034 [PARTIAL] The `...` operator: variadic `string... args` of main and `int... numbers` / `T... items` built - of one type, or a pack of types (33.2e); ranges `1...100` with a step built (33.2f, 33.2g, D.169, D.170); ranges over decimals and money built (47.6); spread `[...a, ...b]` designed
-SYN.035 [DESIGN] `**` (power) - read by the lexer, not built; annotations `@name(...)`
+SYN.035 [PARTIAL] `**` (power) built (66.3, D.245); annotations `@name(...)` designed (Task 69.1)
 SYN.036 [DESIGN] `'''` comment blocks; comment levels 0-5; coding hints
 SYN.037 [DESIGN] Semicolons accepted; reading code written in other languages' syntax
 SYN.038 [DESIGN] A minimum variable-name length in strict mode (default 3; loop counters and type parameters excepted)
@@ -543,5 +543,9 @@ SET.025 [POSTPONED] Precepts: `c.precept.fusion`, `java.precept.fusion`, ... - a
 | D.242 | Renaming as it is imported (Q.112 A): `{ square as sq }`, `from geometry import square as sq`, `import geometry.square as sq` - known only as `sq` in that file | a name that clashes with the file's own, or a long one | MOD.005 | 2026-11-28 | files/spec/150-Modules.md | ACTIVE (built 63.2) |
 | D.243 | Grouped import blocks (Q.113, user): `import` alone, then one import per indented line - or `import { ... }`; one import per line stays the default style in the documents and examples | some developers prefer a block | MOD.008 | 2026-11-28 | files/spec/150-Modules.md | ACTIVE (built 63.3) |
 | D.244 | `string b = a` copies (Q.114 A, user): a string acts as a value, as an int does - assigning, passing, storing and returning copy it; `[strings] assignment = "copy"` (default) / `"move"` - with move a string is owned as a List is: `string b = a` hands it over, `a` can't be used until it gets a new value, `byVal a` copies - for when memory is restricted or strict ownership is wanted | familiar (Java, C#, Python); a project short of memory, or wanting one rule for everything on the heap, switches it | STR.011 | 2026-12-05 | files/Ownership.md truth table 1 | ACTIVE (copy built; the setting planned) |
+| D.245 | `**` power (Q.115 A, user): whole numbers give a whole number, checked for overflow; a double on either side a double; right to left, above `*` and unary minus (`2 ** 3 ** 2` = 512, `-2 ** 2` = -4); a negative whole exponent an error; `**=` too | as Python and maths; no silent change | SYN.035 | 2026-12-06 | files/taskSummary2.md (66.3) | ACTIVE (built 66) |
+| D.246 | Guards in match cases (Q.116 A, user): `case x if x < 0` - a name that isn't an enum value takes the matched value; a guard may follow any case; a guarded case never makes a match complete | short, as Rust / Python / C# | SYN.022 | 2026-12-06 | files/taskSummary2.md (66.5) | ACTIVE (built 66) |
+| D.247 | Compound assignment and `++` / `--` (Q.117 A, user): `+= -= *= /= %= **=` on every number type, `+=` on a string appends; `++` / `--` on whole numbers only, statements only | familiar; each the same as its long form, checked the same way | SYN.020 | 2026-12-06 | files/taskSummary2.md (66.1, 66.2) | ACTIVE (built 66) |
+| D.248 | `switch` another word for `match` (Q.118 A, user); `default` accepted for the rest as well as `else` / `_`, never two of them in one match; `case` and `default` the preferred words - `else` in a match discouraged; `elif` is `else if` | familiar from C, Java, C# | SYN.018 | 2026-12-06 | files/taskSummary2.md (66.4) | ACTIVE (built 66) |
 
 [< Main](Main.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [OpenQuestions >](OpenQuestions.md) <!-- nav -->
