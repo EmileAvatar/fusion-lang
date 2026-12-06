@@ -54,4 +54,57 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 - Done 2026-12-05: Task 65 the site up to date - Learn (61 lessons) and Examples (13 topics, 130 programs) written by
   tools/site_lessons.py, the hand-written pages kept in step by tools/site_reference.py, the site check (links,
   anchors, tags, pages up to date) - its plan in task/taskSummaryArchive.md
-- **Next Action:** the next task - to choose with the user (FEATURES)
+- **Next Action:** the proposal below - waiting for the user (2026-12-05); nothing in FEATURES yet
+
+---
+
+## Proposal (2026-12-05) - the tasks still to add (not approved yet)
+
+From a check of FEATURES and FeatureTree: 14 features decided or designed with no task (Decisions.md lines without a
+FEATURES item), and some stale lines.
+
+#### Clean-up first (documents only)
+- FeatureTree "Still to be implemented": `loop { }`, do-while, `assert`, partial / grouped imports, `private` on
+  top-level items are built - move them out
+- Decisions SYN.019 (`loop { }` [DESIGN]) - built as SYN.045
+
+#### Task 66 Small syntax gaps
+- Compound assignment `+= -= *= /= %=` (L7.10 - README's Services example uses it); `**` power (SYN.035);
+  `++` / `--` as statements (L7.3); `switch` / `elif` aliases (L7.1); match guards (L7.6)
+
+#### Task 67 Errors you can follow
+- Stack traces (FUN.013); errors for tools and AI agents - `fix:` hints, `--errors json` (L2.1, SET.009); `?` after a
+  call (L9.1)
+
+#### Task 68 Classes completed
+- Properties (CLS.011); class constants always static (CLS.012); `virtual` (CLS.018); callbacks and events (MOD.007)
+
+#### Task 69 Annotations and documentation
+- `@annotations` (SYN.035 - the form permissions use, R13.2); doc comments, `#Region` (SYN.032); comment levels,
+  coding hints (SYN.036)
+
+#### Task 70 Copying and settings
+- `copy(x)` / `copyDeep(x)` (MEM.008); `[strings] assignment` (29.7); `[project]` (SET.019); `[threads] enabled`
+  (SET.021); strict-mode extras (SET.022); minimum name length (SYN.038)
+
+#### Task 71 String settings - kinds of string (user, 2026-12-05)
+Settings for a string - per string, or an abstract set (a profile) a string type takes:
+- a maximum capacity (e.g. 5 characters only - `fixed(n)` today), never pooled, copy only, a maximum size, mutable,
+  readonly, a template string (mainly for interpolation - templates built in 29.3)
+- The kinds:
+  1. A small status string, as an enum - a limited range of values
+  2. A normal string - up to 64KB, most strings; pooled or not
+  3. Size classes: 255 bytes, 8KB, 16KB, 32KB, 64KB ... up to 4GB
+  4. Encodings: ASCII, UTF-8, UTF-16
+  5. An ultra large string - up to 4GB
+- With what exists: `fixed(n) string` (47.5), `[strings] maxLength` / `encoding` (built), pooling (29.4), assignment
+  copy / move (29.7, D.244), templates (29.3), paged / memory-mapped strings (STR.010), FSMA's StringPool Data Stack
+  (R11) - questions for the user when it is planned (OpenQuestions)
+- Google AI's string cheat sheet (user, 2026-12-05): files/Research/Strings/Google_string_types.md - encodings,
+  header widths (255B / 64KB / 4GB / unlimited), presets, pooling, SSO, three syntax options, edge cases
+
+#### Into existing tasks
+- The `bit` type (TYP.014) -> Task 41 (HIDL); `--asm` (R12.6) -> Task 36; 35.0b stays under Task 35
+
+#### Suggested order
+- The clean-up; Task 66 (small, makes README's example work); Task 59 (the review before self-hosting); then 67-71

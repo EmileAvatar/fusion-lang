@@ -228,6 +228,7 @@ When a language feature or spec changes, update every affected file without aski
 | A project setting added or changed (`settings.toml` / `.yaml` / `.json` / `.ini`) | **Once the feature is built** (not before): `files/fusionSettings.xml` (the master template - its type, values, default, description, task), `src/config/project_config.py`, spec "Project Configuration", `files/SYNTAX_REFERENCE.md` settings section - `tests/test_settings_formats.py` checks template and compiler agree |
 | A task done (any new, changed or newly decided setting) | `files/showcase/fusion.toml` - a sample showing every setting a finished Fusion will have (the full list: `files/fusionSettings.xml`), tagged [built] / [designed] / [idea] / [rejected] (user, 2026-10-28) |
 | A source file added, renamed or given a new job | that folder's `CLAUDE.md` (one line per file) |
+| Someone else's work added or used - a paper, article, video transcript, picture, library (user, 2026-12-06) | `files/Credits.md` - its authors, link and licence; a paper kept in full only when its licence allows |
 
 ---
 

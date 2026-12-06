@@ -144,3 +144,5 @@ Gemini's review is input, not a decision (Rule 3c). The full text is in `Gemini_
 - `../GooseVsRust.md`: ChatGPT's Goose against Rust, then the FSMA follow-up (handles, named pools, 12 principles)
 - `../../Services/Gemini_Service_Review.md`: Gemini's service review (R3)
 - `Notes/`: the old images (`stack vs heap.jpeg`, the extended PNG)
+
+- **Research papers** (2026-12-06): `Papers/Reading_List.md` - ten papers on arenas, regions, ownership of regions and GPU memory, two in full in `Papers/` (FEATURES R11.14)

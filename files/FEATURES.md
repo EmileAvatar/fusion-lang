@@ -329,6 +329,19 @@ then each point is decided and solved completely. One line per section and per l
 		rollback journal / undo log, a snapshot published at once on commit, a clean rollback on a conflict or an
 		abort; all-or-nothing across several objects. With 42.29 / 42.43 (the `transaction` keyword) - the storage and
 		the language designed together; the rough draft: files/Research/Services/Transactions.md
+	[ ] R11.14 Research papers (user, 2026-12-06 - files/Research/Memory/FSMA/Papers/: a reading list of ten, two in full):
+		When Lifetimes Liberate (OOPSLA 2026, in full) - three allocation modes: non-lexical (as a move), lexically
+			bounded (as a scoped Data Stack) and coallocation into shadow arenas (as a Data Stack freed at once);
+			reachability types - what a value can reach, cyclic structures (R11.12); files and sockets as resources
+		Spegion (ECOOP 2025, in full) - regions the compiler works out, not written by the developer; non-lexical; split
+			into sub-regions; sized allocations - a region never over-filled (FSMA's slabs, Task 71's string sizes);
+			an effect system instead of Rust-like linear types
+		Project Verona (OOPSLA 2024, PLDI 2025) - isolated regions, each its own strategy, one region changed at a time
+			- services owning Data Stacks (R11.2, Task 42); OCaml modes (ICFP 2024) - the compiler choosing stack, heap
+			or in place; serialized heaps (ISMM 2024) - as Goose's relative offsets (R11.11); Bosque (ISMM 2026) -
+			predictable pauses; regions with generational GC (2021) - FSMA's opt-in @gc beside Data Stacks; GPU memory
+			(two papers) - a separate target; huge-page reclamation (ISMM 2025) - the OS side (R14.3)
+		For each: what FSMA takes, a rule or a setting (R11.2, R11.4); the papers' order in Reading_List.md section 4
 	[ ] R11.7 The decisions for the user, then a task (with Task 38 / 42); measured against today's counting (L16.0)
 
 #### R12 From source to machine code: the pipeline, IR, ABI and x86-64 - for Tasks 40 and 41 (user, 2026-11-26) [ ] [index](#index)

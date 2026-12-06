@@ -572,6 +572,8 @@ Want to contribute? See [Contributing](#contributing) above!
 - **Tools and technologies**: Python 3.11+, GCC, pytest, Git / GitHub
 - **Development methodology**: Test-Driven Development (TDD), PLAN FIRST approach
 - **Community**: open-source contributors and the broader programming language community
+- **Everyone whose work Fusion builds on** - papers, articles, videos, tools - with their licences:
+  [files/Credits.md](files/Credits.md)
 
 ### Links
 
