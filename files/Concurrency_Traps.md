@@ -94,9 +94,9 @@ The usual ways first, then Fusion's. The full comparison: files/spec/100-Concurr
 | 15 | Thread leaks, too many threads | Threads that never end, or one per request, exhaust memory | Bounded resources and admission control; every task has an owner and an end | P5, P6 |
 | 16 | UI changed from another thread | Random crashes and drawing glitches | Thread affinity: the UI belongs to one thread and is reached only by messages | P1 |
 | 17 | Contention, false sharing | Correct but slow: threads queue for one lock, or fight over one cache line | Locality: keep hot data per thread; share as little and as briefly as possible | P7, P1, P10 |
-| 18 | Self-deadlock | A request waits on its own service (or a lock taken twice by one thread) - frozen | Never wait on yourself: a call to your own service runs in the same step, or is a compile error | P9, P4 |
-| 19 | Unknown outcome after a timeout | The caller gave up, the request still ran; a retry pays twice | Every request has an id and a final state; a repeat is recognised | P4 |
-| 20 | Hidden blocking | `person.name` looks free but waits in a queue - in a loop, a thousand waits | Make waiting visible: an editor mark, a warning in loops; read a copy once | P10 |
+| 18 | Self-deadlock | A request waits on its own service (or a lock taken twice by one thread) - frozen | Never wait on yourself: a call to your own service runs in the same step, or is a compile error; stuck while running - released (D.264) | P9, P4 |
+| 19 | Unknown outcome after a timeout | The caller gave up, the request still ran; a retry pays twice | Every request has an id and a final state - cancelled while waiting, or known to have run (D.262) | P4 |
+| 20 | Hidden blocking | `person.name` looks free but waits in a queue - in a loop, a thousand waits | Make waiting visible: an editor mark, `[concurrency] warnRouted`; read a copy once (D.265) | P10 |
 | 21 | One slow resource takes every worker | A slow database fills the shared pool; the log and UI stop too | Bulkheads: a pool or limit per resource, timeouts | P7, P6, P4 |
 | 22 | Retry storm | Every caller retries at once and flattens a recovering service | Backoff with jitter, a retry limit, a circuit breaker | P4, P6 |
 | 23 | Two groups that overlap | Two requests each take one part of a split resource and wait for the other's | A group takes all its parts at once, or in one fixed order; a part in one group at a time | P2, P3 |

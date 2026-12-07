@@ -56,6 +56,7 @@ to their creators.
 | [I Spent 18 Months Using Rust And Regret It](https://www.youtube.com/watch?v=7ySVWcFHz98) | `files/Research/RustZig/RustPitfalls.md` |
 | [Why I Don't Like Rust](https://www.youtube.com/watch?v=gKKZvnRYzFI) | `files/Research/RustZig/WhyYoutuberdontlikeRust.md` |
 | [Why Zig over Rust, C, C++, Odin ...](https://www.youtube.com/watch?v=6ausp1qPWfk) | `files/Research/RustZig/whyZig.md` |
+| [Anthropic Didn't Break Encryption. It Broke Something Worse.](https://www.youtube.com/watch?v=cazommw4e8Y) | `files/Research/Security/Post_quantum_crypto_agility.md` |
 
 ---
 

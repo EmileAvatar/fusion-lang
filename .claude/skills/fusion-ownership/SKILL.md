@@ -83,6 +83,9 @@ Handed over = `T b = a`, `b = a`, `x.f = a`, `list.add(a)` / `insert`, `m[k] = a
 
 ## Designed, not built (Task 50 - after Task 48)
 
+- **A struct taken apart** (D.267, L5.4): `int id, string name, _, _ = rec` moves `rec` into its parts -
+  using `rec` after is an error (use after move); the whole struct moves, its fields are never moved out
+  one by one (D.026)
 - **A readonly result** (D.110): `public readonly Engine function getEngine()` - part of the
   signature; the caller gets a read-only borrow. No `readonly` in that function's body
   (`return readonly x` is an error). `byRef` on its result: error. `byVal`: a changeable copy.

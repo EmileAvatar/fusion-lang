@@ -1791,6 +1791,16 @@ For a table that must take far more writes than one writer can - orders being ad
   T3 above
 - **Kafka, Orleans, Akka** split work by key (a partition, a grain, a shard): one writer per key
 
+### 3.15 The service gaps decided (Task 59, 2026-12-06)
+
+Two reviews (files/Research/Services/Service_Review_Notes.md, Gemini_Service_Review.md) found gaps in `service`;
+the user's decisions (D.261-D.266) are listed in files/Service.md "Decided in Task 59" and scheduled as FEATURES
+42.45. In short: a failed group `run` is put back from a copy; every request has a state, so a timed-out one is
+either cancelled before it ran or known to have run (trap 19); a thread finishes its task before its group ends;
+waiting on itself is a compile error and, while running, a stuck service is released (trap 18); a read that
+waits is marked (trap 20); blocking work gets its own worker (trap 21); the compiler picks the cheapest safe way
+to build a service, and a hot path is always the developer's choice.
+
 ---
 
 ## Section 4 - How other languages handle it

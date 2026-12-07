@@ -58,4 +58,9 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 - Done 2026-12-06: Task 66 small syntax gaps (tests/test_compound_assign.py, test_power.py, test_switch_elif.py,
   test_match_guards.py; syntax_compound_power, syntax_elif, syntax_switch_guards) - its plan in
   task/taskSummaryArchive.md; left over: L7.11, L7.12
-- **Next Action:** Task 59 (the research review before self-hosting), then Tasks 67-71 - the user chooses
+- Done 2026-12-06: Task 59 batch 1 - D.249-D.256 (70.7, 70.8, 36.12, 40.14, 43.10, R11.15)
+- Done 2026-12-06: Task 59 batch 2 - D.257-D.260 (42.44, GOL.011)
+- Done 2026-12-06: Task 59 the research review - D.249-D.266 (batch 3: the service gaps, 42.45); 59.5 moved to
+  60.9; R9 (other languages' pitfalls) and R4.7 (Gemini's comparison) stay research - its plan in
+  task/taskSummaryArchive.md
+- **Next Action:** the user chooses - Tasks 67-71, 53, 55, or 35 (self-hosting phase 2)

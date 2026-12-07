@@ -440,10 +440,15 @@ int function total(int... numbers) {
     return t
 }
 
-// [designed] Several return values - only when fusion.toml allows it ([functions]
-//            multiple_returns, off by default). A function that can fail always has its
+// [designed] Several return values (D.267): up to 3 loose values + the Error ([functions]
+//            maxLooseReturns, default 3). A function that can fail always has its
 //            Error last, closest to the function name (built - section 16)
 (int, int) function divide(int a, int b) : (a / b, a % b)
+// [designed] More data: an open struct written in the signature, read by name
+struct(int id, string name, string tel) function getPersonRecord(int id) : (id, "Ada", "555")
+// [designed] Or a declared struct (or an object), named by its type - `struct` optional,
+//            recommended so Person isn't read as a class
+struct Person function getPerson(int id) : Person(id, "Ada", "555")
 
 // [idea] Function overloading by parameter types
 string function describe(int x) : "int {x}"
@@ -460,8 +465,14 @@ void function functions() {
     (int) : int addStep = func(int x) : x + step
     // [designed] Spreading an array into a variadic call
     int t = total(...[1, 2, 3])
-    // [designed] Receiving several return values (only with [functions] multiple_returns)
+    // [designed] Receiving several return values (up to [functions] maxLooseReturns)
     int q, int r = divide(7, 2)
+    // [designed] An open struct: read by name, or taken apart (_ skips one)
+    rec = getPersonRecord(1)
+    print(rec.name)
+    int id, string name, _ = getPersonRecord(1)
+    // [designed] A struct variable taken apart is moved into its parts - rec can't be used after
+    int rid, string rname, _ = rec
     // [designed] Named lambdas inside a function, with a body of several lines
     int function clamp(int v) {
         if v > 10 {

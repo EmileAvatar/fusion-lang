@@ -8437,3 +8437,32 @@ The lexer already reads every token (`+=`, `**`, `++`, `**=`); `switch` and `eli
   compound goes back to its type through toShort / toByte (checked); `default` a keyword, `else` / `_` still
   accepted (one of them, once); a guard in a match value comes later (L7.11); `**` on wide numbers, decimal
   and money later, and never wraps yet (L7.12); the self-hosted lexer knows switch / default / elif
+
+## Task 59 (done 2026-12-06) - Review the research points (user, 2026-11-17 - D.249-D.266)
+
+Settings: none decided here - a point taken as a setting gets its row when its task is built (fusionSettings.xml then).
+Source: files/Research/RustZig/Points.md (sections 1-3, 5, 6), files/Research/Services/Service_Review_Notes.md (R3).
+Each point ends as: **have** (nothing to do), **take** (a decision - before or after self-hosting, a task or an L
+item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to OpenQuestions.md.
+
+#### Already settled since Points.md was written (no question)
+- R1, R2, R5, R7, R9, R10, Z2, Z3, Z6, Z8-Z10, C3-C5, P6, P8, P9, P11 - **have** (Points.md says why)
+- R11 - **skip** (Fusion programs to interfaces)
+- Section 4 `comptime` - done 59.4 (D.237-D.240); section 5 script mode - Task 58 built; running other code while
+  running (59.5) - waits for the interpreter of comptime level 3 (60.7) - **Deferred** to Task 60
+- P4, P5 (stack traces on, `?` recording where) - already Task 67.1, 67.3; P12 shadowing - built (D.200)
+- P3, P10, P15 - notes for the courses (L15.2); P14 - answered (Task 49)
+
+#### Batch 1 - 59.1-59.3 (Q.119-Q.125)
+- R3 written types, R4 enum / union, R6 long call chains, R8 const arrays, Z1 hidden allocations, Z4 cross-compiling,
+  Z5 + C1 allocators / an arena per service, C2 `defer`
+
+#### Batch 2 - 59.7 (after batch 1)
+- P1 async types simple, P2 a retry helper over async (a test), P7 "the pit of success" as a rule, P13 a class
+  declaring its own conversions (`From`)
+
+#### Batch 3 - 59.6 the service gaps R3.1-R3.11 (with Service.md open)
+- Decided here, built with Task 42
+
+#### When done
+- Points.md marked (each point's outcome), FEATURES R4 / R3 lines closed, Task 59 archived

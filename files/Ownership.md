@@ -421,3 +421,4 @@ No thread ever holds two separate services at once (P2), so no circle of waiting
 | 2026-11-14 | One setting for every ownership rule: `[memory] ownership = "strict"` (default, the safest) / `"relaxed"` (a library with no ownership model, a GC alongside it, or manual memory) - replaces `assignment` (D.124, user) |
 | 2026-11-14 | Counting removed where a move proves one owner (48.6) postponed to Task 38 (user) |
 | 2026-11-03 | "move" is the default (48.9) - examples and tests migrated; the tests of "share" itself run with `@pytest.mark.share` |
+| 2026-12-07 | A struct taken apart into variables (`int id, string name, _, _ = rec`) is moved into its parts - `rec` can't be used after; the whole struct moves, as D.026 (D.267, FEATURES L5.4) |

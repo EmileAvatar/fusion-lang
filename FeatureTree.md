@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-06
+Updated: 2026-12-07
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -192,10 +192,13 @@ Concurrency (Task 42) - nothing built yet
    - Split resources [design]        a database split by table, one writer each
    - async / await, go f(x) [design]
    - Machine-fit defaults [design]   default settings and timeouts per resource
+   - Service gaps [designed]         a failed run put back, request states, no waiting on itself, tiers (42.45)
    - Cluster threads [postponed]     over several servers
 
 Syntax
    - Duration literals [planned]     500ms, 5s, 2min
+   - Resources closed [planned]      autoClose; using f = openFile(...) { } finally { }; defer (43.10)
+   - strictTypes, maxChainOnLine [planned]  let / var off; chains one call per line (70.7, 70.8)
    - if as a value [design]
    - Guards in a match value [design]  x if x < 0 : "neg"
    - Extension methods, overloading [design]
@@ -230,7 +233,7 @@ Collections
    - Map add(otherMap), custom hashing [planned]
 
 Functions & errors
-   - Multiple return values [planned]   [functions] multipleReturns
+   - Multiple return values [planned]   up to 3 + the Error ([functions] maxLooseReturns); an open struct in the signature
    - ? after a call, await all [design]
    - extern "C" [design]             call a C function by declaring it
    - Stack traces [design]           every error carries one

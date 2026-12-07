@@ -1,6 +1,6 @@
 # Rust and Zig - the points for Fusion (Claude, 2026-11-17)
 
-To discuss with the user - nothing here is decided. One line per point: what the source says,
+Gone through with the user in Task 59 (2026-12-06) - the outcome below. One line per point: what the source says,
 where Fusion stands today, and a suggestion (**have**, **take**, **discuss**, **skip**).
 Listed in FEATURES "Research" R4; gone through with the user in FEATURES Task 59 (before self-hosting).
 
@@ -9,6 +9,19 @@ Sources (in this folder):
 - [whyZig.md](whyZig.md) - "Why Zig over Rust, C, C++, Odin, Nim" (YouTube)
 - [ZigRustCompare.md](ZigRustCompare.md) - ChatGPT: Zig and Rust against C, C++, VB.NET, Java, Python, and what Fusion could study
 - [RustPitfalls.md](RustPitfalls.md) - "I Spent 18 Months Using Rust And Regret It" (YouTube): a trading platform rewritten in Rust, reviewed - section 6
+
+#### Outcome (Task 59, user, 2026-12-06) - each point's decision
+- **Have / skip** (nothing to do): R1, R2, R5, R7, R9, R10, R11 (skip), Z2, Z3, Z6, Z8-Z10, C3-C5, P6, P8, P9, P11
+- **R3** every type writable; `[source] strictTypes` - D.249 (70.7). **R4** one `enum`; data per value kept, out of the
+  beginner docs - D.255. **R6** one call per line; `[source] maxChainOnLine`; each step's value in the editor - D.250
+  (70.8, 36.12). **R8** consts in a const Data Stack, never on the stack - D.251 (R11.15)
+- **Z1** with FSMA - small strings on the stack, large ones and Lists in Data Stacks - D.252. **Z4** cross-compiling
+  after self-hosting - D.253 (40.14). **Z5 / C1** memory freed per scope, FSMA places it, arenas with FSMA - D.254.
+  **C2** resources closed by themselves - autoClose, `using`, `finally`, `defer`, a class's resource proved closed -
+  D.256 (43.10). **Section 4** comptime - D.237-D.240. **Section 5** - Task 60.9
+- **P1, P2** async types simple, a retry test - D.257, D.258 (42.44). **P4, P5** - Task 67. **P7** the pit of success -
+  D.259 (GOL.011). **P12** shadowing - D.200. **P13** a constructor is the conversion - D.260. **P3, P10, P15** notes
+  for the courses (L15.2); **P14** - Task 49
 
 ---
 

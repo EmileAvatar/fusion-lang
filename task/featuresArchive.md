@@ -1085,3 +1085,17 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE 2026-12-06] 66.5 Guards in match cases: `case x if x < 0` (was L7.6, SYN.022)
 	[DONE 2026-12-06] 66.6 The documents: SYNTAX_REFERENCE, spec, fusion.ebnf, the editors' grammar, the site's lessons, Decisions,
 		FeatureTree, the showcase
+
+<a id="task-59"></a>
+#### 59 Review the research points: Rust, Zig, `comptime`, the service gaps (user, 2026-11-17) [DONE 2026-12-06] [index](#index)
+	Before self-hosting: every point is gone through with the user and decided - take, a setting, or rejected.
+	Each one taken is then marked: built **before self-hosting**, or **after a working self-host** (a task or an L item).
+	Decisions go to Decisions.md; open ones to OpenQuestions.md.
+	[DONE 2026-12-06 - D.249-D.251, D.255] 59.1 Rust's issues R1-R11 - Research R4.1, [files/Research/RustZig/Points.md](Research/RustZig/Points.md) section 1
+	[DONE 2026-12-06 - D.252, D.253] 59.2 Zig's points Z1-Z10 - Research R4.2, Points.md section 2
+	[DONE 2026-12-06 - D.254, D.256] 59.3 The ChatGPT comparison C1-C6 (an arena per service, `defer`) - Research R4.3, Points.md section 3
+	[DONE 2026-11-28] 59.4 `comptime` - Research R4.4, Points.md section 4 - four levels decided (D.237-D.240): 1 and 2 built in Task 62, 3 after self-hosting (60.7), 4 rejected
+	[MOVED to 60.9] 59.5 Running other Fusion code while a program runs - Research R4.5, Points.md section 5, with Task 58.5
+	[DONE 2026-12-06 - D.261-D.266, 42.45] 59.6 The service gaps R3.1-R3.8 - [Research R3](#research), [files/Research/Services/Service_Review_Notes.md](Research/Services/Service_Review_Notes.md);
+		decided here, built with Task 42
+	[DONE 2026-12-06 - D.257-D.260; R9 and R4.7 stay research] 59.7 Rust's rewrite pitfalls P1-P15 - Research R4.6, Points.md section 6; and other languages' pitfalls - Research R9

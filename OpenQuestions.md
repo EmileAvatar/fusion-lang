@@ -30,6 +30,11 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
+Earlier: Q.136 (several return values - C: up to 3 loose values + the Error, an open struct in the signature, a declared struct or object by its type) answered 2026-12-07: Decisions.md D.267.
+Earlier: Q.130-Q.135 (the service gaps - A in each; threads finish before a group ends, a stuck service released, a `run` capture a warning, a hot path the developer's) answered 2026-12-06: Decisions.md D.261-D.266.
+Earlier: Q.126-Q.129 (A in each - async types simple, a retry test, the pit of success, a constructor as the conversion) answered 2026-12-06: Decisions.md D.257-D.260.
+Earlier: Q.120 (A - one enum, the data kind kept but out of the beginner documents) and Q.125 C2 (resources closed by themselves - autoClose, `using`, `finally`, `defer`; a class's resource proved closed) answered 2026-12-06: Decisions.md D.255, D.256.
+Earlier: Q.119 (A, and `[source] strictTypes`), Q.121 (C - one call per line, `[source] maxChainOnLine`), Q.122 (a const Data Stack), Q.123 (with FSMA), Q.124 (A, after self-hosting) and Q.125 C1 / Z5 (FSMA places memory) answered 2026-12-06: Decisions.md D.249-D.254.
 Earlier: Q.115-Q.118 (A in each; `default` accepted as well, `case` / `default` preferred, `else` in a match discouraged) answered 2026-12-06: Decisions.md D.245-D.248.
 Earlier: Q.114 (A - `string b = a` copies; `[strings] assignment = "copy" | "move"` for restricted memory or strict ownership) answered 2026-12-05: Decisions.md D.244.
 Earlier: Q.111 (A and C - `import geometry { a, b }` and `from geometry import a, b`), Q.112 (A - `as` on a name) and Q.113 (import blocks, indented or in { }; one per line the default) answered 2026-11-28: Decisions.md D.241-D.243.
@@ -72,6 +77,6 @@ namespaces) answered 2026-11-12: Decisions.md D.136, FEATURES Task 57. Q.014 (a 
 parameter mark) answered 2026-11-14: no mark - every object may be null (D.138, D.117). Q.001-Q.012
 answered 2026-11-07: Decisions.md D.103, D.113-D.124, the Decisions.md status PARTIAL; FEATURES
 48.10-48.12, 50.4, 51.5, 52.6-52.7, 42.29, Task 53 (the Core language and the name). Q.015-Q.020
-(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.119.
+(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.137.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

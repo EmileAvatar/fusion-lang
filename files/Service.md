@@ -555,6 +555,26 @@ allocate.
 | a web server, a UI, batch jobs | - | **no** - a BasicService |
 | a game frame, an audio callback | sleeps between turns | `hotpath function` - the checks without the thread |
 
+## Decided in Task 59 (2026-12-06 - D.261-D.266, FEATURES 42.45)
+
+- **A failed group `run`** - the members the block changes are copied when it starts and put back on a failure;
+  what has left the program (a file written, a message sent) can't be undone (replaces "the opposite operation")
+- **A request's state** - waiting, then taken, then done or failed; a caller that times out while it waits cancels
+  it (it never runs); once taken it finishes, and the caller hears "timed out - it ran"; its final state by its id
+- **Threads and a group's scope** - a thread started in the scope finishes its task before the group ends, and
+  takes no new task meanwhile; a thread that must outlive the scope can't take a member (a compile error); a
+  setting for it (name open); rechecked and retested when built
+- **Waiting on itself** - a request a service waits for from itself, or a cycle (A -> B -> A), a compile error -
+  `async` on one step fixes it; a service found stuck on itself while running is closed and released, never a hang
+- **Groups the compiler makes** - a variable a developer's group holds: "add x to your group" (an error)
+- **Reads that become requests** (`person.name` in a group) - marked in the editor; `[concurrency] warnRouted` warns
+- **What `run` may use** - a copy, a moved value, another service; a borrowed local that can change is a warning:
+  the compiler makes it safe and explains why, shown in the editor
+- **Blocking work** (files, network, sleep) - marked through every call; `AUTO` gives the service its own worker,
+  `SHARED` warns
+- **How a service is built** - a plain variable, an atomic number, a shared pool, its own worker (tiers 0-3):
+  chosen by the compiler or set by the developer; a hot path (tier 4) only when the developer declares one
+
 ## Not decided yet
 
 - How "undone where possible" (group rule 7) works in detail - decided in part (D.120): Fusion

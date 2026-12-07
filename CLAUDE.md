@@ -295,3 +295,6 @@ When a language feature or spec changes, update every affected file without aski
   view (Fusion -> C -> assembly) - R12.6 (`files/Research/Tools/`); three languages for 2030 - R9.6; VMs, Docker, a
   small OS and security - R13.5 (untrusted input in the types), R13.6 (a security report), R14 (a Fusion OS)
   (`files/Research/Security/VM_Docker_OS_security.md`)
+- **Notes of 2026-12-07 (user)**: post-quantum cryptography and crypto agility (a video) - R13.7
+  (`files/Research/Security/Post_quantum_crypto_agility.md`); several return values - separate variables or a struct
+  made in the signature - Q.136 (L5.4, L6.7, L8.10)

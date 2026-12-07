@@ -42,6 +42,10 @@ caseSensitive = true
 # [built] A name already used further out: an error; true - the nearest wins, ::total reaches the module's,
 # this.total the field (Task 47.12, D.200)
 shadowing = false
+# [designed] true: let / var an error - every type written (D.249, Task 70.7)
+strictTypes = false
+# [designed] A warning for more chained calls than this on one line; one call per line never warns (D.250, 70.8)
+maxChainOnLine = 5
 
 [strings]
 # [built] utf-8 or ascii; [designed] utf-16 / utf-32
@@ -166,9 +170,9 @@ strictStep = false                         # [built] a step that misses the end 
 upperCaseNames = false                     # [built] a value name not in capitals: false allowed; true a warning; strict an error
 
 [functions]
-# [designed] Several return values per function (user, 2026-10-23: off unless allowed);
-# a function that can fail always has its Error last
-multipleReturns = false
+# [designed] The most loose return values besides the Error (0 = none); more as a struct - an open
+# struct in the signature or a declared one (D.267, L5.4); the Error always last
+maxLooseReturns = 3
 
 [language]
 # [idea] Operator overloading (+ on your own types) - only for exceptional cases (user)
@@ -227,6 +231,16 @@ autoService = "on"
 readers = "parallel"
 # [designed] Resources (files, sockets, databases) are services; direct access only in unsafe mode (D.072)
 resourceAsService = true
+# [designed] A warning where a read in a group becomes a queued request that may wait (D.265, 42.45)
+warnRouted = false
+# [designed] A thread busy when its group's scope ends finishes its task first, taking no new one -
+# the name is open (D.263, 42.45)
+scopeEnd = "finishTask"
+
+[resources]
+# [designed] A local file, database, socket or lock closed at the end of its scope, or earlier by
+# close(); false - one never closed is a warning (D.256, Task 43.10)
+autoClose = true
 
 [hotpath]
 # [designed] Hot-path services: a dedicated thread that never sleeps (Task 42.23-42.24,

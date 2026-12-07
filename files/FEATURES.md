@@ -100,7 +100,6 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [R](#research) | Research - files to study in full before a task starts | - | open |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
-| [59](#task-59) | Review the research points: Rust, Zig, `comptime`, the service gaps - before self-hosting | 2 | open |
 | [67](#task-67) | Errors you can follow: stack traces, `fix:` hints, `--errors json`, `?` | 2 | open |
 | [68](#task-68) | Classes completed: properties, static constants, `virtual`, callbacks and events | 2 | open |
 | [69](#task-69) | Annotations and documentation: `@name`, doc comments, `#Region`, comment levels | 2 | open |
@@ -181,37 +180,37 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R2.8 README's "what Fusion takes from each language" (user, 2026-12-01) - checked against Decisions.md as the
 		languages are researched (R4, R9.5, R11.11), the user to advise on changes
 
-#### R3 Services: atomicity explained, and a second review's gaps - for Task 42 (42.00), decided in Task 59.6 [ ] [index](#index)
+#### R3 Services: atomicity explained, and a second review's gaps - for Task 42 (42.00), decided in Task 59.6 [DONE 2026-12-06 - D.261-D.266, built with 42.45] [index](#index)
 	Files: [files/Research/Services/Fusion_Concurrency_Atomicity_and_Group_Services.md](Research/Services/Fusion_Concurrency_Atomicity_and_Group_Services.md)
 	(ChatGPT: why the CPU can pause a thread mid-check, locks vs a service's `run`; corrected to Service.md 2026-11-17) and
 	[files/Research/Services/Service_Review_Notes.md](Research/Services/Service_Review_Notes.md) (a second Claude review; its Part 1 is done)
-	[ ] R3.1 Rollback by "the opposite operation" fails for `x = x * 2` or a plain assignment - snapshot the members at the start of `run`, restore on failure (group rule 7)
-	[ ] R3.2 A timed-out request may still run - the caller can't tell if it happened: a request id, or its final state (done / failed / timed out / cancelled)
-	[ ] R3.3 A group released while child threads still use it - children finish before the scope ends, or release waits for the queue
-	[ ] R3.4 Self-deadlock: a request calling its own service, or sending to itself with WAIT and a full mailbox - a compile-time check and a rule
-	[ ] R3.5 The compiler's own groups (S7) against a developer's group for the same variable - an error "extend your group"
-	[ ] R3.6 Hidden cost: `person.name` quietly becomes a queued request that can block - a warning, or a mark in the editor
-	[ ] R3.7 `Scheduler`, `Priority` and `Rule` all affect order - a worked example in Service.md
-	[ ] R3.8 Service.md tidy-ups: `Readers` missing from the settings tables; the default `Timeout` of a plain service vs `missingTimeout = "error"`;
+	[DONE 2026-12-06 - Task 59, 42.45] R3.1 Rollback by "the opposite operation" fails for `x = x * 2` or a plain assignment - snapshot the members at the start of `run`, restore on failure (group rule 7)
+	[DONE 2026-12-06 - Task 59, 42.45] R3.2 A timed-out request may still run - the caller can't tell if it happened: a request id, or its final state (done / failed / timed out / cancelled)
+	[DONE 2026-12-06 - Task 59, 42.45] R3.3 A group released while child threads still use it - children finish before the scope ends, or release waits for the queue
+	[DONE 2026-12-06 - Task 59, 42.45] R3.4 Self-deadlock: a request calling its own service, or sending to itself with WAIT and a full mailbox - a compile-time check and a rule
+	[DONE 2026-12-06 - Task 59, 42.45] R3.5 The compiler's own groups (S7) against a developer's group for the same variable - an error "extend your group"
+	[DONE 2026-12-06 - Task 59, 42.45] R3.6 Hidden cost: `person.name` quietly becomes a queued request that can block - a warning, or a mark in the editor
+	[DONE 2026-12-06 - Task 59, 42.45] R3.7 `Scheduler`, `Priority` and `Rule` all affect order - a worked example in Service.md
+	[DONE 2026-12-06 - Task 59, 42.45] R3.8 Service.md tidy-ups: `Readers` missing from the settings tables; the default `Timeout` of a plain service vs `missingTimeout = "error"`;
 		AUTO switching SHARED to SINGLE while running; `max_unit` / `file_lock` in the text vs camelCase in settings.toml
 	Gemini's review (2026-11-24): [files/Research/Services/Gemini_Service_Review.md](Research/Services/Gemini_Service_Review.md) - its edge
 	case 1 answers R3.4 (plus cycles across several services: A -> B -> A), 4 answers R3.2 (PENDING, then CLAIMED or CANCELLED), 5 answers R3.3
-	[ ] R3.9 What a `run` block may capture from the caller: a copy, a move or another service - a borrowed changeable local an error (S6)
-	[ ] R3.10 A `[blocking]` mark (I/O, sleep), carried through calls: AUTO gives such a service its own worker; SHARED a warning
-	[ ] R3.11 The lowering tiers 0-4 (plain, atomic, shared pool, own worker, hot path) against Service.md rule 2
+	[DONE 2026-12-06 - Task 59, 42.45] R3.9 What a `run` block may capture from the caller: a copy, a move or another service - a borrowed changeable local an error (S6)
+	[DONE 2026-12-06 - Task 59, 42.45] R3.10 A `[blocking]` mark (I/O, sleep), carried through calls: AUTO gives such a service its own worker; SHARED a warning
+	[DONE 2026-12-06 - Task 59, 42.45] R3.11 The lowering tiers 0-4 (plain, atomic, shared pool, own worker, hot path) against Service.md rule 2
 
 #### R4 Rust and Zig: the points for Fusion, and `comptime` (user, 2026-11-17) - reviewed in Task 59 [ ] [index](#index)
 	File: [files/Research/RustZig/Points.md](Research/RustZig/Points.md) - Claude's list from two YouTube transcripts and a ChatGPT comparison (same folder);
 	each point marked have / take / discuss / skip - to go through together
-	[ ] R4.1 From "Why I Don't Like Rust": R1-R11 (section 1) - to take: every type can be written (R3); a `const` array never on the stack (R8)
-	[ ] R4.2 From "Why Zig": Z1-Z10 (section 2) - to take: cross-compiling (Z4)
+	[DONE 2026-12-06 - 59.1] R4.1 From "Why I Don't Like Rust": R1-R11 (section 1) - to take: every type can be written (R3); a `const` array never on the stack (R8)
+	[DONE 2026-12-06 - 59.2] R4.2 From "Why Zig": Z1-Z10 (section 2) - to take: cross-compiling (Z4)
 	[ ] R4.7 Gemini: C++, Goose, Rust and Zig compared for designing Fusion (Systems Language Design Comparison.docx,
 		same folder): common ground, what makes each unique, ease of use, concurrency, benchmarks, pain points and
 		"actionable design lessons for Fusion" - each lesson marked have / take / discuss / skip (with R4, R9)
-	[ ] R4.3 From the ChatGPT comparison: C1-C6 (section 3) - an allocator / arena per service, `defer`
+	[DONE 2026-12-06 - 59.3] R4.3 From the ChatGPT comparison: C1-C6 (section 3) - an allocator / arena per service, `defer`
 	[DONE - 59.4, D.237-D.240] R4.4 `comptime` - suggested: after self-hosting, a setting, default off, functions with no side effects only (section 4)
-	[ ] R4.5 Running other Fusion code while a program runs - with Task 58 and Task 39 (section 5); now Task 60 (D.155-D.157)
-	[ ] R4.6 "18 months of Rust and regret" P1-P15 (section 6, RustPitfalls.md) - to take: async types kept simple, a retry helper
+	[MOVED to 60.9] R4.5 Running other Fusion code while a program runs - with Task 58 and Task 39 (section 5); now Task 60 (D.155-D.157)
+	[DONE 2026-12-06 - 59.7] R4.6 "18 months of Rust and regret" P1-P15 (section 6, RustPitfalls.md) - to take: async types kept simple, a retry helper
 		over async as a test, stack traces on by default, `?` recording where an error passed, "the pit of success" as a design rule
 
 #### R5 Script libraries: use cases and safety - for Task 60 (user, 2026-11-17) [ ] [index](#index)
@@ -347,6 +346,10 @@ then each point is decided and solved completely. One line per section and per l
 			predictable pauses; regions with generational GC (2021) - FSMA's opt-in @gc beside Data Stacks; GPU memory
 			(two papers) - a separate target; huge-page reclamation (ISMM 2025) - the OS side (R14.3)
 		For each: what FSMA takes, a rule or a setting (R11.2, R11.4); the papers' order in Reading_List.md section 4
+	[ ] R11.15 Decided in Task 59 (D.251, D.252, D.254): consts in a const Data Stack on the heap, a very large one in a
+		Data Stack for very large objects - never on the stack (debug and release the same); small strings not
+		referenced elsewhere may stay on the stack, large strings and Lists in their own Data Stacks; the compiler
+		chooses a Data Stack, a developer may choose and set one up; arenas come with FSMA; the stack kept minimal
 	[ ] R11.7 The decisions for the user, then a task (with Task 38 / 42); measured against today's counting (L16.0)
 
 #### R12 From source to machine code: the pipeline, IR, ABI and x86-64 - for Tasks 40 and 41 (user, 2026-11-26) [ ] [index](#index)
@@ -401,6 +404,11 @@ then each point is decided and solved completely. One line per section and per l
 		`[PASS] array bounds` ...; what tools catch - scanning the code (SAST), testing it running (DAST), checking the
 		libraries (SCA), fuzzing, sanitizers - and which Fusion makes part of compiling; nothing released until they pass
 		(check.py's leak check is a small version, for the compiler itself)
+	[ ] R13.7 Crypto agility (user, 2026-12-07 - files/Research/Security/Post_quantum_crypto_agility.md, a video): the
+		developer never writes crypto - fusionlib wraps vetted libraries (with R13.4); the algorithm a setting, not
+		hard-coded, so ML-KEM can be swapped for HQC / FrodoKEM; hybrid key exchange (X25519 + ML-KEM) the default
+		for TLS; a key or secret written in the source a compiler warning - keys from a vault (KMS / HSM / TPM);
+		the crypto a program uses listed in the security report (R13.6)
 
 #### R14 A Fusion OS - long-term idea (user, 2026-12-05) [ ] [index](#index)
 	files/Research/Security/VM_Docker_OS_security.md (ChatGPT, a part of a longer chat on VMs and Docker; Rule 3c)
@@ -438,20 +446,6 @@ then each point is decided and solved completely. One line per section and per l
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
 
-<a id="task-59"></a>
-#### 59 Review the research points: Rust, Zig, `comptime`, the service gaps (user, 2026-11-17) [ ] [index](#index)
-	Before self-hosting: every point is gone through with the user and decided - take, a setting, or rejected.
-	Each one taken is then marked: built **before self-hosting**, or **after a working self-host** (a task or an L item).
-	Decisions go to Decisions.md; open ones to OpenQuestions.md.
-	[ ] 59.1 Rust's issues R1-R11 - Research R4.1, [files/Research/RustZig/Points.md](Research/RustZig/Points.md) section 1
-	[ ] 59.2 Zig's points Z1-Z10 - Research R4.2, Points.md section 2
-	[ ] 59.3 The ChatGPT comparison C1-C6 (an arena per service, `defer`) - Research R4.3, Points.md section 3
-	[DONE 2026-11-28] 59.4 `comptime` - Research R4.4, Points.md section 4 - four levels decided (D.237-D.240): 1 and 2 built in Task 62, 3 after self-hosting (60.7), 4 rejected
-	[ ] 59.5 Running other Fusion code while a program runs - Research R4.5, Points.md section 5, with Task 58.5
-	[ ] 59.6 The service gaps R3.1-R3.8 - [Research R3](#research), [files/Research/Services/Service_Review_Notes.md](Research/Services/Service_Review_Notes.md);
-		decided here, built with Task 42
-	[ ] 59.7 Rust's rewrite pitfalls P1-P15 - Research R4.6, Points.md section 6; and other languages' pitfalls - Research R9
-
 <a id="task-67"></a>
 #### 67 Errors you can follow (user, 2026-12-06) [ ] [index](#index)
 	[ ] 67.1 Every error carries a stack trace (FUN.013)
@@ -483,6 +477,9 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 70.4 `[threads] enabled` - threads off for small devices (SET.021)
 	[ ] 70.5 Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited (SET.022)
 	[ ] 70.6 A minimum variable-name length in strict mode (default 3; loop counters and type parameters excepted) (SYN.038)
+	[ ] 70.7 `[source] strictTypes` (default false): `let` / `var` an error - every type written (D.249, Task 59)
+	[ ] 70.8 `[source] maxChainOnLine` (e.g. 5): a warning for more chained calls than that on one line - one call per
+		line is the preferred style, and never warned (D.250, Task 59)
 
 <a id="task-71"></a>
 #### 71 String settings - kinds of string (user, 2026-12-05) [ ] [index](#index)
@@ -569,6 +566,7 @@ then each point is decided and solved completely. One line per section and per l
 		numbers`, Task 30.9) - e.g. on `if count` (user, 2026-10-27)
 	[ ] 36.10 A quick fix: write `public static` on a structured module's top-level function or variable that
 		lacks it - the compiler's warning (D.212, Task 57; user, 2026-11-27)
+	[ ] 36.12 Each step of a call chain's value shown in the editor / debugger (D.250, Task 59)
 	[ ] 36.11 `--asm`: keep GCC's assembly (gcc -S) next to the .c - Fusion, C and assembly side by side (R12.6)
 
 <a id="task-37"></a>
@@ -608,6 +606,8 @@ then each point is decided and solved completely. One line per section and per l
 		backends only translate it (ChatGPT review)
 	[ ] 40.2-40.13 Environment, IR generator, types, functions, codegen, strings, stdlib,
 		optimization, tests, docs (was 11.2-11.13)
+	[ ] 40.14 Cross-compiling - after self-hosting (D.253, Task 59): build for another machine with `[backend] platform`
+		(SET.020) - Windows on a Mac, Linux from Windows, a microcontroller; GCC cross-compilers or clang / zig cc
 
 <a id="task-41"></a>
 #### 41 HIDL - hardware interface definition language (was 13) [ ] [index](#index)
@@ -875,6 +875,16 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 42.42 Traps 18-23 (2026-11-21 - files/Concurrency_Traps.md): each covered by a rule, a check or a setting
 		18 self-deadlock; 19 unknown outcome after a timeout; 20 hidden blocking; 21 no bulkhead;
 			22 retry storm; 23 two groups that overlap - a test for each once services are built
+	[ ] 42.44 From Task 59 (D.257, D.258): an async function's type is `Future<T>` - no lifetimes, pinning or
+		thread marks to write; a test - a plain `retry(operation, times)` over any async call compiles and runs
+	[ ] 42.45 The service gaps decided in Task 59 (D.261-D.266 - research R3): a failed group `run` puts its members back
+		(copied when it starts); a request's state - waiting, taken, done / failed, cancelled while waiting, asked by
+		its id; a thread in a group's scope finishes its task before the group ends, taking no new one (a setting -
+		recheck and retest then); waiting on itself or a cycle a compile error, a service stuck on itself released
+		while running; "add x to your group"; routed reads marked, `[concurrency] warnRouted`; a changeable borrowed
+		local in `run` a warning, made safe and explained; blocking work marked - AUTO its own worker, SHARED a
+		warning; tiers 0-3 the compiler's or the developer's, a hot path the developer's; R3.7 (a worked example of
+		Scheduler / Priority / Rule) and R3.8 (Service.md tidy-ups) done with it
 
 <a id="task-43"></a>
 #### 43 Core modules design (fusionlib) (user, 2026-10-24) [ ] [index](#index)
@@ -910,6 +920,12 @@ then each point is decided and solved completely. One line per section and per l
 		documents Fusion code, other languages and DLL files (even from another language), or a custom wiki
 	[ ] 43.9 Small helper functions (user, 2026-11-27): `coalesce(a, b, c)` - the first that isn't null (beside `??`),
 		and others like it for text, numbers and dates - a list to make first
+	[ ] 43.10 Resources closed by themselves (D.256, Task 59): a file, database, socket, lock - or a library class that
+		implements `Closeable`; `[resources] autoClose = true` (default) - a local one closed at the end of its scope, or
+		earlier by `close()`; `using File f = openFile(...) { ... }` (in a function) closed at the block's end, with
+		`finally`; `defer x.close()` for more logic or an unknown library; autoClose off - never closed a warning; held by
+		a class - its owner calls the closing function on every path or hands it on, else a compile error (the
+		ownership checker follows the paths); `using` and `defer` taken off the reserved list; a truth table (Rule 4c)
 	[POSTPONED to 42 + file I/O] 43.7 File handle manager (user, 2026-11-07): a FileManager
 		(later the same for databases) keeps every open file, keyed by its path - each file its
 		own service with its own reader / writer thread; parts of the program (or a file the user
@@ -980,6 +996,8 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 60.6 The `Script` interface; `Fusion.Script.JS` (QuickJS) behind it
 	[ ] 60.7 `Fusion.Script.Fusion` - a Fusion interpreter; also the engine for `comptime` (R4.4), script mode (58), 58.5
 		Then comptime level 3 (D.239): `const int[256] CRC = crcTable()` worked out while compiling - `[compile] comptime`, default off; no files, network or clock, a step limit
+	[ ] 60.9 Running other Fusion code while a program runs (was 59.5 - Points.md section 5, R4.5): plugins,
+		`eval`, hot reload - the same engine as 60.7; loaded code is untrusted - its own limits (Task 39)
 	[ ] 60.8 `Fusion.Compiler` - the compiler as a library: compile Fusion code while a program runs
 
 ---
@@ -1022,7 +1040,8 @@ Each time a task or section is finished, this list is checked for items the curr
 			compares equal), counting what users see as one symbol (emoji families)
 		[POSTPONED - needs IO (18.5) / Data module] L3.5 Bytes <-> string, Base64, URL encoding,
 			JSON/HTML escaping, validating UTF-8 from files and networks
-		[POSTPONED - needs Regex module] L3.6 Pattern matching: matches, find, replaceAll with patterns
+		[POSTPONED - needs Regex module] L3.6 Pattern matching: matches, find, replaceAll with patterns; a regex also
+			written by name, one call per line (user, 2026-12-06 - D.250)
 		[POSTPONED - after MVP] L3.7 Full expressions inside `{...}` (`{a + b}`)
 		[ ] L3.8 A format inside `{}`: `{value:pattern}` (`{19.5:$0.00}`)
 		[ ] L3.9 Raw strings: `r"C:\path"` - no escapes
@@ -1039,8 +1058,12 @@ Each time a task or section is finished, this list is checked for items the curr
 		[POSTPONED - no task yet (SYN.028); string ownership done in 18.3] L5.1 Closures (lambdas using outer variables)
 		[POSTPONED - after MVP] L5.2 Named lambdas inside functions; multi-line lambda bodies
 		[POSTPONED - after MVP] L5.3 Lambdas / function types returning arrays; const array set from a call
-		[ ] L5.4 Several return values only when `[functions] multipleReturns = true` (off by default);
-			a function that can fail always has its Error last
+		[ ] L5.4 Several return values (D.267, user 2026-12-07): an Error alone whatever the return type; up to 3
+			loose values + the Error (`[functions] maxLooseReturns`, default 3), the Error last; an open struct
+			written in the signature (`struct(int id, string name) getPerson(...)`, read by name, taken apart);
+			a declared struct (`struct Person getPerson(...)` - `struct` optional, recommended) or an object
+			returned by its type; taking a struct apart (`int id, string name, _, _ = ...`) moves it - not usable
+			after; `maxLooseReturns = 0`: one value or struct + the Error; with L6.7, L8.10
 		[ ] L5.5 Operator overloading, off by default - `[language] operatorOverloading = true`
 		[ ] L5.6 Function overloading by parameter types
 		[ ] L5.7 Extension methods: `extend string { ... }` adds methods to a type you didn't write

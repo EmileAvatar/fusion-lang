@@ -210,6 +210,23 @@ Decided (in `Decisions.md`, a design document or `files/FEATURES.md`), not built
 |---|---|---|---|---|
 | `name`, `version`, `main` | text | - | The project's name, version and the file that holds main | SET.019 |
 
+#### [source]
+| Setting | Values | Default | What it does | Decision / task |
+|---|---|---|---|---|
+| `strictTypes` | `true` / `false` | `false` | `let` / `var` an error - every type written | D.249, 70.7 |
+| `maxChainOnLine` | a number, 0 off | *(e.g. 5)* | A warning for more chained calls than that on one line (one per line never warns) | D.250, 70.8 |
+
+#### [resources]
+| Setting | Values | Default | What it does | Decision / task |
+|---|---|---|---|---|
+| `autoClose` | `true` / `false` | `true` | A local file, database, socket or lock closed at the end of its scope (or earlier by `close()`); false - never closed a warning | D.256, 43.10 |
+
+#### [concurrency]
+| Setting | Values | Default | What it does | Decision / task |
+|---|---|---|---|---|
+| `warnRouted` | `true` / `false` | `false` | A warning where a read in a group becomes a queued request that may wait | D.265, 42.45 |
+| `scopeEnd` *(name open)* | - | finish the task | A thread busy when its group's scope ends finishes its task first, taking no new one | D.263, 42.45 |
+
 #### [strings]
 | Setting | Values | Default | What it does | Decision / task |
 |---|---|---|---|---|
@@ -238,7 +255,7 @@ Decided (in `Decisions.md`, a design document or `files/FEATURES.md`), not built
 #### [functions]
 | Setting | Values | Default | What it does | Decision / task |
 |---|---|---|---|---|
-| `multipleReturns` | `true` / `false` | `false` | Several return values besides the Error | FUN.005 |
+| `maxLooseReturns` | `0`-... | `3` | The most loose return values besides the Error (0 = none); more data is returned as a struct (D.267) | D.267, L5.4 |
 
 #### [conditions]
 | Setting | Values | Default | What it does | Decision / task |
