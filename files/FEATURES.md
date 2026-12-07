@@ -452,6 +452,12 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 67.2 Errors for tools and AI agents: every error in one form (line, what failed, a `fix:` hint), and
 		`--errors json` (was L2.1, SET.009)
 	[ ] 67.3 `?` after a call: return its error from this function at once - `loadConfig("x")?` (was L9.1)
+	[DONE 2026-12-07] 67.4 Debug logs (user, 2026-12-07 - for debugging, not production): `check.py` and compiling write the last
+		run's full output to `logs/last/` (git-ignored), with each stage's timing, so a failure is read, not run again;
+		each failure also saved in `logs/failures/` with a short note why it failed, kept until resolved - fixed as it
+		comes in, or a sub-task when big; `check.py --failures` shows the kinds, to prevent them; a failure with no
+		log is itself a bug to find (no silent errors); a program's run-time failure written with its stack trace
+		(67.1) - what failed, where, when, and the fix - the trace part with 67.1; tools/debug_log.py, tests/test_debug_log.py
 
 <a id="task-68"></a>
 #### 68 Classes completed (user, 2026-12-06) [ ] [index](#index)

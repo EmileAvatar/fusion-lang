@@ -389,5 +389,68 @@ def print_interfaces(source_path: str, args: list) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- the debug log (Task 67.4)
+
+class _Tee:
+    """Writes to the console as usual and keeps each line with the time since the start - logs/last/compile.log."""
+
+    def __init__(self, stream, lines, start, name):
+        self.stream, self.lines, self.start, self.name = stream, lines, start, name
+        self.partial = ''
+
+    def write(self, text):
+        import time
+        self.partial += text
+        while '\n' in self.partial:
+            line, self.partial = self.partial.split('\n', 1)
+            self.lines.append((time.time() - self.start, self.name, line))
+        return self.stream.write(text)
+
+    def flush(self):
+        self.stream.flush()
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
+def logged_main() -> int:
+    """main() with its output kept in logs/last/compile.log, and a failure also in logs/failures/ (Task 67.4) -
+    for debugging, not production; FUSION_NO_LOG=1 (the tests, check.py) writes nothing."""
+    if os.environ.get('FUSION_NO_LOG'):
+        return main()
+    import time
+    import datetime
+    start, lines = time.time(), []
+    out, err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = _Tee(out, lines, start, 'out'), _Tee(err, lines, start, 'err')
+    code = 1
+    try:
+        code = main()
+    except BaseException as e:                  # a crash in the compiler itself is logged too, then raised
+        import traceback
+        lines.append((time.time() - start, 'err', traceback.format_exc()))
+        code = e.code if isinstance(e, SystemExit) and isinstance(e.code, int) else 1
+        raise
+    finally:
+        sys.stdout, sys.stderr = out, err
+        took = time.time() - start
+        try:
+            from tools import debug_log
+            head = (f'python main.py {" ".join(sys.argv[1:])} - {datetime.datetime.now():%Y-%m-%d %H:%M:%S}, '
+                    f'{took:.2f}s - exit code {code}')
+            shown = [f'{at:7.2f}s{"" if name == "out" else " [stderr]"} {line}' for at, name, line in lines]
+            text = head + '\n\n' + '\n'.join(shown) + '\n'
+            debug_log.write_last('compile', text)
+            if code != 0:
+                errors = [line.strip() for _, _, line in lines if 'error' in line.lower()]
+                note = errors[0] if errors else f'exit code {code} - no error printed (find out why)'
+                folder = os.path.dirname(os.path.abspath(sys.argv[-1]))
+                note = note.replace(folder.replace(os.sep, '/') + '/', '').replace(folder + os.sep, '')[:200]
+                debug_log.save_failure('compile', note, text, took)
+        except OSError:
+            pass                                # a log that can't be written never stops the compiler
+    return code
+
+
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(logged_main())

@@ -64,3 +64,6 @@ Notes/
 
 # The live task status for the status bar (tools/claude_status) - never committed
 tools/local/
+
+# debug logs - check.py and the compiler (Task 67.4)
+logs/

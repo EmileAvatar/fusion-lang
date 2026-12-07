@@ -1,6 +1,10 @@
 # tools/ - helper scripts (not part of the compiler)
 
 - `patch.py` - applies a list of exact (file, old, new) edits, all or nothing (Task 22.11)
+- `debug_log.py` - the debug logs (Task 67.4 - for debugging, not production): `logs/last/<name>.log` the last run
+  (check.py's `check`, main.py's `compile`, `--example`'s `example`), `logs/failures/` every failure with a short
+  note (stage, kind, when, seconds, status) kept until resolved; `check.py --failures` / `--resolve`;
+  FUSION_NO_LOG=1 (the tests, check.py's own compiler runs) writes nothing
 - `example_files.py` - where the examples live: the topic folders of `examples/`, finding a program
   by name, the folder of each hand-written demo; used by check.py, verify_examples and the tests
 - `example_subset.py` - lists every construct, type, operator and builtin the examples use (28.1)

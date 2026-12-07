@@ -53,6 +53,11 @@ Every check passing is remembered (tools/local/last_check.json): --ship on exact
     ascii     no non-ASCII characters in .py / .fusion files (CLAUDE.md Rule 2)
 
 Exit code 0 only if everything passed.
+
+Debug logs (Task 67.4, tools/debug_log.py - git-ignored logs/): every run writes logs/last/check.log (each check's
+full output and time), and each failing check also logs/failures/<when>_<check>.log, kept until resolved:
+    python check.py --failures                 the failures by kind, open and resolved
+    python check.py --resolve <file> "how"     mark one resolved (fixed, or the task that will)
 """
 
 import csv
@@ -69,6 +74,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+from tools import debug_log  # noqa: E402
 from tools.example_files import (EXAMPLES, DEMO_FOLDERS, example_label, example_name,  # noqa: E402
                                  example_path, example_sources)
 
@@ -81,11 +87,18 @@ EXAMPLE_MARKER = re.compile(
 DEMO_TASKS = {'arrays_demo': '09', 'const_demo': '08'}
 
 
+# The full output of a check that runs another program - written to logs/last/check.log (Task 67.4)
+FULL_OUTPUT = {}
+
+
 def run(cmd, **kwargs):
     # Empty input: a program that reads input (readLine, Task 18.5.4) sees its end at once
-    # instead of waiting for the console
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
-                          errors='replace', stdin=subprocess.DEVNULL, **kwargs)
+    # instead of waiting for the console. FUSION_NO_LOG: the compiler runs check.py starts write no logs of their
+    # own - check.py logs their output (Task 67.4)
+    env = dict(os.environ, FUSION_NO_LOG='1')
+    kwargs.setdefault('cwd', ROOT)
+    return subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8',
+                          errors='replace', stdin=subprocess.DEVNULL, env=env, **kwargs)
 
 
 # ---------------------------------------------------------------- individual checks
@@ -103,6 +116,7 @@ def parallel_args() -> list:
 
 def check_tests():
     result = run([sys.executable, '-m', 'pytest', 'tests/', '-q', '-p', 'no:cacheprovider', *parallel_args()])
+    FULL_OUTPUT['tests'] = result.stdout + result.stderr
     summary = next((line for line in reversed(result.stdout.splitlines()) if ' in ' in line), '')
     summary = summary.strip('= ').strip()
     detail = '\n'.join(line for line in result.stdout.splitlines()
@@ -112,6 +126,7 @@ def check_tests():
 
 def check_examples():
     result = run([sys.executable, 'tests/verify_examples.py'])
+    FULL_OUTPUT['examples'] = result.stdout + result.stderr
     match = re.search(r'Output Matches:\s+(\d+)/(\d+)', result.stdout)
     if not match:
         return False, 'did not run', result.stdout[-2000:] + result.stderr[-2000:]
@@ -159,7 +174,9 @@ def compile_and_run_leak_checked(source: str, source_path: str):
         build = run(['gcc', '-DFUSION_LEAK_CHECK', c_file, '-o', exe, '-lm'])
         if build.returncode != 0:
             return None, build.stderr[-1500:]
-        program = run([exe], timeout=60)
+        # Run in its own folder: programs side by side writing the same file name (syntax_files' fusion_example.bin,
+        # checked as an example and as SYNTAX_REFERENCE #59) no longer race in one folder (found by 67.4's logs)
+        program = run([exe], timeout=60, cwd=tmp)
         return program.returncode, program.stdout + program.stderr
 
 
@@ -648,14 +665,22 @@ def run_example(name: str, program_args):
     build = run([sys.executable, 'main.py', str(path.relative_to(ROOT))])
     if build.returncode != 0:
         print(f'build     [FAIL]\n{(build.stdout + build.stderr).strip()[-2000:]}')
+        debug_log.write_last('example', f'{name}: build failed\n\n{build.stdout}{build.stderr}')
+        print(f'          logs/failures/{debug_log.save_failure("build", f"{name} did not build", build.stdout + build.stderr).name}')
         return 1
+    start = time.time()
     program = run([str(path.with_suffix('.exe')), '--headless', *program_args], timeout=60)
     print(program.stdout + program.stderr, end='')
+    debug_log.write_last('example', f'{name}: exit code {program.returncode}, {time.time() - start:.2f}s\n\n'
+                                    f'{program.stdout}{program.stderr}')
     sys.path.insert(0, str(ROOT / 'tests'))
     from verify_examples import EXPECTED_OUTPUTS
     expected = EXPECTED_OUTPUTS.get(path.parent.name if path.name == 'main.fusion' else path.stem)
     if program.returncode != 0:
         print(f'example   [FAIL] exit code {program.returncode}')
+        saved = debug_log.save_failure('example', f'{name} stopped with exit code {program.returncode}',
+                                       program.stdout + program.stderr)
+        print(f'          logs/last/example.log, logs/failures/{saved.name}')
         return 1
     if expected is None or program_args:
         print('example   [OK]   ran (no expected output to compare)')
@@ -780,6 +805,17 @@ def main(argv):
     if '--status' in argv:
         show_status()
         return 0
+    if '--failures' in argv:
+        print(debug_log.failures_report())
+        return 0
+    if '--resolve' in argv:
+        index = argv.index('--resolve')
+        if len(argv) < index + 3:
+            print('Usage: python check.py --resolve <failure log> "how it was resolved"')
+            return 1
+        message = debug_log.resolve(argv[index + 1], argv[index + 2])
+        print(message)
+        return 0 if message.startswith('[OK]') else 1
     if '--build-examples' in argv:
         return build_examples()
     if '--fix-ascii' in argv:
@@ -831,17 +867,37 @@ def run_checks(quick: bool, docs: bool = False) -> bool:
                    ('ascii', check_ascii)]
     all_ok = True
     details = []
+    started = datetime.datetime.now()
+    log = []                                     # logs/last/check.log (Task 67.4)
 
     def report(name, ok, summary, detail, seconds):
         nonlocal all_ok
         all_ok &= ok
-        print(f'{name:9} {"[OK]  " if ok else "[FAIL]"} {summary} ({seconds:.0f}s)', flush=True)
+        output = FULL_OUTPUT.get(name) or detail or ''
+        where = ''
+        if not ok:
+            first = next((line.strip() for line in (detail or '').splitlines() if line.strip()), '')
+            note = f'{name} failed: {summary}' + (f' - {first[:150]}' if first else '')
+            if not output.strip():
+                # No silent errors: a check that fails without saying why is itself an error to look into
+                output = f'[FAIL] {name} failed, but no log written - check.py\'s check_{name} gave no output'
+            saved = debug_log.save_failure(name, note, output, seconds) if debug_log.enabled() else None
+            where = f' - logs/last/check.log' + (f', logs/failures/{saved.name}' if saved else '')
+        print(f'{name:9} {"[OK]  " if ok else "[FAIL]"} {summary} ({seconds:.0f}s){where}', flush=True)
+        log.append(f'=== {name} {"[OK]" if ok else "[FAIL]"} {summary} ({seconds:.1f}s)')
+        if not ok or name in FULL_OUTPUT:
+            log.append(output.rstrip() if not ok else output.rstrip()[-3000:])
+        log.append('')
         if not ok and detail:
             details.append(f'--- {name} ---\n{detail}')
 
     def timed(check):
         start = time.time()
-        return (*check(), time.time() - start)
+        try:
+            return (*check(), time.time() - start)
+        except Exception:               # a check that crashes is a logged failure, never a silent stop (67.4)
+            import traceback
+            return False, 'crashed', traceback.format_exc(), time.time() - start
 
     # The tests first, alone - they use every core already. Then the rest side by side: the leak check spreads
     # over the cores itself, the examples build in another process, the document checks take a moment
@@ -850,6 +906,11 @@ def run_checks(quick: bool, docs: bool = False) -> bool:
         task_progress(f'check.py: {name} (1/{len(checks)})', 0, len(checks))
         report(name, *timed(check))
     if rest:
+        # The compiler imported once here, before the checks run side by side: two threads importing it at the same
+        # moment can hit Python's import deadlock (found by 67.4 - check.py crashed without a log)
+        import src.semantic  # noqa: F401
+        import src.codegen  # noqa: F401
+        import src.modules  # noqa: F401
         task_progress(f'check.py: {", ".join(n for n, _ in rest[:3])}... ({len(rest)} at once)', 1, len(checks))
         with ThreadPoolExecutor(max_workers=len(rest)) as pool:
             futures = [(name, pool.submit(timed, check)) for name, check in rest]
@@ -857,6 +918,11 @@ def run_checks(quick: bool, docs: bool = False) -> bool:
                 report(name, *future.result())
     for block in details:
         print('\n' + block)
+    if debug_log.enabled():
+        took = (datetime.datetime.now() - started).total_seconds()
+        head = [f'check.py {"--quick" if quick else "--docs" if docs else ""}'.strip() +
+                f' - {started:%Y-%m-%d %H:%M:%S}, {took:.0f}s - {"all passed" if all_ok else "a check failed"}', '']
+        debug_log.write_last('check', '\n'.join(head + log))
     task_progress(f'check.py: {"all passed" if all_ok else "a check failed"}', len(checks), len(checks),
                   'done' if all_ok else 'failed')
     if all_ok and not quick and not docs:

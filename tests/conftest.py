@@ -1,5 +1,8 @@
 import os
 
+# The tests compile programs that fail on purpose - no debug logs from them (Task 67.4, tools/debug_log.py)
+os.environ['FUSION_NO_LOG'] = '1'
+
 import pytest
 
 

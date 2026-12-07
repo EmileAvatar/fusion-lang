@@ -154,6 +154,8 @@ python main.py run tidy.fusion [arguments]        # a script: built once (into t
 python check.py                      # all checks, short summary (about 1 min - tests on every core)
 python check.py --quick              # unit tests only
 python check.py --status             # open items + next action, no build
+python check.py --failures           # the failures logged (logs/failures/), by kind - open / resolved (67.4)
+python check.py --resolve <log> "how" # mark a failure resolved: fixed, or the task that will
 python check.py --ship "msg" --claude # all checks; commit + push only if all pass (Rule 7) - skipped
                                      # when every check just passed on the same files
 python check.py --ship "msg" --claude --full  # every check, even when only documents changed
@@ -169,6 +171,10 @@ python tools/patch.py edits.py       # exact (file, old, new) edits, all or noth
 python -m pytest tests/ -q           # tests directly
 python tests/verify_examples.py      # examples directly
 ```
+
+Debug logs (67.4, git-ignored `logs/`): a failure is read in `logs/last/check.log` / `compile.log` (the last run, with
+timings), not run again; each failure also kept in `logs/failures/` until resolved - a small one fixed as it comes
+in, a big one a sub-task.
 
 `check.py` runs: the test suite (end-to-end tests compile with `-DFUSION_LEAK_CHECK`), the
 examples, a leak check of every example and every `files/SYNTAX_REFERENCE.md` program (exit 3 =
