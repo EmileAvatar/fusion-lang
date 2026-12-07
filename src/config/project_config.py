@@ -356,6 +356,7 @@ class ErrorsConfig:
     """
     returns: bool = True
     exceptions: bool = True
+    stack_traces: bool = True       # [errors] stackTraces - every error carries a stack trace (67.1, FUN.013)
 
 
 @dataclass
@@ -884,13 +885,13 @@ def _load_errors_section(data: dict, config_path: str) -> ErrorsConfig:
     errors = ErrorsConfig()
     section = _require_table(data, "errors", config_path)
     for key, value in section.items():
-        if key not in ("returns", "exceptions"):
+        if key not in ("returns", "exceptions", "stackTraces"):
             raise ProjectConfigError(
-                f"{config_path}: unknown setting errors.{key} (known: ['returns', 'exceptions'])")
+                f"{config_path}: unknown setting errors.{key} (known: ['returns', 'exceptions', 'stackTraces'])")
         if not isinstance(value, bool):
             raise ProjectConfigError(
                 f"{config_path}: errors.{key} must be true or false, got {value!r}")
-        setattr(errors, key, value)
+        setattr(errors, 'stack_traces' if key == 'stackTraces' else key, value)
     return errors
 
 

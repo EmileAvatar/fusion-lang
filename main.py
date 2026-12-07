@@ -163,6 +163,7 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     generator.max_iterations = project_config.max_iterations    # [safety] maxIterations (56.5)
     generator.loop_limit = project_config.loop_limit            # [safety] loopLimit (61.2)
     generator.build_mode = project_config.build.mode            # [build] mode - release: no running asserts (62.3)
+    generator.stack_traces = project_config.errors.stack_traces  # [errors] stackTraces (67.1)
     try:
         c_code = generator.generate(ast)
     except Exception as e:

@@ -178,6 +178,7 @@ static inline void fusion_init(int argc, char** argv) {
 // here so every run-time error can raise one; the rest is in the errors part further down
 typedef struct {
     int active; int code; fusion_string message; fusion_string where; int runtime;
+    fusion_string trace;    // the functions it passed, innermost first (Task 67.1)
     int kind;       // 0: Error; a custom error type's number (Task 26.9)
     void* extra;    // a custom error type's own fields, on the heap - or NULL
 } fusion_error;
@@ -187,6 +188,16 @@ typedef struct { const char* name; int parent; void* (*copy)(void*); void (*free
 static const fusion_error_kind* fusion_error_kinds;   // Fusion's own types until main sets them all
 static fusion_error fusion_err;
 static int fusion_failed = 0;
+// Stack traces (Task 67.1): each function a travelling error passes adds a line - nothing kept while
+// nothing fails; [errors] stackTraces = false leaves the calls out
+#define FUSION_TRACE_MAX 64
+static const char* fusion_trace_fn[FUSION_TRACE_MAX];
+static const char* fusion_trace_at[FUSION_TRACE_MAX];
+static int fusion_trace_n = 0;
+static inline void fusion_trace_add(const char* fn, const char* at) {
+    if (fusion_trace_n < FUSION_TRACE_MAX) { fusion_trace_fn[fusion_trace_n] = fn; fusion_trace_at[fusion_trace_n] = at; }
+    fusion_trace_n++;
+}
 // Fusion's own error types (Task 26.12) - their numbers
 /*FUSION_KIND_DEFINES*/
 static inline void fusion_raise_text(int kind, void* extra, const char* where, const char* text, int len);

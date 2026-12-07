@@ -80,7 +80,7 @@ rounding = "halfEven"
 returns = true
 # [built] try / catch / finally / throw
 exceptions = true
-# [designed] Every error carries a stack trace
+# [built] Every error carries a stack trace (err.trace); false: none kept, no cost (67.1)
 stackTraces = true
 
 [structs]

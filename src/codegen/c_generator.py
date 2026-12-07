@@ -365,7 +365,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             if getattr(self, 'max_length', None) is not None and self.cleanup_scopes:
                 self.emit_line(f'fusion_at = {self._where(node)}')
             self.begin_statement()
-            site = self.open_fail_site() if hasattr(self, 'fail_sites') else None
+            site = self.open_fail_site(node) if hasattr(self, 'fail_sites') else None
             try:
                 result = visitor(node)
                 if getattr(self, 'list_flushes', None):   # xs[i] = v on a List of your own: set back now (33.3d2)
@@ -2077,8 +2077,10 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         object_type = getattr(node.object, 'inferred_type', None)
         if type(object_type).__name__ == 'ErrorType' and node.member == 'kind':
             return f'fusion_error_kind_text({self.visit(node.object)})'   # err.kind (26.10)
+        if type(object_type).__name__ == 'ErrorType' and node.member == 'stackTrace':
+            return f'{self.visit(node.object)}.trace'                     # err.stackTrace = err.trace (67.1)
         if type(object_type).__name__ == 'ErrorType' and object_type.declaration is not None \
-                and node.member not in ('message', 'code', 'where'):
+                and node.member not in ('message', 'code', 'where', 'trace'):
             return self.error_field_code(node)    # err.path (Task 26.9)
         if self.is_class_type(object_type):
             # an object's field - through its pointer; null is a NullError (Task 32.10b)
@@ -3012,6 +3014,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             # An error nobody captures leaves the function here (Task 26)
             self.fail_targets = [self.function_fail_target(node.name, node.return_type)]
             self.fail_sites, self.finally_stack = [], []
+            self.trace_function = node.name             # its lines in a stack trace (67.1)
             if node.name in getattr(self, 'recursive_functions', ()):
                 for line in self.stack_check_lines(node):    # endless recursion (27.2c)
                     self.emit(line)
@@ -3150,6 +3153,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         saved = (self.output, self.indent_level, getattr(self, 'current_return_type', None),
                  self.cleanup_scopes, self.stmt_temps, getattr(self, 'fail_targets', None),
                  getattr(self, 'fail_sites', None))
+        saved_trace_function = getattr(self, 'trace_function', None)
+        self.trace_function = f'{saved_trace_function} (a lambda)' if saved_trace_function else 'a lambda'
         self.output, self.indent_level = [], 1
         self.current_return_type = node.return_type
         self.cleanup_scopes, self.stmt_temps = [], []
@@ -3167,6 +3172,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         body_lines = self.output
         (self.output, self.indent_level, self.current_return_type,
          self.cleanup_scopes, self.stmt_temps, fail_targets, fail_sites) = saved
+        self.trace_function = saved_trace_function
         if fail_targets is not None:
             self.fail_targets, self.fail_sites = fail_targets, fail_sites
         self.lambda_definitions.extend(

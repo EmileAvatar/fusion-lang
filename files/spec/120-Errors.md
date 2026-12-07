@@ -228,22 +228,18 @@ Spaceship, Error function loadAndValidateShip(string filename)
 
 ### Error Object
 
+Every Error has `message`, `code`, `where`, `kind` (its type's name) and `trace` (also `stackTrace` - Task 67.1):
+the functions it passed, innermost first, one line each. An error nobody catches prints it under its message.
+
 ```
-class Error
-    string message
-    int code
-    string stackTrace
-    
-    constructor(string msg)
-        this.message = msg
-        this.code = 0
-        this.stackTrace = captureStackTrace()
-    
-    constructor(string msg, int code)
-        this.message = msg
-        this.code = code
-        this.stackTrace = captureStackTrace()
+Error at shop.fusion:2: stop here
+  at fail (shop.fusion:2)
+  at outer (shop.fusion:6)
+  at main (shop.fusion:10)
 ```
+
+A rethrown error keeps its first trace and adds the new lines; at most 64 lines, then `... N more`.
+`[errors] stackTraces = false` keeps none, at no cost.
 
 ---
 

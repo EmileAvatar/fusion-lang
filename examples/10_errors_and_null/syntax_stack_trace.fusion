@@ -1,0 +1,14 @@
+int function divide(int a, int b)
+    return a / b                             // 10 / 0: a DivideByZeroError
+
+int function average(int total, int count)
+    return divide(total, count)
+
+void function main()
+    try
+        print("{@1}", average(10, 0))
+    catch err
+        print(err.message)
+        print(err.trace)                     // at divide (syntax_stack_trace.fusion:2)
+                                             // at average (syntax_stack_trace.fusion:5)
+                                             // at main (syntax_stack_trace.fusion:9)

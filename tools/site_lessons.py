@@ -149,9 +149,13 @@ def _run_once(example: str) -> str:
     exe = EXAMPLES / (example + '.exe')
     if not exe.exists():
         return ''
+    import tempfile
     try:
-        ran = subprocess.run([str(exe), '--headless'], capture_output=True, timeout=20, stdin=subprocess.DEVNULL,
-                             cwd=str(exe.parent))
+        # In a folder of its own: another check running the same program at the same time (syntax_files and its
+        # fusion_example.bin) can't change what it prints (found by 67.4's failure logs)
+        with tempfile.TemporaryDirectory() as tmp:
+            ran = subprocess.run([str(exe), '--headless'], capture_output=True, timeout=20,
+                                 stdin=subprocess.DEVNULL, cwd=tmp)
     except (OSError, subprocess.TimeoutExpired):
         return ''
     text = ran.stdout.decode('utf-8', 'replace').replace('\r\n', '\n').strip('\n')

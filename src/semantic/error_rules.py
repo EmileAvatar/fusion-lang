@@ -28,7 +28,9 @@ from .errors import SemanticError
 
 # The fields every Error has, and their types
 ERROR_FIELDS = {'message': 'string', 'code': 'int', 'where': 'string',
-                'kind': 'string'}    # kind: the error type's name, "FileError" (Task 26.10)
+                'kind': 'string',    # kind: the error type's name, "FileError" (Task 26.10)
+                'trace': 'string',   # the functions it passed, innermost first (Task 67.1)
+                'stackTrace': 'string'}   # the same - the well-known long name
 
 
 # Fusion's own error types (Task 26.12): (name, parent, has a `path` field, default message).

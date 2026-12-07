@@ -3118,6 +3118,30 @@ void function main()
         print("{bad} / {err}")
 ```
 
+#### Stack traces: `err.trace` (Task 67.1)
+
+Every error carries the functions it passed, innermost first - each one's line. An error nobody catches prints it
+under its message. A rethrown error keeps its first trace and adds the new lines; at most 64 lines, then
+`... N more`. `[errors] stackTraces = false` keeps none (no cost) - for small devices.
+
+<!-- example: syntax_stack_trace | task: 67.1 | folder: 10_errors_and_null -->
+```fusion
+int function divide(int a, int b)
+    return a / b                             // 10 / 0: a DivideByZeroError
+
+int function average(int total, int count)
+    return divide(total, count)
+
+void function main()
+    try
+        print("{@1}", average(10, 0))
+    catch err
+        print(err.message)
+        print(err.trace)                     // at divide (syntax_stack_trace.fusion:2)
+                                             // at average (syntax_stack_trace.fusion:5)
+                                             // at main (syntax_stack_trace.fusion:9)
+```
+
 #### Equality: `=`, `==`, `!=`, `===`, `!==`
 
 <!-- example: syntax_equality | task: 18.3.5 | folder: 01_basics -->

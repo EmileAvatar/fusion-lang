@@ -236,7 +236,7 @@ Functions & errors
    - Multiple return values [planned]   up to 3 + the Error ([functions] maxLooseReturns); an open struct in the signature
    - ? after a call, await all [design]
    - extern "C" [design]             call a C function by declaring it
-   - Stack traces [design]           every error carries one
+   - Stack traces [built]            err.trace - every error carries one ([errors] stackTraces)
    - More error types [postponed]    Network, Timeout, Parse, ... with each feature
 
 Classes

@@ -143,6 +143,7 @@ static inline void fusion_init(int argc, char** argv) {
 // here so every run-time error can raise one; the rest is in the errors part further down
 typedef struct {
     int active; int code; fusion_string message; fusion_string where; int runtime;
+    fusion_string trace;    // the functions it passed, innermost first (Task 67.1)
     int kind;       // 0: Error; a custom error type's number (Task 26.9)
     void* extra;    // a custom error type's own fields, on the heap - or NULL
 } fusion_error;
@@ -152,6 +153,16 @@ typedef struct { const char* name; int parent; void* (*copy)(void*); void (*free
 static const fusion_error_kind* fusion_error_kinds;   // Fusion's own types until main sets them all
 static fusion_error fusion_err;
 static int fusion_failed = 0;
+// Stack traces (Task 67.1): each function a travelling error passes adds a line - nothing kept while
+// nothing fails; [errors] stackTraces = false leaves the calls out
+#define FUSION_TRACE_MAX 64
+static const char* fusion_trace_fn[FUSION_TRACE_MAX];
+static const char* fusion_trace_at[FUSION_TRACE_MAX];
+static int fusion_trace_n = 0;
+static inline void fusion_trace_add(const char* fn, const char* at) {
+    if (fusion_trace_n < FUSION_TRACE_MAX) { fusion_trace_fn[fusion_trace_n] = fn; fusion_trace_at[fusion_trace_n] = at; }
+    fusion_trace_n++;
+}
 // Fusion's own error types (Task 26.12) - their numbers
 #define FUSION_KIND_ArithmeticError 1
 #define FUSION_KIND_DivideByZeroError 2
@@ -1575,6 +1586,7 @@ static inline int fusion_run(fusion_string command, const char* where) {
 static inline fusion_error fusion_error_make_kind(fusion_string message, int code, fusion_string where,
                                                 int kind, void* extra) {
     fusion_error e; e.active = 1; e.code = code; e.message = message; e.where = where; e.runtime = 0;
+    e.trace = FUSION_STR("");
     e.kind = kind; e.extra = extra;
     return e;
 }
@@ -1582,12 +1594,12 @@ static inline fusion_error fusion_error_make(fusion_string message, int code, fu
     return fusion_error_make_kind(message, code, where, 0, NULL);
 }
 static inline fusion_error fusion_error_copy(fusion_error e) {
-    e.message = fusion_str_copy(e.message); e.where = fusion_str_copy(e.where);
+    e.message = fusion_str_copy(e.message); e.where = fusion_str_copy(e.where); e.trace = fusion_str_copy(e.trace);
     if (e.extra) e.extra = fusion_error_kinds[e.kind].copy(e.extra);
     return e;
 }
 static inline void fusion_error_free(fusion_error* e) {
-    fusion_str_free(&e->message); fusion_str_free(&e->where); e->active = 0; e->code = 0;
+    fusion_str_free(&e->message); fusion_str_free(&e->where); fusion_str_free(&e->trace); e->active = 0; e->code = 0;
     if (e->extra) fusion_error_kinds[e->kind].free(e->extra);
     e->extra = NULL; e->kind = 0;
 }
@@ -1856,6 +1868,7 @@ static inline const char* fusion_error_text(fusion_error e) { return e.message.d
 static inline void fusion_raise(fusion_error e) {
     if (!e.active || fusion_failed) { fusion_error_free(&e); return; }   // the first one travels
     fusion_error_free(&fusion_err); fusion_err = e; fusion_failed = 1;
+    fusion_trace_n = 0;          // its trace starts here (67.1) - one it already has is kept, the new lines added
 }
 // A run-time error (fusion_runtime_error): its text, and where it happened
 static inline fusion_string fusion_error_string(const char* text, int len) {
@@ -1898,9 +1911,30 @@ static inline fusion_errdata_fu_FileError* fusion_errdata_fu_FileError_of(fusion
     none.path = FUSION_STR("");
     return &none;
 }
+static inline size_t fusion_cstr_size(const char* s) { size_t n = 0; while (s[n]) n++; return n; }
+// The trace as text (67.1): "at main (shop.fusion:12)" one per line, innermost first, after any it had
+static inline fusion_string fusion_trace_text(fusion_string before) {
+    int shown = fusion_trace_n < FUSION_TRACE_MAX ? fusion_trace_n : FUSION_TRACE_MAX;
+    size_t size = (size_t)before.len + 48;
+    for (int i = 0; i < shown; i++) size += fusion_cstr_size(fusion_trace_fn[i]) + fusion_cstr_size(fusion_trace_at[i]) + 8;
+    char* buf = (char*)fusion_alloc(size);
+    int len = 0;
+    if (before.len > 0) { memcpy(buf, before.data, (size_t)before.len); len = before.len; }
+    for (int i = 0; i < shown; i++)
+        len += snprintf(buf + len, size - (size_t)len, "%sat %s (%s)", len ? "\n" : "", fusion_trace_fn[i],
+                        fusion_trace_at[i]);
+    if (fusion_trace_n > shown)
+        len += snprintf(buf + len, size - (size_t)len, "\n... %d more", fusion_trace_n - shown);
+    fusion_str_free(&before);
+    fusion_string r; r.data = buf; r.len = len; r.chars = fusion_utf8_count(buf, len); r.owned = 1;
+    return r;
+}
 // Take the travelling error - it stops travelling (none: an Error holding none)
 static inline fusion_error fusion_take_error(void) {
-    fusion_error e = fusion_err; fusion_err = (fusion_error){0}; fusion_failed = 0; return e;
+    fusion_error e = fusion_err; fusion_err = (fusion_error){0}; fusion_failed = 0;
+    if (e.active && fusion_trace_n > 0) e.trace = fusion_trace_text(e.trace);
+    fusion_trace_n = 0;
+    return e;
 }
 // An error nobody caught reached the end of main: stop, like a run-time error
 static inline void fusion_uncaught(void) {
@@ -1908,6 +1942,14 @@ static inline void fusion_uncaught(void) {
     fflush(stdout);
     fprintf(stderr, "%s%s%s: %s\n", e.runtime ? "Runtime error" : "Error", e.where.len ? " at " : "",
             e.where.len ? e.where.data : "", fusion_error_text(e));
+    if (e.trace.len > 0) {                                    // the stack trace, indented (67.1)
+        fputs("  ", stderr);
+        for (int i = 0; i < e.trace.len; i++) {
+            fputc(e.trace.data[i], stderr);
+            if (e.trace.data[i] == '\n') fputs("  ", stderr);
+        }
+        fputc('\n', stderr);
+    }
     fusion_error_free(&e);
     exit(1);
 }

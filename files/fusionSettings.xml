@@ -114,6 +114,9 @@
     <setting name="exceptions" type="bool" default="true" task="26.5">
       <description>try / catch / finally / throw</description>
     </setting>
+    <setting name="stackTraces" type="bool" default="true" task="67.1">
+      <description>Every error carries a stack trace (err.trace), printed under an error nobody caught; false: none kept, no cost</description>
+    </setting>
   </section>
 
   <section name="numbers" description="Numbers">

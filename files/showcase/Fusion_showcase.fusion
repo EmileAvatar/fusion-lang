@@ -985,8 +985,8 @@ void function errors() {
     }
     // [designed] Error chaining: an error that wraps the error that caused it
     Error wrapped = Error("Load failed", cause = err)
-    // [designed] A stack trace on every error
-    print(err.stackTrace)
+    // [built] A stack trace on every error - at name (file:line), innermost first (67.1)
+    print(err.trace)            // or err.stackTrace
     // [idea] ? after a call: return its error from this function at once (short bubbling)
     int w = loadConfig("x")?
     // [designed] More error types as modules arrive: NetworkError, TimeoutError, ParseError,

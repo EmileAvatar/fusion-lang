@@ -162,6 +162,7 @@ def compile_and_run_leak_checked(source: str, source_path: str):
                                    overflow_wrap=config.numbers.overflow_wrap)
         generator.rounding = config.numbers.rounding          # [numbers] rounding (47.8)
         generator.max_iterations = config.max_iterations    # [safety] maxIterations (56.5)
+        generator.stack_traces = config.errors.stack_traces  # [errors] stackTraces (67.1)
         c_code = generator.generate(ast)
     except Exception as e:  # report, don't crash the checker
         return None, f'{type(e).__name__}: {e}'
