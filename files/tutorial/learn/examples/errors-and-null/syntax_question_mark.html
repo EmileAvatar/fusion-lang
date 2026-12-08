@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>syntax question mark - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-and-power.html">+=, ++ and ** power</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <details>
+        <summary><a href="../../if-else.html">Fusion If...Else</a></summary>
+        <a href="../../if-else-if-else-if-else.html">if, else if, else</a>
+        <a href="../../if-else-elif.html">elif</a>
+      </details>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-switch-default-and-guards.html">switch, default and guards</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a class="active" href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>syntax question mark</h1>
+      <div class="pager"><a class="button" href="syntax_null_guard.html">&#8249; The null guard: ?. and ??</a><a class="button next" href="syntax_stack_trace.html">syntax stack trace &#8250;</a></div>
+      <div class="example">
+        <div class="example-title">examples/10_errors_and_null/syntax_question_mark.fusion</div>
+<pre class="fusion"><code><span class="type">Fusion</span>.<span class="type">Settings</span> {
+    errors.fallback = <span class="kw">true</span>                   <span class="com">// allow f() ? default (off by default)</span>
+}
+
+<span class="type">int</span>, <span class="type">Error</span> <span class="kw">function</span> <span class="fn">parsePort</span>(<span class="type">string</span> text)
+    <span class="kw">if</span> text == <span class="str">&quot;&quot;</span>
+        <span class="kw">return</span> <span class="type">Error</span>(<span class="str">&quot;no port given&quot;</span>)
+    <span class="kw">return</span> <span class="fn">toInt</span>(text)?                      <span class="com">// marked: its error leaves here too</span>
+
+<span class="type">string</span>, <span class="type">Error</span> <span class="kw">function</span> <span class="fn">address</span>(<span class="type">string</span> host, <span class="type">string</span> port)
+    <span class="type">int</span> p = <span class="fn">parsePort</span>(port)?                 <span class="com">// marked: an error goes on to the caller</span>
+    <span class="kw">return</span> <span class="str">&quot;{host}:{p}&quot;</span>
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="fn">print</span>(<span class="fn">address</span>(<span class="str">&quot;local&quot;</span>, <span class="str">&quot;8080&quot;</span>)?)
+    <span class="type">int</span> p = <span class="fn">parsePort</span>(<span class="str">&quot;&quot;</span>) ? <span class="num">80</span>               <span class="com">// failed: the default is used</span>
+    <span class="fn">print</span>(<span class="str">&quot;{p}&quot;</span>)
+    <span class="type">string</span> a, <span class="type">Error</span> err = <span class="fn">address</span>(<span class="str">&quot;local&quot;</span>, <span class="str">&quot;x1&quot;</span>)
+    <span class="fn">print</span>(<span class="str">&quot;captured: {err.message}&quot;</span>)</code></pre>
+      </div>
+      <div class="example-output">local:8080
+80
+captured: &#x27;x1&#x27; is not a whole number (check with isInt first)</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-comparison.html">Comparison</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../if-else.html">Fusion If...Else</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../errors.html">Fusion Errors</a></p>
+      <div class="pager"><a class="button" href="syntax_null_guard.html">&#8249; The null guard: ?. and ??</a><a class="button next" href="syntax_stack_trace.html">syntax stack trace &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

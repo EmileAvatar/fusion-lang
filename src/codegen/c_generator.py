@@ -1381,7 +1381,9 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         """A call - whose fresh string (or string-holding) result is held in a temporary
         and freed after the statement, unless something takes it over (Task 18.3.1)."""
         code = self._call_code(node)
-        if hasattr(self, 'failing_functions') and self.call_can_fail(node):
+        can_fail = hasattr(self, 'failing_functions') and self.call_can_fail(node)
+        self.check_fail_mark(node, can_fail)       # f()? and [errors] markFailing (67.3)
+        if can_fail:
             code = self.checked_call(code, node)   # an error goes on from here (Task 26)
         if self.is_fresh(node) and id(node) not in getattr(self, 'consumed', set()):
             return self.fresh_temporary(code, node.inferred_type)

@@ -129,7 +129,7 @@
 
     <main class="content">
       <h1>The null guard: ?. and ??</h1>
-      <div class="pager"><a class="button" href="syntax_null_enums.html">&#8249; Enums can be null: an unset enum is null</a><a class="button next" href="syntax_stack_trace.html">syntax stack trace &#8250;</a></div>
+      <div class="pager"><a class="button" href="syntax_null_enums.html">&#8249; Enums can be null: an unset enum is null</a><a class="button next" href="syntax_question_mark.html">syntax question mark &#8250;</a></div>
       <p><code>?.</code> reads through an object that may be null: a call is skipped, a test in a condition is false, and a value needs a default you write with <code>??</code> - <code>int a = nobody?.age</code> alone is an error (nothing changes silently). <code>!</code> around a <code>?.</code> test is an error - it would turn &quot;unknown&quot; into &quot;yes&quot;; test null on its own (D.116; <code>[conditions] notAroundGuard = true</code> allows it with a warning). An object surely null when passed (<code>Car c = null</code> then <code>drive(c)</code>) is an error too (D.117). Before <code>?.</code> stands a variable or a field path - after a call, store the result first. A string, array, List or Map is never null, so <code>?.</code> on one does nothing (a warning).</p>
       <div class="example">
         <div class="example-title">examples/10_errors_and_null/syntax_null_guard.fusion</div>
@@ -168,7 +168,7 @@ Bob
 New</div>
       <h2>Lessons it uses</h2>
       <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../if-else.html">Fusion If...Else</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../classes.html">Fusion Classes</a> &middot; <a href="../../null-guard.html">Fusion Null Guard</a></p>
-      <div class="pager"><a class="button" href="syntax_null_enums.html">&#8249; Enums can be null: an unset enum is null</a><a class="button next" href="syntax_stack_trace.html">syntax stack trace &#8250;</a></div>
+      <div class="pager"><a class="button" href="syntax_null_enums.html">&#8249; Enums can be null: an unset enum is null</a><a class="button next" href="syntax_question_mark.html">syntax question mark &#8250;</a></div>
     </main>
 
   </div>

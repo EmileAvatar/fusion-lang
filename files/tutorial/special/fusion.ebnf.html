@@ -679,10 +679,14 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <div class="head">
 <a class="task" href="../../../task/featuresArchive.md">30.7</a>
 <span class="status built">built</span>
-<div class="comment">Task 30.7: (count &gt; 5) ? &quot;big&quot; : &quot;small&quot; - nests to the right</div>
+<div class="comment">Task 30.7: (count &gt; 5) ? &quot;big&quot; : &quot;small&quot; - nests to the right.
+   Task 67.3 (D.269): after a call, a &quot;?&quot; with nothing after it marks the call (loadName(k)?); a &quot;?&quot; and a value
+   with no &quot;:&quot; is the default when the call failed (loadName(k) ? &quot;guest&quot; - [errors] fallback)</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">conditional</span> <span class="o">=</span> <span class="nt">coalesce</span> <span class="o">[</span> <span class="s">&quot;?&quot;</span> <span class="nt">conditional</span> <span class="s">&quot;:&quot;</span> <span class="nt">conditional</span> <span class="o">]</span> <span class="o">;</span></pre>
+<pre><span class="rule">conditional</span> <span class="o">=</span> <span class="nt">coalesce</span> <span class="o">[</span> <span class="s">&quot;?&quot;</span> <span class="nt">conditional</span> <span class="s">&quot;:&quot;</span> <span class="nt">conditional</span> <span class="o">]</span>
+            <span class="o">|</span> <span class="nt">postfix</span> <span class="s">&quot;?&quot;</span>                        <span class="c">(* the postfix ends in a call *)</span>
+            <span class="o">|</span> <span class="nt">postfix</span> <span class="s">&quot;?&quot;</span> <span class="nt">conditional</span> <span class="o">;</span>          <span class="c">(* the same; no &quot;:&quot; follows *)</span></pre>
 </div>
 <div class="card" id="expressions-lowest-precedence-first-coalesce">
 <div class="head">

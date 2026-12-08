@@ -221,9 +221,13 @@ def _link_error_types(custom: dict) -> List[SemanticError]:
 
 
 def check_error_settings(program: ProgramNode, config) -> List[SemanticError]:
-    """[errors] returns = false / exceptions = false (Task 26.5): that syntax is an error."""
-    if config is None or (config.returns and config.exceptions):
+    """[errors] returns = false / exceptions = false (Task 26.5): that syntax is an error; a default after a
+    call (`f() ? x`) unless [errors] fallback = true (67.3, D.269 - off by default)."""
+    fallback = getattr(config, 'fallback', False)
+    if config is not None and config.returns and config.exceptions and fallback:
         return []
+    returns = config is None or config.returns
+    exceptions = config is None or config.exceptions
     errors: List[SemanticError] = []
     off = "is turned off for this project ([errors] {key} = false in settings.toml)"
 
@@ -234,7 +238,13 @@ def check_error_settings(program: ProgramNode, config) -> List[SemanticError]:
             return
         if not is_dataclass(node) or isinstance(node, type):
             return
-        if not config.returns:
+        if not fallback and type(node).__name__ == 'FallbackExpr':
+            errors.append(SemanticError(
+                "A default after a call ('f() ? value') is off for this project - the error would be dropped",
+                node.location,
+                fix="let the error go on ('f()' or 'f()?'), capture it ('T v, Error e = f()'), or set "
+                    "[errors] fallback = true when a value must always be there"))
+        if not returns:
             if type(node).__name__ == 'ReturnStmt' and getattr(node, 'raises', False):
                 errors.append(SemanticError(
                     f"Returning an Error {off.format(key='returns')} - throw it instead",
@@ -246,7 +256,7 @@ def check_error_settings(program: ProgramNode, config) -> List[SemanticError]:
             if type(node).__name__ == 'VarDeclStmt' and (node.error_name or getattr(node, 'capture_only', False)):
                 errors.append(SemanticError(
                     f"Capturing an error {off.format(key='returns')}", node.location))
-        if not config.exceptions and isinstance(node, (TryStmt, ThrowStmt)):
+        if not exceptions and isinstance(node, (TryStmt, ThrowStmt)):
             what = 'try / catch / finally' if isinstance(node, TryStmt) else 'throw'
             errors.append(SemanticError(f"{what} {off.format(key='exceptions')}", node.location))
         for f in dataclass_fields(node):

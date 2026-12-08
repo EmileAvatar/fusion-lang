@@ -120,6 +120,15 @@ class CoalesceExpr(ASTNode):
 
 
 @dataclass
+class FallbackExpr(ASTNode):
+    """`loadConfig("x") ? defaults` (Task 67.3, D.269): the call's value, or the default when the call
+    failed - its error dropped; allowed only with `[errors] fallback = true` (off by default)."""
+    call: ASTNode
+    default: ASTNode
+    inferred_type: Optional['TypeNode'] = None
+
+
+@dataclass
 class ConditionalExpr(ASTNode):
     """The conditional operator (Task 30.7): `(count > 5) ? "big" : "small"` - one line, gives
     the first value when the condition holds, else the second. Only the chosen one runs.

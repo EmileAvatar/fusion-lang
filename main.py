@@ -173,12 +173,23 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     generator.loop_limit = project_config.loop_limit            # [safety] loopLimit (61.2)
     generator.build_mode = project_config.build.mode            # [build] mode - release: no running asserts (62.3)
     generator.stack_traces = project_config.errors.stack_traces  # [errors] stackTraces (67.1)
+    generator.mark_failing = project_config.errors.mark_failing  # [errors] markFailing (67.3)
     try:
         c_code = generator.generate(ast)
     except Exception as e:
         report.show(Diagnostic('error', f"Code generation stopped: {e} - a compiler bug, please report it",
                                source_path, stage='codegen'))
         return 1
+    # Warnings only the C writer can see - which calls can fail (67.3)
+    late = [Diagnostic('warning', message, getattr(where, 'filename', source_path) or source_path,
+                       getattr(where, 'line', 0), getattr(where, 'column', 0), 'codegen', fix)
+            for message, where, fix in getattr(generator, 'warnings', [])]
+    if late:
+        report.warnings(late, 'codegen')
+        report.summary()
+        if project_config.safety_mode == 'strict':
+            print(f"\n{len(late)} warning(s) - errors in strict mode ([safety] mode = \"strict\")", file=sys.stderr)
+            return 1
 
     # Write C code to file
     c_file = (out_base + '.c') if out_base else source_path.replace('.fusion', '.c')

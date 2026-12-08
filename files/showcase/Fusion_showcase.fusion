@@ -987,8 +987,12 @@ void function errors() {
     Error wrapped = Error("Load failed", cause = err)
     // [built] A stack trace on every error - at name (file:line), innermost first (67.1)
     print(err.trace)            // or err.stackTrace
-    // [idea] ? after a call: return its error from this function at once (short bubbling)
+    // [built] ? after a call marks where an error can leave - it bubbles up anyway (67.3, D.269);
+    //         [errors] markFailing = true makes the mark required
     int w = loadConfig("x")?
+    // [built] ? and a default: the value when the call failed, the error dropped - for a value
+    //         that must always be there; off by default ([errors] fallback = true)
+    int port = loadConfig("x") ? 80
     // [designed] More error types as modules arrive: NetworkError, TimeoutError, ParseError,
     //            CancelledError, AssertionError, NotSupportedError
 }

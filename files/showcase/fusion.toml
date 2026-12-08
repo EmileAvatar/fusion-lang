@@ -82,6 +82,10 @@ returns = true
 exceptions = true
 # [built] Every error carries a stack trace (err.trace); false: none kept, no cost (67.1)
 stackTraces = true
+# [built] A call whose error can leave must be marked f()? - else a warning (67.3)
+markFailing = false
+# [built] f() ? default allowed - the error dropped, the default used; off: a compile error (67.3)
+fallback = false
 
 [structs]
 # [built] Deepest struct nesting allowed, and the depth that warns

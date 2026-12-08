@@ -3142,6 +3142,36 @@ void function main()
                                              // at main (syntax_stack_trace.fusion:9)
 ```
 
+#### `?` after a call: a mark, or a default (Task 67.3)
+
+An error nobody captures already leaves the function (D.062); `f()?` marks where - the reader sees it, nothing else
+changes. `[errors] markFailing = true` makes the mark required (an unmarked call that can fail is a warning). `f() ?
+value` gives the value when the call failed - the error dropped - for something that must always be there; it is
+off by default: `[errors] fallback = true`. `(c) ? a : b` is still the conditional, `?.` the null-safe dot.
+
+<!-- example: syntax_question_mark | task: 67.3 | folder: 10_errors_and_null -->
+```fusion
+Fusion.Settings {
+    errors.fallback = true                   // allow f() ? default (off by default)
+}
+
+int, Error function parsePort(string text)
+    if text == ""
+        return Error("no port given")
+    return toInt(text)?                      // marked: its error leaves here too
+
+string, Error function address(string host, string port)
+    int p = parsePort(port)?                 // marked: an error goes on to the caller
+    return "{host}:{p}"
+
+void function main()
+    print(address("local", "8080")?)
+    int p = parsePort("") ? 80               // failed: the default is used
+    print("{p}")
+    string a, Error err = address("local", "x1")
+    print("captured: {err.message}")
+```
+
 #### Equality: `=`, `==`, `!=`, `===`, `!==`
 
 <!-- example: syntax_equality | task: 18.3.5 | folder: 01_basics -->

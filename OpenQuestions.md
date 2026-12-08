@@ -30,6 +30,7 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
+Earlier: Q.137 (`?` after a call - A, the mark (`[errors] markFailing`), and C, a default (`[errors] fallback`, off by default)) answered 2026-12-08: Decisions.md D.269.
 Earlier: Q.136 (several return values - C: up to 3 loose values + the Error, an open struct in the signature, a declared struct or object by its type) answered 2026-12-07: Decisions.md D.267.
 Earlier: Q.130-Q.135 (the service gaps - A in each; threads finish before a group ends, a stuck service released, a `run` capture a warning, a hot path the developer's) answered 2026-12-06: Decisions.md D.261-D.266.
 Earlier: Q.126-Q.129 (A in each - async types simple, a retry test, the pit of success, a constructor as the conversion) answered 2026-12-06: Decisions.md D.257-D.260.
@@ -77,6 +78,6 @@ namespaces) answered 2026-11-12: Decisions.md D.136, FEATURES Task 57. Q.014 (a 
 parameter mark) answered 2026-11-14: no mark - every object may be null (D.138, D.117). Q.001-Q.012
 answered 2026-11-07: Decisions.md D.103, D.113-D.124, the Decisions.md status PARTIAL; FEATURES
 48.10-48.12, 50.4, 51.5, 52.6-52.7, 42.29, Task 53 (the Core language and the name). Q.015-Q.020
-(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.137.
+(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.138.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

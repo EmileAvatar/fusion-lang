@@ -1197,3 +1197,60 @@ class ErrorsMixin:
         self.emit(f'if (0) {{ {label}: {error_name} = fusion_take_error(); }}')
         if not capture_only:
             self.register_owned(error_name, error_type, node.location)
+
+    # ------------------------------------------------------------------ ? after a call (67.3, D.269)
+
+    def visit_FallbackExpr(self, node) -> str:
+        """`loadConfig("x") ? defaults`: the call's value, or - when it (or anything in it) failed - the error
+        dropped and the default used. A failure inside the call jumps to this expression's own label instead
+        of the statement's; the default is worked out only then. A managed result is owned either way."""
+        result = node.inferred_type
+        managed = self.is_managed(result)
+        self.fail_count = getattr(self, 'fail_count', 0) + 1
+        n = self.fail_count
+        label, done, value = f'fusion_fb_{n}', f'fusion_fbd_{n}', f'fusion_fv_{n}'
+        self.fail_sites.append({'label': label, 'target': {'kind': 'fallback', 'used': True},
+                                'temps': self.stmt_temps[-1] if self.stmt_temps else [], 'node': None,
+                                'function': None, 'owned': [len(s['vars']) for s in self.cleanup_scopes]})
+        try:
+            call = self.owned_value(node.call, result) if managed else self.visit(node.call)
+        finally:
+            self.fail_sites.pop()
+        default = self.owned_value(node.default, result) if managed else self.visit(node.default)
+        code = (f'__extension__ ({{ {self.return_c_type(result)} {value} = {call}; goto {done}; '
+                f'{label}: __attribute__((unused)); '
+                f'{{ fusion_error fusion_dropped = fusion_take_error(); fusion_error_free(&fusion_dropped); }} '
+                f'{value} = {default}; {done}:; {value}; }})')
+        if managed and id(node) not in self.consumed:
+            return self.fresh_temporary(code, result)
+        return code
+
+    def check_fail_mark(self, node, can_fail: bool) -> None:
+        """`f()?` (67.3, D.269): a mark on a call that can't fail is a warning; with [errors] markFailing a call
+        of the program's own whose error can leave this function, unmarked, is one too."""
+        if getattr(node, 'fail_mark', False):
+            if not can_fail:
+                self.warn("'?' after a call that can't fail - nothing can leave here", node,
+                          "remove the '?'")
+            return
+        if not getattr(self, 'mark_failing', False) or not can_fail or not self.fail_targets:
+            return
+        site_target = (self.fail_sites[-1].get('target') or {}) if self.fail_sites else {}
+        if self.fail_targets[-1]['kind'] != 'function' or site_target.get('kind') == 'fallback':
+            return                      # caught by a try, captured, or given a default
+        if not isinstance(getattr(node, 'callee_declaration', None), FunctionDecl):
+            return
+        where = (getattr(getattr(node, 'location', None), 'filename', '') or '').replace('\\', '/')
+        if '/stdlib/' in where or where.startswith('<'):
+            return                      # Fusion's own library code
+        name = node.callee_declaration.name
+        self.warn(f"'{name}' can fail and its error leaves here unmarked ([errors] markFailing)", node,
+                  f"write '{name}(...)?', capture the error, or call it inside a try")
+
+    def warn(self, message: str, node, fix: str = None) -> None:
+        """A warning found while writing the C (67.3) - main.py shows it with the others."""
+        if not hasattr(self, 'warnings'):
+            self.warnings = []
+        entry = (message, getattr(node, 'location', None), fix)
+        if entry not in self.warnings:          # a call written once may be visited twice
+            self.warnings.append(entry)

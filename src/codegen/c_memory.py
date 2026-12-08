@@ -942,8 +942,8 @@ class MemoryManagementMixin:
         if type(expr).__name__ == 'MatchExpr':
             # a match value (Task 46.2): each value made owned, as with (c) ? a : b
             return self.is_managed(getattr(expr, 'inferred_type', None))
-        if isinstance(expr, ConditionalExpr):
-            # (c) ? a : b - each value is made owned, so the result always is (Task 30.7)
+        if isinstance(expr, ConditionalExpr) or type(expr).__name__ == 'FallbackExpr':
+            # (c) ? a : b, f() ? x (67.3) - each value is made owned, so the result always is (Task 30.7)
             return self.is_managed(getattr(expr, 'inferred_type', None))
         if isinstance(expr, ArrayLiteralExpr):
             # [0x6B, 0x69] stored as bytes, [1, 2] stored as a List - both are built (18.3.8, 18.5.1)

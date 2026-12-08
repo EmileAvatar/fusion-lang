@@ -242,6 +242,89 @@ bool function skipLine(bytes data, int pos) {
     return true
 }
 
+// Where the line starting at pos ends: its newline, or the end of the data
+int function lineStop(bytes data, int pos) {
+    int n = len(data)
+    while pos < n and data[pos] != 10 {
+        pos = pos + 1
+    }
+    return pos
+}
+
+// Whether data[start] .. data[stop - 1] holds only white space and the byte b once (b = -1: white space only)
+bool function onlyByte(bytes data, int start, int stop, int b) {
+    bool seen = b < 0
+    for i in range(start, stop) {
+        int c = data[i]
+        if c == b and not seen {
+            seen = true
+        } else if c != 32 and c != 9 and c != 13 {
+            return false
+        }
+    }
+    return seen
+}
+
+// The number of lines a `Fusion.Settings` block first in the file takes, from pos (a line start) - 0 when the
+// line isn't one. The Python lexer blanks them (src/config/settings_block.py - 58.2, D.224); so does this one
+int function settingsBlockLines(bytes data, int pos) {
+    int n = len(data)
+    int p = pos
+    while p < n and (data[p] == 32 or data[p] == 9) {
+        p = p + 1
+    }
+    if asciiAt(data, p, 15) != "Fusion.Settings" {
+        return 0
+    }
+    p = p + 15
+    while p < n and (data[p] == 32 or data[p] == 9 or data[p] == 13) {
+        p = p + 1
+    }
+    bool braced = false
+    if p < n and data[p] == 123 {
+        braced = true
+        p = p + 1
+        while p < n and (data[p] == 32 or data[p] == 9 or data[p] == 13) {
+            p = p + 1
+        }
+    }
+    if p < n and data[p] != 10 and not (data[p] == 47 and p + 1 < n and data[p + 1] == 47) {
+        return 0
+    }
+    int count = 1
+    int start = lineStop(data, p) + 1
+    if not braced and start < n and onlyByte(data, start, lineStop(data, start), 123) {
+        braced = true                       // the brace on the next line
+        count = 2
+        start = lineStop(data, start) + 1
+    }
+    if braced {
+        while start < n {
+            int stop = lineStop(data, start)
+            count = count + 1
+            if onlyByte(data, start, stop, 125) {
+                return count
+            }
+            start = stop + 1
+        }
+        return 0                            // no closing } - an error when the settings are read
+    }
+    int kept = count
+    while start < n {
+        int stop = lineStop(data, start)
+        bool blank = onlyByte(data, start, stop, -1)
+        if not blank and data[start] != 32 and data[start] != 9 {
+            return kept
+        }
+        count = count + 1
+        if not blank {
+            kept = count
+        }
+        start = stop + 1
+    }
+    return kept
+}
+
 // ---------------------------------------------------------------- literals
 
 int function skipDigits(bytes data, int pos, int radix) {
@@ -610,9 +693,27 @@ public List<Token>, Error function tokenize(bytes data, string file) {
     int lineStart = 0
     int braces = 0
     int brackets = 0                // open ( and [: a line break inside them continues the line (44.3)
+    bool settingsChecked = false    // a Fusion.Settings block first in the file: blank lines (58.2)
     while pos < n {
         int c = data[pos]
         int col = colAt(data, lineStart, pos)
+        if not settingsChecked and col == 1 and not skipLine(data, pos) {
+            settingsChecked = true
+            int blockLines = settingsBlockLines(data, pos)
+            for k in range(0, blockLines) {
+                pos = lineStop(data, pos)
+                lineStart = pos             // a blanked line: its newline at column 1
+                if k < blockLines - 1 {
+                    tokens.add(Token(Tok.NEWLINE, "\n", [], line, 1))
+                    pos = pos + 1
+                    line = line + 1
+                    lineStart = pos
+                }
+            }
+            if blockLines > 0 {
+                continue
+            }
+        }
         if c == 10 and brackets > 0 {
             pos = pos + 1
             line = line + 1

@@ -1690,6 +1690,26 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 node.location))
         return then_type
 
+    def visit_FallbackExpr(self, node) -> TypeNode:
+        """`loadConfig("x") ? defaults` (67.3, D.269): the call's value, or the default when it failed - one
+        type; the call must give a value. Allowed only with [errors] fallback (error_rules)."""
+        call_type = self.visit(node.call)
+        if call_type is None or (isinstance(call_type, PrimitiveType) and call_type.name == 'void'):
+            self.errors.append(SemanticError(
+                "'? value' after a call that gives nothing - there is no value to replace", node.location,
+                fix="call it on its own, or capture its error: 'Error e = f()'"))
+            self.visit(node.default)
+            return call_type
+        default_type = self._visit_value_for(call_type, node.default)
+        if isinstance(call_type, ArrayType):
+            self.errors.append(SemanticError(
+                "'? value' can't give an array yet - capture the error: 'T[] a, Error e = f()'", node.location))
+        elif not self.types_compatible(call_type, default_type):
+            self.errors.append(SemanticError(
+                f"The default after '?' must be a {self.type_to_string(call_type)} - what the call gives - got "
+                f"{self.type_to_string(default_type)}", node.default.location))
+        return call_type
+
     def visit_UnaryExpr(self, node: UnaryExpr) -> TypeNode:
         """Check unary operation type.
 

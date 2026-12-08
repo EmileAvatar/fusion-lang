@@ -67,7 +67,8 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
   tests/test_debug_log.py) - a program's stack trace in its log comes with 67.1
 - Done 2026-12-07: 67.1 stack traces (tests/test_stack_trace.py, syntax_stack_trace; D.268 proposed - the choices made)
 - Done 2026-12-08: 67.2 errors in one form, `fix:` hints, `--errors json` (src/utils/diagnostics.py, tests/test_diagnostics.py)
-- **Next Action:** Task 67.3 `?` after a call
+- Done 2026-12-08: 67.3 `?` after a call - the mark and the default (Q.137 -> D.269, D.270 proposed; tests/test_fail_mark.py)
+- **Next Action:** close Task 67 (`--full`, archive), then Task 70
 
 ---
 
@@ -96,7 +97,8 @@ of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
 	- `--errors json`: one JSON object per error (file, line, column, severity, message, fix) - for editors (Task 36)
 	  and AI agents
 	- Tests: the form of each error kind, the JSON shape; check every existing error test still passes (messages kept)
-- **67.3 `?` after a call** (FUN.010, was L9.1)
+- **67.3 `?` after a call** (FUN.010, was L9.1 - redesigned by Q.137 / D.269: a mark, and a default behind
+  `[errors] fallback`; settings `[errors] markFailing`, `fallback`, both off)
 	- `Config c = loadConfig("x")?` - in a function that can fail: if the call failed, its Error is returned at once;
 	  else the value goes on
 	- In a function that can't fail - a compile error ("add Error to the return type"); after a call that can't fail -

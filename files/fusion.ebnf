@@ -302,8 +302,12 @@ try_statement =
 
 expression = conditional ;
 
-(* Task 30.7: (count > 5) ? "big" : "small" - nests to the right *)
-conditional = coalesce [ "?" conditional ":" conditional ] ;
+(* Task 30.7: (count > 5) ? "big" : "small" - nests to the right.
+   Task 67.3 (D.269): after a call, a "?" with nothing after it marks the call (loadName(k)?); a "?" and a value
+   with no ":" is the default when the call failed (loadName(k) ? "guest" - [errors] fallback) *)
+conditional = coalesce [ "?" conditional ":" conditional ]
+            | postfix "?"                        (* the postfix ends in a call *)
+            | postfix "?" conditional ;          (* the same; no ":" follows *)
 
 (* Task 52.8: a ?? b - a, or b when a is null; groups to the right *)
 coalesce = logical_or [ "??" coalesce ] ;

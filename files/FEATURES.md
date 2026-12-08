@@ -467,7 +467,9 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE 2026-12-08] 67.2 Errors for tools and AI agents: every error in one form (line, what failed, a `fix:` hint), and
 		`--errors json` (was L2.1, SET.009) - src/utils/diagnostics.py, tests/test_diagnostics.py; only the first
 		error at a place shown (a second pass or a follow-on left out); more hints added as errors come in
-	[ ] 67.3 `?` after a call: return its error from this function at once - `loadConfig("x")?` (was L9.1)
+	[DONE 2026-12-08] 67.3 `?` after a call (FUN.010, D.269, D.270 proposed - was L9.1): `f()?` marks where an error can
+		leave (`[errors] markFailing` makes it required); `f() ? default` the default when it failed (`[errors]
+		fallback`, off) - tests/test_fail_mark.py, syntax_question_mark
 	[DONE 2026-12-07] 67.4 Debug logs (user, 2026-12-07 - for debugging, not production): `check.py` and compiling write the last
 		run's full output to `logs/last/` (git-ignored), with each stage's timing, so a failure is read, not run again;
 		each failure also saved in `logs/failures/` with a short note why it failed, kept until resolved - fixed as it

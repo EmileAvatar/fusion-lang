@@ -17,6 +17,9 @@ from src.parser.ast_nodes import *
 # `byVal a` / `byValue a` - a copy; `byRef a` - shared (Task 32.10a; words, not keywords)
 PASSING_WORDS = {'byVal': True, 'byValue': True, 'byRef': False}
 
+# What may follow `f()?` when the `?` only marks the call (Task 67.3): the expression ends there
+_AFTER_FAIL_MARK = (TokenType.NEWLINE, TokenType.EOF, TokenType.RPAREN, TokenType.RBRACKET,
+                    TokenType.RBRACE, TokenType.COMMA, TokenType.COLON, TokenType.DEDENT)
 
 
 # Fusion's own generic interfaces (Task 32.4): Iterator<T>, Collection<T>
@@ -216,7 +219,14 @@ class Parser:
         if not self.check(TokenType.QUESTION):
             return condition
         question = self.advance()
+        is_call = isinstance(condition, CallExpr)
+        if is_call and self.peek().type in _AFTER_FAIL_MARK:
+            condition.fail_mark = True      # `loadConfig("x")?` - the error may leave here (67.3, D.269)
+            return condition
         then_value = self.parse_conditional()
+        if is_call and not self.check(TokenType.COLON):
+            # `loadConfig("x") ? defaults` - the default when the call failed (67.3, D.269)
+            return FallbackExpr(location=question.location, call=condition, default=then_value)
         self.consume(TokenType.COLON, "Expected ':' between the two values of '? :' - "
                                       "(condition) ? a : b")
         else_value = self.parse_conditional()

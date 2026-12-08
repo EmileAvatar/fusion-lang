@@ -357,6 +357,8 @@ class ErrorsConfig:
     returns: bool = True
     exceptions: bool = True
     stack_traces: bool = True       # [errors] stackTraces - every error carries a stack trace (67.1, FUN.013)
+    mark_failing: bool = False      # [errors] markFailing - a call whose error can leave needs `?` (67.3, D.269)
+    fallback: bool = False          # [errors] fallback - `f() ? default` allowed (67.3, D.269)
 
 
 @dataclass
@@ -884,14 +886,16 @@ def _load_errors_section(data: dict, config_path: str) -> ErrorsConfig:
     """Parse and validate the [errors] section (Task 26.5)."""
     errors = ErrorsConfig()
     section = _require_table(data, "errors", config_path)
+    names = {'returns': 'returns', 'exceptions': 'exceptions', 'stackTraces': 'stack_traces',
+             'markFailing': 'mark_failing', 'fallback': 'fallback'}
     for key, value in section.items():
-        if key not in ("returns", "exceptions", "stackTraces"):
+        if key not in names:
             raise ProjectConfigError(
-                f"{config_path}: unknown setting errors.{key} (known: ['returns', 'exceptions', 'stackTraces'])")
+                f"{config_path}: unknown setting errors.{key} (known: {list(names)})")
         if not isinstance(value, bool):
             raise ProjectConfigError(
                 f"{config_path}: errors.{key} must be true or false, got {value!r}")
-        setattr(errors, 'stack_traces' if key == 'stackTraces' else key, value)
+        setattr(errors, names[key], value)
     return errors
 
 

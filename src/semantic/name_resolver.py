@@ -1126,6 +1126,9 @@ class NameResolver:
             self.resolve_expression(expr.condition)
             self.resolve_expression(expr.then_value)
             self.resolve_expression(expr.else_value)
+        elif type(expr).__name__ == 'FallbackExpr':      # f() ? default (67.3)
+            self.resolve_expression(expr.call)
+            self.resolve_expression(expr.default)
         elif type(expr).__name__ == 'ObjectMakeExpr':    # a constructor's new object (32.10b)
             pass
         elif isinstance(expr, PassingExpr):              # byVal a / byRef a (Task 32.10a)
