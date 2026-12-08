@@ -304,3 +304,6 @@ When a language feature or spec changes, update every affected file without aski
 - **Notes of 2026-12-07 (user)**: post-quantum cryptography and crypto agility (a video) - R13.7
   (`files/Research/Security/Post_quantum_crypto_agility.md`); several return values - separate variables or a struct
   made in the signature - Q.136 (L5.4, L6.7, L8.10)
+- **Notes of 2026-12-08 (user)**: a truth table of every data structure, a Data Stack configuration for each - R11.16
+  (`files/Research/Memory/FSMA/DataStructures/FSMA_Data_Structure_Research.md`, ChatGPT's brief); Goose vs Rust vs C++
+  (a video) - R11.11 (`FSMA/Goose_vs_Rust_vs_Cpp.md`); B-Tree slides for the user (git-ignored, link in Credits)

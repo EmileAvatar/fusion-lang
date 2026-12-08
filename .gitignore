@@ -67,3 +67,6 @@ tools/local/
 
 # debug logs - check.py and the compiler (Task 67.4)
 logs/
+
+# Slides kept for the user only - their licence is unknown, so not in the public repository (2026-12-08)
+files/Research/Memory/FSMA/DataStructures/B-Trees_slides.pdf

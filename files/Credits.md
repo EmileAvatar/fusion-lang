@@ -37,6 +37,8 @@ Linked, not copied. Each one's authors and links are in the file named.
   regions with generational GC, GPU memory, huge pages): `files/Research/Memory/FSMA/Papers/Reading_List.md`
 - **Microsoft - "We Need a Safer Systems Programming Language"** (2019); **Google - Android memory safety** (2024);
   **CISA - memory safety recommendations** (2023): `files/Research/Security/Fusion_security_architecture.md`
+- **B-Trees** (slides on SlideServe, author not named): https://www.slideserve.com/hedva/b-trees-powerpoint-ppt-presentation -
+  a copy kept for the user only, not in the repository (its licence is unknown) - R11.16
 - **Small C compilers and compiler tools** - chibicc and 8cc (Rui Ueyama), TinyCC (Fabrice Bellard and contributors),
   lacc, cproc, jcc; re2c, Lemon, GNU Bison, QBE, LLVM: `files/Research/Compiler/MiniC/MiniC_Summary.md`
 
@@ -57,6 +59,7 @@ to their creators.
 | [Why I Don't Like Rust](https://www.youtube.com/watch?v=gKKZvnRYzFI) | `files/Research/RustZig/WhyYoutuberdontlikeRust.md` |
 | [Why Zig over Rust, C, C++, Odin ...](https://www.youtube.com/watch?v=6ausp1qPWfk) | `files/Research/RustZig/whyZig.md` |
 | [Anthropic Didn't Break Encryption. It Broke Something Worse.](https://www.youtube.com/watch?v=cazommw4e8Y) | `files/Research/Security/Post_quantum_crypto_agility.md` |
+| [Goose vs Rust vs C++ - I Tested an AI-Built Language](https://www.youtube.com/watch?v=v3-5rKKhbzM) | `files/Research/Memory/FSMA/Goose_vs_Rust_vs_Cpp.md` |
 
 ---
 

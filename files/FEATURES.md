@@ -327,6 +327,20 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R11.11 Goose explained (user, 2026-12-01 - FSMA/Goose_explained.md): data stacks and bump allocation; at most one
 		growable object per stack, on top; relative offsets instead of pointers - data written to a file or the network as
 		it is, checked when read; per-thread memory and copying queues; where it fits badly (long-lived, random, shared data)
+		Goose vs Rust vs C++ (a video, 2026-12-08 - FSMA/Goose_vs_Rust_vs_Cpp.md): an order in 29 bytes and no
+		allocation (C++ 160, Rust 153 and four); enum values stored at their real size; its own 16 benchmarks - 1.12x
+		safe Rust, 3.3x everyday C++, no gain on flat number arrays, 0.82x Rust on an interpreter - not checked by
+		others, cleanup counted; its limits: recursion can't grow data, some arrays not indexable, no escaping closures
+		or function pointers, the whole program compiled together - each one for Fusion to avoid or to accept
+	[ ] R11.16 A truth table of every data structure (user, 2026-12-08): every kind of data structure the languages of
+		the last 20 years have - from simple arrays to how complex graphs are stored in RAM - one row each: its
+		layout, how it is reached, grows and is freed, which languages have it; then a Data Stack configuration
+		designed for each. The brief: FSMA/DataStructures/FSMA_Data_Structure_Research.md (ChatGPT, Rule 3c) - its
+		fields (section 6.1), a first catalogue (7), AoS / SoA, the settings a Data Stack could take (9), handles and
+		offsets (10), benchmarks (11), 35 questions (12), an order to research in (14 - arrays first, concurrent
+		allocation last), a machine-readable catalogue (13.1). Its main point agrees with R11.9: the Data Stack kinds
+		are examples - settings decide what a Data Stack does, not one fixed kind per structure. Also: B-Tree slides
+		for the user (DataStructures/B-Trees_slides.pdf - git-ignored, the link in files/Credits.md)
 	[ ] R11.12 A special Data Stack for graph objects and hash tables (user, 2026-12-01) - what doesn't fit a normal data
 		stack (objects linked every way, entries added and removed at random): its own kind, how it frees, how it grows
 	[ ] R11.13 Data Stack<Transactional> (user, 2026-12-01 - the v4 picture): a Data Stack for transactional data - the
