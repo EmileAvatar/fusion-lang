@@ -468,8 +468,9 @@ then each point is decided and solved completely. One line per section and per l
 		`--errors json` (was L2.1, SET.009) - src/utils/diagnostics.py, tests/test_diagnostics.py; only the first
 		error at a place shown (a second pass or a follow-on left out); more hints added as errors come in
 	[DONE 2026-12-08] 67.3 `?` after a call (FUN.010, D.269, D.270 proposed - was L9.1): `f()?` marks where an error can
-		leave (`[errors] markFailing` makes it required); `f() ? default` the default when it failed (`[errors]
-		fallback`, off) - tests/test_fail_mark.py, syntax_question_mark
+		leave (`[errors] markFailing` makes it required); `T v, Error e = f() ? default` - v sure to have a
+		value, the error kept (`[errors] fallback`, off; the default a value, never a call) - tests/test_fail_mark.py,
+		syntax_question_mark
 	[DONE 2026-12-07] 67.4 Debug logs (user, 2026-12-07 - for debugging, not production): `check.py` and compiling write the last
 		run's full output to `logs/last/` (git-ignored), with each stage's timing, so a failure is read, not run again;
 		each failure also saved in `logs/failures/` with a short note why it failed, kept until resolved - fixed as it
@@ -1181,6 +1182,8 @@ Each time a task or section is finished, this list is checked for items the curr
 	L9 Errors
 		[ ] L9.3 `Result<Customer, DatabaseError> customer = database.getCustomer(id)` (user, 2026-11-27) - a value or its
 			error in one, as Rust's Result, beside Fusion's `Customer, Error function` (Task 26) - to discuss
+		[POSTPONED - when a project needs it] L9.4 `(c) ? a : b` with a call in a or b used when c fails or errors
+			(user, 2026-12-08 - D.269: `? :` is for simple values now; the `?` default stays a value)
 		[MOVED to 67.3] L9.1 `?` after a call: return its error from this function at once (`loadConfig("x")?`)
 		[POSTPONED - with each feature] L9.2 More error types (Task 26 list, 2026-10-16): NetworkError /
 			TimeoutError (a network module), ParseError (JSON / data modules), CancelledError

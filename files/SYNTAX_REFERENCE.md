@@ -3145,9 +3145,10 @@ void function main()
 #### `?` after a call: a mark, or a default (Task 67.3)
 
 An error nobody captures already leaves the function (D.062); `f()?` marks where - the reader sees it, nothing else
-changes. `[errors] markFailing = true` makes the mark required (an unmarked call that can fail is a warning). `f() ?
-value` gives the value when the call failed - the error dropped - for something that must always be there; it is
-off by default: `[errors] fallback = true`. `(c) ? a : b` is still the conditional, `?.` the null-safe dot.
+changes. `[errors] markFailing = true` makes the mark required (an unmarked call that can fail is a warning). `T v,
+Error err = f() ? value` makes sure v has a value - the default when the call failed - for something that must always
+be there; the error is kept in err (never lost), and the default is a value or an object, never a call. Off by
+default: `[errors] fallback = true`. `(c) ? a : b` is still the conditional, `?.` the null-safe dot.
 
 <!-- example: syntax_question_mark | task: 67.3 | folder: 10_errors_and_null -->
 ```fusion
@@ -3166,10 +3167,10 @@ string, Error function address(string host, string port)
 
 void function main()
     print(address("local", "8080")?)
-    int p = parsePort("") ? 80               // failed: the default is used
-    print("{p}")
-    string a, Error err = address("local", "x1")
-    print("captured: {err.message}")
+    int p, Error err = parsePort("") ? 80    // failed: p is 80, the error kept in err
+    print("{p} ({err})")
+    string a, Error bad = address("local", "x1")
+    print("captured: {bad.message}")
 ```
 
 #### Equality: `=`, `==`, `!=`, `===`, `!==`

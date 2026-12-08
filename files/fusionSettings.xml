@@ -121,7 +121,7 @@
       <description>A call whose error can leave the function must be marked f()? (or captured, or in a try) - else a warning, an error in strict mode</description>
     </setting>
     <setting name="fallback" type="bool" default="false" task="67.3">
-      <description>Allow f() ? default - the error dropped and the default used, for a value that must always be there; off: a compile error</description>
+      <description>Allow T v, Error e = f() ? default - v sure to have a value (the default, a value not a call), the error kept in e; off: a compile error</description>
     </setting>
   </section>
 

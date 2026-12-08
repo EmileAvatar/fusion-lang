@@ -13,7 +13,7 @@ string, Error function address(string host, string port)
 
 void function main()
     print(address("local", "8080")?)
-    int p = parsePort("") ? 80               // failed: the default is used
-    print("{p}")
-    string a, Error err = address("local", "x1")
-    print("captured: {err.message}")
+    int p, Error err = parsePort("") ? 80    // failed: p is 80, the error kept in err
+    print("{p} ({err})")
+    string a, Error bad = address("local", "x1")
+    print("captured: {bad.message}")

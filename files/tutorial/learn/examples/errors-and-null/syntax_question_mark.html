@@ -147,13 +147,13 @@
 
 <span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
     <span class="fn">print</span>(<span class="fn">address</span>(<span class="str">&quot;local&quot;</span>, <span class="str">&quot;8080&quot;</span>)?)
-    <span class="type">int</span> p = <span class="fn">parsePort</span>(<span class="str">&quot;&quot;</span>) ? <span class="num">80</span>               <span class="com">// failed: the default is used</span>
-    <span class="fn">print</span>(<span class="str">&quot;{p}&quot;</span>)
-    <span class="type">string</span> a, <span class="type">Error</span> err = <span class="fn">address</span>(<span class="str">&quot;local&quot;</span>, <span class="str">&quot;x1&quot;</span>)
-    <span class="fn">print</span>(<span class="str">&quot;captured: {err.message}&quot;</span>)</code></pre>
+    <span class="type">int</span> p, <span class="type">Error</span> err = <span class="fn">parsePort</span>(<span class="str">&quot;&quot;</span>) ? <span class="num">80</span>    <span class="com">// failed: p is 80, the error kept in err</span>
+    <span class="fn">print</span>(<span class="str">&quot;{p} ({err})&quot;</span>)
+    <span class="type">string</span> a, <span class="type">Error</span> bad = <span class="fn">address</span>(<span class="str">&quot;local&quot;</span>, <span class="str">&quot;x1&quot;</span>)
+    <span class="fn">print</span>(<span class="str">&quot;captured: {bad.message}&quot;</span>)</code></pre>
       </div>
       <div class="example-output">local:8080
-80
+80 (no port given)
 captured: &#x27;x1&#x27; is not a whole number (check with isInt first)</div>
       <h2>Lessons it uses</h2>
       <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-comparison.html">Comparison</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../if-else.html">Fusion If...Else</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../errors.html">Fusion Errors</a></p>

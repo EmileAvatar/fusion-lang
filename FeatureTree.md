@@ -234,7 +234,7 @@ Collections
 
 Functions & errors
    - Multiple return values [planned]   up to 3 + the Error ([functions] maxLooseReturns); an open struct in the signature
-   - ? after a call [built]          f()? marks where an error leaves; f() ? default ([errors] fallback, off)
+   - ? after a call [built]          f()? marks where an error leaves; T v, Error e = f() ? default ([errors] fallback, off)
    - await all [design]
    - extern "C" [design]             call a C function by declaring it
    - Stack traces [built]            err.trace - every error carries one ([errors] stackTraces)

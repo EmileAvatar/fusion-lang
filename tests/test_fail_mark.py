@@ -1,7 +1,7 @@
 """Task 67.3 - `?` after a call (FUN.010, D.269).
 
     string n = loadName(key)?            // a mark: the error may leave here - it changes nothing (D.062)
-    string a = loadName(key) ? "guest"   // a default: the error dropped, the default used - [errors] fallback
+    string a, Error err = loadName(key) ? "guest"   // a default: a value is sure, the error kept - [errors] fallback
 
 The mark is optional; `[errors] markFailing = true` makes it required - a call of the program's own that can fail,
 unmarked, not captured, not in a try, is a warning (an error in strict mode). A mark on a call that can't fail is a
@@ -12,6 +12,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 from src.config.project_config import ErrorsConfig
 from tests.test_end_to_end import compile_and_run
@@ -129,43 +131,30 @@ def test_without_mark_failing_nothing_is_asked(tmp_path):
 
 # ---------------------------------------------------------------- the default
 
-def test_the_default_when_the_call_failed():
+def test_the_default_when_the_call_failed_and_the_error_kept():
     code, out, err = compile_and_run(LOAD + '''void function main()
-    string a = loadName("x") ? "guest"
-    string b = loadName("") ? "guest"
-    print("{a} {b}")
-    int p = parsePort("") ? 80
-    int q = parsePort("abc") ? 80
-    print("{p} {q}")
-    print(loadName("") ? "inline")
+    string a, Error e1 = loadName("x") ? "guest"
+    string b, Error e2 = loadName("") ? "guest"
+    print("{a} {b} / {@1} / {e2}", not e1)
+    int p, Error e3 = parsePort("") ? 80
+    int q, Error e4 = parsePort("abc") ? 80
+    print("{p} {q} / {e3}")
 ''', analyzer_options=FALLBACK_ON)
     assert code == 0, err
-    assert lines(out) == ['name-x guest', '80 8003', 'inline']
+    assert lines(out) == ['name-x guest / true / no key', '80 8003 / no port']
 
 
-def test_a_default_nested_and_in_an_expression():
+def test_a_default_in_a_loop_and_with_a_nested_call():
     code, out, err = compile_and_run(LOAD + '''void function main()
-    string c = loadName(loadName("") ? "") ? "nested"
-    print(c)
-    bool big = (parsePort("ab") ? 0) > 8000
-    print(big ? "big" : "small")
+    string last = "none"
     for key in ["a", "", "b"]
-        print(loadName(key) ? "none")
+        string n, Error e = loadName(key) ? last
+        print("{n} ({@1})", not e)
+    string c, Error e2 = loadName(loadName("")) ? "nested"
+    print("{c}: {e2}")
 ''', analyzer_options=FALLBACK_ON)
     assert code == 0, err
-    assert lines(out) == ['nested', 'big', 'name-a', 'none', 'name-b']
-
-
-def test_a_failing_default_goes_on_as_any_error():
-    code, out, err = compile_and_run(LOAD + '''void function main()
-    try
-        string a = loadName("") ? loadName("")
-        print(a)
-    catch Error e
-        print("caught: {e}")
-''', analyzer_options=FALLBACK_ON)
-    assert code == 0, err
-    assert lines(out) == ['caught: no key']
+    assert lines(out) == ['name-a (true)', 'none (false)', 'name-b (true)', 'nested: no key']
 
 
 def test_a_default_with_null_and_without_a_check():
@@ -182,10 +171,11 @@ Car, Error function findCar(string key)
     return Car()
 
 void function main()
-    Car a = findCar("none") ? Car()
+    Car a, Error e1 = findCar("none") ? Car()
     print(a?.name ?? "no car")
-    Car b = findCar("") ? Car()
+    Car b, Error e2 = findCar("") ? Car()
     print(b?.name ?? "no car")
+    print("{e2}")
     try
         print(a.name)
     catch NullError e
@@ -193,12 +183,12 @@ void function main()
 '''
     code, out, err = compile_and_run(source, analyzer_options=FALLBACK_ON)
     assert code == 0, err
-    assert lines(out) == ['no car', 'Dawn', 'null']
+    assert lines(out) == ['no car', 'Dawn', 'no key', 'null']
 
 
 def test_the_default_is_off_unless_set(tmp_path):
     result = compile_source(tmp_path, LOAD + '''void function main()
-    string a = loadName("x") ? "guest"
+    string a, Error e = loadName("x") ? "guest"
     print(a)
 ''')
     assert result.returncode == 1
@@ -208,15 +198,65 @@ def test_the_default_is_off_unless_set(tmp_path):
 
 def test_the_default_turned_on_in_settings(tmp_path):
     result = compile_source(tmp_path, LOAD + '''void function main()
-    string a = loadName("") ? "guest"
+    string a, Error e = loadName("") ? "guest"
     print(a)
 ''', settings='[errors]\nfallback = true\n')
     assert result.returncode == 0, result.stderr
 
 
+def test_the_error_must_be_captured(tmp_path):
+    # an error is never lost (D.062, D.269): without a capture the default is an error
+    result = compile_source(tmp_path, LOAD + '''void function main()
+    string a = loadName("x") ? "guest"
+    print(loadName("") ? "inline")
+''', settings='[errors]\nfallback = true\n')
+    assert result.returncode == 1
+    assert result.stderr.count('A default after a call needs its error captured') == 2
+    assert 'fix: string a, Error err = f() ? "guest"' in result.stderr
+
+
+@pytest.mark.parametrize('default, what', [
+    ('loadName("b")', 'a function call'),
+    ('"a" + "b"', 'arithmetic'),
+    ('names[0]', 'an index'),
+    ('(1 > 0) ? "a" : "b"', "a choice"),
+])
+def test_the_default_is_a_value_not_a_call(tmp_path, default, what):
+    result = compile_source(tmp_path, LOAD + f'''void function main()
+    string[] names = ["x"]
+    string a, Error e = loadName("x") ? {default}
+    print(a)
+''', settings='[errors]\nfallback = true\n')
+    assert result.returncode == 1
+    assert f"The default after '?' must be a value or an object, not {what}" in result.stderr
+
+
+def test_a_default_may_be_a_variable_a_field_or_a_new_struct():
+    code, out, err = compile_and_run(LOAD + '''struct Point
+    int x
+    int y
+
+const string GUEST = "guest"
+
+void function main()
+    Point home = Point(1, 2)
+    int p, Error e1 = parsePort("") ? home.x
+    string n, Error e2 = loadName("") ? GUEST
+    Point q, Error e3 = makePoint("") ? Point(5, 6)
+    print("{p} {n} {@1}", q.x)
+
+Point, Error function makePoint(string s)
+    if s == ""
+        return Error("empty")
+    return Point(0, 0)
+''', analyzer_options=FALLBACK_ON)
+    assert code == 0, err
+    assert lines(out) == ['1 guest 5']
+
+
 def test_the_default_must_have_the_call_s_type(tmp_path):
     result = compile_source(tmp_path, LOAD + '''void function main()
-    string a = loadName("x") ? 5
+    string a, Error e = loadName("x") ? 5
     print(a)
 ''', settings='[errors]\nfallback = true\n')
     assert result.returncode == 1
@@ -229,7 +269,7 @@ def test_no_default_after_a_call_that_gives_nothing(tmp_path):
         return Error("empty")
 
 void function main()
-    save("x") ? 1
+    int n, Error e = save("x") ? 1
 ''', settings='[errors]\nfallback = true\n')
     assert result.returncode == 1
     assert "'? value' after a call that gives nothing" in result.stderr

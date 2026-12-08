@@ -18,6 +18,7 @@ import io
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 # Add project root to path (tests/ -> root)
@@ -137,13 +138,20 @@ def compile_c_to_executable(c_code: str, output_path: Path) -> tuple[bool, str, 
         with open(c_file, 'w') as f:
             f.write(c_code)
 
-        # Compile with GCC
-        result = subprocess.run(
-            ['gcc', '-o', str(output_path), str(c_file), '-lm'],
-            capture_output=True,
-            text=True,
-            timeout=30
-        )
+        # Compile with GCC. The examples live in the Dropbox folder: Dropbox (or a virus scanner) may hold the
+        # last build's .exe open for a moment - "cannot open output file ... Permission denied" - so that one
+        # case is tried again, up to three times (found by 67.4's logs, 2026-12-08); any other error fails at once
+        for attempt in range(4):
+            result = subprocess.run(
+                ['gcc', '-o', str(output_path), str(c_file), '-lm'],
+                capture_output=True,
+                text=True,
+                timeout=30
+            )
+            locked = 'cannot open output file' in result.stderr and 'Permission denied' in result.stderr
+            if result.returncode == 0 or not locked or attempt == 3:
+                break
+            time.sleep(1)
 
         return result.returncode == 0, result.stdout, result.stderr
 

@@ -990,9 +990,9 @@ void function errors() {
     // [built] ? after a call marks where an error can leave - it bubbles up anyway (67.3, D.269);
     //         [errors] markFailing = true makes the mark required
     int w = loadConfig("x")?
-    // [built] ? and a default: the value when the call failed, the error dropped - for a value
-    //         that must always be there; off by default ([errors] fallback = true)
-    int port = loadConfig("x") ? 80
+    // [built] ? and a default: port is sure to have a value - 80 when the call failed, the error
+    //         kept in portErr; the default a value, never a call; off by default ([errors] fallback)
+    int port, Error portErr = loadConfig("x") ? 80
     // [designed] More error types as modules arrive: NetworkError, TimeoutError, ParseError,
     //            CancelledError, AssertionError, NotSupportedError
 }

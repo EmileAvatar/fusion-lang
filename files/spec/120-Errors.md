@@ -249,15 +249,17 @@ An error nobody captures already leaves the function (D.062). `?` adds two thing
 
 ```
 string n = loadName(key)?              // a mark: the error may leave here - nothing else changes
-string a = loadName(key) ? "guest"     // a default: when the call failed, its error is dropped
+string a, Error err = loadName(key) ? "guest"   // a default: a is sure to have a value, the error is in err
 ```
 
 - The mark is optional; `[errors] markFailing = true` makes it required: a call of the program's own that can
   fail, unmarked, not captured and not in a `try`, is a warning (an error in strict mode)
 - A mark on a call that can't fail is a warning
-- The default is for a value that must always be there (a config, a file that has to load); off by default -
-  `[errors] fallback = true` allows it. The default has the call's type and runs only when the call failed; a
-  failure inside the default goes on as any error
+- The default is for a value that must always be there (a config, a file that has to load) - never empty, null
+  by accident or in an error state; off by default - `[errors] fallback = true` allows it
+- An error is never lost: the error is captured (`T v, Error err = ...`), a default without a capture is an error
+- The default is a value or an object - a literal, a variable or constant, a field, `null`, a new struct or object
+  (`Car()`) - never a function call, arithmetic, an index or a choice, so the value is sure; it has the call's type
 - `(c) ? a : b` is the conditional (a `:` follows); `?.` is the null-safe dot
 
 ---

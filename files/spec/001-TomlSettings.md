@@ -93,7 +93,7 @@ mode = "safe"              # "strict": every warning an error
 | `exceptions` | bool | `true` | try / catch / finally / throw | 26.5 |
 | `stackTraces` | bool | `true` | Every error carries a stack trace (err.trace), printed under an error nobody caught; false: none kept, no cost | 67.1 |
 | `markFailing` | bool | `false` | A call whose error can leave the function must be marked f()? (or captured, or in a try) - else a warning, an error in strict mode | 67.3 |
-| `fallback` | bool | `false` | Allow f() ? default - the error dropped and the default used, for a value that must always be there; off: a compile error | 67.3 |
+| `fallback` | bool | `false` | Allow T v, Error e = f() ? default - v sure to have a value (the default, a value not a call), the error kept in e; off: a compile error | 67.3 |
 
 #### [numbers] - Numbers
 

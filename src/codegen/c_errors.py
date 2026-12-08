@@ -1185,6 +1185,8 @@ class ErrorsMixin:
         self.fail_targets.append({'kind': 'capture', 'label': label,
                                   'scope_index': len(self.cleanup_scopes),
                                   'temp_level': len(self.stmt_temps)})
+        if type(node.initializer).__name__ == 'FallbackExpr':
+            node.initializer.capture_into = error_name     # f() ? default: its error kept here (67.3)
         try:
             if capture_only:
                 code = self.visit(node.initializer)
@@ -1201,9 +1203,10 @@ class ErrorsMixin:
     # ------------------------------------------------------------------ ? after a call (67.3, D.269)
 
     def visit_FallbackExpr(self, node) -> str:
-        """`loadConfig("x") ? defaults`: the call's value, or - when it (or anything in it) failed - the error
-        dropped and the default used. A failure inside the call jumps to this expression's own label instead
-        of the statement's; the default is worked out only then. A managed result is owned either way."""
+        """`Config c, Error err = loadConfig("x") ? defaults` (D.269): the call's value, or - when it (or anything
+        in it) failed - the default, the error kept in the captured variable (never lost). A failure inside the
+        call jumps to this expression's own label instead of the statement's. A managed result is owned either
+        way."""
         result = node.inferred_type
         managed = self.is_managed(result)
         self.fail_count = getattr(self, 'fail_count', 0) + 1
@@ -1217,9 +1220,11 @@ class ErrorsMixin:
         finally:
             self.fail_sites.pop()
         default = self.owned_value(node.default, result) if managed else self.visit(node.default)
+        into = getattr(node, 'capture_into', None)
+        keep = (f'fusion_error_set(&{into}, fusion_take_error());' if into else
+                '{ fusion_error fusion_dropped = fusion_take_error(); fusion_error_free(&fusion_dropped); }')
         code = (f'__extension__ ({{ {self.return_c_type(result)} {value} = {call}; goto {done}; '
-                f'{label}: __attribute__((unused)); '
-                f'{{ fusion_error fusion_dropped = fusion_take_error(); fusion_error_free(&fusion_dropped); }} '
+                f'{label}: __attribute__((unused)); {keep} '
                 f'{value} = {default}; {done}:; {value}; }})')
         if managed and id(node) not in self.consumed:
             return self.fresh_temporary(code, result)

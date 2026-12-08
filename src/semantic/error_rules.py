@@ -221,15 +221,15 @@ def _link_error_types(custom: dict) -> List[SemanticError]:
 
 
 def check_error_settings(program: ProgramNode, config) -> List[SemanticError]:
-    """[errors] returns = false / exceptions = false (Task 26.5): that syntax is an error; a default after a
-    call (`f() ? x`) unless [errors] fallback = true (67.3, D.269 - off by default)."""
+    """[errors] returns = false / exceptions = false (Task 26.5): that syntax is an error. A default after a
+    call (67.3, D.269): only with [errors] fallback = true (off by default), its error captured
+    (`string a, Error err = f() ? "guest"` - an error is never lost), the default a value or an object."""
     fallback = getattr(config, 'fallback', False)
-    if config is not None and config.returns and config.exceptions and fallback:
-        return []
     returns = config is None or config.returns
     exceptions = config is None or config.exceptions
     errors: List[SemanticError] = []
     off = "is turned off for this project ([errors] {key} = false in settings.toml)"
+    captured = set()                    # the defaults written as a capture's value
 
     def walk(node) -> None:
         if isinstance(node, list):
@@ -238,12 +238,11 @@ def check_error_settings(program: ProgramNode, config) -> List[SemanticError]:
             return
         if not is_dataclass(node) or isinstance(node, type):
             return
-        if not fallback and type(node).__name__ == 'FallbackExpr':
-            errors.append(SemanticError(
-                "A default after a call ('f() ? value') is off for this project - the error would be dropped",
-                node.location,
-                fix="let the error go on ('f()' or 'f()?'), capture it ('T v, Error e = f()'), or set "
-                    "[errors] fallback = true when a value must always be there"))
+        if type(node).__name__ == 'VarDeclStmt' and node.error_name \
+                and type(node.initializer).__name__ == 'FallbackExpr':
+            captured.add(id(node.initializer))
+        if type(node).__name__ == 'FallbackExpr':
+            errors.extend(_fallback_errors(node, fallback, id(node) in captured))
         if not returns:
             if type(node).__name__ == 'ReturnStmt' and getattr(node, 'raises', False):
                 errors.append(SemanticError(
@@ -265,6 +264,62 @@ def check_error_settings(program: ProgramNode, config) -> List[SemanticError]:
 
     walk(program.declarations)
     return errors
+
+
+def _fallback_errors(node, allowed: bool, captured: bool) -> List[SemanticError]:
+    """`T v, Error err = f() ? default` (67.3, D.269): the setting on, the error captured, the default a value."""
+    if not allowed:
+        return [SemanticError(
+            "A default after a call ('f() ? value') is off for this project", node.location,
+            fix="let the error go on ('f()' or 'f()?'), capture it ('T v, Error e = f()'), or set "
+                "[errors] fallback = true when a value must always be there")]
+    found = []
+    if not captured:
+        found.append(SemanticError(
+            "A default after a call needs its error captured - the value is kept, the error never lost",
+            node.location, fix="string a, Error err = f() ? \"guest\""))
+    bad = _not_a_value(node.default)
+    if bad is not None:
+        found.append(SemanticError(
+            f"The default after '?' must be a value or an object, not {bad} - so a value is sure",
+            node.default.location, fix="a literal, a variable or constant, a field, null, or a new object: Car()"))
+    return found
+
+
+def _not_a_value(node) -> Optional[str]:
+    """What in a default isn't a plain value (D.269): a function call (a new struct or object is fine), arithmetic,
+    an index, a conditional - anything that could fail or need more than a value."""
+    kind = type(node).__name__
+    if kind == 'CallExpr':
+        declaration = getattr(node, 'callee_declaration', None)
+        if not isinstance(declaration, StructDecl) and not _makes_object(node):
+            return 'a function call'
+    elif kind == 'BinaryExpr':
+        return 'arithmetic'
+    elif kind in ('IndexExpr', 'ArrayAccessExpr'):
+        return 'an index'
+    elif kind in ('ConditionalExpr', 'FallbackExpr', 'MatchExpr'):
+        return "a choice ('? :' or match)"
+    if not is_dataclass(node) or isinstance(node, type):
+        return None
+    for f in dataclass_fields(node):
+        if f.name in _SKIP_FIELDS or f.name in ('callee', 'callee_declaration'):
+            continue
+        value = getattr(node, f.name)
+        for item in (value if isinstance(value, list) else [value]):
+            if is_dataclass(item) and not isinstance(item, type):
+                bad = _not_a_value(item)
+                if bad is not None:
+                    return bad
+    return None
+
+
+def _makes_object(node) -> bool:
+    """`Car()` - a class's constructor (`Car.new` once checked): the call's type is the class it names."""
+    callee = getattr(node, 'callee', None)
+    made = getattr(getattr(node, 'inferred_type', None), 'name', None)
+    return type(callee).__name__ == 'IdentifierExpr' and made is not None and \
+        callee.name in (made, f'{made}.new')
 
 
 def marked_but_cannot_fail(program: ProgramNode) -> List[SemanticError]:

@@ -84,7 +84,7 @@ exceptions = true
 stackTraces = true
 # [built] A call whose error can leave must be marked f()? - else a warning (67.3)
 markFailing = false
-# [built] f() ? default allowed - the error dropped, the default used; off: a compile error (67.3)
+# [built] T v, Error e = f() ? default allowed - a value sure, the error kept; off: a compile error (67.3)
 fallback = false
 
 [structs]
