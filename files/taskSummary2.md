@@ -66,7 +66,8 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 - Done 2026-12-07: 67.4 the debug logs (tools/debug_log.py, check.py --failures / --resolve, main.py's compile.log;
   tests/test_debug_log.py) - a program's stack trace in its log comes with 67.1
 - Done 2026-12-07: 67.1 stack traces (tests/test_stack_trace.py, syntax_stack_trace; D.268 proposed - the choices made)
-- **Next Action:** Task 67.2 errors for tools and AI agents (next session)
+- Done 2026-12-08: 67.2 errors in one form, `fix:` hints, `--errors json` (src/utils/diagnostics.py, tests/test_diagnostics.py)
+- **Next Action:** Task 67.3 `?` after a call
 
 ---
 

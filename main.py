@@ -29,6 +29,10 @@ from contextlib import redirect_stderr
 LAST_BUILD = {'files': [], 'settings': None}
 
 
+# How errors and warnings are shown (Task 67.2): "text" on stderr, or "json" - JSON Lines on stdout (--errors json)
+ERRORS_MODE = {'mode': 'text'}
+
+
 def compile_file(source_path: str, out_base: str = None) -> int:
     """Compile a Fusion source file.
 
@@ -37,7 +41,12 @@ def compile_file(source_path: str, out_base: str = None) -> int:
 
     Returns:
         0 on success, 1 on error
+
+    Every error and warning goes through one Reporter (src/utils/diagnostics.py - Task 67.2): the same form,
+    file:line:col: error: message, a fix: line where one is known.
     """
+    from src.utils.diagnostics import Diagnostic, Reporter
+    report = Reporter(ERRORS_MODE['mode'])
     from src.modules import load_program, make_file_parser
     from src.lexer import Lexer
     from src.parser.parser import Parser, ParserError
@@ -49,10 +58,10 @@ def compile_file(source_path: str, out_base: str = None) -> int:
         with open(source_path, 'r', encoding='utf-8') as f:
             source = f.read()
     except FileNotFoundError:
-        print(f"Error: File not found: {source_path}", file=sys.stderr)
+        report.show(Diagnostic('error', f"File not found: {source_path}", source_path, stage='file'))
         return 1
     except Exception as e:
-        print(f"Error reading file: {e}", file=sys.stderr)
+        report.show(Diagnostic('error', f"Can't read the file: {e}", source_path, stage='file'))
         return 1
 
     # Project settings (Tasks 12.12, 31, 58.2) - a Fusion.Settings block first in the file, or settings.toml (or
@@ -61,12 +70,11 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     try:
         project_config = load_project_config(source_path)
     except ProjectConfigError as e:
-        print(f"Project configuration error: {e}", file=sys.stderr)
+        report.errors([e], 'settings')
         return 1
     for message in project_config.messages:
         print(f"  [OK] Settings: {message}", file=sys.stderr)
-    for warning in project_config.warnings:
-        print(f"Settings warning: {warning}", file=sys.stderr)
+    report.warnings(project_config.warnings, 'settings')
     if project_config.source_path:
         print(f"  [OK] Settings from {os.path.basename(project_config.source_path)}", file=sys.stderr)
 
@@ -82,17 +90,19 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     try:
         tokens = lexer.tokenize()
     except Exception as e:
-        print(f"Lexer exception: {e}", file=sys.stderr)
+        if getattr(e, 'location', None) is not None:          # a LexerError raised - its own place and message
+            report.errors([e], 'lexer')
+            report.summary()
+        else:
+            report.show(Diagnostic('error', f"The lexer stopped: {e}", source_path, stage='lexer'))
         return 1
 
-    # Lexer warnings (e.g. mixed tabs/spaces) were previously collected and then silently
-    # dropped - print them, the same way semantic warnings are printed (Task 15.7 / 19.6.4)
-    for warning in lexer.diagnostics.warnings:
-        print(f"Lexer warning: {warning}", file=sys.stderr)
+    # Lexer warnings (e.g. mixed tabs/spaces) - shown, never dropped (Task 15.7 / 19.6.4)
+    report.warnings(lexer.diagnostics.warnings, 'lexer')
 
     if lexer.diagnostics.errors:
-        for error in lexer.diagnostics.errors:
-            print(f"Lexer error: {error}", file=sys.stderr)
+        report.errors(lexer.diagnostics.errors, 'lexer')
+        report.summary()
         return 1
 
     print(f"  [OK] Generated {len(tokens)} tokens", file=sys.stderr)
@@ -103,10 +113,11 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     try:
         ast = parser.parse_program()
     except ParserError as e:
-        print(f"Parser error: {e}", file=sys.stderr)
+        report.errors([e], 'parser')
+        report.summary()
         return 1
     except Exception as e:
-        print(f"Parser exception: {e}", file=sys.stderr)
+        report.show(Diagnostic('error', f"The parser stopped: {e}", source_path, stage='parser'))
         return 1
 
     print(f"  [OK] Parsed {len(ast.declarations)} declarations", file=sys.stderr)
@@ -120,9 +131,8 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     LAST_BUILD['settings'] = project_config.source_path if project_config.source_path and \
         os.path.isfile(project_config.source_path) else None
     if import_errors:
-        for error in import_errors:
-            print(f"Error: {error}", file=sys.stderr)
-        print(f"\n{len(import_errors)} error(s) found", file=sys.stderr)
+        report.errors(import_errors, 'modules')
+        report.summary()
         return 1
     if had_imports:
         print(f"  [OK] Loaded the imported modules", file=sys.stderr)
@@ -132,13 +142,12 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     analyzer = SemanticAnalyzer.for_project(project_config)
     success = analyzer.analyze(ast)
 
+    report.errors(analyzer.get_errors(), 'semantic')
+    report.warnings(analyzer.get_warnings(), 'semantic')          # warnings even on success
+    if not success or analyzer.get_warnings():
+        report.summary()
     if not success:
-        analyzer.print_diagnostics()
         return 1
-
-    # Print warnings even on success
-    if analyzer.get_warnings():
-        analyzer.print_diagnostics()
 
     # [safety] mode = "strict" (Task 32.0): every warning is an error - absolute strictness
     if project_config.safety_mode == 'strict':
@@ -167,7 +176,8 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     try:
         c_code = generator.generate(ast)
     except Exception as e:
-        print(f"Code generation error: {e}", file=sys.stderr)
+        report.show(Diagnostic('error', f"Code generation stopped: {e} - a compiler bug, please report it",
+                               source_path, stage='codegen'))
         return 1
 
     # Write C code to file
@@ -177,7 +187,7 @@ def compile_file(source_path: str, out_base: str = None) -> int:
             f.write(c_code)
         print(f"  [OK] Generated C code: {c_file}", file=sys.stderr)
     except Exception as e:
-        print(f"Error writing C file: {e}", file=sys.stderr)
+        report.show(Diagnostic('error', f"Can't write the C file: {e}", c_file, stage='codegen'))
         return 1
 
     # Compile C code with GCC
@@ -185,7 +195,7 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     exe_suffix = '.exe' if sys.platform == 'win32' else ''
     exe_file = (out_base + exe_suffix) if out_base else source_path.replace('.fusion', exe_suffix)
 
-    gcc_result = compile_c_to_executable(c_file, exe_file)
+    gcc_result = compile_c_to_executable(c_file, exe_file, report)
     if gcc_result != 0:
         return 1
 
@@ -196,7 +206,7 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     return 0
 
 
-def compile_c_to_executable(c_file: str, exe_file: str) -> int:
+def compile_c_to_executable(c_file: str, exe_file: str, report=None) -> int:
     """Compile C file to executable using GCC.
 
     Args:
@@ -218,22 +228,28 @@ def compile_c_to_executable(c_file: str, exe_file: str) -> int:
         )
 
         if result.returncode != 0:
-            print(f"GCC compilation failed:", file=sys.stderr)
-            print(result.stderr, file=sys.stderr)
+            # The C Fusion wrote didn't compile - a compiler bug: GCC's own messages follow
+            _gcc_error(report, f"GCC could not compile the C code - a compiler bug, please report it:\n"
+                               f"{result.stderr.rstrip()}", c_file)
             return 1
 
         print(f"  [OK] Compiled to executable: {exe_file}", file=sys.stderr)
         return 0
 
     except FileNotFoundError:
-        print("Error: GCC not found. Please install GCC.", file=sys.stderr)
+        _gcc_error(report, "GCC not found", c_file, "install GCC and put it on PATH (CLAUDE.md: Setting up a new machine)")
         return 1
     except subprocess.TimeoutExpired:
-        print("Error: GCC compilation timed out.", file=sys.stderr)
+        _gcc_error(report, "GCC took more than 30 seconds", c_file)
         return 1
     except Exception as e:
-        print(f"Error running GCC: {e}", file=sys.stderr)
+        _gcc_error(report, f"Can't run GCC: {e}", c_file)
         return 1
+
+
+def _gcc_error(report, message: str, c_file: str, fix: str = None) -> None:
+    from src.utils.diagnostics import Diagnostic, Reporter
+    (report or Reporter(ERRORS_MODE['mode'])).show(Diagnostic('error', message, c_file, stage='gcc', fix=fix))
 
 
 def main():
@@ -241,6 +257,8 @@ def main():
     if len(sys.argv) < 2:
         print("Fusion Compiler v1.0", file=sys.stderr)
         print("Usage: fusion <source.fusion>", file=sys.stderr)
+        print("       fusion <source.fusion> --errors json          "
+              "(errors and warnings as JSON Lines on stdout - for editors and AI agents)", file=sys.stderr)
         print("       fusion <source.fusion> --interface [module]   "
               "(the public interface of the modules it imports)", file=sys.stderr)
         return 1
@@ -251,6 +269,13 @@ def main():
             return 1
         return run_script(sys.argv[2], sys.argv[3:])
     source_path = sys.argv[1]
+    if '--errors' in sys.argv[2:]:                           # --errors json | text (Task 67.2)
+        index = sys.argv.index('--errors')
+        mode = sys.argv[index + 1] if index + 1 < len(sys.argv) else ''
+        if mode not in ('json', 'text'):
+            print("Usage: --errors json (one JSON object per error, on stdout) or --errors text", file=sys.stderr)
+            return 1
+        ERRORS_MODE['mode'] = mode
     if '--interface' in sys.argv[2:]:
         return print_interfaces(source_path, sys.argv[2:])
     return compile_file(source_path)

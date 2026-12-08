@@ -83,6 +83,14 @@ class SymbolTable:
         """
         return self.current_scope.lookup_recursive(name)
 
+    def visible_names(self) -> list:
+        """Every name seen from the current scope - for "did you mean ...?" (Task 67.2)."""
+        names, scope = [], self.current_scope
+        while scope is not None:
+            names.extend(scope.symbols)
+            scope = scope.parent
+        return names
+
     def is_defined_in_current_scope(self, name: str) -> bool:
         """Check if symbol exists in current scope (not parent scopes).
 

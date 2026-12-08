@@ -270,7 +270,7 @@ Settings & tooling
    - Language server [planned]       errors as you type, go to definition (Task 36.5); a .fusion file icon
    - LLVM backend, IR layer [planned]   (Task 40); HIDL for hardware (Task 41)
    - Enforce [safety] / [backend] [planned]
-   - Errors for tools / AI [planned]    fix: hints; --errors json
+   - Errors for tools / AI [built]      file:line:col: error: ..., fix: hints; --errors json
    - blockStyles, build mode, lineEnding [design]
    - [project], [build], [backend] platform [design]
    - [threads] enabled [design]

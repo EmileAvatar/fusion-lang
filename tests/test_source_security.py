@@ -311,5 +311,5 @@ def test_main_prints_lexer_warnings(tmp_path):
         cwd=repo_root, capture_output=True, text=True, encoding="utf-8",
         errors="replace", timeout=60
     )
-    assert "Lexer warning" in result.stderr
+    assert "mixed.fusion:2:" in result.stderr and ": warning: " in result.stderr   # one form (67.2)
     assert "Mixed tabs and spaces" in result.stderr

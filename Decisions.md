@@ -279,7 +279,7 @@ SET.005 [PLANNED] An LLVM backend and an IR layer (Task 40); HIDL for hardware (
 SET.006 [REJECTED] Fetching prices or exchange rates from an external API - in the core or any module
 SET.007 [BUILT] `[build] waitAtExit` (default false); `--headless`
 SET.008 [PLANNED] Enforce `[safety]` / `[backend]` (31.5)
-SET.009 [PLANNED] Errors for tools and AI agents: one form with a `fix:` hint; `--errors json`
+SET.009 [BUILT] Errors for tools and AI agents: one form `file:line:col: error: message` with a `fix:` hint ("did you mean ...?", the common messages); `--errors json` - JSON Lines on stdout (67.2)
 SET.010 [PARTIAL] `blockStyles` (only some block styles) [DESIGN]; `Fusion.Settings.name` read in code [BUILT 61.4, D.232]; `[console] lineEnding`
 SET.011 [POSTPONED] `config.fusion` writes the settings file from the master template (31.6)
 SET.012 [POSTPONED] `console build / run / test / add` - one tool, after Python

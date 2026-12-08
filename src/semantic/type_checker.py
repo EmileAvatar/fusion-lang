@@ -35,7 +35,7 @@ from .name_resolver import (BUILTIN_DEFAULTS, FLEXIBLE_FIRST_ARG, MUTATING_BUILT
                             TYPE_CLASSES, CLASS_STATICS, NOT_METHODS, ARRAY_CLASS,
                             ARRAY_METHODS, builtin_defaults)
 from .symbol import Symbol
-from .errors import SemanticError
+from .errors import SemanticError, spelling_from
 from src.lexer.token import SourceLocation
 
 
@@ -1011,7 +1011,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if not symbol:
             self.errors.append(SemanticError(
                 f"Undefined variable: '{node.name}'",
-                node.location
+                node.location, fix=spelling_from(self.symbol_table, node.name)
             ))
             return PrimitiveType(location=node.location, name='void')
 
@@ -2119,7 +2119,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if not symbol:
             self.errors.append(SemanticError(
                 f"Undefined function: '{func_name}'",
-                node.location
+                node.location, fix=spelling_from(self.symbol_table, func_name)
             ))
             return PrimitiveType(location=node.location, name='void')
 
@@ -3417,7 +3417,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if not symbol:
             self.errors.append(SemanticError(
                 f"Undefined variable: '{target_name}'",
-                node.location
+                node.location, fix=spelling_from(self.symbol_table, target_name)
             ))
             return
 

@@ -19,7 +19,7 @@ from src.parser.ast_nodes import (
 )
 from .symbol_table import SymbolTable
 from .symbol import Symbol
-from .errors import SemanticError
+from .errors import SemanticError, spelling_from
 from .enums import check_enum_declaration
 from src.lexer.token import SourceLocation
 
@@ -972,7 +972,7 @@ class NameResolver:
             if not symbol:
                 self.errors.append(SemanticError(
                     f"Undefined variable: '{stmt.target.name}'",
-                    stmt.location
+                    stmt.location, fix=spelling_from(self.symbol_table, stmt.target.name)
                 ))
         elif isinstance(stmt.target, (MemberExpr, IndexExpr)):
             self.resolve_expression(stmt.target)
@@ -1193,7 +1193,7 @@ class NameResolver:
         elif not symbol:
             self.errors.append(SemanticError(
                 f"Undefined variable: '{expr.name}'",
-                expr.location
+                expr.location, fix=spelling_from(self.symbol_table, expr.name)
             ))
         elif self.lambda_scopes and self.is_captured(expr.name):
             self.errors.append(SemanticError(
@@ -1237,7 +1237,7 @@ class NameResolver:
             if not symbol:
                 self.errors.append(SemanticError(
                     f"Undefined function: '{func_name}'",
-                    expr.location
+                    expr.location, fix=spelling_from(self.symbol_table, func_name)
                 ))
             elif symbol.symbol_type in ('struct', 'generic_function', 'generic_struct'):
                 pass  # A struct constructor, Point(3, 4) (Task 18.2.1); a generic function (33.2a)

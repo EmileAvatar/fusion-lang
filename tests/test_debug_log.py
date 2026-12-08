@@ -87,11 +87,12 @@ def test_main_writes_no_log_under_tests(tmp_path):
     """The suite sets FUSION_NO_LOG (conftest) - a compile that fails on purpose leaves no failure log."""
     source = tmp_path / 'bad.fusion'
     source.write_text('void function main() {\n    int x = "a"\n}\n', encoding='utf-8')
-    before = set(debug_log.failure_files())
     result = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(source)], capture_output=True, text=True,
                             env=dict(os.environ, FUSION_NO_LOG='1'))
     assert result.returncode == 1
-    assert set(debug_log.failure_files()) == before
+    # Only this compile's own log counts - another test may write one at the same time (test_main_writes_logs)
+    assert not any(str(tmp_path) in p.read_text(encoding='utf-8', errors='replace')
+                   for p in debug_log.failure_files())
 
 
 def test_main_writes_logs(tmp_path):
