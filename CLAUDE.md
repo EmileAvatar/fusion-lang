@@ -175,7 +175,8 @@ python tests/verify_examples.py      # examples directly
 
 Debug logs (67.4, git-ignored `logs/`): a failure is read in `logs/last/check.log` / `compile.log` (the last run, with
 timings), not run again; each failure also kept in `logs/failures/` until resolved - a small one fixed as it comes
-in, a big one a sub-task.
+in, a big one a sub-task. A program listed in `logs/debug_log.toml` `[ignore] programs` (a test program broken on
+purpose) keeps only its newest log, in `logs/ignored/` (user, 2026-12-08).
 
 `check.py` runs: the test suite (end-to-end tests compile with `-DFUSION_LEAK_CHECK`), the
 examples, a leak check of every example and every `files/SYNTAX_REFERENCE.md` program (exit 3 =

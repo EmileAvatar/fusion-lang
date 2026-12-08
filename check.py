@@ -667,7 +667,8 @@ def run_example(name: str, program_args):
     if build.returncode != 0:
         print(f'build     [FAIL]\n{(build.stdout + build.stderr).strip()[-2000:]}')
         debug_log.write_last('example', f'{name}: build failed\n\n{build.stdout}{build.stderr}')
-        print(f'          logs/failures/{debug_log.save_failure("build", f"{name} did not build", build.stdout + build.stderr).name}')
+        saved = debug_log.save_failure('build', f'{name} did not build', build.stdout + build.stderr, program=path)
+        print(f'          {saved.relative_to(ROOT).as_posix()}')
         return 1
     start = time.time()
     program = run([str(path.with_suffix('.exe')), '--headless', *program_args], timeout=60)
@@ -680,8 +681,8 @@ def run_example(name: str, program_args):
     if program.returncode != 0:
         print(f'example   [FAIL] exit code {program.returncode}')
         saved = debug_log.save_failure('example', f'{name} stopped with exit code {program.returncode}',
-                                       program.stdout + program.stderr)
-        print(f'          logs/last/example.log, logs/failures/{saved.name}')
+                                       program.stdout + program.stderr, program=path)
+        print(f'          logs/last/example.log, {saved.relative_to(ROOT).as_posix()}')
         return 1
     if expected is None or program_args:
         print('example   [OK]   ran (no expected output to compare)')

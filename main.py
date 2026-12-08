@@ -472,7 +472,8 @@ def logged_main() -> int:
                 note = errors[0] if errors else f'exit code {code} - no error printed (find out why)'
                 folder = os.path.dirname(os.path.abspath(sys.argv[-1]))
                 note = note.replace(folder.replace(os.sep, '/') + '/', '').replace(folder + os.sep, '')[:200]
-                debug_log.save_failure('compile', note, text, took)
+                program = next((a for a in sys.argv[1:] if a.endswith('.fusion')), None)
+                debug_log.save_failure('compile', note, text, took, program=program)   # ignored ones: newest only
         except OSError:
             pass                                # a log that can't be written never stops the compiler
     return code

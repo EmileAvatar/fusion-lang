@@ -19,7 +19,40 @@ def logs(tmp_path, monkeypatch):
     monkeypatch.setattr(debug_log, 'LOGS', tmp_path)
     monkeypatch.setattr(debug_log, 'LAST', tmp_path / 'last')
     monkeypatch.setattr(debug_log, 'FAILURES', tmp_path / 'failures')
+    monkeypatch.setattr(debug_log, 'IGNORED', tmp_path / 'ignored')
+    monkeypatch.setattr(debug_log, 'CONFIG', tmp_path / 'debug_log.toml')
     return tmp_path
+
+
+def test_the_settings_file_written_when_missing(logs):
+    assert debug_log.ignored_patterns() == []
+    text = (logs / 'debug_log.toml').read_text(encoding='utf-8')
+    assert '[ignore]' in text and 'programs = []' in text
+
+
+def test_an_ignored_program_keeps_its_newest_log_only(logs):
+    (logs / 'debug_log.toml').write_text('[ignore]\nprograms = ["bad2.fusion", "*/scratchpad/*"]\n', encoding='utf-8')
+    first = debug_log.save_failure('compile', 'one', 'first try', program='C:/work/bad2.fusion')
+    second = debug_log.save_failure('compile', 'two', 'second try', program='C:/work/bad2.fusion')
+    assert first == second == logs / 'ignored' / 'bad2.fusion.log'
+    text = second.read_text(encoding='utf-8')
+    assert 'second try' in text and 'first try' not in text and 'status:  ignored' in text
+    debug_log.save_failure('compile', 'three', 'x', program='C:\\temp\\scratchpad\\trace1.fusion')   # a path pattern
+    assert (logs / 'ignored' / 'trace1.fusion.log').exists()
+    assert debug_log.failure_files() == []                    # none kept as failures
+    assert 'bad2.fusion, trace1.fusion' in debug_log.failures_report()
+
+
+def test_a_program_not_listed_is_a_failure(logs):
+    (logs / 'debug_log.toml').write_text('[ignore]\nprograms = ["bad2.fusion"]\n', encoding='utf-8')
+    path = debug_log.save_failure('compile', 'real', 'x', program='C:/work/shop.fusion')
+    assert path.parent == logs / 'failures'
+
+
+def test_a_broken_settings_file_never_stops_logging(logs):
+    (logs / 'debug_log.toml').write_text('[ignore\nprograms = ', encoding='utf-8')
+    assert debug_log.ignored_patterns() == []
+    assert debug_log.save_failure('compile', 'x', 'y', program='a.fusion').parent == logs / 'failures'
 
 
 def test_last_log_overwritten(logs):
@@ -91,8 +124,12 @@ def test_main_writes_no_log_under_tests(tmp_path):
                             env=dict(os.environ, FUSION_NO_LOG='1'))
     assert result.returncode == 1
     # Only this compile's own log counts - another test may write one at the same time (test_main_writes_logs)
-    assert not any(str(tmp_path) in p.read_text(encoding='utf-8', errors='replace')
-                   for p in debug_log.failure_files())
+    def text(path):
+        try:
+            return path.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            return ''                       # moved away meanwhile by test_main_writes_logs in another worker
+    assert not any(str(tmp_path) in text(p) for p in debug_log.failure_files())
 
 
 def test_main_writes_logs(tmp_path):

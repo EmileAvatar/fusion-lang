@@ -8,11 +8,16 @@ logs/ (git-ignored):
                             status), then the output. Resolved by `check.py --resolve <file> "how"`; listed by kind
                             with `check.py --failures`, to see which kinds of errors keep happening
 
+    ignored/<program>.log   a program listed in logs/debug_log.toml (a test program broken on purpose, an example
+                            being worked on): its failures are not kept as failures - only its newest log, for
+                            reference (user, 2026-12-08)
+
 FUSION_NO_LOG=1 in the environment (the test suite, check.py's own runs of the compiler) writes nothing - those
 runs fail on purpose, and check.py logs their output itself.
 """
 
 import datetime
+import fnmatch
 import os
 import re
 from pathlib import Path
@@ -21,6 +26,41 @@ ROOT = Path(__file__).resolve().parent.parent
 LOGS = ROOT / 'logs'
 LAST = LOGS / 'last'
 FAILURES = LOGS / 'failures'
+IGNORED = LOGS / 'ignored'
+CONFIG = LOGS / 'debug_log.toml'           # git-ignored with the rest of logs/; written with this template if missing
+
+CONFIG_TEMPLATE = '''# The debug logs' settings (Task 67.4, tools/debug_log.py) - git-ignored, this machine's only.
+#
+# [ignore] programs: a program whose compile or run fails here is not kept as a failure in logs/failures/ -
+# only its newest log, in logs/ignored/<program>.log, for reference. A name ("bad2.fusion") or a pattern matched
+# against the file name or its path ("scratch*.fusion", "*/scratchpad/*").
+
+[ignore]
+programs = []
+'''
+
+
+def ignored_patterns() -> list:
+    """The programs in logs/debug_log.toml [ignore] programs; the file written from the template when missing."""
+    try:
+        if not CONFIG.exists():
+            _write(CONFIG, CONFIG_TEMPLATE)
+            return []
+        import tomllib
+        with open(CONFIG, 'rb') as f:
+            data = tomllib.load(f)
+    except (OSError, ValueError):
+        return []                      # a broken settings file never stops the logging
+    programs = data.get('ignore', {}).get('programs', [])
+    return [str(p) for p in programs] if isinstance(programs, list) else []
+
+
+def is_ignored(program) -> bool:
+    if not program:
+        return False
+    path = str(program).replace('\\', '/')
+    name = os.path.basename(path)
+    return any(fnmatch.fnmatch(name, p) or fnmatch.fnmatch(path, p) for p in ignored_patterns())
 
 HEADER_KEYS = ('stage', 'kind', 'when', 'seconds', 'status', 'note')
 
@@ -60,9 +100,15 @@ def kind_of(stage: str, output: str) -> str:
     return stage
 
 
-def save_failure(stage: str, note: str, output: str, seconds: float = 0.0, kind: str = None) -> Path:
-    """logs/failures/<when>_<stage>.log - kept until resolved."""
+def save_failure(stage: str, note: str, output: str, seconds: float = 0.0, kind: str = None,
+                 program=None) -> Path:
+    """logs/failures/<when>_<stage>.log - kept until resolved; for a program listed in logs/debug_log.toml, only
+    its newest log, in logs/ignored/<program>.log."""
     now = datetime.datetime.now()
+    if is_ignored(program):
+        head = [f'stage:   {stage}', f'when:    {now:%Y-%m-%d %H:%M:%S}', f'seconds: {seconds:.1f}',
+                'status:  ignored (logs/debug_log.toml) - the newest log only', f'note:    {note}', '', '-' * 70, '']
+        return _write(IGNORED / f'{os.path.basename(str(program))}.log', '\n'.join(head) + output.rstrip() + '\n')
     base = f'{now:%Y-%m-%d_%H-%M-%S}_{re.sub(r"[^A-Za-z0-9_-]", "_", stage)}'
     name, number = f'{base}.log', 2
     while (FAILURES / name).exists():          # two failures of one stage in the same second: both kept
@@ -101,8 +147,11 @@ def failure_files() -> list:
 def failures_report() -> str:
     """`check.py --failures`: each failure in one line, then the count per kind - open and resolved."""
     files = failure_files()
+    ignored = sorted(IGNORED.glob('*.log')) if IGNORED.is_dir() else []
+    tail = (f'\nIgnored programs (logs/debug_log.toml) - the newest log of each in logs/ignored/: '
+            f'{", ".join(p.stem for p in ignored)}') if ignored else ''
     if not files:
-        return 'No failures logged (logs/failures/ is empty).'
+        return 'No failures logged (logs/failures/ is empty).' + tail
     lines = ['Failures (logs/failures/):']
     counts = {}
     for path in files:
@@ -116,7 +165,7 @@ def failures_report() -> str:
     lines += ['', 'By kind (open / resolved):']
     for kind, (open_count, done_count) in sorted(counts.items(), key=lambda item: -sum(item[1])):
         lines.append(f'  {kind:10} {open_count} / {done_count}')
-    return '\n'.join(lines)
+    return '\n'.join(lines) + tail
 
 
 def resolve(name: str, how: str) -> str:

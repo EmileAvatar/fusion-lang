@@ -473,7 +473,9 @@ then each point is decided and solved completely. One line per section and per l
 		each failure also saved in `logs/failures/` with a short note why it failed, kept until resolved - fixed as it
 		comes in, or a sub-task when big; `check.py --failures` shows the kinds, to prevent them; a failure with no
 		log is itself a bug to find (no silent errors); a program's run-time failure written with its stack trace
-		(67.1) - what failed, where, when, and the fix - the trace part with 67.1; tools/debug_log.py, tests/test_debug_log.py
+		(67.1) - what failed, where, when, and the fix - the trace part with 67.1; tools/debug_log.py, tests/test_debug_log.py;
+		`logs/debug_log.toml` (git-ignored) `[ignore] programs` - a program's failures not kept, only its newest
+		log in `logs/ignored/` (user, 2026-12-08)
 
 <a id="task-68"></a>
 #### 68 Classes completed (user, 2026-12-06) [ ] [index](#index)
