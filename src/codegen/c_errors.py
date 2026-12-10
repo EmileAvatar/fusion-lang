@@ -300,7 +300,8 @@ static inline const char* fusion_error_text(fusion_error e) { return e.message.d
 static inline void fusion_raise(fusion_error e) {
     if (!e.active || fusion_failed) { fusion_error_free(&e); return; }   // the first one travels
     fusion_error_free(&fusion_err); fusion_err = e; fusion_failed = 1;
-    fusion_trace_n = 0;          // its trace starts here (67.1) - one it already has is kept, the new lines added
+    fusion_trace_n = 0; fusion_trace_dropped = 0;   // its trace starts here (67.1) - one it already has is kept,
+                                                    // the new lines added
 }
 // A run-time error (fusion_runtime_error): its text, and where it happened
 static inline fusion_string fusion_error_string(const char* text, int len) {
@@ -344,19 +345,24 @@ static inline fusion_errdata_fu_FileError* fusion_errdata_fu_FileError_of(fusion
     return &none;
 }
 static inline size_t fusion_cstr_size(const char* s) { size_t n = 0; while (s[n]) n++; return n; }
-// The trace as text (67.1): "at main (shop.fusion:12)" one per line, innermost first, after any it had
+// The trace as text (67.1): "at main (shop.fusion:12)" one per line, innermost first, after any it had; a line
+// repeated says so (70.0): "at f (x.fusion:3) - repeated 9996 more times"
 static inline fusion_string fusion_trace_text(fusion_string before) {
-    int shown = fusion_trace_n < FUSION_TRACE_MAX ? fusion_trace_n : FUSION_TRACE_MAX;
     size_t size = (size_t)before.len + 48;
-    for (int i = 0; i < shown; i++) size += fusion_cstr_size(fusion_trace_fn[i]) + fusion_cstr_size(fusion_trace_at[i]) + 8;
+    for (int i = 0; i < fusion_trace_n; i++)
+        size += fusion_cstr_size(fusion_trace[i].fn) + fusion_cstr_size(fusion_trace[i].at) + 48;
     char* buf = (char*)fusion_alloc(size);
     int len = 0;
     if (before.len > 0) { memcpy(buf, before.data, (size_t)before.len); len = before.len; }
-    for (int i = 0; i < shown; i++)
-        len += snprintf(buf + len, size - (size_t)len, "%sat %s (%s)", len ? "\n" : "", fusion_trace_fn[i],
-                        fusion_trace_at[i]);
-    if (fusion_trace_n > shown)
-        len += snprintf(buf + len, size - (size_t)len, "\n... %d more", fusion_trace_n - shown);
+    for (int i = 0; i < fusion_trace_n; i++) {
+        len += snprintf(buf + len, size - (size_t)len, "%sat %s (%s)", len ? "\n" : "", fusion_trace[i].fn,
+                        fusion_trace[i].at);
+        if (fusion_trace[i].repeats > 0)
+            len += snprintf(buf + len, size - (size_t)len, " - repeated %d more time%s", fusion_trace[i].repeats,
+                            fusion_trace[i].repeats == 1 ? "" : "s");
+    }
+    if (fusion_trace_dropped > 0)
+        len += snprintf(buf + len, size - (size_t)len, "\n... %d more", fusion_trace_dropped);
     fusion_str_free(&before);
     fusion_string r; r.data = buf; r.len = len; r.chars = fusion_utf8_count(buf, len); r.owned = 1;
     return r;
@@ -365,7 +371,7 @@ static inline fusion_string fusion_trace_text(fusion_string before) {
 static inline fusion_error fusion_take_error(void) {
     fusion_error e = fusion_err; fusion_err = (fusion_error){0}; fusion_failed = 0;
     if (e.active && fusion_trace_n > 0) e.trace = fusion_trace_text(e.trace);
-    fusion_trace_n = 0;
+    fusion_trace_n = 0; fusion_trace_dropped = 0;
     return e;
 }
 // An error nobody caught reached the end of main: stop, like a run-time error

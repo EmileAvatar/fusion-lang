@@ -154,13 +154,38 @@ static const fusion_error_kind* fusion_error_kinds;   // Fusion's own types unti
 static fusion_error fusion_err;
 static int fusion_failed = 0;
 // Stack traces (Task 67.1): each function a travelling error passes adds a line - nothing kept while
-// nothing fails; [errors] stackTraces = false leaves the calls out
-#define FUSION_TRACE_MAX 64
-static const char* fusion_trace_fn[FUSION_TRACE_MAX];
-static const char* fusion_trace_at[FUSION_TRACE_MAX];
-static int fusion_trace_n = 0;
+// nothing fails; [errors] stackTraces = false leaves the calls out. Task 70.0 (D.268): the same line again is
+// folded into a count; at most FUSION_TRACE_CAP lines kept ([errors] maxTraceLines - 64 by default, 0 = no cap),
+// past it "... N more". The first 64 lines need no memory; more grow on the heap - if that fails, the rest is counted
+#ifndef FUSION_TRACE_CAP
+#define FUSION_TRACE_CAP 64
+#endif
+typedef struct { const char* fn; const char* at; int repeats; } fusion_trace_line;
+static fusion_trace_line fusion_trace_fixed[64];
+static fusion_trace_line* fusion_trace = fusion_trace_fixed;
+static int fusion_trace_room = 64;
+static int fusion_trace_n = 0;          // lines kept
+static int fusion_trace_dropped = 0;    // frames past the cap (or past the memory)
+static inline int fusion_same_text(const char* a, const char* b) {
+    if (a == b) return 1;
+    while (*a && *a == *b) { a++; b++; }
+    return *a == *b;
+}
 static inline void fusion_trace_add(const char* fn, const char* at) {
-    if (fusion_trace_n < FUSION_TRACE_MAX) { fusion_trace_fn[fusion_trace_n] = fn; fusion_trace_at[fusion_trace_n] = at; }
+    if (fusion_trace_n > 0 && fusion_trace_dropped == 0) {
+        fusion_trace_line* last = &fusion_trace[fusion_trace_n - 1];
+        if (fusion_same_text(last->fn, fn) && fusion_same_text(last->at, at)) { last->repeats++; return; }
+    }
+    if (FUSION_TRACE_CAP > 0 && fusion_trace_n >= FUSION_TRACE_CAP) { fusion_trace_dropped++; return; }
+    if (fusion_trace_n == fusion_trace_room) {
+        int room = fusion_trace_room * 2;
+        fusion_trace_line* grown = (fusion_trace_line*)malloc((size_t)room * sizeof(fusion_trace_line));
+        if (!grown) { fusion_trace_dropped++; return; }
+        memcpy(grown, fusion_trace, (size_t)fusion_trace_n * sizeof(fusion_trace_line));
+        if (fusion_trace != fusion_trace_fixed) free(fusion_trace);
+        fusion_trace = grown; fusion_trace_room = room;
+    }
+    fusion_trace[fusion_trace_n].fn = fn; fusion_trace[fusion_trace_n].at = at; fusion_trace[fusion_trace_n].repeats = 0;
     fusion_trace_n++;
 }
 // Fusion's own error types (Task 26.12) - their numbers
@@ -1868,7 +1893,8 @@ static inline const char* fusion_error_text(fusion_error e) { return e.message.d
 static inline void fusion_raise(fusion_error e) {
     if (!e.active || fusion_failed) { fusion_error_free(&e); return; }   // the first one travels
     fusion_error_free(&fusion_err); fusion_err = e; fusion_failed = 1;
-    fusion_trace_n = 0;          // its trace starts here (67.1) - one it already has is kept, the new lines added
+    fusion_trace_n = 0; fusion_trace_dropped = 0;   // its trace starts here (67.1) - one it already has is kept,
+                                                    // the new lines added
 }
 // A run-time error (fusion_runtime_error): its text, and where it happened
 static inline fusion_string fusion_error_string(const char* text, int len) {
@@ -1912,19 +1938,24 @@ static inline fusion_errdata_fu_FileError* fusion_errdata_fu_FileError_of(fusion
     return &none;
 }
 static inline size_t fusion_cstr_size(const char* s) { size_t n = 0; while (s[n]) n++; return n; }
-// The trace as text (67.1): "at main (shop.fusion:12)" one per line, innermost first, after any it had
+// The trace as text (67.1): "at main (shop.fusion:12)" one per line, innermost first, after any it had; a line
+// repeated says so (70.0): "at f (x.fusion:3) - repeated 9996 more times"
 static inline fusion_string fusion_trace_text(fusion_string before) {
-    int shown = fusion_trace_n < FUSION_TRACE_MAX ? fusion_trace_n : FUSION_TRACE_MAX;
     size_t size = (size_t)before.len + 48;
-    for (int i = 0; i < shown; i++) size += fusion_cstr_size(fusion_trace_fn[i]) + fusion_cstr_size(fusion_trace_at[i]) + 8;
+    for (int i = 0; i < fusion_trace_n; i++)
+        size += fusion_cstr_size(fusion_trace[i].fn) + fusion_cstr_size(fusion_trace[i].at) + 48;
     char* buf = (char*)fusion_alloc(size);
     int len = 0;
     if (before.len > 0) { memcpy(buf, before.data, (size_t)before.len); len = before.len; }
-    for (int i = 0; i < shown; i++)
-        len += snprintf(buf + len, size - (size_t)len, "%sat %s (%s)", len ? "\n" : "", fusion_trace_fn[i],
-                        fusion_trace_at[i]);
-    if (fusion_trace_n > shown)
-        len += snprintf(buf + len, size - (size_t)len, "\n... %d more", fusion_trace_n - shown);
+    for (int i = 0; i < fusion_trace_n; i++) {
+        len += snprintf(buf + len, size - (size_t)len, "%sat %s (%s)", len ? "\n" : "", fusion_trace[i].fn,
+                        fusion_trace[i].at);
+        if (fusion_trace[i].repeats > 0)
+            len += snprintf(buf + len, size - (size_t)len, " - repeated %d more time%s", fusion_trace[i].repeats,
+                            fusion_trace[i].repeats == 1 ? "" : "s");
+    }
+    if (fusion_trace_dropped > 0)
+        len += snprintf(buf + len, size - (size_t)len, "\n... %d more", fusion_trace_dropped);
     fusion_str_free(&before);
     fusion_string r; r.data = buf; r.len = len; r.chars = fusion_utf8_count(buf, len); r.owned = 1;
     return r;
@@ -1933,7 +1964,7 @@ static inline fusion_string fusion_trace_text(fusion_string before) {
 static inline fusion_error fusion_take_error(void) {
     fusion_error e = fusion_err; fusion_err = (fusion_error){0}; fusion_failed = 0;
     if (e.active && fusion_trace_n > 0) e.trace = fusion_trace_text(e.trace);
-    fusion_trace_n = 0;
+    fusion_trace_n = 0; fusion_trace_dropped = 0;
     return e;
 }
 // An error nobody caught reached the end of main: stop, like a run-time error

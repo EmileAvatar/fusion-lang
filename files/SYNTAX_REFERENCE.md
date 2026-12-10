@@ -3121,8 +3121,9 @@ void function main()
 #### Stack traces: `err.trace` (Task 67.1)
 
 Every error carries the functions it passed, innermost first - each one's line. An error nobody catches prints it
-under its message. A rethrown error keeps its first trace and adds the new lines; at most 64 lines, then
-`... N more`. `[errors] stackTraces = false` keeps none (no cost) - for small devices.
+under its message. A rethrown error keeps its first trace and adds the new lines. The same line again is folded
+(`at down (x.fusion:5) - repeated 999 more times`); at most `[errors] maxTraceLines` lines (64 by default, `max` no
+cap), then `... N more`. `[errors] stackTraces = false` keeps none (no cost) - for small devices.
 
 <!-- example: syntax_stack_trace | task: 67.1 | folder: 10_errors_and_null -->
 ```fusion

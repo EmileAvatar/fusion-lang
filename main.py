@@ -174,6 +174,7 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     generator.build_mode = project_config.build.mode            # [build] mode - release: no running asserts (62.3)
     generator.stack_traces = project_config.errors.stack_traces  # [errors] stackTraces (67.1)
     generator.mark_failing = project_config.errors.mark_failing  # [errors] markFailing (67.3)
+    generator.max_trace_lines = project_config.errors.max_trace_lines  # [errors] maxTraceLines (70.0)
     try:
         c_code = generator.generate(ast)
     except Exception as e:

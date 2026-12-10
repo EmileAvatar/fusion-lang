@@ -518,14 +518,18 @@ then each point is decided and solved completely. One line per section and per l
 
 <a id="task-70"></a>
 #### 70 Copying and settings (user, 2026-12-06) [ ] [index](#index)
+	[DONE 2026-12-10] 70.0 Stack traces: the cap a setting (D.268, user 2026-12-10): repeated lines folded; `[errors] maxTraceLines`
+		64 by default for now, raised as needed, `max` no cap - tests/test_stack_trace.py
 	[ ] 70.1 `copy(x)` follows `[memory] copy` (deep by default); `copyDeep(x)` always deep (MEM.008)
 	[ ] 70.2 `[strings] assignment = "copy" | "move"` (was 29.7 - D.244): copy the default (as today); move - a string
 		owned as a List is (`string b = a` hands it over, `byVal a` copies, passing lends it) - for when memory is
 		restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in Ownership.md
 		for each case, tests both ways
 	[ ] 70.3 `[project]` name, version, the file that holds main (SET.019)
-	[ ] 70.4 `[threads] enabled` - threads off for small devices (SET.021)
-	[ ] 70.5 Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited (SET.022)
+	[POSTPONED to 42] 70.4 `[threads] enabled` - threads off for small devices (SET.021) - nothing makes a thread yet:
+		it is built with the first thing that does (Task 42)
+	[ ] 70.5 Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited (SET.022) - the null
+		checks here; `Weak<T>` with Task 38 and callbacks with 68.4 (neither built yet)
 	[ ] 70.6 A minimum variable-name length in strict mode (default 3; loop counters and type parameters excepted) (SYN.038)
 	[ ] 70.7 `[source] strictTypes` (default false): `let` / `var` an error - every type written (D.249, Task 59)
 	[ ] 70.8 `[source] maxChainOnLine` (e.g. 5): a warning for more chained calls than that on one line - one call per

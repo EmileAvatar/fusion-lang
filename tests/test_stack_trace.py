@@ -6,7 +6,8 @@
         print(e.trace)            // at divide (shop.fusion:2) / at average (shop.fusion:6) / at report (...)
 
 Each function the error passes adds its line - the statement it was at - innermost first; an error nobody catches
-prints it under its message. A rethrown error keeps its first trace and adds the new lines. At most 64 lines, then
+prints it under its message. A rethrown error keeps its first trace and adds the new lines. The same line again is
+folded ("- repeated N more times", 70.0); at most `[errors] maxTraceLines` lines (64 by default, "max" no cap), then
 "... N more". `[errors] stackTraces = false`: none kept, no cost. Every program runs under the leak check.
 """
 import os
@@ -28,6 +29,44 @@ int function average(int total, int count) {
 }
 '''
 
+
+DOWN = '''int function down(int n) {{
+    if n == 0 {{
+        throw Error("bottom")
+    }}
+    return down(n - 1)
+}}
+
+void function main() {{
+    try {{
+        int x = down({depth})
+        print("{{x}}")
+    }} catch Error e {{
+        print(e.trace)
+    }}
+}}
+'''
+
+PING_PONG = '''int function ping(int n) {{
+    if n == 0 {{
+        throw Error("bottom")
+    }}
+    return pong(n - 1)
+}}
+
+int function pong(int n) {{
+    return ping(n)
+}}
+
+void function main() {{
+    try {{
+        int x = ping({depth})
+        print("{{x}}")
+    }} catch Error e {{
+        print(e.trace)
+    }}
+}}
+'''
 
 def lines(text: str) -> list:
     return [line for line in text.strip().splitlines() if line.strip() and not line.startswith('[freed')]
@@ -134,29 +173,38 @@ void function main() {
     assert trace[-1] == 'at main (test.fusion:12)'
 
 
-def test_a_deep_trace_is_capped():
-    code, out, err = compile_and_run('''int function down(int n) {
-    if n == 0 {
-        throw Error("bottom")
-    }
-    return down(n - 1)
-}
+def test_a_deep_trace_is_folded():
+    """70.0 (D.268): the same line again becomes a count - deep recursion stays readable."""
+    code, out, err = compile_and_run(DOWN.format(depth=1000))
+    assert code == 0, err
+    assert lines(out) == ['at down (test.fusion:3)', 'at down (test.fusion:5) - repeated 999 more times',
+                          'at main (test.fusion:10)']
 
-void function main() {
-    try {
-        int x = down(100)
-        print("{x}")
-    } catch Error e {
-        print(e.trace)
-    }
-}
-''')
+
+def test_a_stack_overflow_is_one_folded_line():
+    code, out, err = compile_and_run(DOWN.format(depth=100000000))
+    assert code == 0, err
+    trace = lines(out)
+    assert len(trace) == 2
+    assert trace[0].startswith('at down (test.fusion:5) - repeated ') and trace[0].endswith(' more times')
+    assert trace[1] == 'at main (test.fusion:10)'
+
+
+def test_a_repeated_line_once_says_time():
+    code, out, err = compile_and_run(DOWN.format(depth=2))
+    assert code == 0, err
+    assert lines(out)[1] == 'at down (test.fusion:5) - repeated 1 more time'
+
+
+def test_a_long_trace_stops_at_64_lines_by_default():
+    code, out, err = compile_and_run(PING_PONG.format(depth=100))
     assert code == 0, err
     trace = lines(out)
     assert len(trace) == 65                       # 64 lines, then how many more
-    assert trace[0] == 'at down (test.fusion:3)'
-    assert trace[1] == 'at down (test.fusion:5)'
-    assert trace[-1] == '... 38 more'             # 102 in all: down 101 times, then main
+    assert trace[0] == 'at ping (test.fusion:3)'
+    assert trace[1] == 'at pong (test.fusion:9)'
+    assert trace[2] == 'at ping (test.fusion:5)'
+    assert trace[-1] == '... 138 more'            # 202 in all: ping 101, pong 100, then main
 
 
 def test_an_error_returned_has_its_trace():
@@ -251,3 +299,30 @@ def test_the_setting_must_be_true_or_false():
     code, out, err = _run_project('[errors]\nstackTraces = "yes"\n', PROGRAM)
     assert code != 0
     assert 'errors.stackTraces must be true or false' in out + err
+
+
+def test_max_trace_lines_raised():
+    code, out, err = _run_project('[errors]\nmaxTraceLines = 300\n', PING_PONG.format(depth=100))
+    assert code == 0, err
+    trace = lines(out)
+    assert len(trace) == 202 and trace[-1] == 'at main (prog.fusion:14)'
+
+
+def test_max_trace_lines_max_is_no_cap():
+    code, out, err = _run_project('[errors]\nmaxTraceLines = "max"\n', PING_PONG.format(depth=2000))
+    assert code == 0, err
+    trace = lines(out)
+    assert len(trace) == 4002 and trace[-1] == 'at main (prog.fusion:14)'
+
+
+def test_max_trace_lines_small():
+    code, out, err = _run_project('[errors]\nmaxTraceLines = 3\n', PING_PONG.format(depth=100))
+    assert code == 0, err
+    assert lines(out) == ['at ping (prog.fusion:3)', 'at pong (prog.fusion:9)', 'at ping (prog.fusion:5)',
+                          '... 199 more']
+
+
+def test_max_trace_lines_must_be_max_or_a_number():
+    code, out, err = _run_project('[errors]\nmaxTraceLines = 0\n', PROGRAM)
+    assert code != 0
+    assert 'errors.maxTraceLines must be "max" or a whole number of 1 or more' in out + err

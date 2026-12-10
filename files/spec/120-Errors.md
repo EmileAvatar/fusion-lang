@@ -238,7 +238,7 @@ Error at shop.fusion:2: stop here
   at main (shop.fusion:10)
 ```
 
-A rethrown error keeps its first trace and adds the new lines; at most 64 lines, then `... N more`.
+A rethrown error keeps its first trace and adds the new lines. The same line again is folded - `at down (x.fusion:5) - repeated 999 more times` - so deep recursion stays readable (70.0). At most `[errors] maxTraceLines` lines (64 by default, raised as needed, `max` no cap), then `... N more`.
 `[errors] stackTraces = false` keeps none, at no cost.
 
 ---

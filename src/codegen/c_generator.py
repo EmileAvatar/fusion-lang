@@ -447,6 +447,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             self.emit(f'#define FUSION_MAX_LENGTH {self.max_length}  // [strings] maxLength (18.3.4b)')
         if getattr(self, 'wait_at_exit', False):
             self.emit('#define FUSION_WAIT_AT_EXIT 1  // [build] waitAtExit = true')
+        if getattr(self, 'max_trace_lines', 64) != 64:
+            self.emit(f'#define FUSION_TRACE_CAP {self.max_trace_lines}  // [errors] maxTraceLines (0 = max, 70.0)')
 
     def _generate_includes(self) -> None:
         """Generate #include directives."""

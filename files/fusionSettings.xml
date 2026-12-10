@@ -117,6 +117,9 @@
     <setting name="stackTraces" type="bool" default="true" task="67.1">
       <description>Every error carries a stack trace (err.trace), printed under an error nobody caught; false: none kept, no cost</description>
     </setting>
+    <setting name="maxTraceLines" type="int-or-max" min="1" default="64" task="70.0">
+      <description>Lines a stack trace keeps (the same line again folded into a count), then "... N more"; max: no cap; small for a device short of memory</description>
+    </setting>
     <setting name="markFailing" type="bool" default="false" task="67.3">
       <description>A call whose error can leave the function must be marked f()? (or captured, or in a try) - else a warning, an error in strict mode</description>
     </setting>

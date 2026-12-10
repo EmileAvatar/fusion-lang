@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-08
+Updated: 2026-12-10
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -237,7 +237,7 @@ Functions & errors
    - ? after a call [built]          f()? marks where an error leaves; T v, Error e = f() ? default ([errors] fallback, off)
    - await all [design]
    - extern "C" [design]             call a C function by declaring it
-   - Stack traces [built]            err.trace - every error carries one ([errors] stackTraces)
+   - Stack traces [built]            err.trace - every error carries one, repeats folded ([errors] stackTraces, maxTraceLines)
    - More error types [postponed]    Network, Timeout, Parse, ... with each feature
 
 Classes

@@ -10,79 +10,51 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- Task 33 (generics) complete 2026-11-22 - its plan in task/taskSummaryArchive.md
-- Done 2026-11-22: 45.10 an array as a Collection<T> (D.090) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-23: 36.0 a simple highlighter for VS Code and Sublime Text (tools/editors/, installed in VS Code)
-- Done 2026-11-24: 47.1 `long` / `short` (tests/test_long_short.py, syntax_long) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-24: 36.8 Fusion's colours (tools/editors/colors.json, four themes) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-24: research R10 written - files/Research/Money/Money.md
-- Done 2026-11-25: files/fusion.ebnf synced with the compiler (no version until self-hosting - 35.7), the "ebnf" check;
-  the memory tiers note to R11.8, Vale to R11.6, flash wear 41.11e
-- Done 2026-11-25: 47.7 `int128` / `int256` (tests/test_wide_numbers.py, syntax_wide_numbers) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-25: 47.8 `decimal` (tests/test_decimal.py, syntax_decimal) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-25: 47.2a `money` - the type (tests/test_money.py, syntax_money)
-- Done 2026-11-25: 47.2b the Currency module (tests/test_currency.py, syntax_currency) - 47.2 complete, its plan in task/taskSummaryArchive.md
-- Done 2026-11-25: 47.6 ranges over decimals and money (tests/test_decimal_ranges.py, syntax_ranges) - its plan in
-  task/taskSummaryArchive.md
-- Done 2026-11-25: 47.3 an enum as a built-in value struct (tests/test_enum_fields.py, syntax_enum_planets) - its plan
-  in task/taskSummaryArchive.md
-- Done 2026-11-27: 47.10 an enum value alone anywhere (tests/test_bare_enum.py) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-27: 47.11 enum values written with their enum (tests/test_bare_enum.py) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-27: 47.12 `[source] shadowing` (tests/test_shadowing.py) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-27: 47.9 number notations (tests/test_number_notations.py) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-27: 47.4 FusionType (tests/test_fusion_type.py) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-27: 47.5 `fixed(n)` (tests/test_fixed.py) - Task 47 complete, its plans in task/taskSummaryArchive.md
-- Done 2026-11-24: R11 FSMA set up (files/Research/Memory/FSMA/, FEATURES R11, R3.9-R3.11) - its plan in task/taskSummaryArchive.md
-- Done 2026-11-27: Tasks 33, 45, 47 closed - their postponed items moved (L6.9, 42.19, L8.11)
-- Done 2026-11-28: Task 57 namespaces and modules (tests/test_namespaces.py, examples/13_projects/suppliers) - its plan
-  in task/taskSummaryArchive.md
-- Done 2026-11-28: Task 56 loop safety (tests/test_loop_checks.py, syntax_loop_checks) - its plan in
-  task/taskSummaryArchive.md
-- Done 2026-11-28: Task 58 script mode (tests/test_scripts.py, syntax_script) - its plan in
-  task/taskSummaryArchive.md
-- Done 2026-11-28: Task 61 loopCounter, loop, do-while, settings in code, tests split (tests/test_one_slot_array.py,
-  test_loop_counter.py, test_loop_statement.py, test_do_while.py, test_settings_in_code.py) - its plan in
-  task/taskSummaryArchive.md; 61.5c moved to L2.5 (waits for approval)
-- Done 2026-11-28: 59.4 the `comptime` review - D.237-D.240 (levels 1, 2 now; 3 after self-hosting; 4 rejected)
-- Done 2026-11-28: Task 62 comptime levels 1 and 2 (tests/test_comptime.py, syntax_constants) - its plan in
-  task/taskSummaryArchive.md
-- Done 2026-11-28: Task 63 import only some names (tests/test_import_names.py, examples/13_projects/shapes) - its plan in
-  task/taskSummaryArchive.md
-- Done 2026-11-28: the site's pages into four folders (learn/, special/, hidl/, cross-compiler/)
-- Done 2026-11-28: Task 64 the site's top bar (Home, Learn, Reference Sheets, GitHub) and
-  files/tutorial/special/reference.html - a folding group per page
-- Done 2026-12-05: Task 65 the site up to date - Learn (61 lessons) and Examples (13 topics, 130 programs) written by
-  tools/site_lessons.py, the hand-written pages kept in step by tools/site_reference.py, the site check (links,
-  anchors, tags, pages up to date) - its plan in task/taskSummaryArchive.md
-- Done 2026-12-06: the clean-up (FeatureTree, SYN.019); Tasks 66-71 added to FEATURES (36.11 `--asm`, 41.12 `bit`)
-- Done 2026-12-06: Task 66 small syntax gaps (tests/test_compound_assign.py, test_power.py, test_switch_elif.py,
-  test_match_guards.py; syntax_compound_power, syntax_elif, syntax_switch_guards) - its plan in
-  task/taskSummaryArchive.md; left over: L7.11, L7.12
-- Done 2026-12-06: Task 59 batch 1 - D.249-D.256 (70.7, 70.8, 36.12, 40.14, 43.10, R11.15)
-- Done 2026-12-06: Task 59 batch 2 - D.257-D.260 (42.44, GOL.011)
-- Done 2026-12-06: Task 59 the research review - D.249-D.266 (batch 3: the service gaps, 42.45); 59.5 moved to
-  60.9; R9 (other languages' pitfalls) and R4.7 (Gemini's comparison) stay research - its plan in
-  task/taskSummaryArchive.md
-- Done 2026-12-07: 67.4 the debug logs (tools/debug_log.py, check.py --failures / --resolve, main.py's compile.log;
-  tests/test_debug_log.py) - a program's stack trace in its log comes with 67.1
-- Done 2026-12-07: 67.1 stack traces (tests/test_stack_trace.py, syntax_stack_trace; D.268 proposed - the choices made)
-- Done 2026-12-08: 67.2 errors in one form, `fix:` hints, `--errors json` (src/utils/diagnostics.py, tests/test_diagnostics.py)
-- Done 2026-12-08: 67.3 `?` after a call - the mark and the default (Q.137 -> D.269, D.270 proposed; tests/test_fail_mark.py)
-- Done 2026-12-10: Task 67 errors you can follow (67.1-67.4) - its plan in task/taskSummaryArchive.md
-- **Next Action:** Task 70 - its detailed plan, for the user to approve; then 68, 69 (user, 2026-12-10)
+- **Next Action:** Task 70 (approved 2026-12-10) - 70.7 `[source] strictTypes` next; then 68, 69
 
 ---
 
-## Tasks 67-71 - the plan (2026-12-07, the user: "then task 67-71")
+## Tasks 70, 68, 69, 71 - the plan (2026-12-07, the user: "then task 67-71"; 67 done 2026-12-10)
 
-Order: 67 (errors) -> 70 (copying and settings - mostly small, settings already decided) -> 68 (classes) -> 69
-(annotations, comments) -> 71 (string kinds - design first). Each task shipped on its own (Rule 7, `--full` at the end
+Order: 70 (copying and settings - mostly small, settings already decided) -> 68 (classes) -> 69 (annotations,
+comments) -> 71 (string kinds - design first). Each task shipped on its own (Rule 7, `--full` at the end
 of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
 
-#### Tasks 70, 68, 69, 71 - outline (detail written when each starts)
-- **70 Copying and settings:** `copy` / `copyDeep` (MEM.008); `[strings] assignment` copy / move (D.244, a truth table
-  in Ownership.md); `[project]` name / version / main; `[threads] enabled`; strict-mode extras; the name-length rule;
-  `[source] strictTypes`, `maxChainOnLine` (D.249, D.250). Settings: all of these, decided - built here
+#### Task 70 Copying and settings - in detail
+- **Settings:** new - `[errors] maxTraceLines`, `[source] minNameLength`; decided, built here - `[memory] copy`,
+  `[strings] assignment`, `[project] name` / `version` / `main`, `[source] strictTypes`, `[source] maxChainOnLine`;
+  `[threads] enabled` postponed to Task 42 (nothing makes a thread yet). Each into fusionSettings.xml, project_config,
+  the spec's "Built" table, the showcase's fusion.toml
+- Order: smallest first - 70.7, 70.8, 70.6, 70.3, 70.1, 70.2, 70.5; each shipped on its own, `--full` at the end
+- **70.7 `[source] strictTypes`** (D.249, default false): `let` / `var` an error - "write the type: int count = 0",
+  with the type the compiler worked out as the fix. Tests: on / off, a `let` const, a for loop's own variable allowed
+- **70.8 `[source] maxChainOnLine`** (D.250): a warning when more chained calls than that are on one line; calls on
+  separate lines never counted. Default: 0 (off - user, 2026-12-10). Tests: 5 on a line, 6 on a line, 6 over lines
+- **70.6 A minimum name length** (SYN.038): `[source] minNameLength` (default 3), checked in strict mode only -
+  a variable or parameter named shorter is an error; excepted: a for loop's counter (`for i in`), type parameters
+  (`T`), `_`. Tests: strict on / off, each exception
+- **70.3 `[project]` name, version, main** (SET.019)
+	- `main` - the file that holds main: `python main.py` with no file builds it (settings found in the folder)
+	- `name` - the program's .exe name (else the file's name); `version` - text, read in code as
+	  `Fusion.Settings.version` (61.4); the built program answers `--version` with its name and version (user)
+	- Tests: no file given, the exe name, the version read in code, a missing main file an error
+- **70.1 `copy(x)` and `copyDeep(x)`** (MEM.008, D.033)
+	- `copyDeep(x)`: a deep copy, as `byVal` today; `copy(x)` follows `[memory] copy` - `deep` (default) or `shallow`:
+	  a new object / List / struct whose objects and Lists inside are shared (counted), strings copied
+	- On a number, bool, enum: the value; ownership - the copy is new and owned, the original untouched
+	- Tests: deep and shallow on a class with an inner object, a List of objects, a struct; changing the copy leaves the
+	  original alone (deep) / shows through (shallow, inner only); with null inside (Rule 4b); the leak check
+- **70.2 `[strings] assignment = "copy" | "move"`** (D.244, was 29.7)
+	- copy (default) - as today; move - a string owned as a List is: `string b = a` hands it over, `a` can't be used
+	  until it gets a new value, `byVal a` copies, passing lends it - with Task 48's ownership checks
+	- A truth table in Ownership.md first (assign, pass, return, store in a field / List, `byVal`, in a loop, a
+	  captured lambda) - each row a test, both settings
+- **70.5 Strict mode: null checks forced** (SET.022 - A, user 2026-12-10): in strict mode `.` on an object that may
+  be null, with no check before it (`?.`, `if x is not null`, `case null`), is a compile error; `Weak<T>` (Task 38) and
+  callbacks (68.4) get their strict rules when they are built
+- **Afterwards:** FEATURES "Later" checked (Rule 1.6); Decisions MEM.008, SET.019, SET.022 (part), SYN.038, D.244,
+  D.249, D.250 lines to [BUILT]; spec, SYNTAX_REFERENCE examples, showcase, FeatureTree
+
 - **68 Classes completed:** properties (CLS.011), a class constant always static (CLS.012), `virtual`'s job (CLS.018 -
   a question), callbacks and events (MOD.007 - design questions first). Settings: none expected
 - **69 Annotations and documentation:** `@name(...)` (SYN.035 - with R13.2), documentation comments and `#Region`

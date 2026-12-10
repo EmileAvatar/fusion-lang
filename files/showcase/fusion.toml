@@ -82,6 +82,8 @@ returns = true
 exceptions = true
 # [built] Every error carries a stack trace (err.trace); false: none kept, no cost (67.1)
 stackTraces = true
+# [built] Lines a stack trace keeps, repeats folded; "max" no cap (70.0)
+maxTraceLines = 64
 # [built] A call whose error can leave must be marked f()? - else a warning (67.3)
 markFailing = false
 # [built] T v, Error e = f() ? default allowed - a value sure, the error kept; off: a compile error (67.3)

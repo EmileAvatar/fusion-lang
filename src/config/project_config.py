@@ -359,6 +359,7 @@ class ErrorsConfig:
     stack_traces: bool = True       # [errors] stackTraces - every error carries a stack trace (67.1, FUN.013)
     mark_failing: bool = False      # [errors] markFailing - a call whose error can leave needs `?` (67.3, D.269)
     fallback: bool = False          # [errors] fallback - `f() ? default` allowed (67.3, D.269)
+    max_trace_lines: int = 64       # [errors] maxTraceLines - lines a trace keeps; 0 = "max", no cap (70.0, D.268)
 
 
 @dataclass
@@ -889,9 +890,15 @@ def _load_errors_section(data: dict, config_path: str) -> ErrorsConfig:
     names = {'returns': 'returns', 'exceptions': 'exceptions', 'stackTraces': 'stack_traces',
              'markFailing': 'mark_failing', 'fallback': 'fallback'}
     for key, value in section.items():
+        if key == 'maxTraceLines':          # 70.0 (D.268): "max" or a whole number of 1 or more
+            if value != "max" and (isinstance(value, bool) or not isinstance(value, int) or value < 1):
+                raise ProjectConfigError(
+                    f"{config_path}: errors.maxTraceLines must be \"max\" or a whole number of 1 or more, got {value!r}")
+            errors.max_trace_lines = 0 if value == "max" else value
+            continue
         if key not in names:
             raise ProjectConfigError(
-                f"{config_path}: unknown setting errors.{key} (known: {list(names)})")
+                f"{config_path}: unknown setting errors.{key} (known: {list(names) + ['maxTraceLines']})")
         if not isinstance(value, bool):
             raise ProjectConfigError(
                 f"{config_path}: errors.{key} must be true or false, got {value!r}")

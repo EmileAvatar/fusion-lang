@@ -189,13 +189,38 @@ static const fusion_error_kind* fusion_error_kinds;   // Fusion's own types unti
 static fusion_error fusion_err;
 static int fusion_failed = 0;
 // Stack traces (Task 67.1): each function a travelling error passes adds a line - nothing kept while
-// nothing fails; [errors] stackTraces = false leaves the calls out
-#define FUSION_TRACE_MAX 64
-static const char* fusion_trace_fn[FUSION_TRACE_MAX];
-static const char* fusion_trace_at[FUSION_TRACE_MAX];
-static int fusion_trace_n = 0;
+// nothing fails; [errors] stackTraces = false leaves the calls out. Task 70.0 (D.268): the same line again is
+// folded into a count; at most FUSION_TRACE_CAP lines kept ([errors] maxTraceLines - 64 by default, 0 = no cap),
+// past it "... N more". The first 64 lines need no memory; more grow on the heap - if that fails, the rest is counted
+#ifndef FUSION_TRACE_CAP
+#define FUSION_TRACE_CAP 64
+#endif
+typedef struct { const char* fn; const char* at; int repeats; } fusion_trace_line;
+static fusion_trace_line fusion_trace_fixed[64];
+static fusion_trace_line* fusion_trace = fusion_trace_fixed;
+static int fusion_trace_room = 64;
+static int fusion_trace_n = 0;          // lines kept
+static int fusion_trace_dropped = 0;    // frames past the cap (or past the memory)
+static inline int fusion_same_text(const char* a, const char* b) {
+    if (a == b) return 1;
+    while (*a && *a == *b) { a++; b++; }
+    return *a == *b;
+}
 static inline void fusion_trace_add(const char* fn, const char* at) {
-    if (fusion_trace_n < FUSION_TRACE_MAX) { fusion_trace_fn[fusion_trace_n] = fn; fusion_trace_at[fusion_trace_n] = at; }
+    if (fusion_trace_n > 0 && fusion_trace_dropped == 0) {
+        fusion_trace_line* last = &fusion_trace[fusion_trace_n - 1];
+        if (fusion_same_text(last->fn, fn) && fusion_same_text(last->at, at)) { last->repeats++; return; }
+    }
+    if (FUSION_TRACE_CAP > 0 && fusion_trace_n >= FUSION_TRACE_CAP) { fusion_trace_dropped++; return; }
+    if (fusion_trace_n == fusion_trace_room) {
+        int room = fusion_trace_room * 2;
+        fusion_trace_line* grown = (fusion_trace_line*)malloc((size_t)room * sizeof(fusion_trace_line));
+        if (!grown) { fusion_trace_dropped++; return; }
+        memcpy(grown, fusion_trace, (size_t)fusion_trace_n * sizeof(fusion_trace_line));
+        if (fusion_trace != fusion_trace_fixed) free(fusion_trace);
+        fusion_trace = grown; fusion_trace_room = room;
+    }
+    fusion_trace[fusion_trace_n].fn = fn; fusion_trace[fusion_trace_n].at = at; fusion_trace[fusion_trace_n].repeats = 0;
     fusion_trace_n++;
 }
 // Fusion's own error types (Task 26.12) - their numbers
