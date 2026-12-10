@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** Task 70 (approved 2026-12-10) - 70.7 `[source] strictTypes` next; then 68, 69
+- **Next Action:** Task 70 (approved 2026-12-10) - 70.3 `[project]` next; then 68, 69
 
 ---
 
@@ -25,14 +25,7 @@ of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
   `[strings] assignment`, `[project] name` / `version` / `main`, `[source] strictTypes`, `[source] maxChainOnLine`;
   `[threads] enabled` postponed to Task 42 (nothing makes a thread yet). Each into fusionSettings.xml, project_config,
   the spec's "Built" table, the showcase's fusion.toml
-- Order: smallest first - 70.7, 70.8, 70.6, 70.3, 70.1, 70.2, 70.5; each shipped on its own, `--full` at the end
-- **70.7 `[source] strictTypes`** (D.249, default false): `let` / `var` an error - "write the type: int count = 0",
-  with the type the compiler worked out as the fix. Tests: on / off, a `let` const, a for loop's own variable allowed
-- **70.8 `[source] maxChainOnLine`** (D.250): a warning when more chained calls than that are on one line; calls on
-  separate lines never counted. Default: 0 (off - user, 2026-12-10). Tests: 5 on a line, 6 on a line, 6 over lines
-- **70.6 A minimum name length** (SYN.038): `[source] minNameLength` (default 3), checked in strict mode only -
-  a variable or parameter named shorter is an error; excepted: a for loop's counter (`for i in`), type parameters
-  (`T`), `_`. Tests: strict on / off, each exception
+- Order: smallest first - 70.3, 70.1, 70.2, 70.5; each shipped on its own, `--full` at the end
 - **70.3 `[project]` name, version, main** (SET.019)
 	- `main` - the file that holds main: `python main.py` with no file builds it (settings found in the folder)
 	- `name` - the program's .exe name (else the file's name); `version` - text, read in code as

@@ -79,7 +79,7 @@ SYN.034 [PARTIAL] The `...` operator: variadic `string... args` of main and `int
 SYN.035 [PARTIAL] `**` (power) built (66.3, D.245); annotations `@name(...)` designed (Task 69.1)
 SYN.036 [DESIGN] `'''` comment blocks; comment levels 0-5; coding hints
 SYN.037 [DESIGN] Semicolons accepted; reading code written in other languages' syntax
-SYN.038 [DESIGN] A minimum variable-name length in strict mode (default 3; loop counters and type parameters excepted)
+SYN.038 [BUILT] A minimum variable-name length in strict mode: `[source] minNameLength` (default 3; a for loop's variable, type parameters, constants, lambda parameters and `_` excepted) (70.6)
 SYN.039 [BUILT] `and`, `or`, `not`; a lambda as `func(int x) : x * 2`
 SYN.040 [BUILT] `[source] caseSensitive` (default true); false: names that differ only in case are an error, each pair listed (32.11)
 SYN.041 [BUILT] Reserved words: `end` a keyword; words kept for a planned feature or for future use - an error as a name that says what each is kept for; a member name after `.` (Task 61)
@@ -296,8 +296,8 @@ SET.022 [DESIGN] Strict mode extras: null checks forced, `Weak<T>` an error, cal
 SET.023 [DESIGN] Tools: a formatter that converts between block styles, a debugger protocol, hot reloading, a bytecode VM
 SET.024 [DESIGN] An IDE module (fusionlib.IDE): code-quality overlays, refactoring, a symbol database
 SET.025 [POSTPONED] Precepts: `c.precept.fusion`, `java.precept.fusion`, ... - a ready-made set of settings so a project behaves like C, Java, Python, Rust; after self-hosting (Task 54)
-SET.026 [PLANNED] `[source] strictTypes` - `let` / `var` an error, every type written (D.249, Task 70.7)
-SET.027 [PLANNED] `[source] maxChainOnLine` - a warning for more chained calls than that on one line (D.250, Task 70.8)
+SET.026 [BUILT] `[source] strictTypes` - `let` / `var` an error, every type written (D.249, Task 70.7)
+SET.027 [BUILT] `[source] maxChainOnLine` - a warning for more chained calls than that on one line, 0 off - the default (D.250, Task 70.8)
 SET.028 [PLANNED] `[resources] autoClose` (default true) - a local file / database / socket / lock closed at the end of its scope (D.256, Task 43.10)
 
 ---
@@ -554,8 +554,8 @@ SET.028 [PLANNED] `[resources] autoClose` (default true) - a local file / databa
 | D.246 | Guards in match cases (Q.116 A, user): `case x if x < 0` - a name that isn't an enum value takes the matched value; a guard may follow any case; a guarded case never makes a match complete | short, as Rust / Python / C# | SYN.022 | 2026-12-06 | files/taskSummary2.md (66.5) | ACTIVE (built 66) |
 | D.247 | Compound assignment and `++` / `--` (Q.117 A, user): `+= -= *= /= %= **=` on every number type, `+=` on a string appends; `++` / `--` on whole numbers only, statements only | familiar; each the same as its long form, checked the same way | SYN.020 | 2026-12-06 | files/taskSummary2.md (66.1, 66.2) | ACTIVE (built 66) |
 | D.248 | `switch` another word for `match` (Q.118 A, user); `default` accepted for the rest as well as `else` / `_`, never two of them in one match; `case` and `default` the preferred words - `else` in a match discouraged (a style rule for the documents and examples, no warning - user 2026-12-06); `elif` is `else if` | familiar from C, Java, C# | SYN.018 | 2026-12-06 | files/taskSummary2.md (66.4) | ACTIVE (built 66) |
-| D.249 | Written types (Q.119, user): every type can be written by the programmer - the compiler never names one that can't be; `[source] strictTypes = true` (default false) makes `let` / `var` an error, for projects that want every type in view (let / var are looser) | strong static typing; the developer chooses | SET.026 | 2026-12-06 | files/Research/RustZig/Points.md R3 | ACTIVE (planned 70.7) |
-| D.250 | Call chains (Q.121 C, user): one call per line is the preferred style (`orders.filter(...)` then `.map(...)` ... each on its own line - also how a regex is written by name); `[source] maxChainOnLine` (e.g. 5) warns when more calls than that are on one line - on separate lines never; the editor / debugger shows each step's value (Task 36) | long chains on one line are hard to read and debug | SET.027 | 2026-12-06 | Points.md R6 | ACTIVE (planned 70.8, 36.12) |
+| D.249 | Written types (Q.119, user): every type can be written by the programmer - the compiler never names one that can't be; `[source] strictTypes = true` (default false) makes `let` / `var` an error, for projects that want every type in view (let / var are looser) | strong static typing; the developer chooses | SET.026 | 2026-12-06 | files/Research/RustZig/Points.md R3 | ACTIVE |
+| D.250 | Call chains (Q.121 C, user): one call per line is the preferred style (`orders.filter(...)` then `.map(...)` ... each on its own line - also how a regex is written by name); `[source] maxChainOnLine` (e.g. 5) warns when more calls than that are on one line - on separate lines never; the editor / debugger shows each step's value (Task 36) | long chains on one line are hard to read and debug | SET.027 | 2026-12-06 | Points.md R6 | ACTIVE (the editor part with 36.12) |
 | D.251 | Constants' memory (Q.122, user): a const lives on the heap in a Data Stack for const values (FSMA), a very large one in a Data Stack for very large objects - never on the stack; debug and release the same; the stack kept as small as possible | Rust's stack overflow in debug only; a small stack | MEM.014 | 2026-12-06 | Points.md R8, R11 | ACTIVE (with R11) |
 | D.252 | Allocations seen (Q.123, user): revisited with FSMA - small strings not referenced elsewhere may stay on the stack; large strings and Lists on the heap in their own Data Stacks; no report or annotation now | FSMA decides where memory goes | MEM.014 | 2026-12-06 | Points.md Z1, R11 | ACTIVE (with R11) |
 | D.253 | Cross-compiling (Q.124 A, user): building for another machine with `[backend] platform` (SET.020) - a sub-task of Task 40, after self-hosting | one tool builds for every target | SET.020 | 2026-12-06 | Points.md Z4 | ACTIVE (planned 40.14) |

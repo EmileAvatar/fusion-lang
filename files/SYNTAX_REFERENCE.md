@@ -3245,6 +3245,9 @@ allowMixed = true
 allowUnicodeIdentifiers = false
 caseSensitive = true            # false: names that differ only in case (count / Count) are an error
 shadowing = false               # a name already used further out: an error; true: the nearest wins (::name, this.name)
+strictTypes = false             # true: let / var an error - every type written, the fix names it (70.7)
+maxChainOnLine = 0              # a warning for more calls chained on one line; 0: off (70.8)
+minNameLength = 3               # strict mode: a shorter variable or parameter name is an error; 0: off (70.6)
 
 [strings]
 encoding = "utf-8"               # utf-8 (default) | ascii - also named: utf-16, utf-32 (future)

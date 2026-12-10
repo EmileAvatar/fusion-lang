@@ -530,9 +530,10 @@ then each point is decided and solved completely. One line per section and per l
 		it is built with the first thing that does (Task 42)
 	[ ] 70.5 Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited (SET.022) - the null
 		checks here; `Weak<T>` with Task 38 and callbacks with 68.4 (neither built yet)
-	[ ] 70.6 A minimum variable-name length in strict mode (default 3; loop counters and type parameters excepted) (SYN.038)
-	[ ] 70.7 `[source] strictTypes` (default false): `let` / `var` an error - every type written (D.249, Task 59)
-	[ ] 70.8 `[source] maxChainOnLine` (e.g. 5): a warning for more chained calls than that on one line - one call per
+	[DONE 2026-12-10] 70.6 A minimum variable-name length in strict mode (default 3; loop counters and type parameters excepted) (SYN.038)
+		- `[source] minNameLength`; constants, lambda parameters and `_` excepted too - tests/test_source_rules.py
+	[DONE 2026-12-10] 70.7 `[source] strictTypes` (default false): `let` / `var` an error - every type written (D.249, Task 59)
+	[DONE 2026-12-10 - default 0, off (user)] 70.8 `[source] maxChainOnLine` (e.g. 5): a warning for more chained calls than that on one line - one call per
 		line is the preferred style, and never warned (D.250, Task 59)
 
 <a id="task-71"></a>

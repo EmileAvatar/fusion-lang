@@ -515,6 +515,7 @@ class Parser:
                     raise ParserError(name, "Expected a field or method name after '?.'")
                 self.advance()
                 expr = MemberExpr(location=expr.location, object=expr, member=name.value, guarded=True)
+                expr.member_line = name.location.line       # ([source] maxChainOnLine, 70.8)
                 continue
             if self.match(TokenType.LPAREN):
                 arguments = []
@@ -561,6 +562,7 @@ class Parser:
                     object=expr,
                     member=member.value
                 )
+                expr.member_line = member.location.line     # where `.name` is written ([source] maxChainOnLine, 70.8)
             else:
                 break
 

@@ -42,10 +42,12 @@ caseSensitive = true
 # [built] A name already used further out: an error; true - the nearest wins, ::total reaches the module's,
 # this.total the field (Task 47.12, D.200)
 shadowing = false
-# [designed] true: let / var an error - every type written (D.249, Task 70.7)
+# [built] every type written - let / var an error (70.7)
 strictTypes = false
-# [designed] A warning for more chained calls than this on one line; one call per line never warns (D.250, 70.8)
-maxChainOnLine = 5
+# [built] a warning for more chained calls on one line; 0 off (70.8)
+maxChainOnLine = 0
+# [built] strict mode: a shorter variable or parameter name an error (70.6)
+minNameLength = 3
 
 [strings]
 # [built] utf-8 or ascii; [designed] utf-16 / utf-32

@@ -21,6 +21,7 @@ from .many_dims import (add_dimension_enum, add_storage_enum, add_rounding_enum,
                         name_parameter_sizes)
 from .struct_parents import expand_struct_parents
 from .inferred import check_set_once
+from .source_rules import source_rules, strict_type_errors
 from .class_rules import check_class_cycles, check_constructors
 from .statics import expand_statics, static_setup_order
 from .setup_blocks import expand_setup_blocks
@@ -74,7 +75,7 @@ class SemanticAnalyzer:
                  errors_config=None, numbers_config=None, modules_config=None,
                  conditions_config=None, visibility_config=None, interfaces_config=None, source_config=None, memory_config=None,
                  collections_config=None, arrays_config=None, generics_config=None, ranges_config=None,
-                 enums_config=None, settings_data=None):
+                 enums_config=None, settings_data=None, safety_mode=None):
         """Initialize the semantic analyzer with all validation passes.
 
         Args:
@@ -82,6 +83,8 @@ class SemanticAnalyzer:
                 defaults if not given
         """
         self.settings_data = settings_data or {}     # the project's settings - Fusion.Settings.name (61.4)
+        self.source_config = source_config           # [source] strictTypes, maxChainOnLine, minNameLength (70)
+        self.strict = safety_mode == 'strict'        # [safety] mode = "strict" - minNameLength (70.6)
         self.structs_config = structs_config or StructsConfig()
         self.errors_config = errors_config   # [errors] returns / exceptions (Task 26.5)
         self.symbol_table = SymbolTable()
@@ -191,7 +194,7 @@ class SemanticAnalyzer:
                    interfaces_config=c.interfaces, source_config=c.source, memory_config=c.memory,
                    collections_config=c.collections, arrays_config=c.arrays, generics_config=c.generics,
                    ranges_config=c.ranges, enums_config=c.enums,
-                   settings_data=getattr(c, 'settings_data', None))
+                   settings_data=getattr(c, 'settings_data', None), safety_mode=c.safety_mode)
 
     def analyze(self, ast: ProgramNode) -> bool:
         """Analyze the AST and return True if no errors.
@@ -218,6 +221,9 @@ class SemanticAnalyzer:
         if not self.case_sensitive:       # 32.11 - the names as written, before any rewrite
             self.errors.extend(check_case_names(ast))
         self.errors.extend(kept_name_errors(ast))      # loopCounter never declared (61.1b, D.235)
+        source_errors, source_warnings = source_rules(ast, self.source_config, self.strict)   # 70.6, 70.8
+        self.errors.extend(source_errors)
+        self.warnings.extend(source_warnings)
         self.errors.extend(fold_constants(ast))        # consts worked out while compiling (62.1, D.237)
         from .enum_fields import ConstantValues
         self.type_checker.const_values = ConstantValues(ast)     # an assert of constants (62.2, D.238)
@@ -426,6 +432,8 @@ class SemanticAnalyzer:
         # Return success if no errors
         # Ways of handling errors the project turned off (Task 26.5)
         self.errors.extend(check_error_settings(ast, self.errors_config))
+        if getattr(self.source_config, 'strict_types', False):      # [source] strictTypes (70.7, D.249)
+            self.errors.extend(strict_type_errors(ast))
         # Classes set up in the order they depend on each other; a circle (Task 32.2c)
         self.errors.extend(static_setup_order(ast))
         # readonly parameters: never changed, passed on to a change or kept (Task 32.2e)

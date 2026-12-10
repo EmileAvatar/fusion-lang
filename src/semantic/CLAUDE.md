@@ -38,5 +38,6 @@
 | `entry_point_validator.py` | Checks there is exactly one valid `main` function |
 | `symbol.py` | `Symbol` (a named thing) and `Scope` (one block's names) |
 | `symbol_table.py` | The stack of scopes: enter/exit blocks, define and look up names |
+| `source_rules.py` | How the source is written (Task 70): `[source] strictTypes` - `let` / `var` an error, the fix naming the type; `maxChainOnLine` - a warning for long chains on one line (MemberExpr.member_line); `minNameLength` - short names an error in strict mode; never Fusion's own library code |
 | `errors.py` | `SemanticError`, used for both errors and warnings |
 | `__init__.py` | Exports `SemanticAnalyzer` |

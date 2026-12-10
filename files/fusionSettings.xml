@@ -54,6 +54,15 @@
     <setting name="shadowing" type="bool" default="false" task="47.12">
       <description>A variable, parameter or loop variable with the name of one further out (an outer block, a parameter, a module variable or constant): false - a compile error naming where the other is; true - allowed, a name means the nearest (this block, the blocks around it, the parameters, the module); ::total then reaches the module's, this.total the object's field (D.200)</description>
     </setting>
+    <setting name="strictTypes" type="bool" default="false" task="70.7">
+      <description>Every type written: let / var an error, the fix naming the type the compiler worked out (D.249)</description>
+    </setting>
+    <setting name="maxChainOnLine" type="int" min="0" default="0" task="70.8">
+      <description>A warning when more calls than this are chained on one line - one call per line is the preferred style; 0: off (D.250)</description>
+    </setting>
+    <setting name="minNameLength" type="int" min="0" default="3" task="70.6">
+      <description>In strict mode, a variable or parameter named shorter than this is an error (a for loop's own variable, a type parameter, a constant, a lambda's parameter and _ excepted); 0: off (SYN.038)</description>
+    </setting>
   </section>
 
   <section name="structs" description="Struct rules">

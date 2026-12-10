@@ -103,6 +103,9 @@ class SourceConfig:
     allow_unicode_identifiers: bool = DEFAULT_ALLOW_UNICODE_IDENTIFIERS
     case_sensitive: bool = True   # false: names that differ only in case are an error (32.11)
     shadowing: bool = False       # a name already used further out: false an error, true the nearest wins (47.12, D.200)
+    strict_types: bool = False    # let / var an error - every type written (70.7, D.249)
+    max_chain_on_line: int = 0    # a warning for more chained calls than this on one line; 0 off (70.8, D.250)
+    min_name_length: int = 3      # strict mode: a shorter variable or parameter name an error; 0 off (70.6, SYN.038)
 
 
 @dataclass
@@ -1036,6 +1039,18 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
         if not isinstance(shadowing, bool):
             raise ProjectConfigError(f"{config_path}: source.shadowing must be true or false, got {shadowing!r}")
         source.shadowing = shadowing
+    if "strictTypes" in source_section:                    # 70.7 (D.249)
+        strict_types = source_section["strictTypes"]
+        if not isinstance(strict_types, bool):
+            raise ProjectConfigError(f"{config_path}: source.strictTypes must be true or false, got {strict_types!r}")
+        source.strict_types = strict_types
+    for key, field in (("maxChainOnLine", "max_chain_on_line"), ("minNameLength", "min_name_length")):  # 70.8, 70.6
+        if key in source_section:
+            value = source_section[key]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ProjectConfigError(
+                    f"{config_path}: source.{key} must be a whole number - 0 for off, got {value!r}")
+            setattr(source, field, value)
 
     structs = _load_structs_section(data, config_path)
     strings = _load_strings_section(data, config_path)

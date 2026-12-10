@@ -198,7 +198,7 @@ Concurrency (Task 42) - nothing built yet
 Syntax
    - Duration literals [planned]     500ms, 5s, 2min
    - Resources closed [planned]      autoClose; using f = openFile(...) { } finally { }; defer (43.10)
-   - strictTypes, maxChainOnLine [planned]  let / var off; chains one call per line (70.7, 70.8)
+   - strictTypes, maxChainOnLine [built]  let / var off; a warning for long chains on one line (70.7, 70.8)
    - if as a value [design]
    - Guards in a match value [design]  x if x < 0 : "neg"
    - Extension methods, overloading [design]
@@ -208,7 +208,7 @@ Syntax
    - #Region, doc comments [design]
    - ''' comment blocks, comment levels [design]
    - Semicolons, other languages' syntax [design]
-   - Minimum name length [design]    in strict mode
+   - Minimum name length [built]     in strict mode ([source] minNameLength)
    - Closures, nested named lambdas [postponed]
    - ' comments (VB) [postponed]
 
