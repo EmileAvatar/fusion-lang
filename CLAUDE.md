@@ -309,3 +309,9 @@ When a language feature or spec changes, update every affected file without aski
 - **Notes of 2026-12-08 (user)**: a truth table of every data structure, a Data Stack configuration for each - R11.16
   (`files/Research/Memory/FSMA/DataStructures/FSMA_Data_Structure_Research.md`, ChatGPT's brief); Goose vs Rust vs C++
   (a video) - R11.11 (`FSMA/Goose_vs_Rust_vs_Cpp.md`); B-Tree slides for the user (git-ignored, link in Credits)
+- **Notes of 2026-12-10 (user)**: Partitioned Resource Management - one resource split among worker services, an
+  optional advanced service capability, not a default - R15 (`files/Research/Services/Partitioned_Resource_Management.md`);
+  memory for a million tasks in 7 languages (a video) - crucial for services, threads and FSMA: Fusion small in memory,
+  fast, a million tasks easily; study Tokio; a stripped-down program for performance-critical hot-path code, when
+  the whole language isn't needed - R16 (R16.5)
+  (`files/Research/Services/Million_tasks_memory.md`)

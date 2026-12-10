@@ -435,6 +435,50 @@ then each point is decided and solved completely. One line per section and per l
 		objects within them - so Fusion keeps one memory model on Linux, Windows or its own OS (with R11)
 	[ ] R14.4 An OS's twenty systems and the order to build them (the file's sections 1-20) - for reference
 
+#### R15 Partitioned Resource Management (PRM) - an optional advanced service capability, for Task 42 (user, 2026-12-10) [ ] [index](#index)
+	files/Research/Services/Partitioned_Resource_Management.md (from another AI - Rule 3c: its syntax is illustrative, not Fusion's)
+	Not a default: ordinary services stay simple; PRM only where profiling shows one resource is fought over
+	[ ] R15.1 The idea: a central owner (a service) hands parts of one resource - an account's balance, stock, seats, a
+		quota - to worker services, each spending its own part without touching the centre; the centre is asked only to
+		hand out more, take back, or settle. Total = centre + the workers' parts + what was used
+	[ ] R15.2 Against Fusion's services (Service.md, D.266's tiers 0-4): the centre and each worker are services; PRM a
+		pattern, a library (fusionlib) or a service setting - decide which when Task 42 builds services
+	[ ] R15.3 Allocation policies - fixed, dynamic (thresholds: top up, give back, refuse or queue at 0), hybrid - and
+		their settings (initial, min, max, thresholds, lease, settle interval, priority, what happens when the centre
+		has none); per pool or worker group, as settings with safe defaults
+	[ ] R15.4 A large withdrawal beyond one worker's part: the centre reserves from workers under one operation id,
+		commits or releases - a coordinated operation, with Transactions.md (42.29, 42.43)
+	[ ] R15.5 Inside a worker: still one request at a time on its part (a service's queue already does this); atomics
+		for simple counts
+	[ ] R15.6 Failure: allocation records kept, operations idempotent (an id - D.262's request ids), a worker restored
+		from records, not re-given its first part; leases and fencing so a stale worker can't spend a reclaimed part;
+		reconciliation reports a difference, never overwrites it (no silent changes)
+	[ ] R15.7 Money: exact types only - Fusion's `money` / `decimal` (Task 47), never a float; a ledger the history
+	[ ] R15.8 The file's ten open questions (its section 15) and four phases (section 16) - settled when it is built
+		(D.161); phase 1 first: one pool, fixed parts, one request at a time per worker, records, reconciliation
+
+#### R16 A million tasks: memory per task, and Tokio - for Task 42 and R11 (user, 2026-12-10) [ ] [index](#index)
+	files/Research/Services/Million_tasks_memory.md (a video on Piotr Kolaczkowski's benchmark: 1, 10k, 100k, 1M tasks
+	each waiting 10 s - Rust threads, Tokio, async-std, Go, Java threads and virtual threads, C#, Node, Python, Elixir)
+	Goal (CLAUDE.md): a million requests on one machine - small in memory, fast; this is the number to beat
+	[ ] R16.1 The results: Tokio lowest at 1M; Go over 12x Tokio; OS threads stop at about 100k (system limits); a
+		runtime's idle memory hides what each task costs - measure the cost per task, not the total
+	[ ] R16.2 Why tasks are cheap or not: a task's own state plus its stack - a stackless task (a state machine, as
+		Tokio's futures) costs little; a thread or goroutine keeps a stack. Fusion's service request and thread kinds
+		(42.35) designed against this; where a task's memory comes from - an FSMA Data Stack for tasks (R11)
+	[ ] R16.3 Study Tokio (https://tokio.rs/): its scheduler (work stealing, a few worker threads), tasks, timers,
+		channels - with 42.36's baseline timings (Go, Tokio, .NET, Erlang, Java)
+	[ ] R16.4 The same benchmark in Fusion once threads work: 10k / 100k / 1M tasks, memory and launch time - a test kept
+		with the others; then the video's better test: long-lived connections sending messages (a chat over websockets) -
+		memory, messages per second, what a loop over clients costs
+	[ ] R16.5 The user's idea: a simple separate service that only processes hot-path data - a small, fixed job on its
+		own worker, nothing else on it; against D.266's tier 4 (hot path, declared by the developer)
+		What it means (user, 2026-12-10): a stripped-down program made for one performance-critical job, when the whole
+		language isn't needed - built with only the parts it uses (a small run-time: no services, threads, stack
+		traces or modules it doesn't use - most already left out when unused); the main program hands it the hot-path
+		data. To decide: how it is declared (a project setting or a build profile), what it may use, how it talks to
+		the main program
+
 ---
 
 <a id="phase-2"></a>

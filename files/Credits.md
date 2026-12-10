@@ -60,6 +60,7 @@ to their creators.
 | [Why Zig over Rust, C, C++, Odin ...](https://www.youtube.com/watch?v=6ausp1qPWfk) | `files/Research/RustZig/whyZig.md` |
 | [Anthropic Didn't Break Encryption. It Broke Something Worse.](https://www.youtube.com/watch?v=cazommw4e8Y) | `files/Research/Security/Post_quantum_crypto_agility.md` |
 | [Goose vs Rust vs C++ - I Tested an AI-Built Language](https://www.youtube.com/watch?v=v3-5rKKhbzM) | `files/Research/Memory/FSMA/Goose_vs_Rust_vs_Cpp.md` |
+| [How Much Memory for 1,000,000 Threads in 7 Languages](https://www.youtube.com/watch?v=WjKQQAFwrR4) - on Piotr Kolaczkowski's [How Much Memory Do You Need to Run 1 Million Concurrent Tasks?](https://pkolaczk.github.io/memory-consumption-of-async/) | `files/Research/Services/Million_tasks_memory.md` |
 
 ---
 
