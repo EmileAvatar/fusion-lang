@@ -534,7 +534,8 @@ then each point is decided and solved completely. One line per section and per l
 		- `[source] minNameLength`; constants, lambda parameters and `_` excepted too - tests/test_source_rules.py
 	[DONE 2026-12-10] 70.7 `[source] strictTypes` (default false): `let` / `var` an error - every type written (D.249, Task 59)
 	[DONE 2026-12-10 - default 0, off (user)] 70.8 `[source] maxChainOnLine` (e.g. 5): a warning for more chained calls than that on one line - one call per
-		line is the preferred style, and never warned (D.250, Task 59)
+		line is the preferred style, and never warned (D.250, Task 59); a line starting with `.` / `?.` continues the one
+		before (Q.138 A, D.271 - built, both lexers)
 
 <a id="task-71"></a>
 #### 71 String settings - kinds of string (user, 2026-12-05) [ ] [index](#index)

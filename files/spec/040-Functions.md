@@ -229,6 +229,8 @@ Description: Multiple ways to pass arguments for flexibility.
 - Indentation isn't counted there
 - So a long call or list can be written over several lines
 - Braces `{ }` still open blocks
+- A line starting (after its spaces) with `.name` or `?.name` continues the line before - a call chain one call
+  per line (Q.138 A, D.271, Task 70.8); `..`, `...` and `.5` never do
 
 ```fusion
 int function total(int a, int b, int c) : a + b + c

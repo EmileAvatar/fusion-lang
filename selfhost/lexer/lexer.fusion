@@ -676,6 +676,23 @@ Map<string, string> function reservedTable() {
     return r
 }
 
+// A line starting (after spaces) with .name or ?.name continues the line before (Q.138 A)
+bool function continuesChain(bytes data, int start) {
+    int n = len(data)
+    int i = start
+    while i < n and (data[i] == 32 or data[i] == 9) {
+        i = i + 1
+    }
+    if i + 1 < n and data[i] == 63 and data[i + 1] == 46 {
+        i = i + 1
+    }
+    if i + 1 >= n or data[i] != 46 {
+        return false
+    }
+    int c = data[i + 1]
+    return c == 95 or (c >= 97 and c <= 122) or (c >= 65 and c <= 90)
+}
+
 // ---------------------------------------------------------------- the lexer
 
 // An error message with its place: file:line:col: message
@@ -714,7 +731,7 @@ public List<Token>, Error function tokenize(bytes data, string file) {
                 continue
             }
         }
-        if c == 10 and brackets > 0 {
+        if c == 10 and (brackets > 0 or continuesChain(data, pos + 1)) {
             pos = pos + 1
             line = line + 1
             lineStart = pos

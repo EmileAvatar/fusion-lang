@@ -199,6 +199,7 @@ Syntax
    - Duration literals [planned]     500ms, 5s, 2min
    - Resources closed [planned]      autoClose; using f = openFile(...) { } finally { }; defer (43.10)
    - strictTypes, maxChainOnLine [built]  let / var off; a warning for long chains on one line (70.7, 70.8)
+   - chain lines [built]  a line starting with . or ?. continues the one before (D.271)
    - if as a value [design]
    - Guards in a match value [design]  x if x < 0 : "neg"
    - Extension methods, overloading [design]

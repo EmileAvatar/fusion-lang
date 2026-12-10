@@ -1,0 +1,6 @@
+void function main()
+    string text = "  ann lee  "
+    string name = text.trim()              // one call per line
+        .toUpper()
+        .replace("ANN", "Ann")
+    print(name)                            // Ann LEE

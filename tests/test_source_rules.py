@@ -95,6 +95,49 @@ def test_a_long_chain_in_strict_mode_is_an_error(tmp_path):
     assert 'errors in strict mode' in result.stderr
 
 
+# ---------------------------------------------------------------- Q.138 A - a line starting with '.'
+
+LEADING_DOTS = '''class Box
+    public string label = "box"
+
+    public Box function wrap()
+        Box outer = Box()
+        outer.label = "[" + this.label + "]"
+        return outer
+
+void function main()
+    string text = "  ann lee  "
+    string name = text.trim()
+        .toUpper()
+        .replace("ANN", "Ann")
+    Box box = Box().wrap()
+    string label = box
+        ?.label ?? "none"
+    print(name)
+    print(label)
+'''
+
+
+def test_a_line_starting_with_a_dot_continues_the_chain(tmp_path):
+    result = build(tmp_path, LEADING_DOTS)
+    assert result.returncode == 0, result.stdout + result.stderr
+    ran = subprocess.run([str(tmp_path / 'prog.exe')], capture_output=True, text=True)
+    assert ran.stdout.splitlines() == ['Ann LEE', '[box]']
+
+
+def test_each_continued_line_counts_apart(tmp_path):
+    result = build(tmp_path, LEADING_DOTS, '[source]\nmaxChainOnLine = 1\n')
+    assert result.returncode == 0, result.stderr
+    assert shown(result, 'warning') == []
+
+
+def test_only_a_name_after_the_dot_continues(tmp_path):
+    from src.lexer.lexer import Lexer
+    lexer = Lexer('x\n  .name\ny\n...z\n')
+    assert lexer.continues_chain(2) and not lexer.continues_chain(12)
+    assert not Lexer('x\n..y\n').continues_chain(2)
+
+
 # ---------------------------------------------------------------- 70.6 minNameLength
 
 NAMES = '''const int KB = 1024

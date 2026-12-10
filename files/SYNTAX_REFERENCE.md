@@ -555,6 +555,21 @@ void function main()
                 scores[2]))
 ```
 
+#### A call chain over lines: a line starting with `.` continues the one before
+
+One call per line is the preferred style (D.250). A line that starts with `.name` or `?.name` continues the line
+before it - no brackets needed (Q.138 A, D.271); `...` and `.5` never do.
+
+<!-- example: syntax_chain_lines | task: 70.8 | folder: 01_basics -->
+```fusion
+void function main()
+    string text = "  ann lee  "
+    string name = text.trim()              // one call per line
+        .toUpper()
+        .replace("ANN", "Ann")
+    print(name)                            // Ann LEE
+```
+
 #### Generic functions: one function for many types
 
 <!-- example: syntax_generics | task: 33.2a | folder: 09_generics -->

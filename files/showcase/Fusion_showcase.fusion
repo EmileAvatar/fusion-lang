@@ -205,6 +205,10 @@ void function strings() {
     print("{@1} characters, {@2} bytes", len("caf\u00e9"), lenb("caf\u00e9"))
     // [built] The string library as functions or methods, chained
     print(name.trim().toUpper().padLeft(10, '.'))
+    // [built] A chain one call per line: a line starting with . or ?. continues the one before (D.271)
+    string shout = name.trim()
+        .toUpper()
+        .padLeft(10, '.')
     // [built] Masks for display
     print(formatMask("5551234567", "(###) ###-####"))
     // [designed] Mutable strings: edit in place (Task 29)

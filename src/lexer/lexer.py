@@ -230,6 +230,20 @@ class Lexer:
         while self.current_char() and self.current_char() != '\n':
             self.advance()
 
+    def continues_chain(self, start: int) -> bool:
+        """True when the line from `start` begins (after spaces) with `.name` or `?.name` -
+        it continues the line before (Q.138 A). `..` / `...` and `.5` never do."""
+        src = self.source
+        i = start
+        while i < len(src) and src[i] in ' \t':
+            i += 1
+        if src.startswith('?.', i):
+            i += 1
+        if i + 1 >= len(src) or src[i] != '.':
+            return False
+        nxt = src[i + 1]
+        return nxt == '_' or ('a' <= nxt <= 'z') or ('A' <= nxt <= 'Z')
+
     def handle_newline(self) -> List[Token]:
         """Handle newline character and potential indentation changes.
 
@@ -564,6 +578,12 @@ class Lexer:
             # Inside ( or [ a line break just continues the line: no NEWLINE, no
             # indentation - so a long call or list can be written over several lines (44.3)
             if ch == '\n' and self.bracket_depth > 0:
+                self.advance()
+                continue
+
+            # A next line starting with `.name` or `?.name` continues a call chain (Q.138 A,
+            # 70.8): no NEWLINE, no indentation
+            if ch == '\n' and self.continues_chain(self.pos + 1):
                 self.advance()
                 continue
 
