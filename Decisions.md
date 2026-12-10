@@ -290,7 +290,7 @@ SET.015 [BUILT] `[indentation]` tabWidth, allowMixed; `[source]` allowUnicodeIde
 SET.016 [BUILT] `[stdlib] layer` = std (everything) / alloc (no OS: no print, no files) / core (no heap)
 SET.017 [BUILT] `[strings]` maxLength, encoding (utf-8 / ascii); `[structs]` nesting depth, string storage and warnings
 SET.018 [BUILT] `[backend] target = "c"`; other targets with Task 40
-SET.019 [DESIGN] `[project]` name, version, the file that holds main
+SET.019 [BUILT] `[project]` name (the program's file), version (`Fusion.Settings.version`; set, the program answers `--version`), main (`python main.py` alone builds it) (70.3)
 SET.020 [PARTIAL] `[build]` mode (debug / release) [BUILT 62.3], optimize (speed / size / none), output (exe / lib); `[backend]` platform (windows-x64, linux-x64, wasm)
 SET.021 [DESIGN] `[threads] enabled` - threads off for small devices
 SET.022 [DESIGN] Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited

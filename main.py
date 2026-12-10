@@ -175,6 +175,10 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     generator.stack_traces = project_config.errors.stack_traces  # [errors] stackTraces (67.1)
     generator.mark_failing = project_config.errors.mark_failing  # [errors] markFailing (67.3)
     generator.max_trace_lines = project_config.errors.max_trace_lines  # [errors] maxTraceLines (70.0)
+    # [project] name / version (70.3): set, the program answers --version with "name version"
+    program_name = project_config.project_name or os.path.splitext(os.path.basename(source_path))[0]
+    generator.program_version = (f'{program_name} {project_config.project_version}'
+                                 if project_config.project_version else '')
     try:
         c_code = generator.generate(ast)
     except Exception as e:
@@ -206,6 +210,8 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     print(f"[5/5] Compiling C code...", file=sys.stderr)
     exe_suffix = '.exe' if sys.platform == 'win32' else ''
     exe_file = (out_base + exe_suffix) if out_base else source_path.replace('.fusion', exe_suffix)
+    if project_config.project_name and not out_base:     # [project] name - the program's file (70.3)
+        exe_file = os.path.join(os.path.dirname(source_path), project_config.project_name + exe_suffix)
 
     gcc_result = compile_c_to_executable(c_file, exe_file, report)
     if gcc_result != 0:
@@ -264,8 +270,45 @@ def _gcc_error(report, message: str, c_file: str, fix: str = None) -> None:
     (report or Reporter(ERRORS_MODE['mode'])).show(Diagnostic('error', message, c_file, stage='gcc', fix=fix))
 
 
+def project_main_file():
+    """[project] main of the settings file in the current folder (70.3): the file's path, None when there is no
+    settings file or it names no main, 'error:<message>' when the file it names isn't there."""
+    from src.config.settings_files import find_in_folder, read_settings, SettingsFileError
+    path = find_in_folder(os.getcwd())
+    if not path:
+        return None
+    try:
+        data = read_settings(path)
+    except SettingsFileError:
+        return None                       # the build that follows reports it
+    project = {k.replace('_', '').lower(): v for k, v in (data.get('project') or {}).items()}
+    main_file = project.get('main')
+    if not isinstance(main_file, str) or not main_file.strip():
+        return None
+    full = os.path.join(os.path.dirname(path), main_file.strip())
+    if not os.path.isfile(full):
+        return f"error:{os.path.basename(path)}|project.main names '{main_file.strip()}' - no such file"
+    return os.path.relpath(full)
+
+
+def _no_main(text: str) -> int:
+    from src.utils.diagnostics import Diagnostic, Reporter
+    where, message = text.split('|', 1)
+    Reporter(ERRORS_MODE['mode']).show(Diagnostic(
+        'error', message, where, stage='settings',
+        fix="the path of the file that holds main, from the settings file's folder"))
+    return 1
+
+
 def main():
     """Main entry point."""
+    if len(sys.argv) < 2 or sys.argv[1].startswith('--'):
+        # No file given: the settings file in this folder names it - [project] main (70.3)
+        main_file = project_main_file()
+        if main_file and main_file.startswith('error:'):
+            return _no_main(main_file[6:])
+        if main_file:
+            sys.argv.insert(1, main_file)
     if len(sys.argv) < 2:
         print("Fusion Compiler v1.0", file=sys.stderr)
         print("Usage: fusion <source.fusion>", file=sys.stderr)

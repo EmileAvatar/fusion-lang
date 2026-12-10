@@ -3251,6 +3251,9 @@ saved while it runs, are its own code's job.
 [project]
 fusionSettingFormat = "TOML"     # TOML / YAML / JSON / INI - change it and the next compile
                                  # rewrites the file in that format (the old one kept as .bak)
+name = ""                        # the program's file (greeter -> greeter.exe); "" the source file's name
+version = ""                     # read as Fusion.Settings.version; set, `program --version` prints "name version"
+main = ""                        # the file holding main ("src/app.fusion"): `python main.py` alone builds it
 
 [indentation]
 tabWidth = 4

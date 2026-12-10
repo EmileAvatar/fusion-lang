@@ -407,6 +407,9 @@ class ProjectConfig:
     backend: str = DEFAULT_BACKEND
     source_path: Optional[str] = None
     settings_format: str = "TOML"   # [project] fusionSettingFormat (Task 31)
+    project_name: str = ""          # [project] name - the program's file name; "" the source file's (70.3)
+    project_version: str = ""       # [project] version - "" none; set, the program answers --version (70.3)
+    project_main: str = ""          # [project] main - the file `python main.py` builds when given none (70.3)
     messages: list = field(default_factory=list)   # created / converted - main.py prints them
     warnings: list = field(default_factory=list)   # main.py prints them (errors in strict mode)
 
@@ -942,14 +945,35 @@ def _folded(name: str) -> str:
     return name.replace("_", "").replace(" ", "").lower()
 
 
+_PROJECT_KEYS = ["fusionSettingFormat", "name", "version", "main"]
+
+
+def _project_texts(data: dict, config_path: str) -> dict:
+    """[project] name / version / main (Task 70.3, SET.019) - each text, "" when not set. `name` is the program's
+    file name, so letters, digits, `_`, `-` and `.` only; `version` printable ASCII (the program prints it)."""
+    section = data.get("project", {}) or {}
+    texts = {}
+    for key in ("name", "version", "main"):
+        value = section.get(key, "")
+        if not isinstance(value, str):
+            raise ProjectConfigError(f"{config_path}: project.{key} must be text, got {value!r}")
+        texts[key] = value.strip()
+    if texts["name"] and not all(c.isascii() and (c.isalnum() or c in "_-.") for c in texts["name"]):
+        raise ProjectConfigError(
+            f"{config_path}: project.name {texts['name']!r} names the program's file - letters, digits, _ - . only")
+    if not all(32 <= ord(c) < 127 for c in texts["version"]):
+        raise ProjectConfigError(f"{config_path}: project.version {texts['version']!r} - printable ASCII only")
+    return texts
+
+
 def _load_project_section(data: dict, config_path: str) -> Optional[str]:
     """Parse and validate the [project] section (Task 31): fusionSettingFormat, the format the
     settings file should have - None when not set (the file keeps its format)."""
     section = _require_table(data, "project", config_path)
     for key in section:
-        if key != "fusionSettingFormat":
+        if key not in _PROJECT_KEYS:
             raise ProjectConfigError(
-                f"{config_path}: unknown setting project.{key} (known: ['fusionSettingFormat'])")
+                f"{config_path}: unknown setting project.{key} (known: {_PROJECT_KEYS})")
     if "fusionSettingFormat" not in section:
         return None
     value = section["fusionSettingFormat"]
@@ -1150,6 +1174,8 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
         messages=messages,
         warnings=warnings,
     )
+    texts = _project_texts(data, config_path)          # [project] name / version / main (70.3)
+    config.project_name, config.project_version, config.project_main = texts["name"], texts["version"], texts["main"]
     config.settings_data = data                        # Fusion.Settings.name in the code (61.4, D.232)
     if wanted_format is not None and not from_block and wanted_format != format_of(config_path):
         # fusionSettingFormat names another format: write the settings in it, keep the old

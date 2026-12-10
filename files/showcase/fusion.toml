@@ -16,7 +16,8 @@
 # project behave like another language - precept = "java" (c.precept.fusion, java.precept.fusion, ...);
 # a setting written here overrides the precept's
 
-# [designed] The project itself: name, version, the file that holds main
+# [built] The project itself (70.3): name - the program's file; version - read as Fusion.Settings.version, and
+# `program --version` prints "name version"; main - `python main.py` with no file builds it
 [project]
 name = "showcase"
 version = "0.1.0"

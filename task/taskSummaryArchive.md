@@ -8514,3 +8514,10 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 	  missing-log case reported
 - **Afterwards:** FEATURES "Later / advanced" checked (Rule 1.6); Decisions FUN.010 (the `?` part), FUN.013, SET.009 to
   [BUILT]; EBNF, spec, SYNTAX_REFERENCE, showcase, FeatureTree, the site
+
+#### Task 70 - sub-tasks done (moved from files/taskSummary2.md)
+- **70.3 `[project]` name, version, main** (SET.019) - done 2026-12-10
+	- `main` - the file that holds main: `python main.py` with no file builds it (settings found in the folder)
+	- `name` - the program's .exe name (else the file's name); `version` - text, read in code as
+	  `Fusion.Settings.version` (61.4); the built program answers `--version` with its name and version (user)
+	- Tests: no file given, the exe name, the version read in code, a missing main file an error

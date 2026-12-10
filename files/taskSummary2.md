@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** Task 70 (approved 2026-12-10) - 70.3 `[project]` next; then 68, 69
+- **Next Action:** Task 70 (approved 2026-12-10) - 70.1 `copy` / `copyDeep` next; then 68, 69
 
 ---
 
@@ -26,11 +26,6 @@ of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
   `[threads] enabled` postponed to Task 42 (nothing makes a thread yet). Each into fusionSettings.xml, project_config,
   the spec's "Built" table, the showcase's fusion.toml
 - Order: smallest first - 70.3, 70.1, 70.2, 70.5; each shipped on its own, `--full` at the end
-- **70.3 `[project]` name, version, main** (SET.019)
-	- `main` - the file that holds main: `python main.py` with no file builds it (settings found in the folder)
-	- `name` - the program's .exe name (else the file's name); `version` - text, read in code as
-	  `Fusion.Settings.version` (61.4); the built program answers `--version` with its name and version (user)
-	- Tests: no file given, the exe name, the version read in code, a missing main file an error
 - **70.1 `copy(x)` and `copyDeep(x)`** (MEM.008, D.033)
 	- `copyDeep(x)`: a deep copy, as `byVal` today; `copy(x)` follows `[memory] copy` - `deep` (default) or `shallow`:
 	  a new object / List / struct whose objects and Lists inside are shared (counted), strings copied

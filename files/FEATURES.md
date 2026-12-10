@@ -525,7 +525,8 @@ then each point is decided and solved completely. One line per section and per l
 		owned as a List is (`string b = a` hands it over, `byVal a` copies, passing lends it) - for when memory is
 		restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in Ownership.md
 		for each case, tests both ways
-	[ ] 70.3 `[project]` name, version, the file that holds main (SET.019)
+	[DONE 2026-12-10] 70.3 `[project]` name, version, the file that holds main (SET.019) - `--version` answered only
+		when a version is set (else it stays the program's own argument)
 	[POSTPONED to 42] 70.4 `[threads] enabled` - threads off for small devices (SET.021) - nothing makes a thread yet:
 		it is built with the first thing that does (Task 42)
 	[ ] 70.5 Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited (SET.022) - the null

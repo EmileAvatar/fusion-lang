@@ -18,6 +18,7 @@
                 an error today
     int-or-max  "max" (no limit) or a whole number of at least min
     bytes       a size in bytes: a whole number, or text with a unit - "512B", "16KB", "1MB"
+    text        any text in quotes; "" not set
                 (KB = 1024 bytes)
 
   Adding a setting: add it here and to the compiler (src/config/project_config.py) - the tests
@@ -32,6 +33,15 @@
       <value>YAML</value>
       <value>JSON</value>
       <value>INI</value>
+    </setting>
+    <setting name="name" type="text" default="" task="70.3">
+      <description>The program's name - its file (myapp.exe); empty: the source file's name. Letters, digits, _ - . only</description>
+    </setting>
+    <setting name="version" type="text" default="" task="70.3">
+      <description>The program's version, any text ("1.2.0"); read in the code as Fusion.Settings.version. Set, the built program answers --version with its name and version</description>
+    </setting>
+    <setting name="main" type="text" default="" task="70.3">
+      <description>The file that holds main, from the settings file's folder ("src/app.fusion"): python main.py with no file builds it</description>
     </setting>
   </section>
 

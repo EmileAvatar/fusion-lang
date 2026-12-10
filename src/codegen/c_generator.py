@@ -2999,6 +2999,13 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         # The program starts by setting up the runtime: a UTF-8 console on Windows (18.3.2b),
         # and waiting for a key at the end unless run with --headless
         if node.name == 'main':
+            version = getattr(self, 'program_version', '')
+            if version:     # [project] version (70.3): `program --version` prints "name version" and ends
+                text = version.replace('\\', '\\\\').replace('"', '\\"')
+                self.emit('if (argc == 2 && strcmp(argv[1], "--version") == 0) {')
+                self.emit(f'    printf("%s\\n", "{text}");')
+                self.emit('    return 0;')
+                self.emit('}')
             self.emit_line('fusion_init(argc, argv)')
             if getattr(self, 'error_kinds', None):
                 self.emit_line('fusion_error_kinds = fusion_error_kind_table')   # Task 26.9

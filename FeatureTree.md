@@ -274,7 +274,8 @@ Settings & tooling
    - Enforce [safety] / [backend] [planned]
    - Errors for tools / AI [built]      file:line:col: error: ..., fix: hints; --errors json
    - blockStyles, build mode, lineEnding [design]
-   - [project], [build], [backend] platform [design]
+   - [project] name, version, main [built]  the exe's name; --version; python main.py alone builds main (70.3)
+   - [build], [backend] platform [design]
    - [threads] enabled [design]
    - Strict-mode extras [design]
    - Build kinds [design]            JIT, library, WebAssembly
