@@ -233,7 +233,7 @@ MEM.004 [POSTPONED] `shared`: read only except to the holder that made it shared
 MEM.005 [DESIGN] GC and MANUAL as project strategies, never the default; `Shared<T>` / `Weak<T>` (Task 38) - single ownership is the default, no `Unique<T>` (D.080)
 MEM.006 [DESIGN] `unsafe` blocks; `free` / `deallocate`; memory never freed is freed at the end of its scope (D.134)
 MEM.007 [BUILT] The leak check: every example and test
-MEM.008 [PLANNED] `copy(x)` follows `[memory] copy` (deep by default); `copyDeep(x)` always deep
+MEM.008 [BUILT] `copy(x)` follows `[memory] copy` (deep by default; shallow - the Lists, Maps and objects inside shared); `copyDeep(x)` always deep (70.1)
 MEM.009 [DESIGN] Arena / region memory (many objects freed together); memory-mapped resources - researched as FSMA, Data Stacks in the heap (R11)
 MEM.010 [BUILT] `const` on an object is deep - no field set, no changing method; a `byVal` copy may change (50.2, D.112)
 MEM.011 [BUILT] Storing `this` shares the object (counted): one car in several collections is one car, freed when the last holder lets go (48.12, D.103)
@@ -339,7 +339,7 @@ SET.028 [PLANNED] `[resources] autoClose` (default true) - a local file / databa
 | D.030 | `unsafe` functions and `unsafe { }` blocks: only memory, assembly and devices | unsafe code kept small and visible - easy to review | MEM.006 | 2026-10-28 | files/Object_Lifetime.md 2 | ACTIVE (planned) |
 | D.031 | `free(x)`: unsafe, at once; `deallocate(x)`: safe, checks the count; using the variable after either is a compile error | use after free caught at compile time | MEM.006 | 2026-10-28 | files/Object_Lifetime.md 2 | ACTIVE (planned) |
 | D.032 | Passing never copies an object or collection: it is borrowed, with no count change | passing is cheap and the caller keeps its value | MEM.003 | 2026-10-28 | files/Object_Lifetime.md 3 | ACTIVE |
-| D.033 | `byVal` copies deeply (the engine inside the car too); `[memory] copy = "deep"` (default) / "shallow" | a copy shares nothing with the original | MEM.008 | 2026-10-28 | files/Object_Lifetime.md 4b | ACTIVE (planned) |
+| D.033 | `byVal` copies deeply (the engine inside the car too); `[memory] copy = "deep"` (default) / "shallow" | a copy shares nothing with the original | MEM.008 | 2026-10-28 | files/Object_Lifetime.md 4b | ACTIVE (built 70.1 - the setting decides copy(x); byVal stays deep) |
 | D.034 | `nocopy` field: the class can't be copied unless Cloneable (`clone()` recreates it); `noshare` field: always copied; not both on one field | some objects (handles, devices) must never be copied | CLS.008 | 2026-10-28 | files/Object_Lifetime.md 4b | ACTIVE (planned) |
 | D.035 | Leaks are warned in development; a published app logs them, never shows debug messages | developers learn of leaks early; users never see debug output | MEM.007 | 2026-10-28 | files/Object_Lifetime.md 9 | ACTIVE |
 | D.036 | Constructors: `constructor(...)` or `Car(...)`; `new` optional; private constructors and static factories allowed | familiar from Java / C#; `new` optional for short code (D.005) | CLS.002 | 2026-10-28 | files/Object_Lifetime.md 4 | ACTIVE |

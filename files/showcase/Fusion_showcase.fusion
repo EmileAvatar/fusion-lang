@@ -1011,7 +1011,11 @@ void function memory() {
     //         passing borrow (Task 48, D.102) - the full rules: Ownership.fusion
     List<string> names = ["a", "b"]
     List<string> moved = names
-    List<string> copy = byVal moved
+    List<string> again = byVal moved
+    // [built] copy(x) by [memory] copy - deep (default) or shallow, sharing what is inside; copyDeep(x) always
+    //         deep (70.1, D.033)
+    List<string> deep = copyDeep(moved)
+    List<string> other = copy(moved)
     // [rejected] Unique<T> and .move() - assigning moves by itself (D.080, 2026-10-31; replaces
     //            the 2026-09-13 design)
     // [designed] Shared<T>: counted owners; the count is always atomic

@@ -718,6 +718,26 @@ class MemoryManagementMixin:
             return f'fusion_clone_{self._struct_c_name(type_node)}({code})'
         return self.copy_code(type_node, code)
 
+    def share_code(self, type_node, code: str) -> str:
+        """A value inside a shallow copy (70.1): a List, Map or object shared (counted); a struct - a value - copied
+        the same shallow way; a string or anything else copied."""
+        if isinstance(type_node, StructType) and self.is_managed(type_node) and not self.is_class_type(type_node):
+            return f'fusion_shallow_{self._struct_c_name(type_node)}({code})'
+        return self.copy_code(type_node, code)
+
+    def shallow_code(self, type_node, code: str) -> str:
+        """`copy(x)` with `[memory] copy = "shallow"` (70.1, D.033): a new List / Map / object / struct whose Lists,
+        Maps and objects inside are shared with the original."""
+        if isinstance(type_node, (ListType, MapType)):
+            return f'{self.map_type(type_node)}_copy_shallow({code})'
+        if self.is_class_type(type_node):
+            decl = type_node.declaration or self.struct_decls.get(type_node.name)
+            has_children = any(decl.name in getattr(d, 'ancestors', ()) for d in self.struct_decls.values())
+            if decl.is_interface or has_children:
+                return f'fusion_shallow_object({code})'    # its own class makes it, as clone (32.7)
+            return f'fusion_shallow_{self._struct_c_name(type_node)}({code})'
+        return self.share_code(type_node, code)
+
     def error_value(self, type_node) -> str:
         """What a call that failed gives back - never a new List / Map (nothing would free
         it): the caller goes on to the error."""
@@ -797,7 +817,7 @@ class MemoryManagementMixin:
             if struct.is_class or not self.is_managed(struct_type):
                 continue
             c = self._struct_c_name(struct_type)
-            copy_body, clone_body, free_body = [], [], []
+            copy_body, clone_body, free_body, shallow_body = [], [], [], []
             for field in struct.fields:
                 if not self.is_managed(field.field_type):
                     continue
@@ -811,7 +831,7 @@ class MemoryManagementMixin:
                     else self.clone_code
                 # byVal (fusion_clone_): the objects too - only a byRef field is shared
                 clone = self.copy_code if by_ref else self.clone_code
-                for body, make in ((copy_body, copy), (clone_body, clone)):
+                for body, make in ((copy_body, copy), (clone_body, clone), (shallow_body, self.share_code)):
                     if isinstance(field_type, ArrayType):
                         element = field_type.element_type
                         body.append(
@@ -824,6 +844,8 @@ class MemoryManagementMixin:
             lines += [f'static inline {c} fusion_copy_{c}({c} v) {{'] + copy_body + \
                      ['    return v;', '}',
                       f'static inline {c} fusion_clone_{c}({c} v) {{'] + clone_body + \
+                     ['    return v;', '}',
+                      f'static inline {c} fusion_shallow_{c}({c} v) {{'] + shallow_body + \
                      ['    return v;', '}',
                       f'static inline void fusion_free_{c}({c}* v) {{'] + free_body + ['}',
                       f'static inline void fusion_set_{c}({c}* dst, {c} value) {{ '
@@ -855,6 +877,7 @@ class MemoryManagementMixin:
                 continue
             protos.append(f'static const fusion_class_t fusion_class_{c};')   # its table (32.5a)
             protos.append(f'static {c}* fusion_clone_{c}({c}* o);')             # a copy (32.5b)
+            protos.append(f'static {c}* fusion_shallow_{c}({c}* o);')           # copy(x) shallow (70.1)
             protos += [f'static inline {c}* fusion_make_{c}(void);', f'static inline {c}* fusion_retain_{c}({c}* o);',
                        f'static inline void fusion_release_{c}({c}** p);', f'static inline void fusion_set_{c}({c}** dst, {c}* v);']
             make = [f'static inline {c}* fusion_make_{c}(void) {{',
@@ -931,6 +954,35 @@ class MemoryManagementMixin:
                     self.emit(f'    memcpy(r->{name}, o->{name}, sizeof r->{name});')
             else:
                 self.emit(f'    r->{name} = {self.clone_code(f.field_type, f"o->{name}")};')
+        self.emit('    return r;')
+        self.emit('}')
+
+    def emit_shallow_function(self, decl) -> None:
+        """fusion_shallow_fu_Car (70.1): `copy(x)` with `[memory] copy = "shallow"` - a new object whose Lists, Maps
+        and objects are the original's, shared (counted); strings and plain values copied."""
+        kind = StructType(location=decl.location, name=decl.name, declaration=decl)
+        c = self._struct_c_name(kind)
+        self.emit(f'static {c}* fusion_shallow_{c}({c}* o) {{')
+        self.emit('    if (!o) return NULL;')
+        # a child's object held as this class: made by its own class (32.7)
+        self.emit(f'    if (o->fusion_class != &fusion_class_{c}) return ({c}*)o->fusion_class->shallow(o);')
+        self.emit(f'    {c}* r = ({c}*)fusion_alloc(sizeof({c}));')
+        self.emit('    memset(r, 0, sizeof *r);')
+        self.emit(f'    r->fusion_count = 1; r->fusion_class = &fusion_class_{c};')
+        self.emit('    FUSION_OBJECT_MADE();')
+        for f in decl.fields:
+            name = self._field_name(f.name)
+            if isinstance(f.field_type, ArrayType):
+                element = f.field_type.element_type
+                if self.is_managed(element):
+                    self.emit(f'    for (int i = 0; i < {f.field_type.size}; i++) '
+                              f'r->{name}[i] = {self.share_code(element, f"o->{name}[i]")};')
+                else:
+                    self.emit(f'    memcpy(r->{name}, o->{name}, sizeof r->{name});')
+            elif self.is_managed(f.field_type):
+                self.emit(f'    r->{name} = {self.share_code(f.field_type, f"o->{name}")};')
+            else:
+                self.emit(f'    r->{name} = o->{name};')
         self.emit('    return r;')
         self.emit('}')
 

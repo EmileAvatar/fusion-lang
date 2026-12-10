@@ -1993,7 +1993,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         List / Map already is in normal code. A struct is always copied for now: `byRef` on
         one waits for [structs] allowReference (user decision 2026-10-28)."""
         value_type = self.visit(node.value)
-        if node.by_val and self.holds_objects(value_type):
+        if node.by_val and self.holds_objects(value_type) and not getattr(node, 'shallow', False):
             self.no_object_copies(value_type, node.location)          # D.088 (32.5b)
         if node.is_readonly:
             if isinstance(value_type, PrimitiveType):          # a warning since 50.4 (D.113)

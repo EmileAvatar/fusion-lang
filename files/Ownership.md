@@ -115,6 +115,9 @@ Car mine = fleet.removeAt(0)   // taking an element out is a move
 |---|---|---|---|---|---|
 | `T b = a` | copy | copy | **move** | **move** (all of it) | one more reader (counted) |
 | `T b = byVal a` | copy | copy | copy (deep, `clone()`) | copy (deep) | a copy, not shared |
+| `T b = copyDeep(a)` (70.1) | copy | copy | as `byVal a` | as `byVal a` | a copy, not shared |
+| `T b = copy(a)`, `[memory] copy = "deep"` (default) | copy | copy | as `byVal a` | as `byVal a` | a copy, not shared |
+| `T b = copy(a)`, `copy = "shallow"` | copy | copy | a new List / Map / object; its Lists, Maps and objects inside shared (counted), its strings copied | a new struct; its Lists, Maps and objects shared | a copy, not shared |
 | `f(a)` | copy | copy | **borrow** - changeable unless readonly | borrow | read-only borrow |
 | `f(byRef a)` | borrow, changeable | - | borrow, changeable | borrow, changeable | **lends the right to change it** |
 | `f(readonly a)` (at the call) | - | - | borrow, no change | borrow, no change | read-only borrow |

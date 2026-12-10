@@ -8521,3 +8521,9 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 	- `name` - the program's .exe name (else the file's name); `version` - text, read in code as
 	  `Fusion.Settings.version` (61.4); the built program answers `--version` with its name and version (user)
 	- Tests: no file given, the exe name, the version read in code, a missing main file an error
+- **70.1 `copy(x)` and `copyDeep(x)`** (MEM.008, D.033) - done 2026-12-10
+	- `copyDeep(x)`: a deep copy, as `byVal` today; `copy(x)` follows `[memory] copy` - `deep` (default) or `shallow`:
+	  a new object / List / struct whose objects and Lists inside are shared (counted), strings copied
+	- On a number, bool, enum: the value; ownership - the copy is new and owned, the original untouched
+	- Tests: deep and shallow on a class with an inner object, a List of objects, a struct; changing the copy leaves the
+	  original alone (deep) / shows through (shallow, inner only); with null inside (Rule 4b); the leak check

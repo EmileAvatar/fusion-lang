@@ -134,6 +134,11 @@ void function copying()
     Order p = byVal o                  // ok - a struct copied with its List (and its objects - D.097)
     p.items.add(2)
     print("{@1} {@2}", o.items.len(), p.items.len())   // 1 2
+    // [built] copy(x) / copyDeep(x) (70.1, D.033): copyDeep always as byVal; copy(x) by [memory] copy -
+    // "deep" (default) the same, "shallow" a new Car sharing the original's Engine; a copy never moves a
+    Car d = copyDeep(a)                // ok - deep
+    Car s = copy(a)                    // ok - deep by default; shallow: s.engine is a.engine (counted)
+    print("{a.color} {d.color} {s.color}")   // a still usable - red red red
 
 
 // =============================================================================================

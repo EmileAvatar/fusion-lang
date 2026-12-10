@@ -520,7 +520,8 @@ then each point is decided and solved completely. One line per section and per l
 #### 70 Copying and settings (user, 2026-12-06) [ ] [index](#index)
 	[DONE 2026-12-10] 70.0 Stack traces: the cap a setting (D.268, user 2026-12-10): repeated lines folded; `[errors] maxTraceLines`
 		64 by default for now, raised as needed, `max` no cap - tests/test_stack_trace.py
-	[ ] 70.1 `copy(x)` follows `[memory] copy` (deep by default); `copyDeep(x)` always deep (MEM.008)
+	[DONE 2026-12-10] 70.1 `copy(x)` follows `[memory] copy` (deep by default); `copyDeep(x)` always deep (MEM.008) -
+		shallow shares the Lists, Maps and objects inside (a struct inside copied the same shallow way); `byVal` stays deep
 	[ ] 70.2 `[strings] assignment = "copy" | "move"` (was 29.7 - D.244): copy the default (as today); move - a string
 		owned as a List is (`string b = a` hands it over, `byVal a` copies, passing lends it) - for when memory is
 		restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in Ownership.md

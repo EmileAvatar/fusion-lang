@@ -134,7 +134,7 @@ class CollectionsMixin:
                 f'{T} v = {copy("o->l->data[o->at]")}; o->at++; return v; }}',
                 f'static const fusion_fn {it}_fns[] = {{ (fusion_fn){it}_hasNext, (fusion_fn){it}_next }};',
                 f'static const fusion_itable_t {it}_tables[] = {{ {{ fusion_iface_{I}, {it}_fns }} }};',
-                f'static const fusion_class_t fusion_class_{it} = {{ "{iterator} of a List", NULL, {it}_release, {it}_clone, 1, {it}_tables }};',
+                f'static const fusion_class_t fusion_class_{it} = {{ "{iterator} of a List", NULL, {it}_release, {it}_clone, 1, {it}_tables, NULL }};',
                 f'static void* {name}_c_iterator(void* p) {{ {it}* o = ({it}*)fusion_alloc(sizeof({it})); '
                 f'o->fusion_count = 1; o->fusion_class = &fusion_class_{it}; o->l = {name}_retain(({name})p); '
                 f'o->at = 0; FUSION_OBJECT_MADE(); return o; }}',
@@ -162,7 +162,7 @@ class CollectionsMixin:
                 f'(fusion_fn){name}_c_keepOnly, (fusion_fn){name}_c_clear }};',
                 f'static const fusion_itable_t {name}_c_tables[] = {{ {{ fusion_iface_{C}, {name}_c_fns }} }};',
                 f'static const fusion_class_t fusion_class_{name} = {{ "{kind_name}", NULL, '
-                f'{name}_c_release, {name}_c_clone, 1, {name}_c_tables }};',
+                f'{name}_c_release, {name}_c_clone, 1, {name}_c_tables, NULL }};',
                 f'static const void* {name}_class(void) {{ return &fusion_class_{name}; }}',
             ]
         return lines
@@ -240,7 +240,7 @@ class CollectionsMixin:
                 f'static const fusion_fn {it}_{part}_fns[] = {{ (fusion_fn){it}_hasNext, (fusion_fn){it}_next_{part} }};',
                 f'static const fusion_itable_t {it}_{part}_tables[] = {{ {{ fusion_iface_{itr[part]}, {it}_{part}_fns }} }};',
                 f'static const fusion_class_t fusion_class_{it}_{part} = {{ "an Iterator of a Map", NULL, {it}_release, '
-                f'{it}_clone, 1, {it}_{part}_tables }};',
+                f'{it}_clone, 1, {it}_{part}_tables, NULL }};',
                 f'static void* {name}_{part}_iterator(void* p) {{ {name} m = ({name})p; '
                 f'{"" if part == "e" else "m = ((" + view + "*)p)->m; "}'
                 f'{it}* o = ({it}*)fusion_alloc(sizeof({it})); o->fusion_count = 1; o->fusion_class = &fusion_class_{it}_{part}; '
@@ -303,7 +303,7 @@ class CollectionsMixin:
                              'removeAll', 'keepOnly', 'clear'))
             lines += [f'static const fusion_fn {name}_{part}_fns[] = {{ {fns} }};',
                       f'static const fusion_itable_t {name}_{part}_tables[] = {{ {{ fusion_iface_{coll[part]}, {name}_{part}_fns }} }};',
-                      f'static const fusion_class_t {cls} = {{ "{label}", NULL, {release}, {clone}, 1, {name}_{part}_tables }};']
+                      f'static const fusion_class_t {cls} = {{ "{label}", NULL, {release}, {clone}, 1, {name}_{part}_tables, NULL }};']
         for part, which in (('k', 'keys'), ('v', 'values')):
             lines.append(f'static inline void* {name}_{which}View({name} m) {{ {view}* o = ({view}*)fusion_alloc(sizeof({view})); '
                          f'o->fusion_count = 1; o->fusion_class = &fusion_class_{name}_{which}; o->m = {name}_retain(m); '
@@ -431,6 +431,14 @@ class CollectionsMixin:
                 f'{name} r = {name}_new();',
                 f'{name}_grow(r, v->len);',
                 f'for (int i = 0; i < v->len; i++) r->data[i] = {clone("v->data[i]")};',
+                'r->len = v->len;',
+                'return r;'],
+            # copy(x) shallow (70.1): a new list - its Lists, Maps and objects shared (counted), the rest copied
+            f'{name} {name}_copy_shallow({name} v)': [
+                f'if (FUSION_UNLIKELY(v->ext)) {{ {name} s = {name}_view(v); {name} c = {name}_copy_shallow(s); {name}_free(&s); return c; }}',
+                f'{name} r = {name}_new();',
+                f'{name}_grow(r, v->len);',
+                f'for (int i = 0; i < v->len; i++) r->data[i] = {self.share_code(element, "v->data[i]") if managed else "v->data[i]"};',
                 'r->len = v->len;',
                 'return r;'],
             # one holder less; the last one frees it and its elements
@@ -1034,6 +1042,17 @@ class CollectionsMixin:
                 f'r->keys = ({K}*)fusion_alloc(sizeof({K}) * (size_t)v->len);',
                 f'r->vals = ({V}*)fusion_alloc(sizeof({V}) * (size_t)v->len);',
                 f'for (int i = 0; i < v->len; i++) {{ r->keys[i] = {kclone("v->keys[i]")}; r->vals[i] = {vclone("v->vals[i]")}; }}',
+                'r->len = r->cap = v->len;',
+                f'{name}_index(r, v->nslots);',
+                'return r;'],
+            # copy(x) shallow (70.1): a new map - its values' Lists, Maps and objects shared (counted)
+            f'{name} {name}_copy_shallow({name} v)': [
+                f'{name} r = {name}_new();',
+                'if (v->len == 0) return r;',
+                f'r->keys = ({K}*)fusion_alloc(sizeof({K}) * (size_t)v->len);',
+                f'r->vals = ({V}*)fusion_alloc(sizeof({V}) * (size_t)v->len);',
+                f'for (int i = 0; i < v->len; i++) {{ r->keys[i] = {kcopy("v->keys[i]")}; '
+                f'r->vals[i] = {self.share_code(value, "v->vals[i]") if value_managed else "v->vals[i]"}; }}',
                 'r->len = r->cap = v->len;',
                 f'{name}_index(r, v->nslots);',
                 'return r;'],

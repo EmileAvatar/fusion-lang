@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** Task 70 (approved 2026-12-10) - 70.1 `copy` / `copyDeep` next; then 68, 69
+- **Next Action:** Task 70 (approved 2026-12-10) - 70.2 `[strings] assignment` next (the truth table first); then 68, 69
 
 ---
 
@@ -26,12 +26,6 @@ of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
   `[threads] enabled` postponed to Task 42 (nothing makes a thread yet). Each into fusionSettings.xml, project_config,
   the spec's "Built" table, the showcase's fusion.toml
 - Order: smallest first - 70.3, 70.1, 70.2, 70.5; each shipped on its own, `--full` at the end
-- **70.1 `copy(x)` and `copyDeep(x)`** (MEM.008, D.033)
-	- `copyDeep(x)`: a deep copy, as `byVal` today; `copy(x)` follows `[memory] copy` - `deep` (default) or `shallow`:
-	  a new object / List / struct whose objects and Lists inside are shared (counted), strings copied
-	- On a number, bool, enum: the value; ownership - the copy is new and owned, the original untouched
-	- Tests: deep and shallow on a class with an inner object, a List of objects, a struct; changing the copy leaves the
-	  original alone (deep) / shows through (shallow, inner only); with null inside (Rule 4b); the leak check
 - **70.2 `[strings] assignment = "copy" | "move"`** (D.244, was 29.7)
 	- copy (default) - as today; move - a string owned as a List is: `string b = a` hands it over, `a` can't be used
 	  until it gets a new value, `byVal a` copies, passing lends it - with Task 48's ownership checks

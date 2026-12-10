@@ -1,0 +1,19 @@
+Fusion.Settings {
+    memory.copy = "shallow"                  // what copy(x) makes - "deep" by default
+}
+
+class Engine
+    public int power = 100
+
+class Car
+    public string name = "car"
+    public Engine engine = Engine()
+
+void function main()
+    Car a = Car()
+    Car deep = copyDeep(a)                   // always deep, as byVal a: a new Car and a new Engine
+    Car flat = copy(a)                       // shallow here: a new Car, the same Engine (counted)
+    flat.name = "flat"
+    flat.engine.power = 200
+    print("{a.name} {a.engine.power}")       // car 200 - the engine is shared
+    print("{deep.name} {deep.engine.power}") // car 100

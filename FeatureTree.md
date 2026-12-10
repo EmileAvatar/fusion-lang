@@ -263,7 +263,7 @@ Memory
    - shared [postponed]              read-only except to its holder
    - GC / MANUAL strategies, Shared<T> / Weak<T> [design]
    - unsafe blocks, free [design]
-   - copy(x) / copyDeep(x) [planned]
+   - copy(x) / copyDeep(x) [built]  deep by default; [memory] copy = "shallow" shares what is inside (70.1)
    - Arenas / regions, memory-mapped resources [design]
    - FSMA [research]                 the heap as Data Stacks with a purpose; FULL / STATIC / REGISTER-ONLY (R11)
 

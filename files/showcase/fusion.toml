@@ -219,7 +219,8 @@ strategy = "ownership"
 # [built] A field moved out of a struct the function owns, the struct unusable afterwards
 # (as Rust) - off: fields are only borrowed (D.026, user 2026-11-03)
 moveFieldOut = false
-# [designed] What copy(x) and byVal copy: "deep" | "shallow" (D.033)
+# [built] What copy(x) makes: "deep" | "shallow" - the Lists, Maps and objects inside shared (D.033, 70.1);
+# copyDeep(x) and byVal x are always deep
 copy = "deep"
 # [built] Every ownership rule at once: "strict" (default, the safest - b = a moves, one writer,
 # a borrow never stored) | "relaxed" (shares, rules loosened - a library with no ownership model, a GC

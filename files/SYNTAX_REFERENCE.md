@@ -2263,6 +2263,34 @@ A class with a `nocopy` field (a connection, a lock) can't be copied unless it i
 `Cloneable` with its own `Car function clone()`, which `byVal` then calls; a `nocopy` field is set
 only in a constructor or `clone()`. A `noshare` field is never handed out - `return byVal log`.
 
+#### `copy(x)` and `copyDeep(x)`
+
+<!-- example: syntax_copy | task: 70.1 | folder: 08_classes -->
+```fusion
+Fusion.Settings {
+    memory.copy = "shallow"                  // what copy(x) makes - "deep" by default
+}
+
+class Engine
+    public int power = 100
+
+class Car
+    public string name = "car"
+    public Engine engine = Engine()
+
+void function main()
+    Car a = Car()
+    Car deep = copyDeep(a)                   // always deep, as byVal a: a new Car and a new Engine
+    Car flat = copy(a)                       // shallow here: a new Car, the same Engine (counted)
+    flat.name = "flat"
+    flat.engine.power = 200
+    print("{a.name} {a.engine.power}")       // car 200 - the engine is shared
+    print("{deep.name} {deep.engine.power}") // car 100
+```
+`copy(x)` follows `[memory] copy`: `deep` (the default) copies everything inside too; `shallow` makes a new object,
+List, Map or struct whose Lists, Maps and objects inside are the original's, shared. Strings and numbers are always
+copied; on a number `copy(5)` is the value. A copy never moves the original (D.033, MEM.008).
+
 #### Moving: `[memory] ownership = "strict"`
 
 <!-- example: syntax_moving | task: 48.1 | folder: 11_ownership -->
@@ -3279,6 +3307,7 @@ layer = "std"                    # std (default) | alloc (no OS: no print, files
 ownership = "strict"             # strict (default): Car b = a hands it over, every rule | relaxed: shares
                                  # (was assignment = "move" | "share" - still read, with a warning)
 moveFieldOut = false             # true: a field may leave a struct you own; the struct is then gone
+copy = "deep"                    # what copy(x) makes - "shallow": the Lists, Maps and objects inside shared
 
 [modules]
 variables = true                 # module-level variables (constants are always allowed)

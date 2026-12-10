@@ -42,6 +42,7 @@ Handed over = `T b = a`, `b = a`, `x.f = a`, `list.add(a)` / `insert`, `m[k] = a
 | `a = Car(...)` after a move | ok - a is back | 48.1 |
 | moved in one branch / in a loop without a new value each pass | error (maybe moved / earlier pass) | 48.1 |
 | `Car b = byVal a` | ok - a deep copy; a struct's objects cloned too | D.097 |
+| `copyDeep(a)` / `copy(a)` | as `byVal a`; `[memory] copy = "shallow"`: `copy(a)` a new object / List / Map / struct sharing the Lists, Maps and objects inside (counted); a never moved (built 70.1) | D.033 |
 | `f(a)` | ok - lent for the call, a is back after | R3 |
 | `f(a)` where f stores, adds or returns its parameter | moves a (f takes it) | D.100 |
 | `Car x = p` inside f, p a parameter (strict) | f keeps p - `f(a)` moves a; `p` after it an error; relaxed: a borrow; a readonly p, `byRef p`, a pack's loop value: a borrow | D.172 |

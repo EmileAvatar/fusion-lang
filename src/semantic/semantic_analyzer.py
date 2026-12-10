@@ -105,6 +105,7 @@ class SemanticAnalyzer:
         # [memory] assignment (Task 48.1): "move" - use after a move is an error
         self.assignment = getattr(memory_config, 'assignment', DEFAULT_ASSIGNMENT)
         self.move_field_out = getattr(memory_config, 'move_field_out', False)
+        self.copy_mode = getattr(memory_config, 'copy', 'deep')     # [memory] copy - what copy(x) makes (70.1)
         # [source] caseSensitive (Task 32.11): false - names differing only in case are errors
         self.case_sensitive = bool(getattr(source_config, 'case_sensitive', True))
         # [source] shadowing (47.12, D.200): a name already used further out - an error, or the nearest wins
@@ -225,6 +226,8 @@ class SemanticAnalyzer:
         self.errors.extend(source_errors)
         self.warnings.extend(source_warnings)
         self.errors.extend(fold_constants(ast))        # consts worked out while compiling (62.1, D.237)
+        from .copies import expand_copies
+        self.errors.extend(expand_copies(ast, self.copy_mode))   # copy(x) / copyDeep(x) -> byVal x (70.1)
         from .enum_fields import ConstantValues
         self.type_checker.const_values = ConstantValues(ast)     # an assert of constants (62.2, D.238)
 

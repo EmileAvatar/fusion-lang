@@ -39,5 +39,6 @@
 | `symbol.py` | `Symbol` (a named thing) and `Scope` (one block's names) |
 | `symbol_table.py` | The stack of scopes: enter/exit blocks, define and look up names |
 | `source_rules.py` | How the source is written (Task 70): `[source] strictTypes` - `let` / `var` an error, the fix naming the type; `maxChainOnLine` - a warning for long chains on one line (MemberExpr.member_line); `minNameLength` - short names an error in strict mode; never Fusion's own library code |
+| `copies.py` | `copy(x)` / `copyDeep(x)` (Task 70.1, D.033): before names are resolved, each call becomes `byVal x` - `copy` marked `shallow` under `[memory] copy = "shallow"` (the C writer's `shallow_code`); a function of the program's own named copy keeps its name |
 | `errors.py` | `SemanticError`, used for both errors and warnings |
 | `__init__.py` | Exports `SemanticAnalyzer` |

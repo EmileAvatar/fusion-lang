@@ -246,6 +246,11 @@
     <setting name="moveFieldOut" type="bool" default="false" task="48.9">
       <description>A field may be moved out of a struct the function owns, as in Rust - the struct can't be used afterwards until it gets a new value; false: a struct's fields are only borrowed, never taken out (D.026)</description>
     </setting>
+    <setting name="copy" type="choice" default="deep" task="70.1">
+      <description>What copy(x) makes: deep - the objects, Lists and Maps inside copied too (as copyDeep(x) and byVal x, always deep); shallow - a new object / List / Map / struct whose Lists, Maps and objects inside are the original's, shared (D.033)</description>
+      <value>deep</value>
+      <value>shallow</value>
+    </setting>
   </section>
 
   <section name="interfaces" description="Interfaces">

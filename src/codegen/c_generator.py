@@ -52,6 +52,7 @@ typedef struct fusion_class_t {
     void* (*clone)(void* o);
     int ntables;
     const fusion_itable_t* tables;
+    void* (*shallow)(void* o);      /* copy(x) shallow (70.1) - a class's objects only */
 } fusion_class_t;
 typedef struct { int fusion_count; const fusion_class_t* fusion_class; } fusion_object;
 static inline const fusion_fn* fusion_table_of(const void* o, const char* iface) {
@@ -70,6 +71,10 @@ static inline int fusion_is_class(const void* o, const fusion_class_t* cls) {
 // A copy of any object - its own class makes it (Task 32.5b)
 static inline void* fusion_clone_object(void* o) {
     return o ? ((fusion_object*)o)->fusion_class->clone(o) : NULL;
+}
+// A shallow copy of any object - its own class makes it (Task 70.1)
+static inline void* fusion_shallow_object(void* o) {
+    return o ? ((fusion_object*)o)->fusion_class->shallow(o) : NULL;
 }
 // typeOf(x) on an object (Task 32.7): its chain, top type first - Person.Employee.Manager
 static inline fusion_string fusion_type_of(const void* o) {
@@ -890,11 +895,13 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             name = decl.name.replace('\\', '\\\\').replace('"', '\\"')
             self.emit_clone_function(decl)
             self.emit(f'static void* fusion_clone_any_{c}(void* o) {{ return fusion_clone_{c}(({c}*)o); }}')
+            self.emit_shallow_function(decl)
+            self.emit(f'static void* fusion_shallow_any_{c}(void* o) {{ return fusion_shallow_{c}(({c}*)o); }}')
             parent = f'&fusion_class_{self._mangle_function_name(decl.class_parent)}' \
                 if decl.class_parent else 'NULL'                  # 32.7
             self.emit(f'static const fusion_class_t fusion_class_{c} = {{ "{name}", {parent}, '
                       f'fusion_release_any_{c}, fusion_clone_any_{c}, {len(tables)}, '
-                      f'{f"fusion_tables_{c}" if tables else "NULL"} }};')
+                      f'{f"fusion_tables_{c}" if tables else "NULL"}, fusion_shallow_any_{c} }};')
         if self.has_to_string():
             # An object as text (32.5b): its toString(), or its class name; null - "null"
             self.emit('static fusion_string fusion_object_text(const void* o) {')
@@ -1399,7 +1406,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             if id(node) in self.consumed:
                 self.consumed.add(id(node.value))      # taken over: the value moves
             return self.visit(node.value)
-        code = self.clone_code(kind, self.visit(node.value))
+        make = self.shallow_code if getattr(node, 'shallow', False) else self.clone_code   # copy(x) shallow (70.1)
+        code = make(kind, self.visit(node.value))
         return code if id(node) in self.consumed else self.fresh_temporary(code, kind)
 
     def visit_NewCollectionExpr(self, node) -> str:
