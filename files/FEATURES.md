@@ -100,7 +100,6 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [R](#research) | Research - files to study in full before a task starts | - | open |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
-| [67](#task-67) | Errors you can follow: stack traces, `fix:` hints, `--errors json`, `?` | 2 | open |
 | [68](#task-68) | Classes completed: properties, static constants, `virtual`, callbacks and events | 2 | open |
 | [69](#task-69) | Annotations and documentation: `@name`, doc comments, `#Region`, comment levels | 2 | open |
 | [70](#task-70) | Copying and settings: `copy` / `copyDeep`, `[strings] assignment`, `[project]`, `[threads]`, strict extras | 2 | open |
@@ -503,26 +502,6 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 55.3 DSLs: Martin Fowler, "Introduction to Domain Specific Languages" (external vs internal DSLs,
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
-
-<a id="task-67"></a>
-#### 67 Errors you can follow (user, 2026-12-06) [ ] [index](#index)
-	[DONE 2026-12-07] 67.1 Every error carries a stack trace (FUN.013, D.268 proposed): `err.trace` / `err.stackTrace`, printed under
-		an uncaught error, `[errors] stackTraces` - tests/test_stack_trace.py, syntax_stack_trace
-	[DONE 2026-12-08] 67.2 Errors for tools and AI agents: every error in one form (line, what failed, a `fix:` hint), and
-		`--errors json` (was L2.1, SET.009) - src/utils/diagnostics.py, tests/test_diagnostics.py; only the first
-		error at a place shown (a second pass or a follow-on left out); more hints added as errors come in
-	[DONE 2026-12-08] 67.3 `?` after a call (FUN.010, D.269, D.270 proposed - was L9.1): `f()?` marks where an error can
-		leave (`[errors] markFailing` makes it required); `T v, Error e = f() ? default` - v sure to have a
-		value, the error kept (`[errors] fallback`, off; the default a value, never a call) - tests/test_fail_mark.py,
-		syntax_question_mark
-	[DONE 2026-12-07] 67.4 Debug logs (user, 2026-12-07 - for debugging, not production): `check.py` and compiling write the last
-		run's full output to `logs/last/` (git-ignored), with each stage's timing, so a failure is read, not run again;
-		each failure also saved in `logs/failures/` with a short note why it failed, kept until resolved - fixed as it
-		comes in, or a sub-task when big; `check.py --failures` shows the kinds, to prevent them; a failure with no
-		log is itself a bug to find (no silent errors); a program's run-time failure written with its stack trace
-		(67.1) - what failed, where, when, and the fix - the trace part with 67.1; tools/debug_log.py, tests/test_debug_log.py;
-		`logs/debug_log.toml` (git-ignored) `[ignore] programs` - a program's failures not kept, only its newest
-		log in `logs/ignored/` (user, 2026-12-08)
 
 <a id="task-68"></a>
 #### 68 Classes completed (user, 2026-12-06) [ ] [index](#index)
