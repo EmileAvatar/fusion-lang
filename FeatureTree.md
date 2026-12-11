@@ -225,7 +225,7 @@ Strings
    - String pooling, secure strings, StringBuilder [postponed]
    - Full expressions in {...}, Unicode case / normalization, Base64 / JSON escaping, regex [postponed]
    - Paged / memory-mapped strings [postponed]
-   - [strings] assignment         string b = a copies (default) or moves - for restricted memory / strict ownership [planned]
+   - [strings] assignment         string b = a copies (default) or moves - for restricted memory / strict ownership [built]
 
 Collections
    - Set<T>, slices numbers[0...1], Map literals [design]

@@ -8527,3 +8527,8 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 	- On a number, bool, enum: the value; ownership - the copy is new and owned, the original untouched
 	- Tests: deep and shallow on a class with an inner object, a List of objects, a struct; changing the copy leaves the
 	  original alone (deep) / shows through (shallow, inner only); with null inside (Rule 4b); the leak check
+- **70.2 `[strings] assignment = "copy" | "move"`** (D.244, was 29.7) - done 2026-12-11
+	- copy (default) - as today; move - a string owned as a List is: `string b = a` hands it over, `a` can't be used
+	  until it gets a new value, `byVal a` copies, passing lends it - with Task 48's ownership checks
+	- A truth table in Ownership.md first (assign, pass, return, store in a field / List, `byVal`, in a loop, a
+	  captured lambda) - each row a test, both settings

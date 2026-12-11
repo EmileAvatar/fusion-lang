@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** Task 70 (approved 2026-12-10) - 70.2 `[strings] assignment` next (the truth table first); then 68, 69
+- **Next Action:** Task 70 (approved 2026-12-10) - 70.5 strict-mode null checks next, then the task closes; then 68, 69
 
 ---
 
@@ -26,11 +26,6 @@ of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
   `[threads] enabled` postponed to Task 42 (nothing makes a thread yet). Each into fusionSettings.xml, project_config,
   the spec's "Built" table, the showcase's fusion.toml
 - Order: smallest first - 70.3, 70.1, 70.2, 70.5; each shipped on its own, `--full` at the end
-- **70.2 `[strings] assignment = "copy" | "move"`** (D.244, was 29.7)
-	- copy (default) - as today; move - a string owned as a List is: `string b = a` hands it over, `a` can't be used
-	  until it gets a new value, `byVal a` copies, passing lends it - with Task 48's ownership checks
-	- A truth table in Ownership.md first (assign, pass, return, store in a field / List, `byVal`, in a loop, a
-	  captured lambda) - each row a test, both settings
 - **70.5 Strict mode: null checks forced** (SET.022 - A, user 2026-12-10): in strict mode `.` on an object that may
   be null, with no check before it (`?.`, `if x is not null`, `case null`), is a compile error; `Weak<T>` (Task 38) and
   callbacks (68.4) get their strict rules when they are built

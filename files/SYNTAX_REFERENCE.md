@@ -2309,6 +2309,26 @@ void function main()
     c.color = "green"
     print("{a.color} {b.color} {c.color}")   // blue red green
 ```
+
+#### Moving strings: `[strings] assignment = "move"`
+
+<!-- example: syntax_string_moves | task: 70.2 | folder: 11_ownership -->
+```fusion
+Fusion.Settings {
+    strings.assignment = "move"              // "copy" by default - a string acts as a value
+}
+
+void function main()
+    string a = "Ann" + " Lee"
+    string b = a                             // b owns the text now - nothing copied
+    // print(a) here: 'a' was moved to 'b' on line 7 - use byVal a for a copy
+    string c = byVal b                       // a copy: two strings
+    a = "new"                                // a new value brings a back
+    print("{a} {b} {c}")                     // new Ann Lee Ann Lee
+```
+With `"move"` a string is owned as a List is: assigning or storing it hands it over, passing it to a function lends
+it, `byVal` copies. It needs `[memory] ownership = "strict"` (the default) - for restricted memory or strict
+ownership (D.244; every case: Ownership.md truth table 1b).
 A List, a Map, an object and a struct holding one move; numbers, strings and plain structs
 are copied. Moving in only one branch of an `if`, or in a loop without a new value each
 pass, is an error where the name is used next. "move" is the default (D.102); `"share"`
@@ -3299,6 +3319,7 @@ minNameLength = 3               # strict mode: a shorter variable or parameter n
 encoding = "utf-8"               # utf-8 (default) | ascii - also named: utf-16, utf-32 (future)
 maxLength = "max"               # no limit (default); a number = longer strings are an error
 nullBecomesEmpty = false         # a string is never null: s = null is an error | true: s becomes ""
+assignment = "copy"              # string b = a copies | "move": handed over as a List is (needs strict ownership)
 
 [stdlib]
 layer = "std"                    # std (default) | alloc (no OS: no print, files) | core (no heap)

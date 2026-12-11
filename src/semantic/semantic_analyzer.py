@@ -105,6 +105,7 @@ class SemanticAnalyzer:
         # [memory] assignment (Task 48.1): "move" - use after a move is an error
         self.assignment = getattr(memory_config, 'assignment', DEFAULT_ASSIGNMENT)
         self.move_field_out = getattr(memory_config, 'move_field_out', False)
+        self.strings_move = getattr(strings_config, 'assignment', 'copy') == 'move'   # [strings] (70.2, D.244)
         self.copy_mode = getattr(memory_config, 'copy', 'deep')     # [memory] copy - what copy(x) makes (70.1)
         # [source] caseSensitive (Task 32.11): false - names differing only in case are errors
         self.case_sensitive = bool(getattr(source_config, 'case_sensitive', True))
@@ -458,7 +459,7 @@ class SemanticAnalyzer:
         self.errors.extend(check_copy_fields(ast))       # nocopy / noshare (Task 32.5b)
         self.errors.extend(check_collection_options(ast))   # readOnly / noNull (Task 32.14)
         if self.assignment == 'move':                        # Task 48.1
-            self.errors.extend(check_ownership(ast, self.move_field_out))
+            self.errors.extend(check_ownership(ast, self.move_field_out, self.strings_move))
         if self.visibility_required:                    # Task 32.2h
             self.errors.extend(check_visibility_written(ast))
         self.warnings.extend(static_missing_warnings(ast))   # Task 57.2 (D.212)

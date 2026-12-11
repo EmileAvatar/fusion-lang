@@ -127,7 +127,29 @@ Car mine = fleet.removeAt(0)   // taking an element out is a move
 | `T x = p` inside f, p a parameter (D.172) | copy | copy | **move**: f keeps p - `f(a)` moves a; p after it an error (a readonly p, `byRef p`, a loop value: a borrow) | move | one more reader |
 | `a = T(...)` after a move | - | - | allowed: alive again | allowed | allowed |
 
-The string column is `[strings] assignment = "copy"`, the default (D.244). With `"move"` a string follows the List / Map / object column: `string b = a` moves, `byVal a` copies, `f(a)` borrows - for restricted memory or strict ownership (planned - FEATURES 29.7).
+The string column is `[strings] assignment = "copy"`, the default (D.244). With `"move"` a string follows the List / Map / object column: `string b = a` moves, `byVal a` copies, `f(a)` borrows - for restricted memory or strict ownership (built 70.2 - truth table 1b).
+
+#### Truth table 1b: `[strings] assignment` - "copy" (default) or "move" (Task 70.2, D.244)
+
+"move" needs `[memory] ownership = "strict"` (relaxed has no move checks - a settings error). Each row is a test in
+`tests/test_string_moves.py`, under both settings.
+
+| # | Code | "copy" | "move" |
+|---|---|---|---|
+| 1 | `string b = a`, then `print(a)` | ok - two strings | error: 'a' was moved to 'b' |
+| 2 | `string b = a`, then `a = "new"`, `print(a)` | ok | ok - a is back |
+| 3 | `string b = byVal a`, then `print(a)` | ok | ok - a copy |
+| 4 | `show(a)` (show only reads), then `print(a)` | ok | ok - lent for the call |
+| 5 | `keep(a)` (keep stores it in a field / List), then `print(a)` | ok | error: moved (keep takes it) |
+| 6 | `return a` (a local) | ok | ok - moves to the caller |
+| 7 | `car.name = a` / `names.add(a)`, then `print(a)` | ok | error: moved |
+| 8 | `string b = names[0]`, then `names.add("x")` while b is used | ok - b is a copy | error: names can't change while b borrows from it |
+| 9 | `names.add(b)` where `b = names[0]` | ok | error - a borrow can't be stored (`byVal b`) |
+| 10 | in a loop: `all.add(a)` each pass without a new value | ok | error: moved in an earlier pass |
+| 11 | moved in one branch, used after | ok | error: may have been moved |
+| 12 | a lambda reading a after a move | - | waits for closures: no lambda reads a local yet; the ownership check already counts a capture as a use |
+| 13 | a struct holding a string: `Tag b = t`, then `t.label` | ok - copied | error: moved (the struct holds an owned string) |
+| 14 | the memory | each store a copy | a local handed over is not copied - the original is left empty (`fusion_str_hand_over`); a parameter or field stored is still copied |
 
 #### Truth table 2: a struct holding a collection (D4)
 

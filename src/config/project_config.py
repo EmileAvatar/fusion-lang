@@ -147,6 +147,7 @@ class StringsConfig:
     encoding: str = DEFAULT_ENCODING
     max_length: Optional[int] = None
     null_becomes_empty: bool = False
+    assignment: str = "copy"        # "copy" (default) or "move" - a string owned as a List is (70.2, D.244)
 
 
 # Standard-library layers (Task 18.5.6): each adds to the one before it
@@ -517,11 +518,17 @@ def _load_strings_section(data: dict, config_path: str) -> StringsConfig:
     """Parse and validate the [strings] section (Task 18.3.2b)."""
     strings = StringsConfig()
     section = _require_table(data, "strings", config_path)
-    known = {"encoding", "maxLength", "nullBecomesEmpty"}
+    known = {"encoding", "maxLength", "nullBecomesEmpty", "assignment"}
     for key in section:
         if key not in known:
             raise ProjectConfigError(
                 f"{config_path}: unknown setting strings.{key} (known: {sorted(known)})")
+    if "assignment" in section:                                         # Task 70.2 (D.244)
+        value = section["assignment"]
+        if value not in ("copy", "move"):
+            raise ProjectConfigError(
+                f"{config_path}: strings.assignment must be \"copy\" or \"move\", got {value!r}")
+        strings.assignment = value
     if "nullBecomesEmpty" in section:                                   # Task 52.12
         value = section["nullBecomesEmpty"]
         if not isinstance(value, bool):
@@ -1181,6 +1188,10 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
         messages=messages,
         warnings=warnings,
     )
+    if config.strings.assignment == "move" and config.memory.assignment != "move":
+        raise ProjectConfigError(                       # 70.2 - the move checks run only under strict ownership
+            f"{config_path}: strings.assignment = \"move\" needs memory.ownership = \"strict\" - relaxed has no "
+            f"move checks")
     texts = _project_texts(data, config_path)          # [project] name / version / main (70.3)
     config.project_name, config.project_version, config.project_main = texts["name"], texts["version"], texts["main"]
     config.settings_data = data                        # Fusion.Settings.name in the code (61.4, D.232)

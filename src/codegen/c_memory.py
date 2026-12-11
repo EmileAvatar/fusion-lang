@@ -348,6 +348,13 @@ static inline void fusion_str_free(fusion_string* s) {
     *s = FUSION_STR("");
 }
 
+// [strings] assignment = "move" (Task 70.2): a local string handed over - no copy, the old name left empty
+static inline fusion_string fusion_str_hand_over(fusion_string* s) {
+    fusion_string r = *s;
+    *s = FUSION_STR("");
+    return r;
+}
+
 // Replace a stored string: the new value is computed before the old one is freed, so
 // `s = s` is safe
 static inline void fusion_str_set(fusion_string* dst, fusion_string value) {
@@ -1056,7 +1063,21 @@ class MemoryManagementMixin:
         if self.is_fresh(expr):
             self.consumed.add(id(expr))
             return self.visit(expr)
-        return self.copy_code(type_node, self.visit(expr))
+        code = self.visit(expr)
+        if getattr(self, 'strings_move', False) and isinstance(expr, IdentifierExpr) \
+                and isinstance(type_node, PrimitiveType) and type_node.name == 'string' and self.owned_local(code):
+            return f'fusion_str_hand_over(&{code})'     # [strings] assignment = "move" (70.2): handed over, not copied
+        return self.copy_code(type_node, code)
+
+    def owned_local(self, code: str) -> bool:
+        """A variable of the function being written that it owns and frees itself (not a parameter it borrows,
+        not a module variable)."""
+        for scope in reversed(getattr(self, 'cleanup_scopes', [])):
+            if any(name == code for name, _ in scope['vars']):
+                return True
+            if scope['kind'] == 'function':
+                break
+        return False
 
     # ------------------------------------------------------------------ statement temporaries
 

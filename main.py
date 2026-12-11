@@ -175,6 +175,7 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     generator.stack_traces = project_config.errors.stack_traces  # [errors] stackTraces (67.1)
     generator.mark_failing = project_config.errors.mark_failing  # [errors] markFailing (67.3)
     generator.max_trace_lines = project_config.errors.max_trace_lines  # [errors] maxTraceLines (70.0)
+    generator.strings_move = project_config.strings.assignment == 'move'  # [strings] assignment (70.2)
     # [project] name / version (70.3): set, the program answers --version with "name version"
     program_name = project_config.project_name or os.path.splitext(os.path.basename(source_path))[0]
     generator.program_version = (f'{program_name} {project_config.project_version}'

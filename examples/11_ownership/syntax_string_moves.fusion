@@ -1,0 +1,11 @@
+Fusion.Settings {
+    strings.assignment = "move"              // "copy" by default - a string acts as a value
+}
+
+void function main()
+    string a = "Ann" + " Lee"
+    string b = a                             // b owns the text now - nothing copied
+    // print(a) here: 'a' was moved to 'b' on line 7 - use byVal a for a copy
+    string c = byVal b                       // a copy: two strings
+    a = "new"                                // a new value brings a back
+    print("{a} {b} {c}")                     // new Ann Lee Ann Lee

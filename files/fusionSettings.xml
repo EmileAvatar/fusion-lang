@@ -115,6 +115,11 @@
     <setting name="nullBecomesEmpty" type="bool" default="false" task="52.12">
       <description>A string is never null: s = null makes s "" - false (the default): s = null is a compile error, nothing changes silently (D.138, D.003)</description>
     </setting>
+    <setting name="assignment" type="choice" default="copy" task="70.2">
+      <description>string b = a: copy (the default) - a string acts as a value, as an int does; move - a string is owned as a List is: b = a hands it over and a can't be used until it gets a new value, byVal a copies, passing lends it - for restricted memory or strict ownership; needs [memory] ownership = "strict" (D.244)</description>
+      <value>copy</value>
+      <value>move</value>
+    </setting>
   </section>
 
   <section name="stdlib" description="The standard library">

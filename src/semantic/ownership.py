@@ -54,7 +54,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from src.parser.ast_nodes import (
     ArrayLiteralExpr, ArrayType, AssignmentStmt, BlockStmt, BreakStmt, CallExpr, CastExpr,
     ContinueStmt, ExpressionStmt, ForStmt, FunctionDecl, IdentifierExpr, IfStmt, IndexExpr,
-    LambdaExpr, ListType, MapType, MatchStmt, MemberExpr, NamedArgument, PassingExpr, ReturnStmt,
+    LambdaExpr, ListType, MapType, MatchStmt, PrimitiveType, MemberExpr, NamedArgument, PassingExpr, ReturnStmt,
     StructDecl, StructType, ThrowStmt, TryStmt, TypeNode, UncheckedStmt, VarDeclStmt, WhileStmt,
 )
 from .collection_rules import MUTATING_LIST_METHODS, MUTATING_MAP_METHODS
@@ -808,13 +808,16 @@ class _FunctionCheck:
                     self._effects(getattr(node, f.name), changes, reads)
 
 
-def _moving_types(program):
-    """Which types move: a List, a Map, a class or interface value, a struct holding one."""
+def _moving_types(program, strings_move: bool = False):
+    """Which types move: a List, a Map, a class or interface value, a struct holding one - and a string with
+    `[strings] assignment = "move"` (70.2, D.244)."""
     structs = {d.name: d for d in program.declarations if isinstance(d, StructDecl)}
     cache: Dict[str, bool] = {}
 
     def moving(t, seen=()) -> bool:
         if isinstance(t, (ListType, MapType)):
+            return True
+        if strings_move and isinstance(t, PrimitiveType) and t.name == 'string':
             return True
         if not isinstance(t, StructType):
             return False
@@ -834,8 +837,8 @@ def _moving_types(program):
     return moving
 
 
-def check_ownership(program, move_field_out: bool = False) -> List[SemanticError]:
-    moving = _moving_types(program)
+def check_ownership(program, move_field_out: bool = False, strings_move: bool = False) -> List[SemanticError]:
+    moving = _moving_types(program, strings_move)
     structs = {d.name for d in program.declarations if isinstance(d, StructDecl)
                and not d.is_class and not getattr(d, 'is_interface', False)}
     own_struct = (lambda t: isinstance(t, StructType) and t.name in structs) \

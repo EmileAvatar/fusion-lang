@@ -522,9 +522,10 @@ then each point is decided and solved completely. One line per section and per l
 		64 by default for now, raised as needed, `max` no cap - tests/test_stack_trace.py
 	[DONE 2026-12-10] 70.1 `copy(x)` follows `[memory] copy` (deep by default); `copyDeep(x)` always deep (MEM.008) -
 		shallow shares the Lists, Maps and objects inside (a struct inside copied the same shallow way); `byVal` stays deep
-	[ ] 70.2 `[strings] assignment = "copy" | "move"` (was 29.7 - D.244): copy the default (as today); move - a string
+	[DONE 2026-12-11] 70.2 `[strings] assignment = "copy" | "move"` (was 29.7 - D.244): copy the default (as today); move - a string
 		owned as a List is (`string b = a` hands it over, `byVal a` copies, passing lends it) - for when memory is
-		restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in Ownership.md
+		restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in Ownership.md - Ownership.md truth table 1b;
+		move needs strict ownership; a local handed over isn't copied; a lambda reading a local waits for closures
 		for each case, tests both ways
 	[DONE 2026-12-10] 70.3 `[project]` name, version, the file that holds main (SET.019) - `--version` answered only
 		when a version is set (else it stays the program's own argument)

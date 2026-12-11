@@ -82,6 +82,8 @@ void function show(readonly Car c)                     // promises to only read 
 //   moves when handed over:  List, Map, a class object, an interface value,
 //                            a struct holding any of them (moves as a whole - D.097)
 //   copied:                  int, float, bool, char, byte, string, a struct of plain values
+//   [built] with `[strings] assignment = "move"` (70.2, D.244) a string moves too - `string b = a`
+//           hands it over, `byVal a` copies, passing lends it (Ownership.md truth table 1b)
 //
 // "Handed over": `T b = a`, `b = a`, `x.f = a`, `list.add(a)` / `insert`, `m[k] = a`, a List
 // literal `[a, b]`, a struct made with it `Order(1, xs)`, `return a`, and a call to a function

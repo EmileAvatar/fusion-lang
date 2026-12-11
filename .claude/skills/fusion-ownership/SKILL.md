@@ -30,6 +30,7 @@ decision, tell the user first.
 |---|---|
 | List, Map, class object, interface value, a struct holding one of them | **moves** (a struct as a whole - D.097) |
 | int, float, bool, char, byte, string, a struct of plain values | copied |
+| a string, with `[strings] assignment = "move"` (needs strict ownership - built 70.2, D.244) | **moves** as a List does; a struct holding one moves too |
 
 Handed over = `T b = a`, `b = a`, `x.f = a`, `list.add(a)` / `insert`, `m[k] = a`, `[a, b]`,
 `Order(1, xs)`, `return a`, and a call to a function that keeps that parameter.

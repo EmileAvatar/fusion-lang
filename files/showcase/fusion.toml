@@ -57,6 +57,9 @@ encoding = "utf-8"
 maxLength = "max"
 # [built] A string is never null (D.138): s = null is an error - true: s becomes "" (Task 52.12)
 nullBecomesEmpty = false
+# [built] string b = a: "copy" (default) | "move" - owned as a List is, b = a hands it over, byVal a copies; needs
+# [memory] ownership = "strict" (D.244, Task 70.2)
+assignment = "copy"
 # [rejected] A "mutable" switch - a string variable can always be changed in place (s[i] = c,
 # Task 29.1); a const string is fixed (29.2)
 # [designed] Identical text stored once (Task 29.4 - postponed to Task 38)

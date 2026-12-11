@@ -130,7 +130,6 @@
     <main class="content">
       <h1>Moving: [memory] ownership = &quot;strict&quot;</h1>
       <div class="pager"><a class="button" href="syntax_borrowing.html">&#8249; Borrowing: passing, elements, for loops</a><a class="button next" href="syntax_one_writer.html">One writer, and storing this &#8250;</a></div>
-      <p>A List, a Map, an object and a struct holding one move; numbers, strings and plain structs are copied. Moving in only one branch of an <code>if</code>, or in a loop without a new value each pass, is an error where the name is used next. &quot;move&quot; is the default (D.102); <code>&quot;share&quot;</code> keeps two names on one object.</p>
       <div class="example">
         <div class="example-title">examples/11_ownership/syntax_moving.fusion</div>
 <pre class="fusion"><code><span class="kw">class</span> <span class="type">Car</span>

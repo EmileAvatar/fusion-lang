@@ -349,6 +349,13 @@ static inline void fusion_str_free(fusion_string* s) {
     *s = FUSION_STR("");
 }
 
+// [strings] assignment = "move" (Task 70.2): a local string handed over - no copy, the old name left empty
+static inline fusion_string fusion_str_hand_over(fusion_string* s) {
+    fusion_string r = *s;
+    *s = FUSION_STR("");
+    return r;
+}
+
 // Replace a stored string: the new value is computed before the old one is freed, so
 // `s = s` is safe
 static inline void fusion_str_set(fusion_string* dst, fusion_string value) {
