@@ -2104,6 +2104,30 @@ uses another class is set up after it, and two that need each other are a compil
 shows the chain (`Factory can't use Car - Car is still being set up (Car -> Engine -> Factory
 -> Car)`). A const static is set only in its class's set-up. Statics are freed last.
 
+#### A constant in a class: one value, static by itself
+
+<!-- example: syntax_class_consts | task: 68.2 | folder: 08_classes -->
+```fusion
+class Ship
+    public const int MAX_CREW = 100                     // the same as static const - `static` optional
+    public const int CREW_AND_GUESTS = MAX_CREW * 2     // known while compiling
+    public const string KIND = "ship"
+    public int crew = 5
+
+    public int function room() : MAX_CREW - crew        // its bare name inside the class
+
+void function main()
+    Ship s = Ship()
+    int[Ship.MAX_CREW] seats                            // a size, as a module const
+    seats[0] = 1
+    print("{@1} {@2} {@3}", Ship.MAX_CREW, Ship.CREW_AND_GUESTS, Ship.KIND)   // 100 200 ship
+    print("{@1} {@2} {@3}", s.room(), s.MAX_CREW, seats.length)               // 95 100 100
+```
+A `const` in a class belongs to the class, never to one object (D.275): read it as `Ship.MAX_CREW`, by its bare
+name inside the class, or through an object (`s.MAX_CREW` - any static can be read so, even through a child
+class's object). Made only of written values and other such constants, it is worked out while compiling (62.1);
+otherwise it is set in the class's set-up (forms A, B, C above). Changing it is a compile error.
+
 #### Form B on any variable: a block right after the value
 
 <!-- example: syntax_setup_blocks | task: 32.2d | folder: 08_classes -->

@@ -30,8 +30,9 @@ from dataclasses import fields as dataclass_fields, is_dataclass
 from typing import Dict, List, Optional, Set
 
 from src.parser.ast_nodes import (
-    AssignmentStmt, BlockStmt, CallExpr, ExpressionStmt, FunctionDecl, IdentifierExpr,
-    LambdaExpr, MemberExpr, IndexExpr, PrimitiveType, ProgramNode, StructDecl, VarDeclStmt,
+    AssignmentStmt, BinaryExpr, BlockStmt, CallExpr, ExpressionStmt, FunctionDecl, IdentifierExpr,
+    LambdaExpr, LiteralExpr, MemberExpr, IndexExpr, PrimitiveType, ProgramNode, StructDecl, UnaryExpr,
+    VarDeclStmt,
 )
 from .errors import SemanticError
 
@@ -77,6 +78,22 @@ def _reads(node) -> Set[str]:
         return n
     _walk([node] if not isinstance(node, list) else node, visit)
     return found
+
+
+def _plain(expr, owner: str, plain: Set[str]) -> bool:
+    """A value made only of written values, - / not, arithmetic and the class's earlier plain
+    consts (`MAX_CREW * 2`, `Ship.MAX_CREW`) - known while compiling (68.2, D.275)."""
+    if isinstance(expr, LiteralExpr):
+        return expr.type_hint != 'null'
+    if isinstance(expr, UnaryExpr):
+        return _plain(expr.operand, owner, plain)
+    if isinstance(expr, BinaryExpr):
+        return _plain(expr.left, owner, plain) and _plain(expr.right, owner, plain)
+    if isinstance(expr, IdentifierExpr):
+        return expr.name in plain
+    if isinstance(expr, MemberExpr) and isinstance(expr.object, IdentifierExpr):
+        return expr.object.name == owner and expr.member in plain
+    return False
 
 
 def expand_statics(program: ProgramNode) -> List[SemanticError]:
@@ -125,15 +142,23 @@ def expand_statics(program: ProgramNode) -> List[SemanticError]:
     for c in classes:
         qualified = statics[c.name]
         order: Dict[str, int] = {}                   # when each static is set up
-        a_fields = [f for f in c.static_fields if f.default_value is not None and f.setup is None]
+        given = {_root(s.target) for s in c.static_block.statements
+                 if isinstance(s, AssignmentStmt)} if c.static_block else set()
+        plain: Set[str] = set()                      # consts known while compiling - module consts
+        for f in c.static_fields:
+            if f.is_const and f.setup is None and f.default_value is not None \
+                    and f.name not in given and _plain(f.default_value, c.name, plain):
+                plain.add(f.name)
+        a_fields = [f for f in c.static_fields if f.default_value is not None and f.setup is None
+                    and f.name not in plain]
         b_fields = [f for f in c.static_fields if f.setup is not None]
         for i, f in enumerate(a_fields):
             order[f.name] = i
         for i, f in enumerate(b_fields):
             order[f.name] = len(a_fields) + i
         late = len(a_fields) + len(b_fields)         # set in form C
-        given = {_root(s.target) for s in c.static_block.statements
-                 if isinstance(s, AssignmentStmt)} if c.static_block else set()
+        for name in plain:
+            order[name] = -1                         # known from the start
         for f in c.static_fields:
             if f.default_value is None:              # a plain static is 0 / null from the start
                 order[f.name] = late if f.name in given else -1
@@ -187,6 +212,10 @@ def expand_statics(program: ProgramNode) -> List[SemanticError]:
         for f in c.static_fields:
             variable = VarDeclStmt(location=f.location, var_type=f.field_type, name=qualified[f.name],
                                    initializer=None)
+            if f.name in plain:                      # a module const, folded like one (62.1)
+                value = inside(c.name, f"'{f.name}'")(f.default_value)
+                _walk(value, inside(c.name, f"'{f.name}'"))
+                variable.initializer, variable.is_const = value, True
             variable.is_static, variable.static_of = True, c.name
             variable.static_const, variable.is_public = f.is_const, not f.is_private
             variable.static_private = f.is_private

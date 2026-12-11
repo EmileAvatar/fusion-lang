@@ -106,7 +106,7 @@ void function main(<(nothing) | string... args>)
     <visibility> static <Type> <NAME> = <value> { <statements changing NAME only> }
     static { <statements setting any static of the class> }
     <visibility> const static <Type> <NAME> = <value> [{ <statements> }]   // a class constant
-    // [designed] `const` alone in a class, static by itself (CLS.012)
+    // [built] `const` alone in a class, static by itself (CLS.012): <visibility> const <Type> <NAME> = <value>
 
     // A constructor - (nothing) visibility: public; none written: <Name>() with defaults
     <visibility> <constructor | <Name>>(<parameters>)

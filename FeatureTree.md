@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-10
+Updated: 2026-12-11
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -116,6 +116,7 @@ Classes
    - Classes                  objects by reference, counted, freed at last holder
    - Constructors             several; this(...); new optional
    - Statics                  three set-up forms, run before main
+   - Class constants          const = static const; Ship.MAX_CREW, ship.MAX_CREW; folded while compiling
    - Visibility               private / internal / public / protected; namespace A.B; private on a top-level type (57.2)
    - Interfaces               several, building on others, as a type, is, casts, default methods
    - Inheritance              one parent, override, sealed, abstract, super
@@ -244,7 +245,6 @@ Functions & errors
 
 Classes
    - Properties [design]             property Name: type { get; set; }
-   - Constants always static [design]
    - virtual [design]                reserved, not used
    - Builder pattern [postponed]
    - Form D (anonymous class) [postponed]
@@ -282,6 +282,7 @@ Settings & tooling
    - Build kinds [design]            JIT, library, WebAssembly
    - fusionlib modules [design]      file formats, images, math, networking, graphics, audio
    - Tools [design]                  formatter, debugger protocol, hot reload, bytecode VM
+   - Run examples on the site [idea] a Run button on each example, in a sandbox - no local files (L15.5, after self-hosting)
    - IDE module [design]
    - config.fusion writes settings [postponed]
    - One console tool build / run / test [postponed]

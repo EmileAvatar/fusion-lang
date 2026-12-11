@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** Task 68 - questions answered (D.273-D.277); the plan below waits for approval; then 69, 71
+- **Next Action:** 68.1 properties (both forms, indexed) - its truth table in files/Classes.md first; then 68.3, 68.4, then 69, 71
 
 ---
 
@@ -20,15 +20,10 @@ Order: 70 (copying and settings - mostly small, settings already decided) -> 68 
 comments) -> 71 (string kinds - design first). Each task shipped on its own (Rule 7, `--full` at the end
 of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
 
-#### Task 68 Classes completed - in detail (2026-12-11, for approval)
+#### Task 68 Classes completed - in detail (2026-12-11, approved)
 - **Settings:** none - unless Q.142 B (`[classes] overrideDefault`)
 - **Answered 2026-12-11** (D.273-D.277): Q.139 A and B, Q.140 B, Q.141 A, Q.142 A, Q.143 A (`->` or `:` in the type)
 - Order: 68.2 (smallest), 68.1, 68.3, 68.4; each shipped on its own, `--full` at the end
-- **68.2 A constant in a class is static** (CLS.012, Q.141)
-	- `const` in a class: one value, `Ship.MAX_CREW`; inside the class by name; from an object `ship.MAX_CREW` too
-	  (as statics today); `static` optional (D.275)
-	- Tests: read in and outside the class, in a static and an object method, change it - an error; folded while
-	  compiling like a module const (62.1)
 - **68.1 Properties** (CLS.011, D.273, D.274) - both forms: `public string Name { get; set; }` and
 	  `property Name: string { get; set; }`; indexed ones (`public Item Items[int index]`) now too
 	- `{ get; set; }` - a hidden field; `private set` / `protected set` - written only inside; `get` / `set` bodies with

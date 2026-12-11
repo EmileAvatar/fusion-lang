@@ -1,0 +1,14 @@
+class Ship
+    public const int MAX_CREW = 100                     // the same as static const - `static` optional
+    public const int CREW_AND_GUESTS = MAX_CREW * 2     // known while compiling
+    public const string KIND = "ship"
+    public int crew = 5
+
+    public int function room() : MAX_CREW - crew        // its bare name inside the class
+
+void function main()
+    Ship s = Ship()
+    int[Ship.MAX_CREW] seats                            // a size, as a module const
+    seats[0] = 1
+    print("{@1} {@2} {@3}", Ship.MAX_CREW, Ship.CREW_AND_GUESTS, Ship.KIND)   // 100 200 ship
+    print("{@1} {@2} {@3}", s.room(), s.MAX_CREW, seats.length)               // 95 100 100

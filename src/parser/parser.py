@@ -1508,6 +1508,11 @@ class Parser:
             size = None
             if self.check(TokenType.IDENTIFIER) and self.peek(1).type == TokenType.RBRACKET:
                 size = self.advance().value       # int[BUFFER] - a const, worked out while compiling (62.1, D.237)
+            elif self.check(TokenType.IDENTIFIER) and self.peek(1).type == TokenType.DOT \
+                    and self.peek(2).type == TokenType.IDENTIFIER and self.peek(3).type == TokenType.RBRACKET:
+                owner = self.advance().value      # int[Ship.MAX_CREW] - a class's const (68.2, D.275)
+                self.advance()
+                size = f'{owner}.{self.advance().value}'
             elif not self.check(TokenType.RBRACKET):
                 size_token = self.consume(TokenType.INTEGER, f"Array size must be a whole number or a const, "
                                                              f"e.g. {example}")
@@ -3227,9 +3232,8 @@ class Parser:
                     is_const = True
                 else:
                     is_static = True
-            if is_const and not is_static:
-                raise ParserError(self.previous(), "In a class, 'const' goes with 'static' - "
-                                                   "const static Car CAR = Car()")
+            if is_const:
+                is_static = True        # a constant in a class is static; the word `static` optional (68.2, D.275)
             if (self.check(TokenType.IDENTIFIER) and self.peek().value in ('constructor', name)
                     and self.peek(1).type == TokenType.LPAREN):
                 start = self.advance()

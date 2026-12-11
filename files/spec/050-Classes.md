@@ -22,6 +22,9 @@
 **Statics (Task 32.2c, built - files/Classes.md section 3):**
 - `static` fields belong to the class - one for the whole program, read as `Car.count` (or `count` inside Car)
 - `const static` ones are set only in the class's set-up
+- A `const` in a class is static by itself - `static` optional (68.2, D.275); one made only of written values and
+  other such constants is worked out while compiling, as a module const (`int[Ship.MAX_CREW]`)
+- Any static may also be read through an object of its class or a child class (`ship.MAX_CREW`)
 - Three set-up forms, run in this order before `main`:
   - **A** `public const static Car CAR = new Car()`
   - **B** `= new Car() { CAR3.speed = 4 }` - a block that changes only its own field and reads statics already set up

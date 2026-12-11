@@ -505,7 +505,7 @@ then each point is decided and solved completely. One line per section and per l
 <a id="task-68"></a>
 #### 68 Classes completed (user, 2026-12-06) [ ] [index](#index)
 	[ ] 68.1 Properties: `property Name: type { get; set; }`, computed and indexed ones (CLS.011)
-	[ ] 68.2 A constant in a class is always static (CLS.012)
+	[DONE] 68.2 A constant in a class is always static (CLS.012): `static` optional; `Ship.MAX_CREW`, bare inside, `ship.MAX_CREW` (any static, through a child too); folded while compiling when made of constants (`int[Ship.MAX_CREW]`); changed - an error. tests/test_class_consts.py, example syntax_class_consts
 	[ ] 68.3 `virtual` - reserved today; decide its job (CLS.018)
 	[ ] 68.4 Callbacks and events (MOD.007)
 		- strict mode: no limit on callbacks (D.277 - a hot-path matter, 42.23)
@@ -1237,6 +1237,12 @@ Each time a task or section is finished, this list is checked for items the curr
 		[ ] L15.4 HTML reference cards (user, 2026-11-27) - listed on files/tutorial/special/reference.html (Task 64) - started: files/tutorial/special/DataStructures.html (the first) - one page per topic, as files/tutorial/special/FusionTypes.html: 1. what the
 			sheet explains, 2. an index table with a description and columns that tell the kinds apart, 3. each
 			item; for what is built and what is coming - first the data structures (R11.9)
+		[POSTPONED - after self-hosting (Task 35)] L15.5 Run the examples on the site (user, 2026-12-11): a "Run" button
+			on each example, as w3schools / OneCompiler do - edit the code, run it, see the output on the page, so the
+			examples become interactive. Security first: the program runs in a sandbox - no reading or writing local
+			files, nor the files where it runs, no network, limits on time and memory. Ways to weigh then: the
+			self-hosted compiler and the program built to WebAssembly in the browser (nothing leaves the reader's
+			machine), or a locked-down server that builds and runs it (R13 - VMs, containers, untrusted input)
 	L16 Compiler optimisation - after self-hosting, profiled first (user, 2026-11-14: "we profile the heck out of it", no pre-optimising)
 		[POSTPONED - after self-hosting] L16.0 Profile Fusion against Goose's benchmarks (user, 2026-11-23):
 			https://aardappel.github.io/goose/bench/results.html - the goal: nanosecond performance. Until then, tune

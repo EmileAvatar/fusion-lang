@@ -226,11 +226,8 @@ class SemanticAnalyzer:
         source_errors, source_warnings = source_rules(ast, self.source_config, self.strict)   # 70.6, 70.8
         self.errors.extend(source_errors)
         self.warnings.extend(source_warnings)
-        self.errors.extend(fold_constants(ast))        # consts worked out while compiling (62.1, D.237)
         from .copies import expand_copies
         self.errors.extend(expand_copies(ast, self.copy_mode))   # copy(x) / copyDeep(x) -> byVal x (70.1)
-        from .enum_fields import ConstantValues
-        self.type_checker.const_values = ConstantValues(ast)     # an assert of constants (62.2, D.238)
 
         # The Currency module (47.2b, D.186): Currency.fusion added when money is used - first, so every
         # pass after this treats it as the program's own class
@@ -257,6 +254,10 @@ class SemanticAnalyzer:
         self.warnings.extend(parent_warnings)
         # A class's statics (Task 32.2c): module variables and a set-up function per class
         self.errors.extend(expand_statics(ast))
+        # consts worked out while compiling (62.1, D.237) - after the statics, so a class's const folds too (68.2)
+        self.errors.extend(fold_constants(ast))
+        from .enum_fields import ConstantValues
+        self.type_checker.const_values = ConstantValues(ast)     # an assert of constants (62.2, D.238)
         # Form B on any variable (Task 32.2d): a local's set-up block runs right after it
         self.errors.extend(expand_setup_blocks(ast))
         mark_storage_calls(ast)         # m.setStorage(...) right after its declaration (45.15, D.147)

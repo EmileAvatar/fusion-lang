@@ -1863,6 +1863,25 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             expr = expr.object if isinstance(expr, MemberExpr) else expr.array
         return self.is_class(getattr(expr, 'inferred_type', None))
 
+    def _static_through_object(self, node: MemberExpr, struct):
+        """`ship.MAX_CREW` - a static of the object's class (or a parent's) read through an
+        object (68.2, D.275): the static's own variable; a const one can't be changed."""
+        seen = set()
+        while struct is not None and struct.name not in seen:
+            seen.add(struct.name)
+            field_decl = next((f for f in struct.static_fields if f.name == node.member), None)
+            if field_decl is not None:
+                if field_decl.is_const and getattr(self, '_assign_target', None) is node:
+                    self.errors.append(SemanticError(
+                        f"'{struct.name}.{node.member}' is const - it can't be changed",
+                        node.location))
+                node.static_read = IdentifierExpr(location=node.location,
+                                                  name=f'{struct.name}.{node.member}')
+                return self.visit(node.static_read)
+            parent = getattr(struct, 'class_parent', None)
+            struct = self.struct_named(parent) if parent else None
+        return None
+
     def _check_static_access(self, name: str, symbol, location) -> None:
         """A private static (the default for a field) is used only by its class's own
         functions and set-up (Task 32.2c)."""
@@ -3175,6 +3194,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if member_type is not None:
             self._check_private_field(node, struct)
             return member_type
+        static = self._static_through_object(node, struct)
+        if static is not None:
+            return static
 
         self.errors.append(SemanticError(
             f"Struct '{struct.name}' has no field '{node.member}' (its fields: "
@@ -3372,7 +3394,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Args:
             node: Assignment statement node
         """
-        if node.compound:                                   # `c += 5`, `i++` (Task 66.1, 66.2, D.247)
+        self._assign_target = node.target                  # `ship.MAX_CREW = 5` - an error (68.2)
+        if node.compound:                                 # `c += 5`, `i++` (Task 66.1, 66.2, D.247)
             name = getattr(self._typed_once(node.target), 'name', None)
             if node.compound in ('++', '--') and name is not None \
                     and name not in ('int', 'long', 'short', 'byte', 'int128', 'int256'):

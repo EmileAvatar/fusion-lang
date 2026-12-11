@@ -8544,3 +8544,10 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
   callbacks (68.4) get their strict rules when they are built
 - **Afterwards:** FEATURES "Later" checked (Rule 1.6); Decisions MEM.008, SET.019, SET.022 (part), SYN.038, D.244,
   D.249, D.250 lines to [BUILT]; spec, SYNTAX_REFERENCE examples, showcase, FeatureTree
+
+#### 68.2 A constant in a class is static - the plan (done 2026-12-11)
+- **68.2 A constant in a class is static** (CLS.012, Q.141)
+	- `const` in a class: one value, `Ship.MAX_CREW`; inside the class by name; from an object `ship.MAX_CREW` too
+	  (as statics today); `static` optional (D.275)
+	- Tests: read in and outside the class, in a static and an object method, change it - an error; folded while
+	  compiling like a module const (62.1)

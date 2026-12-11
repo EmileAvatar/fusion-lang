@@ -2061,6 +2061,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         """
         if getattr(node, 'length_call', None) is not None:
             return self.visit(node.length_call)       # x.length, x.len (Task 30.8)
+        if getattr(node, 'static_read', None) is not None:
+            return self.visit(node.static_read)       # ship.MAX_CREW - the class's static (68.2)
         if getattr(node, 'fusion_type_value', None) is not None:
             return self.fusion_type_code(*node.fusion_type_value)     # FusionType.INT.max (47.4)
         if getattr(node, 'enum_field', None):

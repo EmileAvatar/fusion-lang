@@ -759,10 +759,10 @@ class Ship implements Movable, Damageable {
     property Speed: float { get; set; }
     property Health: float { get; set; }
 
-    // [designed] Class constants are static automatically
+    // [built] Class constants are static automatically - Ship.MAX_SPEED, or ship.MAX_SPEED (68.2)
     public const float MAX_SPEED = 1000.0
 
-    // [designed] A static field: one for the whole class
+    // [built] A static field: one for the whole class
     private static int shipCount = 0
 
     // [designed] Private instance fields
