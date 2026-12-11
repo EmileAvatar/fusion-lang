@@ -30,6 +30,7 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
+Earlier: Q.144-Q.148 (Task 69 - A in each: built-in annotations only, `/** */` doc comments, `#Region` any case - not closed a warning, `'''` a block of text, comment levels sort `--docs` / `--todo`) answered 2026-12-11: Decisions.md D.280-D.284.
 Earlier: Q.139-Q.143 (Task 68 - properties A and B, indexed ones now, a class const static, `virtual` A, events A with `->` or `:`) answered 2026-12-11: Decisions.md D.273-D.277.
 Earlier: Q.138 (a chain on several lines - A, a line starting with `.` or `?.` continues the one before) answered 2026-12-10: Decisions.md D.271.
 Earlier: Q.137 (`?` after a call - A, the mark (`[errors] markFailing`), and C, a default (`[errors] fallback`, off by default)) answered 2026-12-08: Decisions.md D.269.
@@ -80,6 +81,6 @@ namespaces) answered 2026-11-12: Decisions.md D.136, FEATURES Task 57. Q.014 (a 
 parameter mark) answered 2026-11-14: no mark - every object may be null (D.138, D.117). Q.001-Q.012
 answered 2026-11-07: Decisions.md D.103, D.113-D.124, the Decisions.md status PARTIAL; FEATURES
 48.10-48.12, 50.4, 51.5, 52.6-52.7, 42.29, Task 53 (the Core language and the name). Q.015-Q.020
-(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.144.
+(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.149.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

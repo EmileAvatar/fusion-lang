@@ -1,0 +1,22 @@
+@deprecated("use area() instead")
+int function oldArea(int w, int h)
+    return w * h
+
+int function area(int w, int h) : w * h
+
+class Ship
+    @deprecated("use crewCount")
+    public int crew = 3
+    public int crewCount = 3
+
+    @todo("make it faster")
+    public void function sail()
+        print("sailing")
+
+void function main()
+    int a = oldArea(2, 3)          // warning: 'oldArea' is deprecated: use area() instead
+    int b = area(2, 3)
+    print("{a} {b}")
+    Ship s = Ship()
+    print("{s.crew}")              // warning: 'Ship.crew' is deprecated: use crewCount
+    s.sail()                       // @todo warns nothing - python main.py prog.fusion --todo lists it

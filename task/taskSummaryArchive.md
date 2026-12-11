@@ -8581,3 +8581,8 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
   SYNTAX_REFERENCE examples, showcase, the editors' grammar if a keyword is added (`event`), FeatureTree
 - **68 Classes completed:** properties (CLS.011), a class constant always static (CLS.012), `virtual`'s job (CLS.018 -
   a question), callbacks and events (MOD.007 - design questions first). Settings: none expected
+
+#### 69.1 Annotations (2026-12-11, done)
+- **69.1 Annotations:** the lexer reads `@name` / `@name(args)` before a declaration; the parser keeps them on
+  the node (`annotations`); `@deprecated("why")` - a warning at each use naming why; `@todo("what")` - for
+  `--todo`; an unknown name an error listing the known ones. Tests both ways; spec 130 table; example

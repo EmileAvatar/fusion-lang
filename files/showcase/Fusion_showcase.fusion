@@ -1202,10 +1202,20 @@ extern "C" int function abs(int x)
  */
 double function distance(Point a, Point b) : sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2)
 
-// [designed] Regions: sections an editor can fold
+// [designed] Regions: sections an editor can fold - any case (#region too), Fusion writes Region; one not
+//            closed a warning (D.282)
 #Region Helpers
 int function helper() : 1
 #End Region
+
+// [built] Annotations (D.280): @deprecated("why") - a warning at each use; @todo("what") - listed by --todo
+@deprecated("use helper()")
+int function oldHelper() : 1
+
+// [designed] Comment levels (D.284): --docs writes doc comments (a WHY: one in a Why part); --todo lists
+//            // TODO, @todo and @deprecated
+
+// [rejected] ''' comment blocks - ''' is a block of text (D.283); /* */ is the block comment
 
 // [designed] Single-quote comments - disabled for now: they clash with char literals
 

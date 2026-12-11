@@ -208,9 +208,9 @@ Syntax
    - Extension methods, overloading [design]
    - Copy with changes, tuples [design]   a with { x = 5 }
    - Evaluation order [design]       operands in written order
-   - @annotations [planned]          Task 69
-   - #Region, doc comments [design]
-   - ''' comment blocks, comment levels [design]
+   - @annotations [built]            @deprecated("why") a warning at each use, @todo("what") (69.1, D.280)
+   - #Region, doc comments [planned]  /** */ with @param / @return, --docs; #Region any case (69.2, D.281, D.282)
+   - Comment levels [planned]        --docs and --todo sort them (69.3, D.284); ''' a text block, not a comment (D.283)
    - Semicolons, other languages' syntax [design]
    - Minimum name length [built]     in strict mode ([source] minNameLength)
    - Null checks forced [built]      in strict mode: `.` on a maybe-null object unchecked an error (70.5)

@@ -292,6 +292,8 @@ def expand_statics(program: ProgramNode) -> List[SemanticError]:
                 _walk(value, inside(c.name, f"'{f.name}'"))
                 variable.initializer, variable.is_const = value, True
             variable.is_static, variable.static_of = True, c.name
+            if getattr(f, 'annotations', None):      # @deprecated on a static (69.1)
+                variable.annotations = f.annotations
             variable.static_const, variable.is_public = f.is_const, not f.is_private
             variable.static_private = f.is_private
             variable.static_internal = getattr(f, 'is_internal', False)     # Task 32.2h

@@ -200,6 +200,7 @@ class TokenType(Enum):
     DOT = auto()            # .
     QUESTION = auto()       # ?
     SEMICOLON = auto()      # ;  only between a property's accessors: { get; set; } (68.1, D.273)
+    AT = auto()             # @  before an annotation: @deprecated("why") (69.1, D.280)
 
     # ============================================================
     # LITERALS (4 tokens)
@@ -379,5 +380,5 @@ class Token:
             TokenType.LPAREN, TokenType.RPAREN, TokenType.LBRACKET,
             TokenType.RBRACKET, TokenType.LBRACE, TokenType.RBRACE,
             TokenType.COMMA, TokenType.COLON, TokenType.DOT, TokenType.QUESTION,
-            TokenType.SEMICOLON
+            TokenType.SEMICOLON, TokenType.AT
         }

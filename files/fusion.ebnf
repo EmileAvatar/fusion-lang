@@ -59,7 +59,11 @@ import_item = [ string_literal "." ] module_path
 named_import = identifier [ "as" identifier ] ;
 module_path = identifier { "." identifier } ;
 
-top_level =
+(* An annotation goes right before a declaration (69.1, D.280) - built-in ones only: @deprecated("why") a
+   warning at each use, @todo("what") listed by --todo; any other name, or one before a statement, an error *)
+annotation = "@" identifier [ "(" [ string_literal ] ")" ] { NEWLINE } ;
+
+top_level = { annotation }
       [ visibility ] ( [ "static" ] function_declaration
                      | class_declaration
                      | struct_declaration
@@ -427,13 +431,14 @@ class_declaration =
 interface_name = identifier [ "<" type { "," type } ">" ] ;
 
 (* Fields are private and functions public when nothing is written (Classes.md 1) *)
-class_member =
+class_member = { annotation } class_member_kind | "static" block ;   (* form C - the class's static set-up (32.2c) *)
+
+class_member_kind =
       [ access ] constructor
     | [ access ] { "override" | "sealed" | "abstract" } method   (* virtual: an error - every function can be overridden *)
     | [ access ] [ "nocopy" | "noshare" ] { "const" | "static" } field
     | [ access ] [ "override" | "sealed" | "abstract" | "static" ] property_declaration   (* public when nothing is written; static, abstract: 68.5 *)
-    | [ access ] "event" function_type identifier   (* 68.4, D.277: += / -= handlers; only the class fires it *)
-    | "static" block ;                         (* form C - the class's static set-up (32.2c) *)
+    | [ access ] "event" function_type identifier ;  (* 68.4, D.277: += / -= handlers; only the class fires it *)
 
 access = "public" | "private" | "internal" | "protected" ;
 
@@ -471,7 +476,7 @@ struct_declaration =
     | "{" { struct_member [ "," ] } "}" )
     [ end_marker "struct" ] ;
 
-struct_member = struct_field | function_declaration ;
+struct_member = { annotation } ( struct_field | function_declaration ) ;
 
 (* byRef: a List / Map shared when the struct is copied (32.10a); a default is a constant *)
 struct_field = [ "byRef" ] type identifier [ "=" expression ] ;

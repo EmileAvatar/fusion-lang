@@ -515,7 +515,7 @@ class TestErrorHandling:
 
     def test_invalid_character_error(self):
         """Test error on invalid character."""
-        source = "int x = 5 @ 3"  # @ is not a valid operator
+        source = "int x = 5 $ 3"  # $ is not a valid character (@ is a token since 69.1 - annotations)
 
         with pytest.raises(LexerError) as exc_info:
             lex(source)

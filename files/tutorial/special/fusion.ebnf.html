@@ -57,7 +57,7 @@ pre { margin: 0; padding: 10px 14px; background: var(--code-bg); border-top: 1px
 <!-- /fusion-sheet-bar -->
 <header id="top"><h1>Fusion grammar</h1>
 <p class="sub">files/fusion.ebnf, one card per entry - written by tools/ebnf_html.py; do not edit by hand. A task links to files/FEATURES.md (a finished one to the archive), a decision to Decisions.md.</p>
-<div class="legend"><span><i class="dot built"></i>built (91)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
+<div class="legend"><span><i class="dot built"></i>built (93)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
 <div class="intro">Fusion Programming Language - EBNF Grammar
 
 No version number until the compiler hosts itself (FEATURES 35.7).
@@ -77,7 +77,7 @@ semicolons - a statement ends at the end of its line.</div>
 <nav><a class="sec" href="#layout-and-block-styles">Layout and block styles</a>
 <div class="rules"><a href="#layout-and-block-styles-block">block</a>, <a href="#layout-and-block-styles-end-marker">end_marker</a></div>
 <a class="sec" href="#program">Program</a>
-<div class="rules"><a href="#program-program">program</a>, <a href="#program-program">script_statement</a>, <a href="#program-namespace-line">namespace_line</a>, <a href="#program-namespace-line">module_line</a>, <a href="#program-import-statement">import_statement</a>, <a href="#program-import-statement">import_item</a>, <a href="#program-import-statement">named_import</a>, <a href="#program-import-statement">module_path</a>, <a href="#program-top-level">top_level</a>, <a href="#program-visibility">visibility</a>, <a href="#program-module-variable">module_variable</a></div>
+<div class="rules"><a href="#program-program">program</a>, <a href="#program-program">script_statement</a>, <a href="#program-namespace-line">namespace_line</a>, <a href="#program-namespace-line">module_line</a>, <a href="#program-import-statement">import_statement</a>, <a href="#program-import-statement">import_item</a>, <a href="#program-import-statement">named_import</a>, <a href="#program-import-statement">module_path</a>, <a href="#program-annotation">annotation</a>, <a href="#program-top-level">top_level</a>, <a href="#program-visibility">visibility</a>, <a href="#program-module-variable">module_variable</a></div>
 <a class="sec" href="#functions">Functions</a>
 <div class="rules"><a href="#functions-function-declaration">function_declaration</a>, <a href="#functions-function-name">function_name</a>, <a href="#functions-result-type">result_type</a>, <a href="#functions-parameter-list">parameter_list</a>, <a href="#functions-parameter">parameter</a>, <a href="#functions-parameter-name">parameter_name</a>, <a href="#functions-passing">passing</a>, <a href="#functions-type-parameters">type_parameters</a>, <a href="#functions-type-parameters">type_parameter</a></div>
 <a class="sec" href="#types">Types</a>
@@ -91,7 +91,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#literals">Literals</a>
 <div class="rules"><a href="#literals-literal">literal</a>, <a href="#literals-integer-literal">integer_literal</a>, <a href="#literals-float-literal">float_literal</a>, <a href="#literals-float-literal">exponent</a>, <a href="#literals-string-literal">string_literal</a>, <a href="#literals-string-literal">interpolation</a>, <a href="#literals-char-literal">char_literal</a>, <a href="#literals-boolean-literal">boolean_literal</a>, <a href="#literals-array-literal">array_literal</a>, <a href="#literals-escape-sequence">escape_sequence</a>, <a href="#literals-digits">digits</a>, <a href="#literals-digits">digit</a>, <a href="#literals-digits">hex_digit</a>, <a href="#literals-digits">binary_digit</a>, <a href="#literals-digits">octal_digit</a></div>
 <a class="sec" href="#classes">Classes</a>
-<div class="rules"><a href="#classes-class-declaration">class_declaration</a>, <a href="#classes-interface-name">interface_name</a>, <a href="#classes-class-member">class_member</a>, <a href="#classes-access">access</a>, <a href="#classes-constructor">constructor</a>, <a href="#classes-method">method</a>, <a href="#classes-field">field</a></div>
+<div class="rules"><a href="#classes-class-declaration">class_declaration</a>, <a href="#classes-interface-name">interface_name</a>, <a href="#classes-class-member">class_member</a>, <a href="#classes-class-member-kind">class_member_kind</a>, <a href="#classes-access">access</a>, <a href="#classes-constructor">constructor</a>, <a href="#classes-method">method</a>, <a href="#classes-field">field</a></div>
 <a class="sec" href="#interfaces">Interfaces</a>
 <div class="rules"><a href="#interfaces-interface-declaration">interface_declaration</a>, <a href="#interfaces-interface-member">interface_member</a></div>
 <a class="sec" href="#structs">Structs</a>
@@ -187,6 +187,16 @@ Task 63 (D.241-D.243): some names - in { } or Python&#x27;s from ... import; `as
 <span class="rule">named_import</span> <span class="o">=</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;as&quot;</span> <span class="nt">identifier</span> <span class="o">]</span> <span class="o">;</span>
 <span class="rule">module_path</span> <span class="o">=</span> <span class="nt">identifier</span> <span class="o">{</span> <span class="s">&quot;.&quot;</span> <span class="nt">identifier</span> <span class="o">}</span> <span class="o">;</span></pre>
 </div>
+<div class="card" id="program-annotation">
+<div class="head">
+<a class="task" href="../../FEATURES.md#task-69">69.1</a>
+<span class="status built">built</span>
+<div class="comment">An annotation goes right before a declaration (69.1, D.280) - built-in ones only: @deprecated(&quot;why&quot;) a
+   warning at each use, @todo(&quot;what&quot;) listed by --todo; any other name, or one before a statement, an error</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">annotation</span> <span class="o">=</span> <span class="s">&quot;@&quot;</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;(&quot;</span> <span class="o">[</span> <span class="nt">string_literal</span> <span class="o">]</span> <span class="s">&quot;)&quot;</span> <span class="o">]</span> <span class="o">{</span> <span class="nt">NEWLINE</span> <span class="o">}</span> <span class="o">;</span></pre>
+</div>
 <div class="card" id="program-top-level">
 <div class="head">
 <a class="task" href="../../FEATURES.md#task-29">29.3</a>
@@ -194,7 +204,7 @@ Task 63 (D.241-D.243): some names - in { } or Python&#x27;s from ... import; `as
 <div class="comment">Task 29.3</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">top_level</span> <span class="o">=</span>
+<pre><span class="rule">top_level</span> <span class="o">=</span> <span class="o">{</span> <span class="nt">annotation</span> <span class="o">}</span>
       <span class="o">[</span> <span class="nt">visibility</span> <span class="o">]</span> <span class="o">(</span> <span class="o">[</span> <span class="s">&quot;static&quot;</span> <span class="o">]</span> <span class="nt">function_declaration</span>
                      <span class="o">|</span> <span class="nt">class_declaration</span>
                      <span class="o">|</span> <span class="nt">struct_declaration</span>
@@ -962,13 +972,21 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <div class="comment">Fields are private and functions public when nothing is written (Classes.md 1)</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">class_member</span> <span class="o">=</span>
+<pre><span class="rule">class_member</span> <span class="o">=</span> <span class="o">{</span> <span class="nt">annotation</span> <span class="o">}</span> <span class="nt">class_member_kind</span> <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="nt">block</span> <span class="o">;</span>   <span class="c">(* form C - the class&#x27;s static set-up (32.2c) *)</span></pre>
+</div>
+<div class="card" id="classes-class-member-kind">
+<div class="head">
+<a class="task" href="../../../Decisions.md">D.277</a>
+<span class="status built">built</span>
+<div class="comment">virtual: an error - every function can be overridden public when nothing is written; static, abstract: 68.5 68.4, D.277: += / -= handlers; only the class fires it</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">class_member_kind</span> <span class="o">=</span>
       <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="nt">constructor</span>
     <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="o">{</span> <span class="s">&quot;override&quot;</span> <span class="o">|</span> <span class="s">&quot;sealed&quot;</span> <span class="o">|</span> <span class="s">&quot;abstract&quot;</span> <span class="o">}</span> <span class="nt">method</span>   <span class="c">(* virtual: an error - every function can be overridden *)</span>
     <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;nocopy&quot;</span> <span class="o">|</span> <span class="s">&quot;noshare&quot;</span> <span class="o">]</span> <span class="o">{</span> <span class="s">&quot;const&quot;</span> <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="o">}</span> <span class="nt">field</span>
     <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;override&quot;</span> <span class="o">|</span> <span class="s">&quot;sealed&quot;</span> <span class="o">|</span> <span class="s">&quot;abstract&quot;</span> <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="o">]</span> <span class="nt">property_declaration</span>   <span class="c">(* public when nothing is written; static, abstract: 68.5 *)</span>
-    <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="s">&quot;event&quot;</span> <span class="nt">function_type</span> <span class="nt">identifier</span>   <span class="c">(* 68.4, D.277: += / -= handlers; only the class fires it *)</span>
-    <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="nt">block</span> <span class="o">;</span>                         <span class="c">(* form C - the class&#x27;s static set-up (32.2c) *)</span></pre>
+    <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="s">&quot;event&quot;</span> <span class="nt">function_type</span> <span class="nt">identifier</span> <span class="o">;</span>  <span class="c">(* 68.4, D.277: += / -= handlers; only the class fires it *)</span></pre>
 </div>
 <div class="card" id="classes-access">
 <div class="head">
@@ -1056,7 +1074,7 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <div class="comment">&nbsp;</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">struct_member</span> <span class="o">=</span> <span class="nt">struct_field</span> <span class="o">|</span> <span class="nt">function_declaration</span> <span class="o">;</span></pre>
+<pre><span class="rule">struct_member</span> <span class="o">=</span> <span class="o">{</span> <span class="nt">annotation</span> <span class="o">}</span> <span class="o">(</span> <span class="nt">struct_field</span> <span class="o">|</span> <span class="nt">function_declaration</span> <span class="o">)</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="structs-struct-field">
 <div class="head">

@@ -308,6 +308,10 @@
           "example": "08_classes/syntax_events"
         },
         {
+          "title": "Fusion Annotations",
+          "example": "08_classes/syntax_annotations"
+        },
+        {
           "title": "Fusion Enums",
           "example": "06_match_and_enums/syntax_enums"
         },

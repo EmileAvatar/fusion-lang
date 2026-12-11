@@ -96,6 +96,7 @@ DELIMITERS: Dict[str, TokenType] = {
     ';': TokenType.SEMICOLON,     # { get; set; } (68.1)
     '.': TokenType.DOT,
     '?': TokenType.QUESTION,
+    '@': TokenType.AT,            # @deprecated("why") (69.1)
 }
 
 

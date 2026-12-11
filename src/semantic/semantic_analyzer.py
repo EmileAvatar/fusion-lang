@@ -444,6 +444,8 @@ class SemanticAnalyzer:
         # Properties (68.1): each use becomes its get / set call before the passes below
         from .properties import lower_properties
         lower_properties(ast)
+        from .annotations import check_deprecated
+        self.warnings.extend(check_deprecated(ast))   # @deprecated - a warning at each use (69.1, D.280)
 
         # Return success if no errors
         # Ways of handling errors the project turned off (Task 26.5)

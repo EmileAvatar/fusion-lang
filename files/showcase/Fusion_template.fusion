@@ -95,6 +95,9 @@ void function main(<(nothing) | string... args>)
 //   (nothing): may be extended; abstract: never made itself; sealed: never extended
 //   extends (or inherits): one parent (32.7)
 
+    // Any member, or anything at the top level: annotations right before it (69.1, D.280)
+    //   <annotation: (nothing) | @deprecated[("why")] | @todo("what")>
+
     // A field - (nothing) visibility: private
     <visibility> <copying: (nothing) | nocopy | noshare> <Type> <Name> [= <value>] [{ <set-up statements> }]
     //   nocopy: the object can't be copied unless the class is Cloneable (D.034)

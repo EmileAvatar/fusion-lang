@@ -8,11 +8,13 @@
 - [Multi-Line Comments](#multi-line-comments)
 - [Region Blocks](#region-blocks)
 - [Documentation Comments](#documentation-comments)
+- [Annotations](#annotations)
 
 ## Comments and Code Organization
 
 **Status:** [PARTLY] `//` and `/* */` comments are built (01-04, SYN.029); `'` comments postponed (SYN.031);
-region blocks and documentation comments designed (SYN.032); `'''` comment blocks and comment levels designed (SYN.036)
+region blocks and documentation comments designed (SYN.032 - D.281, D.282); annotations `@deprecated` / `@todo`
+built (69.1, D.280); comment levels designed (SYN.036, D.284); `'''` is a block of text, never a comment (D.283)
 
 Description: Code documentation and organizational features.
 
@@ -152,5 +154,52 @@ float function calculateDistance(float x1, float y1, float x2, float y2)
     float dy = y2 - y1
     return sqrt(dx * dx + dy * dy)
 ```
+
+### Annotations
+
+Description: a mark right before a declaration (69.1, D.280) - built-in ones only for now; more may be added
+(your own with the capability permissions, R13.2).
+
+```
+@deprecated("use area() instead")
+int function oldArea(int w, int h)
+    return w * h
+
+class Ship
+    @deprecated("use crewCount")
+    public int crew = 3
+    @todo("make it faster")
+    public void function sail()
+        print("sailing")
+```
+
+| Annotation | What it does |
+|---|---|
+| `@deprecated` / `@deprecated("why")` | a warning at each use: `'oldArea' is deprecated: use area() instead` |
+| `@todo("what")` | nothing while compiling; listed by `--todo` (69.3, D.284) |
+
+**Truth table** - each row a test in `tests/test_annotations.py`:
+
+| # | Written | Result |
+|---|---|---|
+| 1 | a `@deprecated` function called | a warning at the call, naming why |
+| 2 | a `@deprecated` class written as a type and made (`Box b = Box()`) | one warning on that line |
+| 3 | a `@deprecated` field of a class or a struct read | a warning naming `Ship.crew` / `Point.x` |
+| 4 | a `@deprecated` property set and read; no text | a warning at each, without a reason |
+| 5 | a `@deprecated` method called outside its class / inside it | a warning / none |
+| 6 | a `@deprecated` class const or module const read | a warning naming `Ship.OLD_MAX` / `OLD_LIMIT` |
+| 7 | one of two constructors `@deprecated` | a warning only where that one is used |
+| 8 | a `@deprecated` class as a parameter's type | a warning at the parameter |
+| 9 | `@todo("what")` on a method that is called | no warning |
+| 10 | `@pure` - a name Fusion doesn't know | an error listing the known ones |
+| 11 | `@todo` without its text | an error |
+| 12 | a text with `{...}` in it | an error - written as it is |
+| 13 | the same annotation twice on one declaration | an error |
+| 14 | an annotation before a statement inside a function | an error |
+| 15 | an annotation at the end of the file or the class | an error |
+| 16 | an annotation before a class's `static` block | an error |
+| 17 | a program with `@deprecated` uses | built and run; the warnings shown |
+
+---
 
 [< 120 Errors](120-Errors.md) | [Index](index.md) | [131 AutoDocs >](131-AutoDocs.md) <!-- nav -->

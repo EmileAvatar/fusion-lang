@@ -14,6 +14,7 @@ from src.lexer.token import Token, TokenType, SourceLocation
 from src.lexer.literals import decode_char_literal, integer_value
 from src.parser.ast_nodes import *
 from src.parser.properties import EventParsing, PropertyDecl, PropertyParsing, property_names
+from src.parser.annotations import AnnotationParsing
 
 # `byVal a` / `byValue a` - a copy; `byRef a` - shared (Task 32.10a; words, not keywords)
 PASSING_WORDS = {'byVal': True, 'byValue': True, 'byRef': False}
@@ -76,7 +77,7 @@ class ParserError(Exception):
         super().__init__(f"{message} at {token.location}")
 
 
-class Parser(PropertyParsing, EventParsing):
+class Parser(PropertyParsing, EventParsing, AnnotationParsing):
     """Recursive descent parser for Fusion language.
 
     Converts a stream of tokens into an Abstract Syntax Tree (AST).
@@ -1258,6 +1259,9 @@ class Parser(PropertyParsing, EventParsing):
         Raises:
             ParserError: If statement is malformed
         """
+        if self.check(TokenType.AT):                  # 69.1 - on declarations only, for now (D.280)
+            raise ParserError(self.peek(), "An annotation goes right before a declaration - a function, class, "
+                                           "struct, field or property - not a statement inside a function")
         # `exit loop` / `exit loop outer` - in a loop's check (Task 56.4, D.215)
         if self.check(TokenType.IDENTIFIER) and self.peek().value == 'exit' and self.peek(1).type == TokenType.LOOP:
             start = self.advance()
@@ -2557,6 +2561,9 @@ class Parser(PropertyParsing, EventParsing):
 
         script: list = []                 # statements at the top of a script, in order (Task 58.1, D.222)
         while not self.is_at_end():
+            annotations = self.read_annotations()          # @deprecated("why") (69.1, D.280)
+            if annotations and (self.is_at_end() or self._top_level_statement_start()):
+                self.annotation_misplaced(annotations, "a statement or the end of the file")
             if self.check(TokenType.IDENTIFIER) and self.peek().value == 'Fusion' \
                     and self.peek(1).type == TokenType.DOT and self.peek(2).value == 'Settings':
                 raise ParserError(self.peek(), "Fusion.Settings must be first in the file - before the imports and "
@@ -2576,6 +2583,9 @@ class Parser(PropertyParsing, EventParsing):
                 raise ParserError(self.peek(), "'module' comes right after the namespace line (or "
                                                "first) - before the imports")
             decl = self.parse_declaration()
+            if annotations and not decl:
+                self.annotation_misplaced(annotations, "this")
+            self.attach_annotations([decl] if decl else [], annotations)
             if decl:
                 declarations.append(decl)
                 # Types and functions are public unless written otherwise; module variables
@@ -3134,7 +3144,11 @@ class Parser(PropertyParsing, EventParsing):
                     f"its only one; a method needs its return type first: void function "
                     f"move(int dx)"
                 )
+            annotations = self.read_annotations()        # @deprecated on a field or method (69.1)
+            if annotations and (self.check(closing) or self.is_at_end()):
+                self.annotation_misplaced(annotations, "the end of the struct")
             item = self.parse_struct_field()
+            self.attach_annotations([item], annotations)
             (methods if isinstance(item, FunctionDecl) else fields).append(item)
             # A comma: needed between fields on one line (`{ int x, int y }`); after the last
             # field of a line it isn't needed, and is ignored (Task 32.12, D.093)
@@ -3220,9 +3234,19 @@ class Parser(PropertyParsing, EventParsing):
         static_fields, static_methods, static_block = [], [], None
         properties = {}                            # 68.1 - name -> PropertyInfo
         events = {}                                # 68.4 - name -> EventInfo
+        pending = None                             # 69.1 - a member's annotations, put on what it added
+        member_lists = (fields, methods, static_fields, static_methods)
+        constructor_annotations = {}
         while True:
             while self.match(TokenType.NEWLINE):
                 pass
+            self._attach_member_annotations(pending, member_lists, constructors, constructor_annotations)
+            pending = None
+            annotations = self.read_annotations()
+            if annotations:
+                if self.check(closing) or self.is_at_end():
+                    self.annotation_misplaced(annotations, "the end of the class")
+                pending = (annotations, [len(x) for x in member_lists], len(constructors))
             if self.check(closing) or self.is_at_end():
                 break
             # public / private on a member (Task 32.2a): fields private, functions and
@@ -3373,7 +3397,22 @@ class Parser(PropertyParsing, EventParsing):
         # its arguments
         for number, written in enumerate(constructors or [None], start=1):
             decl.methods.append(self._constructor(decl, written, number))
+            self.attach_annotations([decl.methods[-1]], constructor_annotations.get(number - 1))
         return decl
+
+    def _attach_member_annotations(self, pending, member_lists, constructors, constructor_annotations):
+        """A class member's annotations go on everything it added - a field, a method, a property's or
+        an event's methods and hidden field (69.1); none added (a static block) - an error."""
+        if pending is None:
+            return
+        annotations, sizes, constructor_count = pending
+        added = [item for items, size in zip(member_lists, sizes) for item in items[size:]]
+        for index in range(constructor_count, len(constructors)):
+            constructor_annotations[index] = annotations
+        if not added and len(constructors) == constructor_count:
+            raise ParserError(self.previous(), f"An annotation (@{annotations[0].name}) goes right before a "
+                                               f"field, method, constructor or property - not a static block")
+        self.attach_annotations(added, annotations)
 
     def _class_property(self, prop, owner, written, member_words, is_static, copying, fields, methods,
                         properties) -> None:

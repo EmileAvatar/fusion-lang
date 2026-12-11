@@ -32,7 +32,7 @@ Top bar
 |   +-- Fusion Loop Checks (folds)    checks and labels, loopCounter
 |   +-- Fusion Arrays (folds)         arrays, growable, 2 and 3 dimensions
 |   +-- [Fusion Functions]            Functions, Parameters, Lambdas, Any number of values
-|   +-- [Fusion Classes]              Structs, Classes, Interfaces, Inheritance, Properties, Events, Enums
+|   +-- [Fusion Classes]              Structs, Classes, Interfaces, Inheritance, Properties, Events, Annotations, Enums
 |   +-- [Fusion Collections]          Lists, Maps, Generics
 |   +-- [Fusion Errors]               Errors, try / catch, the null guard
 |   +-- [Fusion Programs]             Modules and imports, Namespaces, Scripts, Settings in the code

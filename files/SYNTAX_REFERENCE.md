@@ -2201,6 +2201,38 @@ An event is a list of functions the class owns (D.277): code outside signs one u
 firing does nothing; a handler that takes itself off while the event runs is safe. The handlers return nothing; a
 lambda that reads a local waits for closures.
 
+#### Annotations: `@deprecated` and `@todo`
+
+<!-- example: syntax_annotations | task: 69.1 | folder: 08_classes -->
+```fusion
+@deprecated("use area() instead")
+int function oldArea(int w, int h)
+    return w * h
+
+int function area(int w, int h) : w * h
+
+class Ship
+    @deprecated("use crewCount")
+    public int crew = 3
+    public int crewCount = 3
+
+    @todo("make it faster")
+    public void function sail()
+        print("sailing")
+
+void function main()
+    int a = oldArea(2, 3)          // warning: 'oldArea' is deprecated: use area() instead
+    int b = area(2, 3)
+    print("{a} {b}")
+    Ship s = Ship()
+    print("{s.crew}")              // warning: 'Ship.crew' is deprecated: use crewCount
+    s.sail()                       // @todo warns nothing - python main.py prog.fusion --todo lists it
+```
+An annotation goes right before a declaration - a function, class, struct, enum, field, method, constructor,
+property or constant (D.280). `@deprecated("why")` (the text optional) gives a warning at each use, naming why -
+never inside the deprecated thing itself or its own class; `@todo("what")` marks work still to do. Built-in ones
+only for now: any other `@name`, or one before a statement, is an error that lists the known ones.
+
 #### Form B on any variable: a block right after the value
 
 <!-- example: syntax_setup_blocks | task: 32.2d | folder: 08_classes -->

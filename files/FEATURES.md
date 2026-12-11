@@ -503,7 +503,10 @@ then each point is decided and solved completely. One line per section and per l
 
 <a id="task-69"></a>
 #### 69 Annotations and documentation (user, 2026-12-06) [ ] [index](#index)
-	[ ] 69.1 Annotations `@name(...)` (SYN.035) - the form capability permissions use (R13.2)
+	[DONE] 69.1 Annotations (SYN.035, D.280): `@deprecated("why")` - a warning at each use (a call, a constructor, a
+		field, a property, a const, a type written), never inside its own class; `@todo("what")`; built-in ones only -
+		an unknown one, or one before a statement, an error. tests/test_annotations.py (17), spec 130 truth table;
+		example syntax_annotations (Learn: Fusion Annotations)
 	[ ] 69.2 Documentation comments; `#Region` / `#End Region`; documentation written from them (SYN.032)
 	[ ] 69.3 `'''` comment blocks; comment levels 0-5; coding hints (SYN.036)
 
