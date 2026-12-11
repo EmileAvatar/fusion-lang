@@ -966,7 +966,7 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
       <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="nt">constructor</span>
     <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="o">{</span> <span class="s">&quot;override&quot;</span> <span class="o">|</span> <span class="s">&quot;sealed&quot;</span> <span class="o">|</span> <span class="s">&quot;abstract&quot;</span> <span class="o">}</span> <span class="nt">method</span>   <span class="c">(* virtual: an error - every function can be overridden *)</span>
     <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;nocopy&quot;</span> <span class="o">|</span> <span class="s">&quot;noshare&quot;</span> <span class="o">]</span> <span class="o">{</span> <span class="s">&quot;const&quot;</span> <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="o">}</span> <span class="nt">field</span>
-    <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;override&quot;</span> <span class="o">|</span> <span class="s">&quot;sealed&quot;</span> <span class="o">]</span> <span class="nt">property_declaration</span>   <span class="c">(* public when nothing is written *)</span>
+    <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;override&quot;</span> <span class="o">|</span> <span class="s">&quot;sealed&quot;</span> <span class="o">|</span> <span class="s">&quot;abstract&quot;</span> <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="o">]</span> <span class="nt">property_declaration</span>   <span class="c">(* public when nothing is written; static, abstract: 68.5 *)</span>
     <span class="o">|</span> <span class="o">[</span> <span class="nt">access</span> <span class="o">]</span> <span class="s">&quot;event&quot;</span> <span class="nt">function_type</span> <span class="nt">identifier</span>   <span class="c">(* 68.4, D.277: += / -= handlers; only the class fires it *)</span>
     <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="nt">block</span> <span class="o">;</span>                         <span class="c">(* form C - the class&#x27;s static set-up (32.2c) *)</span></pre>
 </div>
@@ -1274,7 +1274,7 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 </div>
 <div class="card" id="planned-designed-not-built-property-declaration">
 <div class="head">
-<a class="task" href="../../FEATURES.md#task-68">68.1</a>
+<a class="task" href="../../../task/featuresArchive.md">68.1</a>
 <span class="status planned">planned</span>
 <div class="comment">Task 68.1 (D.273, D.274): properties - two forms, the same thing. Each is a get_Name / set_Name pair;
    with no bodies Fusion keeps the value (a hidden field), and only then may it take a value.

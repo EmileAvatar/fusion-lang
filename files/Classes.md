@@ -318,7 +318,8 @@ written (as a function); `private set` / `protected set` / `internal set` narrow
 | 19 | any | a `readonly` parameter | read / write | its value / an error: sets property Name of s |
 | 20 | any | a null object | `s.Name` / `s?.Name ?? "none"` | NullError (a `catch` takes it) / "none" (Rule 4b) |
 | 21 | holds an object | strict mode | `car.Motor.power` unchecked / checked | an error naming car.Motor / runs |
-| 22 | `static` / `abstract` property | - | declared | an error: comes later |
+| 22 | `static` property (68.5) | outside / inside / through an object | `Fleet.Limit`, `Fleet.Limit += 5`, bare `Limit`, `f.Limit` | its static get / set; `{ get; }` set in the static set-up; `private set` outside - an error |
+| 22b | `abstract property` (68.5) | through the parent's type | read | the child's `override property`; a child without it - an error naming the property |
 | 23 | `set` with no `get`; one body and one without | - | declared | an error |
 | 24 | `;` | anywhere but between accessors | - | an error: one statement per line |
 

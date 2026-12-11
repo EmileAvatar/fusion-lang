@@ -127,7 +127,7 @@ void function main(<(nothing) | string... args>)
     //   no bodies: Fusion keeps the value (only then `= <value>`); `{ get; }` set in the constructor
     //   a body: <block>, or `: <expression>` for get; `value` in set is the new value
     //   on lines of their own instead of { }:  get <newline> <indented block>
-    // [planned] static and abstract properties (68.5)
+    //   static: belongs to the class (Ship.Count); abstract: no bodies, a child class gives them (68.5)
 
 // Making one: <Name>(<arguments>) or new <Name>(<arguments>), then [{ <set-up statements> }]
 

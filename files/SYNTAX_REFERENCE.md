@@ -2165,7 +2165,8 @@ A property is a pair of methods - `get` and `set` - used as a field (D.273): `{ 
 the value itself and may start with one (`= 10`); `private set` (or `protected` / `internal`) lets only the class
 set it; with no `set` it is read only - `{ get; }` set in the constructor. Public when nothing is written. An
 interface may list one (`property Name: string { get; }`), a child class may `override` it, and a `readonly`
-parameter can read it but not set it. Static and abstract properties come later.
+parameter can read it but not set it. A `static` property belongs to the class (`Fleet.Count`, its `{ get; }` set in
+the static set-up); an `abstract property X: int { get; }` is given by each child class with `override property`.
 
 #### Events: a class says "something happened"
 

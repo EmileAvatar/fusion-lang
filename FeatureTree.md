@@ -117,7 +117,7 @@ Classes
    - Constructors             several; this(...); new optional
    - Statics                  three set-up forms, run before main
    - Class constants          const = static const; Ship.MAX_CREW, ship.MAX_CREW; folded while compiling
-   - Properties               { get; private set; }, bodies with value, computed, indexed; both forms
+   - Properties               { get; private set; }, bodies with value, computed, indexed, static, abstract; both forms
    - Events                   event (Button) : void clicked; += / -= handlers; only the class fires it
    - Visibility               private / internal / public / protected; namespace A.B; private on a top-level type (57.2)
    - Interfaces               several, building on others, as a type, is, casts, default methods
@@ -246,7 +246,6 @@ Functions & errors
    - More error types [postponed]    Network, Timeout, Parse, ... with each feature
 
 Classes
-   - Static / abstract properties [planned]   68.5
    - Builder pattern [postponed]
    - Form D (anonymous class) [postponed]
 

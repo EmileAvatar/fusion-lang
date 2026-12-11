@@ -1142,3 +1142,16 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE 2026-12-10 - default 0, off (user)] 70.8 `[source] maxChainOnLine` (e.g. 5): a warning for more chained calls than that on one line - one call per
 		line is the preferred style, and never warned (D.250, Task 59); a line starting with `.` / `?.` continues the one
 		before (Q.138 A, D.271 - built, both lexers)
+
+#### 68 Classes completed (user, 2026-12-06) [DONE 2026-12-11]
+	[DONE] 68.1 Properties (CLS.011, D.273, D.274, D.278): `public string Name { get; private set; }` and `property Name: string { get; set; }`; auto (a hidden field, `= 10`), `{ get; }` set in the constructor, bodies with `value`, computed, indexed (one or more indexes; plain and indexed of one name); private / protected / internal set; interfaces, override, readonly, strict null checks; `;` between accessors only. Files/Classes.md 8b (26 rows), tests/test_properties.py, example syntax_properties
+	[DONE] 68.2 A constant in a class is always static (CLS.012): `static` optional; `Ship.MAX_CREW`, bare inside, `ship.MAX_CREW` (any static, through a child too); folded while compiling when made of constants (`int[Ship.MAX_CREW]`); changed - an error. tests/test_class_consts.py, example syntax_class_consts
+	[DONE] 68.3 `virtual` (CLS.018, D.276): a reserved word with no job - one message wherever it is written (a method, a property, an interface, a function, a name). tests/test_virtual.py
+	[DONE] 68.4 Events (MOD.007, D.277, D.279): `public event (Button) : void clicked`, `+=` / `-=` handlers, only the class
+	  fires it (over a copy - a handler taken off while it runs is safe); a List of a function type now allowed.
+	  Files/Classes.md 8c (13 rows), tests/test_events.py (14); example syntax_events (= files/showcase/Events.fusion),
+	  Learn lessons Fusion Properties and Fusion Events; special/events.html built
+		- strict mode: no limit on callbacks (D.277 - a hot-path matter, 42.23)
+	[DONE] 68.5 Static and abstract properties (CLS.011, D.278): `public static int Count { get; private set; }` - `Ship.Count`,
+	  bare inside, through an object; `{ get; }` set in the static set-up (statics.py `_static_properties`);
+	  `abstract property Area: int { get; }` - each child `override property`, a missing one named. tests/test_properties.py 22, 22b

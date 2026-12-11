@@ -96,6 +96,81 @@ def _plain(expr, owner: str, plain: Set[str]) -> bool:
     return False
 
 
+def _static_properties(program, classes, setups, errors) -> None:
+    """Static properties (68.5, CLS.011): `Ship.Total` (or `Total` inside Ship) becomes `Ship.get_Total()`,
+    `Ship.Total = x` the call `Ship.set_Total(x)` (a `+=` arrives as `x = x + 1`). With no set it is read only -
+    an auto one (`{ get; }`) is given its value in the class's static set-up (its hidden field)."""
+    props = {c.name: {i.name: i for i in getattr(c, 'properties', {}).values() if getattr(i, 'is_static', False)}
+             for c in classes}
+    if not any(props.values()):
+        return
+    by_name = {c.name: c for c in classes}
+
+    def named(expr, here):
+        """(owner, PropertyInfo) for `Ship.Total`, or a bare `Total` inside Ship - else None."""
+        if isinstance(expr, MemberExpr) and isinstance(expr.object, IdentifierExpr) \
+                and expr.member in props.get(expr.object.name, {}):
+            return expr.object.name, props[expr.object.name][expr.member]
+        if isinstance(expr, IdentifierExpr) and here and expr.name in props.get(here, {}):
+            return here, props[here][expr.name]
+        return None
+
+    def allowed(info, owner, kind, here, location) -> bool:
+        level = (info.get_level if kind == 'get' else info.set_level) or info.level
+        parents, decl = set(), by_name.get(here) or next((d for d in program.declarations
+                                                         if isinstance(d, StructDecl) and d.name == here), None)
+        while decl is not None and getattr(decl, 'class_parent', None):
+            parents.add(decl.class_parent)
+            decl = next((d for d in program.declarations
+                         if isinstance(d, StructDecl) and d.name == decl.class_parent), None)
+        if (level == 'private' and here != owner) or (level == 'protected' and here != owner and owner not in parents):
+            errors.append(SemanticError(
+                f"Property '{owner}.{info.name}' can be {'read' if kind == 'get' else 'set'} only "
+                f"{'inside ' + owner if level == 'private' else 'in ' + owner + ' and the classes that inherit it'} "
+                f"({level}{' ' + kind if (info.get_level if kind == 'get' else info.set_level) else ''})", location))
+            return False
+        return True
+
+    def call(owner, method, arguments, location):
+        return CallExpr(location=location, arguments=arguments,
+                        callee=IdentifierExpr(location=location, name=f'{owner}.{method}'))
+
+    def visitor(here, in_setup):
+        def visit(node):
+            if isinstance(node, AssignmentStmt):
+                found = named(node.target, here)
+                if found is not None:
+                    owner, info = found
+                    if info.setter is None:
+                        if info.backing and in_setup and here == owner:
+                            node.target = IdentifierExpr(location=node.target.location, name=info.backing)
+                            return node                   # { get; } - set in the static set-up
+                        errors.append(SemanticError(
+                            f"Property '{owner}.{info.name}' has no set - it is read only"
+                            + (" (set in the static set-up)" if info.backing else ""), node.location))
+                        return node
+                    allowed(info, owner, 'set', here, node.location)
+                    return ExpressionStmt(location=node.location,
+                                          expression=call(owner, info.setter, [node.value], node.location))
+            found = named(node, here)
+            if found is not None:
+                owner, info = found
+                allowed(info, owner, 'get', here, node.location)
+                return call(owner, info.getter, [], node.location)
+            return node
+        return visit
+
+    for setup in setups:
+        _walk(setup.body, visitor(setup.method_of, True))
+    for decl in program.declarations:
+        if isinstance(decl, FunctionDecl) and decl not in setups:
+            _walk(decl.body, visitor(getattr(decl, 'method_of', None), False))
+    for c in classes:
+        for method in c.methods + c.static_methods:
+            if method not in program.declarations:
+                _walk(method.body, visitor(c.name, False))
+
+
 def expand_statics(program: ProgramNode) -> List[SemanticError]:
     errors: List[SemanticError] = []
     classes = [d for d in program.declarations if isinstance(d, StructDecl) and d.is_class
@@ -222,6 +297,8 @@ def expand_statics(program: ProgramNode) -> List[SemanticError]:
             variable.static_internal = getattr(f, 'is_internal', False)     # Task 32.2h
             variable.static_class = c
             variables.append(variable)
+
+    _static_properties(program, classes, setups, errors)      # Ship.Total - its get / set (68.5)
 
     # Names: inside each class first (bare names), then everywhere (Class.name)
     for c in classes:

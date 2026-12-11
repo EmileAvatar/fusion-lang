@@ -229,7 +229,13 @@ def _virtual_functions(program, order, classes) -> List[SemanticError]:
                         break
                 if found is not root:
                     found.virtual_dispatcher = root
-                if answer is None and not decl.is_abstract:
+                if answer is None and not decl.is_abstract and getattr(root, 'property_of', None):
+                    kind = 'get' if root.method_name.startswith('get_') else 'set'
+                    errors.append(SemanticError(                  # an abstract property (68.5)
+                        f"Class '{decl.name}' must give property '{root.property_of}' its {kind} - it is "
+                        f"abstract in {owner}: override property {root.property_of}: ... {{ {kind} ... }}",
+                        decl.location))
+                elif answer is None and not decl.is_abstract:
                     errors.append(SemanticError(
                         f"Class '{decl.name}' must give function '{root.method_name}' - it is "
                         f"abstract in {owner} ({_signature(root)})", decl.location))

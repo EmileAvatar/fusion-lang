@@ -817,7 +817,7 @@ class Ship implements Movable, Damageable {
         }
     }
 
-    // [built] Static methods; [planned] static properties (68.5)
+    // [built] Static methods and static properties (68.5)
     public static Ship function createDefault() : Ship("Default", 100.0)
     public static int TotalShips { get { return shipCount } }
 

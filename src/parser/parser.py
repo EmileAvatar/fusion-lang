@@ -3304,8 +3304,12 @@ class Parser(PropertyParsing, EventParsing):
                 finally:
                     self.in_class_body = False
             if isinstance(item, PropertyDecl):      # 68.1 - its methods (and an auto one's field)
-                self._class_property(item, name, written, member_words, is_static or is_const, copying,
-                                     fields, methods, properties)
+                if is_const:
+                    raise ParserError(self.previous(), f"A property isn't const - write {{ get; }} for one "
+                                                       f"that is only read")
+                self._class_property(item, name, written, member_words, is_static, copying,
+                                     static_fields if is_static else fields,
+                                     static_methods if is_static else methods, properties)
                 continue
             if member_words and not isinstance(item, FunctionDecl):
                 raise ParserError(self.previous(), f"'{sorted(member_words)[0]}' goes before a "
@@ -3375,32 +3379,34 @@ class Parser(PropertyParsing, EventParsing):
                         properties) -> None:
         """A class's property (68.1, D.273): its get / set methods, an auto one's hidden field. Public
         when nothing is written, as a function is; `private set` narrows the one accessor."""
-        if is_static:
-            raise ParserError(self.previous(), f"A static property ('{prop.name}') comes later - a static "
-                                               f"function gives the value meanwhile")
         if copying is not None:
             raise ParserError(self.previous(), f"'{copying}' goes before a field, not property '{prop.name}'")
-        if 'abstract' in member_words:
-            raise ParserError(self.previous(), f"An abstract property ('{prop.name}') comes later - an "
-                                               f"interface can list it: property {prop.name}: T {{ get; }}")
+        abstract = 'abstract' in member_words
+        if is_static and member_words:
+            raise ParserError(self.previous(), f"A static property ('{prop.name}') can't be "
+                                               f"{sorted(member_words)[0]} - it belongs to the class")
         key = f'{prop.name}[]' if prop.index_params else prop.name
         if key in properties or any(f.name == prop.name for f in fields):
             raise ParserError(self.previous(), f"'{prop.name}' is declared twice in class '{owner}'")
-        field_decl, accessors, info = self.property_methods(prop, owner, written)
+        field_decl, accessors, info = self.property_methods(prop, owner, written, static=is_static,
+                                                            abstract=abstract)
+        info.is_static = is_static
         level_of = {True: 'public', False: 'private', 'internal': 'internal', 'protected': 'protected',
                     None: 'public'}
         for method in accessors:
             level = method.accessor_level or level_of[written]
             method.is_override = 'override' in member_words
             method.is_sealed = 'sealed' in member_words
-            method.is_abstract = False
+            method.is_abstract = abstract
             method.is_private = level == 'private'
             method.is_protected = level == 'protected'
             method.is_internal = level == 'internal'
             method.visibility_written = True
-            method.copying, method.is_static = None, False
+            method.copying, method.is_static = None, is_static
             methods.append(method)
         if field_decl is not None:
+            if is_static:
+                field_decl.is_static, field_decl.is_const = True, False
             fields.append(field_decl)
         info.level = level_of[written]
         properties[info.key] = info

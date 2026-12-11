@@ -1874,6 +1874,12 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         seen = set()
         while struct is not None and struct.name not in seen:
             seen.add(struct.name)
+            prop = next((i for i in getattr(struct, 'properties', {}).values()
+                         if getattr(i, 'is_static', False) and i.name == node.member), None)
+            if prop is not None:                              # ship.Total - a static property (68.5)
+                node.static_read = CallExpr(location=node.location, arguments=[], callee=IdentifierExpr(
+                    location=node.location, name=f'{struct.name}.{prop.getter}'))
+                return self.visit(node.static_read)
             field_decl = next((f for f in struct.static_fields if f.name == node.member), None)
             if field_decl is not None:
                 if field_decl.is_const and getattr(self, '_assign_target', None) is node:

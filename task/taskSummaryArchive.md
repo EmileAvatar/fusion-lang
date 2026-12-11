@@ -8572,3 +8572,12 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 	- D.277: `public event (Button) -> void clicked` (or `: void`), add / remove, call in order, only the class calls it; a handler removed while the
 	  event runs; ownership - the event holds its handlers (counted), a lambda can't capture yet (closures later)
 	- Tests: add, remove, call with none, with several, order, from outside an error; leak check
+
+#### Task 68 Classes completed - in detail (2026-12-11, approved - done 2026-12-11)
+- **Settings:** none - unless Q.142 B (`[classes] overrideDefault`)
+- **Answered 2026-12-11** (D.273-D.277): Q.139 A and B, Q.140 B, Q.141 A, Q.142 A, Q.143 A (`->` or `:` in the type)
+- Order: 68.2 (smallest), 68.1, 68.3, 68.4, 68.5; each shipped on its own, `--full` at the end
+- **Afterwards:** FEATURES "Later" checked (Rule 1.6); Decisions CLS.011, CLS.012, CLS.018, MOD.007; spec 050 and 190,
+  SYNTAX_REFERENCE examples, showcase, the editors' grammar if a keyword is added (`event`), FeatureTree
+- **68 Classes completed:** properties (CLS.011), a class constant always static (CLS.012), `virtual`'s job (CLS.018 -
+  a question), callbacks and events (MOD.007 - design questions first). Settings: none expected

@@ -259,7 +259,8 @@ class SemanticAnalyzer:
         from .enum_fields import ConstantValues
         self.type_checker.const_values = ConstantValues(ast)     # an assert of constants (62.2, D.238)
         self.type_checker.property_names = {info.name for d in ast.declarations
-                                            for info in getattr(d, 'properties', {}).values()}   # 68.1
+                                            for info in getattr(d, 'properties', {}).values()
+                                            if not getattr(info, 'is_static', False)}   # 68.1; static: 68.5
         self.type_checker.event_names = {n for d in ast.declarations for n in getattr(d, 'events', {})}   # 68.4
         # Form B on any variable (Task 32.2d): a local's set-up block runs right after it
         self.errors.extend(expand_setup_blocks(ast))

@@ -241,7 +241,10 @@ Description: VB.NET-inspired properties with enhanced features.
 - Indexed: `property Items[int index]: string` - `inv.Items[0]`; several indexes `grid.Cell[5, 3]`; a plain and an
   indexed property may share a name (below)
 - In an interface (`{ get; }`, no bodies), `override` in a child class, a `readonly` parameter reads but can't set
-- `;` is only for between accessors; static and abstract properties come later (68.5)
+- `;` is only for between accessors
+- `public static int Count { get; private set; }` - read as `Ship.Count` (or bare inside, or through an object);
+  `{ get; }` given its value in the static set-up; `abstract property Area: int { get; }` - each child class gives it
+  with `override property` (68.5)
 
 * **Simple Auto-Property**
 

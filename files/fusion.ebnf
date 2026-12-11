@@ -431,7 +431,7 @@ class_member =
       [ access ] constructor
     | [ access ] { "override" | "sealed" | "abstract" } method   (* virtual: an error - every function can be overridden *)
     | [ access ] [ "nocopy" | "noshare" ] { "const" | "static" } field
-    | [ access ] [ "override" | "sealed" ] property_declaration   (* public when nothing is written *)
+    | [ access ] [ "override" | "sealed" | "abstract" | "static" ] property_declaration   (* public when nothing is written; static, abstract: 68.5 *)
     | [ access ] "event" function_type identifier   (* 68.4, D.277: += / -= handlers; only the class fires it *)
     | "static" block ;                         (* form C - the class's static set-up (32.2c) *)
 

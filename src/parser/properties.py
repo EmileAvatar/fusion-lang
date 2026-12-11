@@ -46,6 +46,7 @@ class PropertyInfo:
     indexed: bool = False
     location: object = None
     index_count: int = 0
+    is_static: bool = False               # 68.5 - Ship.Total, its methods static ones
     level: str = 'public'                 # the property's own: public / private / protected / internal
 
     @property
@@ -57,7 +58,8 @@ class PropertyInfo:
 def property_names(decl) -> set:
     """The names of a class's (or interface's) properties - indexed ones too - and events (68.4): inside the
     class a bare name means `this.Name`."""
-    return {info.name for info in getattr(decl, 'properties', {}).values()} | set(getattr(decl, 'events', {}))
+    return {info.name for info in getattr(decl, 'properties', {}).values()
+            if not info.is_static} | set(getattr(decl, 'events', {}))      # a static one: statics.py (68.5)
 
 
 @dataclass
@@ -181,7 +183,8 @@ class PropertyParsing:
         from src.parser.parser import ParserError
         return ParserError(self.peek(), message)
 
-    def property_methods(self, prop: PropertyDecl, owner: str, level, in_interface: bool = False):
+    def property_methods(self, prop: PropertyDecl, owner: str, level, in_interface: bool = False,
+                         static: bool = False, abstract: bool = False):
         """The property's methods (and an auto one's hidden field): (field or None, [methods], PropertyInfo)."""
         from src.parser.parser import ParserError
         accessors = prop.accessors
@@ -192,13 +195,19 @@ class PropertyParsing:
                               f"Property '{name}' needs a `get` - a value that can't be read is a method")
         auto = all(body is None for _, body, _ in accessors.values())
         bodies = all(body is not None for _, body, _ in accessors.values())
-        if in_interface:
+        if in_interface or abstract:            # 68.5 - an abstract one: the child class gives the bodies
             if not auto:
-                raise ParserError(get[2], f"An interface's property '{name}' has no bodies - "
-                                          f"{{ get; set; }}; the class gives them")
+                raise ParserError(get[2], f"{'An abstract' if abstract else 'An interface' + chr(39) + 's'} "
+                                          f"property '{name}' has no bodies - {{ get; set; }}; the class "
+                                          f"{'below' if abstract else 'that implements it'} gives them")
+            if prop.default_value is not None:
+                raise ParserError(get[2], f"Property '{name}' has no bodies here, so no value")
+            in_interface = True
         elif not auto and not bodies:
             raise ParserError(get[2], f"Property '{name}': give `get` and `set` both a body, or neither "
                                       f"({{ get; set; }} - Fusion keeps the value)")
+        if prop.index_params and static:
+            raise ParserError(get[2], f"A static property ('{name}') has no index")
         if prop.index_params and auto and not in_interface:
             raise ParserError(get[2], f"Indexed property '{name}' needs bodies - what [index] reads and "
                                       f"writes: get {{ return items[index] }} set {{ items[index] = value }}")
@@ -229,7 +238,8 @@ class PropertyParsing:
             get_body = None
         elif get_body is None:
             get_body = BlockStmt(location=where, statements=[ReturnStmt(
-                location=where, value=MemberExpr(location=where, object=this(), member=backing))])
+                location=where, value=IdentifierExpr(location=where, name=backing) if static
+                else MemberExpr(location=where, object=this(), member=backing))])     # static: Ship.__X (68.5)
         getter = FunctionDecl(location=where, name=info.getter, return_type=copy.deepcopy(prop.prop_type),
                               parameters=copy.deepcopy(prop.index_params), body=get_body)
         getter.property_of, getter.accessor_level = name, get[0]
@@ -240,7 +250,8 @@ class PropertyParsing:
                 set_body = None
             elif set_body is None:
                 set_body = BlockStmt(location=where, statements=[AssignmentStmt(
-                    location=where, target=MemberExpr(location=where, object=this(), member=backing),
+                    location=where, target=IdentifierExpr(location=where, name=backing) if static
+                    else MemberExpr(location=where, object=this(), member=backing),
                     value=IdentifierExpr(location=where, name='value'))])
             value = ParameterDecl(location=where, name='value', default_value=None,
                                   param_type=copy.deepcopy(prop.prop_type))

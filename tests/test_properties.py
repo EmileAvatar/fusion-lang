@@ -218,11 +218,50 @@ def test_21_strict_mode(tmp_path):
     assert run(tmp_path, body, STRICT) == ['100']
 
 
-def test_22_static_and_abstract_come_later(tmp_path):
-    types = 'class A\n    static property X: int { get; }\n\n'
-    assert "A static property ('X') comes later" in errors(tmp_path, '    print("a")\n', types=types)
-    types = 'abstract class A\n    abstract property X: int { get; }\n\n'
-    assert "An abstract property ('X') comes later" in errors(tmp_path, '    print("a")\n', types=types)
+STATIC = '''abstract class Shape
+    abstract property Area: int { get; }
+    public string function describe() : format("area {@1}", Area)
+
+class Square extends Shape
+    public int side = 3
+    override property Area: int { get: side * side }
+
+class Fleet
+    private static int made = 0
+    public static int Made { get { return made } }
+    public static int Limit { get; set; } = 10
+    public static int Count { get; private set; }
+    public static string Name { get; }
+    static
+        Name = "Blue"
+
+    constructor()
+        made = made + 1
+        Count = Count + 1
+
+    public int function left() : Limit - Made
+
+'''
+
+
+def test_22_static_properties(tmp_path):
+    body = ('    Fleet a = Fleet()\n    Fleet b = Fleet()\n    Fleet.Limit += 5\n'
+            '    print("{@1} {@2} {@3} {@4} {@5}", Fleet.Made, Fleet.Limit, a.left(), Fleet.Name, b.Count)\n')
+    assert run(tmp_path, body, types=STATIC) == ['2 15 13 Blue 2']
+    assert "Property 'Fleet.Count' can be set only inside Fleet (private set)" in errors(
+        tmp_path, '    Fleet.Count = 3\n', types=STATIC)
+    assert "Property 'Fleet.Name' has no set - it is read only (set in the static set-up)" in errors(
+        tmp_path, '    Fleet.Name = "x"\n', types=STATIC)
+
+
+def test_22b_abstract_properties(tmp_path):
+    body = '    Shape s = Square()\n    print("{@1} {@2}", s.Area, s.describe())\n'
+    assert run(tmp_path, body, types=STATIC) == ['9 area 9']
+    types = STATIC + 'class Circle extends Shape\n    public int r = 1\n\n'
+    assert "Class 'Circle' must give property 'Area' its get - it is abstract in Shape" in errors(
+        tmp_path, '    print("a")\n', types=types)
+    types = 'class A\n    abstract property X: int { get: 1 }\n\n'
+    assert "An abstract property 'X' has no bodies" in errors(tmp_path, '    print("a")\n', types=types)
 
 
 def test_23_accessors_that_dont_fit(tmp_path):
