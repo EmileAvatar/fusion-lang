@@ -1,0 +1,74 @@
+# Strings - a string's own settings (Task 71)
+
+The design of a string's settings: its limit (`name.maxLength`, 71.1), its encoding (`name.encoding`, 71.2). The
+rules of strings in general are in `files/spec/032-Strings.md`; the decisions D.285-D.296 (`Decisions.md`, STR.012).
+
+## Contents
+
+- [The idea](#the-idea)
+- [The struct](#the-struct)
+- [maxLength - the truth table](#maxlength---the-truth-table)
+- [Setting maxLength - the truth table](#setting-maxlength---the-truth-table)
+- [Not built yet](#not-built-yet)
+
+## The idea
+
+- A string stays a string - no new words (D.285); its settings are properties on it (D.291):
+  - `string name = "" { maxLength = 50 }` - in its set-up block, settings separated by `,` or a new line
+  - `name.maxLength = 50` - later; read back by the same name
+- Sizes in bytes everywhere (D.287, D.290): ASCII 1 byte a character; UTF-8 1 to 4; `fixed(n) string` and settings.toml's
+  `[strings] maxLength` too
+- A size may have its unit, right after the number: `8KB`, `64MB`, `1GB` - 1024 based (D.286, D.297)
+- Widening free, narrowing checked (D.288); the limit is the variable's (D.292); never cut
+- settings.toml's `[strings] maxLength` is the ceiling - code never goes past it (D.294)
+
+## The struct
+
+One struct for every string (D.293, D.294 - built in 71.1a), 24 bytes:
+
+```c
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+```
+
+- `maxBytes` - the limit on the text, 0 none; trusted only in a variable the compiler marked (one whose maxLength is set)
+- `encoding` - 0 the project's (`[strings] encoding`), else an `Encoding` value + 1 (71.2)
+
+## maxLength - the truth table
+
+Each row a test in `tests/test_string_limits.py`.
+
+| # | The string | What is stored | Where | Result |
+|---|---|---|---|---|
+| 1 | `{ maxLength = 5 }` | `"Bobby"` (5 bytes) | anywhere | stored |
+| 2 | `{ maxLength = 5 }` | written `"Hello!"` (6) | in the declaration or later | compile error |
+| 3 | `{ maxLength = 5 }` | a value of 7 bytes | while running | CapacityError; the text before stays |
+| 4 | `{ maxLength = 4 }` | `s + t` made here, 5 bytes | while running | CapacityError; the new text freed |
+| 5 | `{ maxLength = 5 }` | `"ééé"` - 3 characters, 6 bytes | while running | CapacityError (bytes, D.287) |
+| 6 | `{ maxLength = 3 }` | `s[0] = 'é'` - 4 bytes after | while running | CapacityError; the text before stays |
+| 7 | `fixed(3) string` | `s[0] = 'é'` - 4 bytes after | while running | CapacityError (the same check) |
+| 8 | no limit | anything | - | stored - nothing checked, nothing paid |
+| 9 | `string copy = name` (name limited) | anything | - | copy has no limit; `copy.maxLength` is 0 (D.292) |
+| 10 | `b` limited 10, `a` limited 3 | `b = a` | - | b keeps 10 |
+| 11 | uncaught | past the limit | while running | the program stops, naming the file and line |
+
+## Setting maxLength - the truth table
+
+| # | Set to | Written / from a value | Result |
+|---|---|---|---|
+| 1 | 50, `8KB` | either | the limit |
+| 2 | 0 | either | no limit of its own (reads 0) |
+| 3 | below 0 | written | compile error |
+| 4 | below 0 | from a value | RangeError |
+| 5 | below the text it holds | while running | CapacityError; the limit before stays |
+| 6 | above settings.toml's `[strings] maxLength` | written | compile error (D.294) |
+| 7 | above settings.toml's `[strings] maxLength` | from a value | CapacityError |
+| 8 | above 2,147,483,647 (`4GB`) | written | compile error |
+| 9 | not a whole number | written | compile error |
+| 10 | with `+=` | - | compile error - set with `=` |
+| 11 | on a parameter, a field, a module variable | - | compile error - 71.1c |
+
+## Not built yet
+
+- 71.1c - maxLength on a field, a module variable, a parameter
+- 71.2 - `name.encoding` and the `default enum Encoding`
+- A text longer than an int holds, kept as pieces (D.293 - STR.010, FSMA)

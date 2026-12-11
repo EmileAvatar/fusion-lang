@@ -192,14 +192,19 @@ statement =
 
 (* `int x = 5`; `int numbers[] = [1, 2]` (D.141); `fixed int[3] top` - never changes size (45.14);
    `Ship s, err = load()` / `Ship s, Error err = load()` - capture an error (Task 26);
-   a set-up block right after the value sets the variable up and changes nothing else (32.2d) *)
+   a set-up block right after the value sets the variable up and changes nothing else (32.2d);
+   a string's settings listed in it - `string name = "" { maxLength = 50 }` (71.1b, D.291) *)
 variable_declaration =
-      [ "fixed" ] type identifier [ array_brackets ] [ "=" expression [ block ] ]
+      [ "fixed" ] type identifier [ array_brackets ] [ "=" expression [ block | string_settings ] ]
     | type identifier "," [ "Error" ] identifier "=" expression
     | "const" type identifier "=" expression [ block ]
     | ( "let" | "var" ) identifier [ "=" expression [ block ] ] ;
     (* let: set once, never changed; var: may change - the type from the value (46.1).
        Without a value: set before it is read on every path, a let exactly once *)
+
+(* A string's settings, each `name.setting` (71.1b, D.291); separated by "," or a new line *)
+string_settings = "{" string_setting { ( "," | NEWLINE ) string_setting } "}" ;
+string_setting = ( "maxLength" | "encoding" ) "=" expression ;
 
 (* Task 29.3: a fixed text that works as a function - greet("Ann", 30) fills its {@N} *)
 template_declaration = "template" "string" identifier "=" string_literal ;
@@ -383,12 +388,14 @@ literal = integer_literal | float_literal | string_literal | char_literal
 
 (* "_" between digits (1_000_000); hex, binary and octal read as the bit pattern up to 32 bits
    (18.3.6d), past it as their value - a long, int128 or int256 (47.9b); past an int's range a number is a long (47.1), then an int128, then an int256 (47.7);
-   an optional L suffix *)
+   an optional L suffix; a size's unit right after the digits - 8KB is 8 * 1024 (71.1b, D.286) *)
 integer_literal =
-      digits [ "L" | "l" ]
+      digits [ "L" | "l" | size_unit ]
     | "0" ( "x" | "X" ) hex_digit { [ "_" ] hex_digit }
     | "0" ( "b" | "B" ) binary_digit { [ "_" ] binary_digit }
     | "0" ( "o" | "O" ) octal_digit { [ "_" ] octal_digit } ;
+
+size_unit = "KB" | "MB" | "GB" ;
 
 (* A digit on both sides of the point - .5 and 5. are errors (D.195); an exponent (6.67e-11, 1e6 - 47.9a); m money and
    dec decimal on any number, the places kept (19.99m, 0.155dec, 5m - D.196); f / d float / double *)

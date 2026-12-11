@@ -79,6 +79,7 @@ Strings
    - Unicode                  characters vs bytes; bytes type for raw data
    - String library           search, extract, change, pad, number bases, format
    - const string             an unchangeable string
+   - A string's own limit     name.maxLength in bytes - in its set-up block or later; 8KB / 64MB sizes
 
 Collections
    - Arrays                   fixed size, bounds always checked; acts as an Array object (a.length)
@@ -230,6 +231,8 @@ Strings
    - String pooling, secure strings, StringBuilder [postponed]
    - Full expressions in {...}, Unicode case / normalization, Base64 / JSON escaping, regex [postponed]
    - Paged / memory-mapped strings [postponed]
+   - name.encoding, default enum Encoding { ASCII, default UTF8, UTF16 } - never null [design]
+   - maxLength on a field, module variable, parameter [design]
    - [strings] assignment         string b = a copies (default) or moves - for restricted memory / strict ownership [built]
 
 Collections

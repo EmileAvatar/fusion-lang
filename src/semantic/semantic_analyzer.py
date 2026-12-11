@@ -25,6 +25,7 @@ from .source_rules import source_rules, strict_type_errors
 from .class_rules import check_class_cycles, check_constructors
 from .statics import expand_statics, static_setup_order
 from .setup_blocks import expand_setup_blocks
+from .string_limits import find_string_limits
 from .readonly import check_readonly, check_readonly_calls, check_readonly_values
 from .null_guards import check_surely_null, expand_null_guards
 from .heap_arrays import mark_heap_arrays
@@ -269,6 +270,7 @@ class SemanticAnalyzer:
         self.type_checker.event_names = {n for d in ast.declarations for n in getattr(d, 'events', {})}   # 68.4
         # Form B on any variable (Task 32.2d): a local's set-up block runs right after it
         self.errors.extend(expand_setup_blocks(ast))
+        find_string_limits(ast)         # name.maxLength - each function's strings with a limit (71.1b)
         mark_storage_calls(ast)         # m.setStorage(...) right after its declaration (45.15, D.147)
         # Inheritance (Task 32.7): fields, functions, virtual ones, super - before interfaces
         self.errors.extend(expand_inheritance(ast))
@@ -410,6 +412,7 @@ class SemanticAnalyzer:
                     self.type_checker._check_collection_type(decl.return_type, decl.location)
 
                     self.type_checker.current_function_name = decl.name
+                    self.type_checker.string_limits = getattr(decl, 'string_limits', {})   # 71.1b
                     # Whose private members this function may use (Task 32.2a)
                     self.type_checker.current_class = getattr(decl, 'method_of', None)
                     self.type_checker.current_constructor_of = \

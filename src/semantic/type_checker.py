@@ -32,6 +32,7 @@ from .error_rules import ErrorRulesMixin
 from .struct_parents import StructParentRulesMixin, flat_field_names
 from .inferred import InferredRulesMixin, set_later, not_yet_set
 from .properties import EventRulesMixin, PropertyRulesMixin
+from .string_limits import StringLimitsMixin
 from .name_resolver import (BUILTIN_DEFAULTS, FLEXIBLE_FIRST_ARG, MUTATING_BUILTINS,
                             TYPE_CLASSES, CLASS_STATICS, NOT_METHODS, ARRAY_CLASS,
                             ARRAY_METHODS, builtin_defaults)
@@ -57,7 +58,7 @@ def field_default(field: StructField):
 
 class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructParentRulesMixin,
                   InferredRulesMixin, ManyDimsMixin, GenericsMixin, RangesMixin, PropertyRulesMixin,
-                  EventRulesMixin):
+                  EventRulesMixin, StringLimitsMixin):
     """Type checks the AST using visitor pattern.
 
     Validates type compatibility in expressions, assignments, function calls,
@@ -3172,6 +3173,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if node.member not in self.LENGTH_NAMES:
             node.object = self.one_slot(node.object)            # one.size - its slot's field (D.236)
         object_type = self.visit(node.object)
+        setting = self.string_setting_read(node, object_type)  # name.maxLength (71.1b)
+        if setting is not None:
+            return setting
         if isinstance(object_type, EnumType):
             return self.enum_field_type(node, object_type)      # p.mass, p.id, p.enumTypeName (47.3)
         if isinstance(object_type, ErrorType):
@@ -3293,6 +3297,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                     f"given {given} - give its size or its values (int:[] {node.name} = [...])", node.location))
         if node.initializer:
             init_type = self._visit_value_for(node.var_type, node.initializer)
+            self.string_limit_declared(node)               # name.maxLength set in this function (71.1b)
             if not self.types_compatible(node.var_type, init_type):
                 self.errors.append(SemanticError(
                     f"Cannot assign {self.type_to_string(init_type)} to variable of type {self.type_to_string(node.var_type)}",
@@ -3434,6 +3439,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 node.value = CallExpr(location=node.value.location,
                                       callee=IdentifierExpr(location=node.value.location, name=convert),
                                       arguments=[node.value])
+        if isinstance(node.target, MemberExpr) and self.string_setting_write(node):
+            return                                          # name.maxLength = 50 (71.1b, D.291)
         if isinstance(node.target, (MemberExpr, IndexExpr)) and self.property_write(node):
             return                                          # ship.Name = x - its set (68.1, D.273)
         # `s = null` on a Default type (32.5b): the old object goes, a new default one comes
@@ -3546,6 +3553,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             self.errors.append(SemanticError(message, node.location))
 
         value_type = self._visit_value_for(symbol.data_type, node.value)
+        self.string_limit_assigned(node, symbol)           # a string with its own limit (71.1b, D.288)
         if not self.types_compatible(symbol.data_type, value_type):
             self.errors.append(SemanticError(
                 f"Cannot assign {self.type_to_string(value_type)} to variable of type {self.type_to_string(symbol.data_type)}",
@@ -3609,6 +3617,11 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 f"String field '{target.array.member}' can't be changed after the struct is "
                 f"created - the project sets [structs] stringMutable = false",
                 node.location))
+        # its limit, as a character of another size can change the text's bytes (71.1b): maxLength or fixed(n)
+        if root is target.array and getattr(getattr(symbol, 'declaration', None), 'string_limited', False):
+            node.put_limit = 'own'
+        elif isinstance(getattr(getattr(target.array, 'inferred_type', None), 'fixed_max', None), int):
+            node.put_limit = target.array.inferred_type.fixed_max
         value_type = self.visit(node.value)
         if not self.types_compatible(element_type, value_type):
             self.errors.append(SemanticError(
@@ -4014,6 +4027,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         # Set current function return type
         old_return_type = self.current_function_return_type
         self.current_function_return_type = node.return_type
+        old_limits, self.string_limits = getattr(self, 'string_limits', {}), getattr(node, 'string_limits', {})
 
         # Enter function scope (parameters are registered here by NameResolver)
         self.symbol_table.enter_scope(f"function:{node.name}")
@@ -4033,6 +4047,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 pass  # Scope already exited
 
         self.current_function_return_type = old_return_type
+        self.string_limits = old_limits
 
     def visit_ParameterDecl(self, node: ParameterDecl) -> None:
         """Check parameter declaration.

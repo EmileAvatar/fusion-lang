@@ -1670,6 +1670,32 @@ void function main()
         print("{e}")
 ```
 
+#### A string's own limit: `name.maxLength`
+
+<!-- example: syntax_string_limit | task: 71.1b | folder: 03_strings -->
+```fusion
+void function main()
+    string name = "Ann" { maxLength = 5 }   // at most 5 bytes - this variable's limit
+    name = "Bobby"
+    string copy = name                      // a copy has no limit of its own
+    copy = copy + " Tables"
+    print("{name} {name.maxLength} - {copy} {copy.maxLength}")   // Bobby 5 - Bobby Tables 0
+    try
+        name = copy                         // 12 bytes: a CapacityError - nothing cut
+    catch CapacityError e
+        print("{e}")
+    print(name)                             // Bobby - the text before stays
+    string note = ""
+    note.maxLength = 8KB                    // set later; a size with its unit (8192 bytes)
+    print("{note.maxLength}")
+```
+A string's settings are properties on the string itself (D.285, D.291): in its set-up block (`{ maxLength = 50 }`,
+settings separated by `,` or a new line) or later (`name.maxLength = 50`); read back by the same name - 0 when it has no
+limit of its own; 0 takes it away. In bytes (D.287 - `"ééé"` is 6); a size may have its unit: `8KB`, `64MB`, `1GB`
+(1024 based). The limit is the variable's (D.292); the text is checked where it lands - written past a limit set in
+the set-up block a compile error, else a CapacityError while running (D.288). Never above settings.toml's `[strings]
+maxLength` (D.294). For now on a local string; a field, module variable or parameter is 71.1c.
+
 #### String operations (each returns a new string)
 
 <!-- example: syntax_string_operations | task: 18.3.2 | folder: 03_strings -->

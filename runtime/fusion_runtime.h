@@ -342,6 +342,8 @@ static inline fusion_string fusion_str_copy(fusion_string s) {
     r.data[s.len] = '\0';
     r.len = s.len;
     r.chars = s.chars;
+    r.maxBytes = s.maxBytes;     // as the borrowed copy above keeps them (71.1b)
+    r.encoding = s.encoding;
     r.owned = 1;
     return r;
 }
@@ -490,7 +492,8 @@ static inline int fusion_enum_toInt(int v, const char* where) {
 
 // s[i] = c - edits the string in place (Task 29.1). Text from the source is copied first, so
 // the literal itself never changes; a character of another byte width moves the rest
-static inline void fusion_str_put(fusion_string* s, int i, fusion_char c, const char* where) {
+// limit: the variable's own maxLength or fixed(n) in bytes, 0 none - a longer text a CapacityError (71.1b)
+static inline void fusion_str_put(fusion_string* s, int i, fusion_char c, int limit, const char* where) {
     if (i < 0 || i >= s->chars) { fusion_fail(FUSION_KIND_IndexError, where, "index %d is outside the string (length %d)", i, s->chars); return; }
     char buf[4];
     int n = fusion_utf8_encode(c, buf);
@@ -498,6 +501,7 @@ static inline void fusion_str_put(fusion_string* s, int i, fusion_char c, const 
     int old = fusion_utf8_offset(*s, i + 1) - from;
     if (s->owned && n == old) { memcpy(s->data + from, buf, (size_t)n); return; }
     int len = s->len - old + n;
+    if (limit > 0 && len > limit) { fusion_fail(FUSION_KIND_CapacityError, where, "the text would take %d bytes - this string holds at most %d bytes", len, limit); return; }
     char* out = (char*)fusion_alloc((size_t)len + 1);
     memcpy(out, s->data, (size_t)from);
     memcpy(out + from, buf, (size_t)n);
@@ -570,6 +574,22 @@ static inline fusion_char fusion_fromCharCode(int code, const char* where) {
 static inline fusion_string fusion_fixed_str(fusion_string s, int n, const char* where) {
     if (s.len > n) fusion_fail(FUSION_KIND_CapacityError, where, "the text takes %d bytes - it holds at most %d bytes (fixed(%d))", s.len, n, n);
     return s;
+}
+// A string's own limit (71.1b, D.288, D.292, D.294): name.maxLength, in bytes - the variable's; the text is
+// checked where it lands, never cut; 0 no limit of its own; never past [strings] maxLength
+static inline fusion_string fusion_limited_str(fusion_string s, int limit, const char* where) {
+    if (limit > 0 && s.len > limit) fusion_fail(FUSION_KIND_CapacityError, where, "the text takes %d bytes - this string holds at most %d bytes (maxLength)", s.len, limit);
+    s.maxBytes = limit;
+    return s;
+}
+static inline fusion_string fusion_unlimited_str(fusion_string s) { s.maxBytes = 0; return s; }
+static inline void fusion_str_set_limit(fusion_string* s, int limit, const char* where) {
+    if (limit < 0) { fusion_fail(FUSION_KIND_RangeError, where, "maxLength %d - a size is 0 (no limit of its own) or more bytes", limit); return; }
+#ifdef FUSION_MAX_LENGTH
+    if (limit > FUSION_MAX_LENGTH) { fusion_fail(FUSION_KIND_CapacityError, where, "maxLength %d bytes is more than the project's maxLength of %d bytes ([strings] in settings.toml)", limit, FUSION_MAX_LENGTH); return; }
+#endif
+    if (limit > 0 && s->len > limit) { fusion_fail(FUSION_KIND_CapacityError, where, "the text takes %d bytes - more than the new maxLength of %d bytes", s->len, limit); return; }
+    s->maxBytes = limit;
 }
 static inline int fusion_range_step(int step, const char* where) {
     if (step == 0) { fusion_fail(FUSION_KIND_RangeError, where, "a range's step can't be 0 - the loop would never end"); return 1; }

@@ -19,6 +19,12 @@ from src.parser.annotations import AnnotationParsing
 # `byVal a` / `byValue a` - a copy; `byRef a` - shared (Task 32.10a; words, not keywords)
 PASSING_WORDS = {'byVal': True, 'byValue': True, 'byRef': False}
 
+# A size written with its unit, right after the number (71.1b, D.286): 8KB is 8 * 1024 bytes
+SIZE_UNITS = {'KB': 1024, 'MB': 1024 ** 2, 'GB': 1024 ** 3}
+
+# A string's settings - properties on the string itself (71.1b, 71.2 - D.285, D.291)
+STRING_SETTINGS = ('maxLength', 'encoding')
+
 # What may follow `f()?` when the `?` only marks the call (Task 67.3): the expression ends there
 _AFTER_FAIL_MARK = (TokenType.NEWLINE, TokenType.EOF, TokenType.RPAREN, TokenType.RBRACKET,
                     TokenType.RBRACE, TokenType.COMMA, TokenType.COLON, TokenType.DEDENT)
@@ -670,9 +676,16 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         # Integer literal
         if self.match(TokenType.INTEGER):
             token = self.previous()
+            value = integer_value(token.value)     # 0xFF, 1_000 (Task 18.3.6d)
+            unit = self.peek()
+            if unit.type == TokenType.IDENTIFIER and unit.value in SIZE_UNITS \
+                    and unit.location.line == token.location.line \
+                    and unit.location.column == token.location.column + len(token.value):
+                self.advance()                     # 8KB, 64MB, 4GB - a size in bytes (71.1b, D.286)
+                value *= SIZE_UNITS[unit.value]
             return LiteralExpr(
                 location=token.location,
-                value=integer_value(token.value),  # 0xFF, 1_000 (Task 18.3.6d)
+                value=value,
                 type_hint="int"
             )
 
@@ -1646,7 +1659,10 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             initializer = self.parse_expression()
             self.reject_compare_with_single_equals()   # Task 27.2
 
-        setup = self._setup_block(initializer is not None and error_name is None)
+        if initializer is not None and error_name is None and self._string_settings_next(var_type):
+            setup = self._string_settings()
+        else:
+            setup = self._setup_block(initializer is not None and error_name is None)
 
         return VarDeclStmt(
             location=location,
@@ -1680,6 +1696,42 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         setup = self._setup_block(initializer is not None)
         return VarDeclStmt(location=name_token.location, var_type=None, name=name_token.value,
                            initializer=initializer, inferred=keyword.value, setup=setup)
+
+    def _string_settings_next(self, var_type) -> bool:
+        """`string name = "" { maxLength = 50, ... }` - a string's settings listed in its set-up block (71.1b, D.291)."""
+        if not (isinstance(var_type, PrimitiveType) and var_type.name == 'string' and self.check(TokenType.LBRACE)):
+            return False
+        offset = 1
+        while self.peek(offset).type == TokenType.NEWLINE:
+            offset += 1
+        return self.peek(offset).type == TokenType.IDENTIFIER and self.peek(offset).value in STRING_SETTINGS \
+            and self.peek(offset + 1).type == TokenType.ASSIGN
+
+    def _string_settings(self) -> BlockStmt:
+        """The settings, separated by ',' or a new line: each `maxLength = 50` is an assignment the set-up
+        block pass makes `name.maxLength = 50` (expand_setup_blocks)."""
+        start = self.consume(TokenType.LBRACE, "Expected '{'")
+        statements = []
+        while True:
+            while self.match(TokenType.NEWLINE):
+                pass
+            if self.match(TokenType.RBRACE):
+                break
+            token = self.consume(TokenType.IDENTIFIER, "Expected a string setting - maxLength = 50")
+            if token.value not in STRING_SETTINGS:
+                raise ParserError(token, f"'{token.value}' isn't a string setting - "
+                                         f"{', '.join(STRING_SETTINGS)} (D.291)")
+            self.consume(TokenType.ASSIGN, f"Expected '=' after '{token.value}'")
+            value = self.parse_expression()
+            statements.append(AssignmentStmt(location=token.location,
+                                             target=IdentifierExpr(location=token.location, name=token.value),
+                                             value=value))
+            if not self.match(TokenType.COMMA) and not self.check(TokenType.NEWLINE):
+                self.consume(TokenType.RBRACE, "Expected ',' or '}' after a string setting")
+                break
+        while self.match(TokenType.NEWLINE):
+            pass
+        return BlockStmt(location=start.location, statements=statements)
 
     def _setup_block(self, has_value: bool):
         """Form B (Tasks 32.2c, 32.2d): a block right after a declaration's value sets that

@@ -1,0 +1,14 @@
+void function main()
+    string name = "Ann" { maxLength = 5 }   // at most 5 bytes - this variable's limit
+    name = "Bobby"
+    string copy = name                      // a copy has no limit of its own
+    copy = copy + " Tables"
+    print("{name} {name.maxLength} - {copy} {copy.maxLength}")   // Bobby 5 - Bobby Tables 0
+    try
+        name = copy                         // 12 bytes: a CapacityError - nothing cut
+    catch CapacityError e
+        print("{e}")
+    print(name)                             // Bobby - the text before stays
+    string note = ""
+    note.maxLength = 8KB                    // set later; a size with its unit (8192 bytes)
+    print("{note.maxLength}")

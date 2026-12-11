@@ -23,6 +23,7 @@ from src.parser.ast_nodes import (
 )
 from .errors import SemanticError
 from .statics import _root, _walk
+from .string_limits import string_settings_in_setup
 
 
 def _declared(node) -> Set[str]:
@@ -84,6 +85,7 @@ def expand_setup_blocks(program) -> List[SemanticError]:
                 for s in node.statements:
                     statements.append(s)
                     if isinstance(s, VarDeclStmt) and s.setup is not None:
+                        string_settings_in_setup(s)     # { maxLength = 50 } - name.maxLength (71.1b)
                         errors.extend(_check_changes(s.setup, s.name, known,
                                                      "after the block"))
                         s.setup.sets_up = s.name     # may change a const / let (32.2e)

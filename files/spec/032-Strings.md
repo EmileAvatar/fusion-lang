@@ -40,6 +40,28 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
   Rust never cut strings; SQL Server, PostgreSQL and strict-mode MySQL reject too-long values with an error
 - Paged strings (loading only part of a huge string) are a later, advanced feature
 
+#### A string's own limit: `name.maxLength`
+
+**`name.maxLength` (Task 71.1b, D.285-D.294 - the truth table: `files/Strings.md`):**
+- A string's settings are properties on the string itself - no new words (D.285, D.291):
+  - in its set-up block: `string name = "" { maxLength = 50 }` - settings separated by `,` or a new line
+  - or later: `name.maxLength = 50`
+  - read back: `name.maxLength` - 0 when it has no limit of its own
+- In bytes, as every size of a string (D.287, D.290); a size may have its unit, right after the number: `8KB`, `64MB`,
+  `1GB` (1024 based - D.286, D.297)
+- The limit is the variable's (D.292): `string copy = name` has none; `b = a` keeps b's limit, not a's
+- Checked where the text lands (D.288) - never cut:
+  - a written text past a limit set in the set-up block: a compile error
+  - anything else while running: a CapacityError, and the text stored before stays
+  - a character changed in place (`s[0] = 'é'`) that makes the text longer: checked too (as for `fixed(n)`)
+- Setting it:
+  - 0 takes the limit away; below 0 an error (written: compile; from a value: a RangeError)
+  - below the text already held: a CapacityError
+  - above settings.toml's `[strings] maxLength`: an error - settings.toml says what code can and cannot do (D.294)
+- Only a string with a limit pays for the check: the compiler marks each local whose maxLength is set
+- For now on a local string variable; a field, a module variable or a parameter: FEATURES 71.1c
+- The struct holds it: `fusion_string { len, chars, maxBytes, owned, encoding, data }` - 24 bytes (D.294, 71.1a)
+
 #### Encoding
 
 **Encoding (Task 18.3.2b, user decision 2026-10-09):**

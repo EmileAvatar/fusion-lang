@@ -507,9 +507,13 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] 71.1a One struct for every string (D.293, D.294): `fusion_string` - len, chars, maxBytes, owned and encoding a
 		byte each, the text last - 24 bytes, as before; every string the run-time makes fully set. `[strings] maxLength`
 		and `fixed(n) string` count bytes (D.290) - the messages say bytes; a written text past either a compile error
-	[ ] 71.1b `name.maxLength` (D.291, D.292): a property in bytes - in the set-up block or later; checked where text
-		lands (written: a compile error; running: a CapacityError); never above settings.toml's maxLength (D.294);
-		sizes with KB / MB / GB (D.286)
+	[DONE] 71.1b `name.maxLength` (D.291, D.292): a property in bytes - in the set-up block (`{ maxLength = 50 }`, a
+		list) or later, read back (0 none, 0 takes it away); checked where text lands (written: a compile error;
+		running: a CapacityError, the old text stays) - `s[i] = c` too (and for fixed(n)); never above settings.toml's
+		maxLength (D.294); only a marked local pays; sizes with KB / MB / GB, 1024 based (D.286, D.297);
+		files/Strings.md truth tables, tests/test_string_limits.py
+	[ ] 71.1c `name.maxLength` on a class or struct field, a module variable and a parameter - the field's limit kept
+		by its object (on local string variables only in 71.1b)
 	[ ] 71.2 `default enum Encoding { ASCII, default UTF8, UTF16 }` (D.295 - never null) and `name.encoding`; UTF-8 text
 		into an ASCII string checked; UTF16 reserved
 	[ ] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`

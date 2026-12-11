@@ -10,7 +10,8 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 71.1b `name.maxLength` (the struct and bytes done - 71.1a); then 71.2-71.4
+- **Next Action:** 71.2 `default enum Encoding` and `name.encoding`; then 71.3, 71.4 (71.1c - maxLength on a field,
+  module variable, parameter - after them or when asked)
 
 ---
 

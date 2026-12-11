@@ -57,7 +57,7 @@ pre { margin: 0; padding: 10px 14px; background: var(--code-bg); border-top: 1px
 <!-- /fusion-sheet-bar -->
 <header id="top"><h1>Fusion grammar</h1>
 <p class="sub">files/fusion.ebnf, one card per entry - written by tools/ebnf_html.py; do not edit by hand. A task links to files/FEATURES.md (a finished one to the archive), a decision to Decisions.md.</p>
-<div class="legend"><span><i class="dot built"></i>built (93)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
+<div class="legend"><span><i class="dot built"></i>built (95)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
 <div class="intro">Fusion Programming Language - EBNF Grammar
 
 No version number until the compiler hosts itself (FEATURES 35.7).
@@ -83,13 +83,13 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#types">Types</a>
 <div class="rules"><a href="#types-type">type</a>, <a href="#types-primitive-type">primitive_type</a>, <a href="#types-named-type">named_type</a>, <a href="#types-named-type">qualified_name</a>, <a href="#types-function-type">function_type</a>, <a href="#types-array-suffix">array_suffix</a>, <a href="#types-array-brackets">array_brackets</a></div>
 <a class="sec" href="#statements">Statements</a>
-<div class="rules"><a href="#statements-statement">statement</a>, <a href="#statements-variable-declaration">variable_declaration</a>, <a href="#statements-template-declaration">template_declaration</a>, <a href="#statements-assignment">assignment</a>, <a href="#statements-return-statement">return_statement</a>, <a href="#statements-throw-statement">throw_statement</a>, <a href="#statements-unchecked-statement">unchecked_statement</a></div>
+<div class="rules"><a href="#statements-statement">statement</a>, <a href="#statements-variable-declaration">variable_declaration</a>, <a href="#statements-string-settings">string_settings</a>, <a href="#statements-string-settings">string_setting</a>, <a href="#statements-template-declaration">template_declaration</a>, <a href="#statements-assignment">assignment</a>, <a href="#statements-return-statement">return_statement</a>, <a href="#statements-throw-statement">throw_statement</a>, <a href="#statements-unchecked-statement">unchecked_statement</a></div>
 <a class="sec" href="#control-flow">Control flow</a>
 <div class="rules"><a href="#control-flow-if-statement">if_statement</a>, <a href="#control-flow-for-statement">for_statement</a>, <a href="#control-flow-for-statement">loop_label</a>, <a href="#control-flow-foreach-statement">foreach_statement</a>, <a href="#control-flow-iterable">iterable</a>, <a href="#control-flow-while-statement">while_statement</a>, <a href="#control-flow-loop-statement">loop_statement</a>, <a href="#control-flow-do-while-statement">do_while_statement</a>, <a href="#control-flow-with-part">with_part</a>, <a href="#control-flow-with-part">check_line</a>, <a href="#control-flow-match-statement">match_statement</a>, <a href="#control-flow-match-case">match_case</a>, <a href="#control-flow-match-case">match_else</a>, <a href="#control-flow-match-case">case_body</a>, <a href="#control-flow-match-expression">match_expression</a>, <a href="#control-flow-match-expression">value_case</a>, <a href="#control-flow-pattern">pattern</a>, <a href="#control-flow-try-statement">try_statement</a></div>
 <a class="sec" href="#expressions-lowest-precedence-first">Expressions (lowest precedence first)</a>
 <div class="rules"><a href="#expressions-lowest-precedence-first-expression">expression</a>, <a href="#expressions-lowest-precedence-first-conditional">conditional</a>, <a href="#expressions-lowest-precedence-first-coalesce">coalesce</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_or</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_and</a>, <a href="#expressions-lowest-precedence-first-equality">equality</a>, <a href="#expressions-lowest-precedence-first-comparison">comparison</a>, <a href="#expressions-lowest-precedence-first-comparison">additive</a>, <a href="#expressions-lowest-precedence-first-comparison">multiplicative</a>, <a href="#expressions-lowest-precedence-first-unary">unary</a>, <a href="#expressions-lowest-precedence-first-power">power</a>, <a href="#expressions-lowest-precedence-first-postfix">postfix</a>, <a href="#expressions-lowest-precedence-first-member-name">member_name</a>, <a href="#expressions-lowest-precedence-first-primary">primary</a>, <a href="#expressions-lowest-precedence-first-lambda">lambda</a>, <a href="#expressions-lowest-precedence-first-argument-list">argument_list</a>, <a href="#expressions-lowest-precedence-first-argument">argument</a></div>
 <a class="sec" href="#literals">Literals</a>
-<div class="rules"><a href="#literals-literal">literal</a>, <a href="#literals-integer-literal">integer_literal</a>, <a href="#literals-float-literal">float_literal</a>, <a href="#literals-float-literal">exponent</a>, <a href="#literals-string-literal">string_literal</a>, <a href="#literals-string-literal">interpolation</a>, <a href="#literals-char-literal">char_literal</a>, <a href="#literals-boolean-literal">boolean_literal</a>, <a href="#literals-array-literal">array_literal</a>, <a href="#literals-escape-sequence">escape_sequence</a>, <a href="#literals-digits">digits</a>, <a href="#literals-digits">digit</a>, <a href="#literals-digits">hex_digit</a>, <a href="#literals-digits">binary_digit</a>, <a href="#literals-digits">octal_digit</a></div>
+<div class="rules"><a href="#literals-literal">literal</a>, <a href="#literals-integer-literal">integer_literal</a>, <a href="#literals-size-unit">size_unit</a>, <a href="#literals-float-literal">float_literal</a>, <a href="#literals-float-literal">exponent</a>, <a href="#literals-string-literal">string_literal</a>, <a href="#literals-string-literal">interpolation</a>, <a href="#literals-char-literal">char_literal</a>, <a href="#literals-boolean-literal">boolean_literal</a>, <a href="#literals-array-literal">array_literal</a>, <a href="#literals-escape-sequence">escape_sequence</a>, <a href="#literals-digits">digits</a>, <a href="#literals-digits">digit</a>, <a href="#literals-digits">hex_digit</a>, <a href="#literals-digits">binary_digit</a>, <a href="#literals-digits">octal_digit</a></div>
 <a class="sec" href="#classes">Classes</a>
 <div class="rules"><a href="#classes-class-declaration">class_declaration</a>, <a href="#classes-interface-name">interface_name</a>, <a href="#classes-class-member">class_member</a>, <a href="#classes-class-member-kind">class_member_kind</a>, <a href="#classes-access">access</a>, <a href="#classes-constructor">constructor</a>, <a href="#classes-method">method</a>, <a href="#classes-field">field</a></div>
 <a class="sec" href="#interfaces">Interfaces</a>
@@ -451,16 +451,27 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
 <span class="status built">built</span>
 <div class="comment">`int x = 5`; `int numbers[] = [1, 2]` (D.141); `fixed int[3] top` - never changes size (45.14);
    `Ship s, err = load()` / `Ship s, Error err = load()` - capture an error (Task 26);
-   a set-up block right after the value sets the variable up and changes nothing else (32.2d)</div>
+   a set-up block right after the value sets the variable up and changes nothing else (32.2d);
+   a string&#x27;s settings listed in it - `string name = &quot;&quot; { maxLength = 50 }` (71.1b, D.291)</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">variable_declaration</span> <span class="o">=</span>
-      <span class="o">[</span> <span class="s">&quot;fixed&quot;</span> <span class="o">]</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="nt">array_brackets</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span> <span class="o">]</span>
+      <span class="o">[</span> <span class="s">&quot;fixed&quot;</span> <span class="o">]</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="nt">array_brackets</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">|</span> <span class="nt">string_settings</span> <span class="o">]</span> <span class="o">]</span>
     <span class="o">|</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="s">&quot;,&quot;</span> <span class="o">[</span> <span class="s">&quot;Error&quot;</span> <span class="o">]</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span>
     <span class="o">|</span> <span class="s">&quot;const&quot;</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span>
     <span class="o">|</span> <span class="o">(</span> <span class="s">&quot;let&quot;</span> <span class="o">|</span> <span class="s">&quot;var&quot;</span> <span class="o">)</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span> <span class="o">]</span> <span class="o">;</span>
     <span class="c">(* let: set once, never changed; var: may change - the type from the value (46.1).
        Without a value: set before it is read on every path, a let exactly once *)</span></pre>
+</div>
+<div class="card" id="statements-string-settings">
+<div class="head">
+<a class="task" href="../../FEATURES.md#task-71">71.1b</a>
+<span class="status built">built</span>
+<div class="comment">A string&#x27;s settings, each `name.setting` (71.1b, D.291); separated by &quot;,&quot; or a new line</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">string_settings</span> <span class="o">=</span> <span class="s">&quot;{&quot;</span> <span class="nt">string_setting</span> <span class="o">{</span> <span class="o">(</span> <span class="s">&quot;,&quot;</span> <span class="o">|</span> <span class="nt">NEWLINE</span> <span class="o">)</span> <span class="nt">string_setting</span> <span class="o">}</span> <span class="s">&quot;}&quot;</span> <span class="o">;</span>
+<span class="rule">string_setting</span> <span class="o">=</span> <span class="o">(</span> <span class="s">&quot;maxLength&quot;</span> <span class="o">|</span> <span class="s">&quot;encoding&quot;</span> <span class="o">)</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="statements-template-declaration">
 <div class="head">
@@ -857,14 +868,23 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <span class="status built">built</span>
 <div class="comment">&quot;_&quot; between digits (1_000_000); hex, binary and octal read as the bit pattern up to 32 bits
    (18.3.6d), past it as their value - a long, int128 or int256 (47.9b); past an int&#x27;s range a number is a long (47.1), then an int128, then an int256 (47.7);
-   an optional L suffix</div>
+   an optional L suffix; a size&#x27;s unit right after the digits - 8KB is 8 * 1024 (71.1b, D.286)</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">integer_literal</span> <span class="o">=</span>
-      <span class="nt">digits</span> <span class="o">[</span> <span class="s">&quot;L&quot;</span> <span class="o">|</span> <span class="s">&quot;l&quot;</span> <span class="o">]</span>
+      <span class="nt">digits</span> <span class="o">[</span> <span class="s">&quot;L&quot;</span> <span class="o">|</span> <span class="s">&quot;l&quot;</span> <span class="o">|</span> <span class="nt">size_unit</span> <span class="o">]</span>
     <span class="o">|</span> <span class="s">&quot;0&quot;</span> <span class="o">(</span> <span class="s">&quot;x&quot;</span> <span class="o">|</span> <span class="s">&quot;X&quot;</span> <span class="o">)</span> <span class="nt">hex_digit</span> <span class="o">{</span> <span class="o">[</span> <span class="s">&quot;_&quot;</span> <span class="o">]</span> <span class="nt">hex_digit</span> <span class="o">}</span>
     <span class="o">|</span> <span class="s">&quot;0&quot;</span> <span class="o">(</span> <span class="s">&quot;b&quot;</span> <span class="o">|</span> <span class="s">&quot;B&quot;</span> <span class="o">)</span> <span class="nt">binary_digit</span> <span class="o">{</span> <span class="o">[</span> <span class="s">&quot;_&quot;</span> <span class="o">]</span> <span class="nt">binary_digit</span> <span class="o">}</span>
     <span class="o">|</span> <span class="s">&quot;0&quot;</span> <span class="o">(</span> <span class="s">&quot;o&quot;</span> <span class="o">|</span> <span class="s">&quot;O&quot;</span> <span class="o">)</span> <span class="nt">octal_digit</span> <span class="o">{</span> <span class="o">[</span> <span class="s">&quot;_&quot;</span> <span class="o">]</span> <span class="nt">octal_digit</span> <span class="o">}</span> <span class="o">;</span></pre>
+</div>
+<div class="card" id="literals-size-unit">
+<div class="head">
+<span class="task">-</span>
+<span class="status built">built</span>
+<div class="comment">&nbsp;</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">size_unit</span> <span class="o">=</span> <span class="s">&quot;KB&quot;</span> <span class="o">|</span> <span class="s">&quot;MB&quot;</span> <span class="o">|</span> <span class="s">&quot;GB&quot;</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="literals-float-literal">
 <div class="head">

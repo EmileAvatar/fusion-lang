@@ -66,6 +66,7 @@ what is being worked on -> [files/FEATURES.md](files/FEATURES.md) and [files/tas
 | [files/Object_Lifetime.md](files/Object_Lifetime.md) | When an object is freed; memory strategies; copies |
 | [files/Fusion Structured Memory Architecture.md](files/Fusion%20Structured%20Memory%20Architecture.md) | FSMA for readers: the problem, the idea, v1-v4, the kinds of Data Stack, the rules, a Data Stack made by hand, the twelve new kinds proposed (Research R11) |
 | [files/Classes.md](files/Classes.md) | Visibility, constructors, static set-up (forms A-C), Default, ToString |
+| [files/Strings.md](files/Strings.md) | A string's own settings (Task 71): maxLength in bytes, encoding - the struct and truth tables |
 | [files/Value_Structs.md](files/Value_Structs.md) | Structs as the value type, and built-in value structs - money and enums: a complicated thing used as one value; how other languages do it |
 | [files/Nullable_Values.md](files/Nullable_Values.md) | Null: `?.`, `??`, number conditions, `length()` on null |
 | [files/Arrays.md](files/Arrays.md) | Arrays, Lists, Maps: what each does, when to use it |
