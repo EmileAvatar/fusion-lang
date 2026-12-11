@@ -516,6 +516,15 @@ then each point is decided and solved completely. One line per section and per l
 		by its object (on local string variables only in 71.1b)
 	[ ] 71.2 `default enum Encoding { ASCII, default UTF8, UTF16 }` (D.295 - never null) and `name.encoding`; UTF-8 text
 		into an ASCII string checked; UTF16 reserved
+	[ ] 71.2b A character's size (D.299): `byteSize(encoding)` on a char and a string (an EncodingError when it can't be
+		held); `toBytes(encoding)`, `Bytes.toText(data, encoding)`
+	[ ] 71.2c Whole characters only (D.300): `leftBytes(n)`, `charsThatFit(n)` - never half a character
+	[ ] 71.2d A converter (D.301): `toEncoding(Encoding.ASCII)` (an EncodingError), with replacements written
+		`toEncoding(Encoding.ASCII, 'ë':'e', 'æ':"ae", '™':"")` (one the target can't hold a compile error);
+		`asciiOnly` takes the pairs; each pair the built-in struct CharacterReplace (D.303, D.304)
+	[ ] 71.2e Checking (D.302): `fitsIn(encoding)` on a char and a string, `isText(encoding)` on bytes
+	[ ] 71.2f A string in single quotes too (D.305): `'some text'` as `"some text"`; one character a char, two or more a
+		string, `'x'` a string where one is expected; more than one character into a char an error
 	[ ] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`
 	[ ] 71.4 Enums for a few allowed values (D.289): an example - outside data checked with `values()` / `fromString`
 	[POSTPONED to STR.010 + FSMA (R11)] 71.5 A text longer than an int holds (2 GB) kept as pieces - one string to the
@@ -1083,6 +1092,8 @@ Each time a task or section is finished, this list is checked for items the curr
 		[ ] L3.10 Multi-line strings: `"""..."""`, indentation removed up to the closing quotes - also to print or
 			write a block of text: `print("""...""")`; `'''...'''` the same (D.198)
 		[POSTPONED - after MVP] L3.11 Paged / memory-mapped strings: load only the part of a huge string in use
+		[POSTPONED to the string library] L3.12 Every non-ASCII character replaced by itself (é -> e, ß -> ss) - a class of
+			the string library; until then each replacement is written (D.301, user 2026-12-11)
 	L4 Memory
 		[POSTPONED to 38] L4.1 Garbage collection as a project-selectable memory strategy
 		[POSTPONED to 38] L4.2 Shared<T> / Weak<T> (decided in 12.7, not built); Unique<T> and `.move()` dropped - every object moves by default (D.080)

@@ -233,6 +233,7 @@ Strings
    - Paged / memory-mapped strings [postponed]
    - name.encoding, default enum Encoding { ASCII, default UTF8, UTF16 } - never null [design]
    - maxLength on a field, module variable, parameter [design]
+   - Encoding helpers: byteSize, leftBytes, toEncoding with replacements 'ë':'e', fitsIn [design]
    - [strings] assignment         string b = a copies (default) or moves - for restricted memory / strict ownership [built]
 
 Collections

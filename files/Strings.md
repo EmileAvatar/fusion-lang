@@ -71,4 +71,10 @@ Each row a test in `tests/test_string_limits.py`.
 
 - 71.1c - maxLength on a field, a module variable, a parameter
 - 71.2 - `name.encoding` and the `default enum Encoding`
+- 71.2b-e - encoding helpers (D.299-D.302):
+  - `'é'.byteSize(Encoding.UTF8)` 2 - an EncodingError when it can't be held; `toBytes(encoding)`, `Bytes.toText(data, encoding)`
+  - `text.leftBytes(8)`, `text.charsThatFit(8)` - whole characters only, never a stray byte
+  - `s.toEncoding(Encoding.ASCII)` - an EncodingError; `s.toEncoding(Encoding.ASCII, 'ë':'e', 'ö':'o')` - the replacements
+    written (one that isn't ASCII a compile error); `asciiOnly(s, '?')` or `asciiOnly(s, 'ë':'e', ...)`
+  - `'é'.fitsIn(Encoding.ASCII)`, `data.isText(Encoding.UTF8)`
 - A text longer than an int holds, kept as pieces (D.293 - STR.010, FSMA)

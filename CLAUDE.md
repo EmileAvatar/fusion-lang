@@ -272,6 +272,11 @@ When a language feature or spec changes, update every affected file without aski
   the developer using them fetches the data and passes it in
 - **Guiding rule:** a simple working language first, advanced features after
   (`files/FutureFeaturesCaution.md`). Security principle: never trust code
+- **Sugar and structs for readability (user, 2026-12-11):** when designing, look for where syntactic sugar or a
+  struct makes Fusion code easier to read - `'ë':'e'` is sugar for `CharacterReplace('ë', "e")` (D.303); `money` and
+  `string` are structs for value types where that makes sense. The goal: simple to use, read and understand, yet as
+  flexible and as fast as needed - as fast as C or faster, and more capable; so good to use (fast, readable,
+  reliable, fun) that developers naturally want to use more of it
 - **Repository is public** on GitHub (`EmileAvatar/fusion-lang`); history was scrubbed of a
   personal email on 2026-08-04
 - **Name conflict:** another language is called Fusion (fusion-lang.org). Keep the name

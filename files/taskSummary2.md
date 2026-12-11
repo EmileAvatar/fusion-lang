@@ -38,6 +38,9 @@ above it is an error - code never overrides settings.toml (D.294); `[strings] en
 - **71.2 Encoding:** the built-in `default enum Encoding { ASCII, default UTF8, UTF16 }` (D.295 - never null, `= null` an
   error; UTF8 unless set; UTF16 reserved until a need); `name.encoding = Encoding.ASCII` - UTF-8 text into an ASCII string
   checked; the project's `[strings] encoding` the default
+- **71.2b-e Encoding helpers (D.299-D.302):** `byteSize(encoding)` and `toBytes(encoding)` / `Bytes.toText`;
+  `leftBytes` / `charsThatFit`; `toEncoding` - an EncodingError, or replacements written `'ë':'e'` (asciiOnly too);
+  `fitsIn`, `isText(encoding)`
 - **71.3 Extending an enum:** `enum MyEncoding extends Encoding { ... }` for any enum (D.296) - a parameter of the
   parent takes the child's values, `ownValues()` for the parent's own; `sealed enum`
 - **71.4 Enums for a few allowed values:** an example - outside data checked with `values()` / `fromString` (D.289)
