@@ -498,12 +498,21 @@ int function add(int a, int b) : a + b
 
 /** The larger of two numbers. */
 int function larger(int a, int b) : (a > b) ? a : b
+
+/** WHY: a loop, not recursion - a large n would overflow the stack. */
+int function total(int n)
+    int sum = 0
+    for i in 1...n
+        sum += i
+    return sum
 #End Region
 
 void function main()
+    // TODO: read the numbers from a file
     int s = add(1, 2)
     int big = larger(4, 9)
-    print("{s} {big}")
+    int t = total(4)
+    print("{s} {big} {t}")
 ```
 A documentation comment `/** ... */` goes right above a declaration - a function, class, field, property or
 method (D.281); its text, then `@param name what`, `@return what`, `@example` (the lines after it). An editor shows
@@ -511,6 +520,8 @@ it; where a parameter has no `@param`, its type and name are shown. `python main
 `prog.docs.md` from them, `--interface` lists them; an `@param` naming no parameter is a warning (`[docs]
 checkParams = false` turns it off). `#Region <name>` / `#End Region` mark a section an editor can fold - any case
 (`#region`, `#endregion`; Fusion writes Region), nested; one never closed is a warning; nothing else changes (D.282).
+Comment levels (D.284): a doc comment starting `WHY:` - a decision - goes in a "Why" part of `--docs`;
+`python main.py prog.fusion --todo` lists every `// TODO`, `@todo` and `@deprecated` with file and line.
 
 #### String templates: `template string greet = "Hello {@1}"`
 

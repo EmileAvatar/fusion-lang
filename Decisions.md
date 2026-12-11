@@ -77,7 +77,7 @@ SYN.032 [BUILT] `#Region` / `#End Region` (D.282); documentation comments `/** *
 SYN.033 [PARTIAL] Loop checks: a `with` part after the body holding `check` blocks (Task 56, D.214-D.220); loop labels; an iteration limit (`[safety] maxIterations`) [BUILT 56]; `check interrupt(...)` with Task 42 (42.26, 42.27) [DESIGN]
 SYN.034 [PARTIAL] The `...` operator: variadic `string... args` of main and `int... numbers` / `T... items` built - of one type, or a pack of types (33.2e); ranges `1...100` with a step built (33.2f, 33.2g, D.169, D.170); ranges over decimals and money built (47.6); spread `[...a, ...b]` designed
 SYN.035 [BUILT] `**` (power) built (66.3, D.245); annotations `@deprecated("why")` / `@todo("what")` built (69.1, D.280) - your own with R13.2
-SYN.036 [DESIGN] Comment levels 0-5 - `--docs` and `--todo` (D.284, Task 69.3); `'''` comment blocks rejected - a block of text (D.283); coding hints with fusionlib.IDE
+SYN.036 [BUILT] Comment levels 0-5 - `--docs` and `--todo` (D.284, Task 69.3); `'''` comment blocks rejected - a block of text (D.283); coding hints - SYN.051
 SYN.037 [DESIGN] Semicolons accepted; reading code written in other languages' syntax
 SYN.038 [BUILT] A minimum variable-name length in strict mode: `[source] minNameLength` (default 3; a for loop's variable, type parameters, constants, lambda parameters and `_` excepted) (70.6)
 SYN.039 [BUILT] `and`, `or`, `not`; a lambda as `func(int x) : x * 2`
@@ -92,6 +92,7 @@ SYN.047 [PLANNED] Your own functions run while compiling - `const int[256] CRC =
 SYN.048 [REJECTED] Making types or code while compiling (comptime level 4 - D.240)
 SYN.049 [PLANNED] Resources closed by themselves: `[resources] autoClose` at the end of the scope (or `close()` earlier), `using x = ... { }` with `finally`, `defer`; a class's resource closed on every path - else an error (D.256, Task 43.10)
 SYN.050 [BUILT] A line starting with `.name` or `?.name` continues the line before - a call chain one call per line (D.271, Task 70.8)
+SYN.051 [PLANNED] Coding hints - an editor suggesting simpler structure (control flow, extract a method, patterns) - with fusionlib.IDE, after self-hosting (D.284, files/future/062-CommentLevels.md)
 
 #### TYP - types
 TYP.001 [BUILT] int, float, double, bool, char, byte - overflow checked; `[numbers] overflowWrap` wraps
@@ -590,6 +591,6 @@ SET.028 [PLANNED] `[resources] autoClose` (default true) - a local file / databa
 | D.281 | Documentation comments (Q.145 A, user): `/** ... */` just above a declaration, tags `@param` / `@return` / `@example`; what the IDE shows - where a parameter or the return has no doc line, the IDE shows its type and name; used for the documentation written (`--docs`); `@param` naming no parameter a warning (`[docs] checkParams`) | the familiar form (Java, JS); more description than names and types alone | SYN.032 | 2026-12-11 | files/spec/130-Comments.md | ACTIVE (built 69.2) |
 | D.282 | Regions (Q.146 A, user): `#Region <name>` / `#End Region` - the case is the developer's (`region`, `Region`, `REGION`; `#endregion` too), Fusion writes `Region`; nested allowed; one not closed - a warning; no effect on the program; the editors fold them | organising a file, never an error that stops a build | SYN.032 | 2026-12-11 | files/spec/130-Comments.md | ACTIVE (built 69.2) |
 | D.283 | `'''` (Q.147 A, user): a block of text, as D.198 - never a comment; `/* ... */` is the block comment; SYN.036's `'''` comment rejected | one meaning per mark | STR.008 | 2026-12-11 | files/spec/130-Comments.md | ACTIVE |
-| D.284 | Comment levels (Q.148 A, user): how the documentation sorts what it finds - `--docs` writes level 2 (doc comments) and 3 (a doc comment starting `WHY:`, in a Why part); `--todo` lists level 4 and 5 (`// TODO`, `@todo`, `@deprecated`) with file and line; no setting; coding hints wait for fusionlib.IDE (after self-hosting) | the levels useful now without new syntax | SYN.036 | 2026-12-11 | files/future/062-CommentLevels.md | ACTIVE (planned 69.3) |
+| D.284 | Comment levels (Q.148 A, user): how the documentation sorts what it finds - `--docs` writes level 2 (doc comments) and 3 (a doc comment starting `WHY:`, in a Why part); `--todo` lists level 4 and 5 (`// TODO`, `@todo`, `@deprecated`) with file and line; no setting; coding hints wait for fusionlib.IDE (after self-hosting) | the levels useful now without new syntax | SYN.036 | 2026-12-11 | files/future/062-CommentLevels.md | ACTIVE (built 69.3) |
 
 [< Main](Main.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [OpenQuestions >](OpenQuestions.md) <!-- nav -->

@@ -100,7 +100,6 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [R](#research) | Research - files to study in full before a task starts | - | open |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
-| [69](#task-69) | Annotations and documentation: `@name`, doc comments, `#Region`, comment levels | 2 | open |
 | [71](#task-71) | String settings - kinds of string | 2 | open |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
 | [31](#task-31) | Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) | 2 | postponed |
@@ -500,19 +499,6 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 55.3 DSLs: Martin Fowler, "Introduction to Domain Specific Languages" (external vs internal DSLs,
 		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
 		internal DSLs (modules) or external ones (HIDL, Task 41)
-
-<a id="task-69"></a>
-#### 69 Annotations and documentation (user, 2026-12-06) [ ] [index](#index)
-	[DONE] 69.1 Annotations (SYN.035, D.280): `@deprecated("why")` - a warning at each use (a call, a constructor, a
-		field, a property, a const, a type written), never inside its own class; `@todo("what")`; built-in ones only -
-		an unknown one, or one before a statement, an error. tests/test_annotations.py (17), spec 130 truth table;
-		example syntax_annotations (Learn: Fusion Annotations)
-	[DONE] 69.2 Documentation comments (D.281): `/** */` right above a declaration - text, @param, @return, @example;
-		`[docs] checkParams` (an @param naming no parameter a warning); `--interface` lists them; `--docs` writes
-		prog.docs.md. `#Region` / `#End Region` (D.282) - any case, nested, not closed a warning, folded by the VS Code
-		extension. tests/test_doc_comments.py (16), spec 130 / 131 truth tables; example syntax_doc_comments (Learn: Fusion
-		Doc Comments)
-	[ ] 69.3 `'''` comment blocks; comment levels 0-5; coding hints (SYN.036)
 
 <a id="task-71"></a>
 #### 71 String settings - kinds of string (user, 2026-12-05) [ ] [index](#index)
@@ -962,6 +948,8 @@ then each point is decided and solved completely. One line per section and per l
 		`finally`; `defer x.close()` for more logic or an unknown library; autoClose off - never closed a warning; held by
 		a class - its owner calls the closing function on every path or hands it on, else a compile error (the
 		ownership checker follows the paths); `using` and `defer` taken off the reserved list; a truth table (Rule 4c)
+	[POSTPONED to fusionlib.IDE, after self-hosting] 43.11 Coding hints (SYN.051, D.284 - from 69.3): an editor suggests
+		simpler structure - control flow, extract a method, design patterns, DRY / SOLID (files/future/062-CommentLevels.md)
 	[POSTPONED to 42 + file I/O] 43.7 File handle manager (user, 2026-11-07): a FileManager
 		(later the same for databases) keeps every open file, keyed by its path - each file its
 		own service with its own reader / writer thread; parts of the program (or a file the user

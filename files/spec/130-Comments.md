@@ -9,12 +9,13 @@
 - [Region Blocks](#region-blocks)
 - [Documentation Comments](#documentation-comments)
 - [Annotations](#annotations)
+- [Comment levels](#comment-levels)
 
 ## Comments and Code Organization
 
 **Status:** [PARTLY] `//` and `/* */` comments are built (01-04, SYN.029); `'` comments postponed (SYN.031);
 region blocks and documentation comments built (69.2, SYN.032 - D.281, D.282); annotations `@deprecated` / `@todo`
-built (69.1, D.280); comment levels designed (SYN.036, D.284); `'''` is a block of text, never a comment (D.283)
+built (69.1, D.280); comment levels built - `--docs`, `--todo` (69.3, SYN.036, D.284); `'''` is a block of text, never a comment (D.283)
 
 Description: Code documentation and organizational features.
 
@@ -235,5 +236,46 @@ class Ship
 | 17 | a program with `@deprecated` uses | built and run; the warnings shown |
 
 ---
+
+### Comment levels
+
+Description: the six levels of files/future/062-CommentLevels.md - how the documentation sorts what it finds, with
+no new syntax and no setting (69.3, D.284).
+
+| Level | What | Written | Where it goes |
+|---|---|---|---|
+| 0 | names that explain themselves | `userAge`, not `x` | the code |
+| 1 | inline comments | `// check the user exists` | the code |
+| 2 | documentation comments | `/** ... */` | `--docs`, `--interface`, the editor |
+| 3 | implementation decisions | a doc comment starting `WHY:` | the "Why" part of `--docs` |
+| 4 | to do | `// TODO ...`, a `/* */` line starting `TODO`, `@todo("what")` | `--todo` |
+| 5 | deprecated - to remove | `@deprecated("why")` | `--todo`, and a warning at each use |
+
+```
+python main.py prog.fusion --todo
+To do (level 4):
+  prog.fusion:1: TODO add rate limiting
+  prog.fusion:14: @todo Ship.sail - make it faster
+
+Deprecated - to remove (level 5):
+  prog.fusion:2: @deprecated oldArea - use area() instead
+```
+
+`'''` is a block of text, never a comment - `/* ... */` is the block comment (D.283). Coding hints (an editor
+suggesting simpler structure) wait for fusionlib.IDE (SYN.051).
+
+**Truth table** - `--todo` (`tests/test_todo.py`):
+
+| # | Written | Result |
+|---|---|---|
+| 1 | a `// TODO` line | listed, level 4, its line |
+| 2 | `// TODO` at the end of a line of code | listed |
+| 3 | a `/* */` comment with a line starting `TODO` | listed |
+| 4 | `@todo("what")` on a method | listed as `@todo Ship.sail - what` |
+| 5 | `@deprecated` on a function, a field, a property | listed once each, level 5 |
+| 6 | `"// TODO"` inside a string | not listed |
+| 7 | a TODO in an imported module | listed with the module file's path |
+| 8 | nothing marked | `Nothing to do: ...` |
+| 9 | a program that doesn't parse | the error, exit 1 |
 
 [< 120 Errors](120-Errors.md) | [Index](index.md) | [131 AutoDocs >](131-AutoDocs.md) <!-- nav -->

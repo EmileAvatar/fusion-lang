@@ -2,7 +2,8 @@
 
 # 062 Comment Levels
 
-**Status:** design - comment levels and coding hints (SYN.036); no task yet
+**Status:** comment levels built (69.3, D.284 - `--docs` and `--todo`, [130 Comments](../spec/130-Comments.md#comment-levels));
+coding hints wait for fusionlib.IDE (SYN.051)
 
 **Contents**
 

@@ -1212,8 +1212,9 @@ int function helper() : 1
 @deprecated("use helper()")
 int function oldHelper() : 1
 
-// [designed] Comment levels (D.284): --docs writes doc comments (a WHY: one in a Why part); --todo lists
-//            // TODO, @todo and @deprecated
+// [built] Comment levels (D.284): --docs writes doc comments (a WHY: one in a Why part); --todo lists
+//         // TODO, @todo and @deprecated
+// [planned] Coding hints - an editor suggests simpler structure (fusionlib.IDE, SYN.051)
 
 // [rejected] ''' comment blocks - ''' is a block of text (D.283); /* */ is the block comment
 

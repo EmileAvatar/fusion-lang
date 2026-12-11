@@ -210,7 +210,8 @@ Syntax
    - Evaluation order [design]       operands in written order
    - @annotations [built]            @deprecated("why") a warning at each use, @todo("what") (69.1, D.280)
    - #Region, doc comments [built]   /** */ with @param / @return, --docs; #Region any case (69.2, D.281, D.282)
-   - Comment levels [planned]        --docs and --todo sort them (69.3, D.284); ''' a text block, not a comment (D.283)
+   - Comment levels [built]          --docs and --todo sort them (69.3, D.284); ''' a text block, not a comment (D.283)
+   - Coding hints [planned]          an editor suggests simpler structure - fusionlib.IDE (SYN.051)
    - Semicolons, other languages' syntax [design]
    - Minimum name length [built]     in strict mode ([source] minNameLength)
    - Null checks forced [built]      in strict mode: `.` on a maybe-null object unchecked an error (70.5)

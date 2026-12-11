@@ -8593,3 +8593,15 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 - **69.2b `#Region` / `#End Region`:** read by the lexer as a marker, balanced (an error naming the line),
   nested; no effect on the program; the editors' grammar folds them (`build_grammar.py --vsix`)
 - **69.2c `--docs`:** Markdown per module - public types, functions, signatures, doc comments, examples
+
+#### Task 69 Annotations and documentation - in detail (2026-12-11, approved - Q.144-Q.148 A, D.280-D.284; done 2026-12-11)
+
+Settings: `[docs] checkParams` (D.281, default true) - to files/fusionSettings.xml when built. A region not
+closed - a warning (D.282); the IDE shows a parameter's type and name where no doc line is written:
+- **69.3 Comment levels:** `--todo` lists `// TODO`, `@todo` and `@deprecated` with file and line; `--docs`
+  puts a doc comment starting `WHY:` in a Why part; the triple quote stays text (D.283) - spec 130 says so; coding hints -
+  `[POSTPONED to fusionlib.IDE]` in FEATURES
+- Each: SYNTAX_REFERENCE example, spec 130 / 131, fusion.ebnf, showcase, FeatureTree, Decisions SYN.032 /
+  SYN.035 / SYN.036, FEATURES; Task 69 complete with `--full`
+- **69 Annotations and documentation:** `@name(...)` (SYN.035 - with R13.2), documentation comments and `#Region`
+  (SYN.032), `'''` blocks, comment levels, hints (SYN.036). Settings: maybe a comment-level setting - asked then

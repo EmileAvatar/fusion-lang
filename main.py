@@ -319,6 +319,8 @@ def main():
               "(the public interface of the modules it imports)", file=sys.stderr)
         print("       fusion <source.fusion> --docs                 "
               "(its documentation, from its doc comments: <source>.docs.md)", file=sys.stderr)
+        print("       fusion <source.fusion> --todo                 "
+              "(every TODO comment, @todo and @deprecated, with file and line)", file=sys.stderr)
         return 1
 
     if sys.argv[1] == 'run':                               # `run tidy.fusion [arguments]` (58.3, D.221)
@@ -338,6 +340,8 @@ def main():
         return print_interfaces(source_path, sys.argv[2:])
     if '--docs' in sys.argv[2:]:
         return write_docs(source_path)
+    if '--todo' in sys.argv[2:]:
+        return print_todo(source_path)
     return compile_file(source_path)
 
 
@@ -452,6 +456,22 @@ def run_script(script: str, arguments: list) -> int:
         with open(record_path, 'w', encoding='utf-8') as f:
             json.dump(_build_record(script), f)
     return subprocess.run([exe, *arguments]).returncode
+
+
+def print_todo(source_path: str) -> int:
+    """`fusion prog.fusion --todo` (Task 69.3, D.284): comment levels 4 and 5 - TODO comments, @todo and
+    @deprecated - with file and line."""
+    from src.modules.todo import program_todo
+    from src.parser.parser import ParserError
+    from src.config import load_project_config, ProjectConfigError
+    from src.utils.errors import LexerError
+    try:
+        lines = program_todo(source_path, load_project_config(source_path))
+    except (OSError, ValueError, ParserError, ProjectConfigError, LexerError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    print('\n'.join(lines))
+    return 0
 
 
 def write_docs(source_path: str) -> int:

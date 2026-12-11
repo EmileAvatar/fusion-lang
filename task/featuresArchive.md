@@ -1155,3 +1155,17 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE] 68.5 Static and abstract properties (CLS.011, D.278): `public static int Count { get; private set; }` - `Ship.Count`,
 	  bare inside, through an object; `{ get; }` set in the static set-up (statics.py `_static_properties`);
 	  `abstract property Area: int { get; }` - each child `override property`, a missing one named. tests/test_properties.py 22, 22b
+
+#### 69 Annotations and documentation (user, 2026-12-06) [DONE 2026-12-11]
+	[DONE] 69.1 Annotations (SYN.035, D.280): `@deprecated("why")` - a warning at each use (a call, a constructor, a
+		field, a property, a const, a type written), never inside its own class; `@todo("what")`; built-in ones only -
+		an unknown one, or one before a statement, an error. tests/test_annotations.py (17), spec 130 truth table;
+		example syntax_annotations (Learn: Fusion Annotations)
+	[DONE] 69.2 Documentation comments (D.281): `/** */` right above a declaration - text, @param, @return, @example;
+		`[docs] checkParams` (an @param naming no parameter a warning); `--interface` lists them; `--docs` writes
+		prog.docs.md. `#Region` / `#End Region` (D.282) - any case, nested, not closed a warning, folded by the VS Code
+		extension. tests/test_doc_comments.py (16), spec 130 / 131 truth tables; example syntax_doc_comments (Learn: Fusion
+		Doc Comments)
+	[DONE] 69.3 Comment levels (SYN.036, D.284): `--todo` lists level 4 (`// TODO`, a `/* */` line starting TODO,
+		`@todo`) and 5 (`@deprecated`) with file and line, the program and its modules; level 3 (`WHY:`) the Why part
+		of --docs. `'''` stays a block of text (D.283). tests/test_todo.py (5), spec 130 truth table. Coding hints: 43.11

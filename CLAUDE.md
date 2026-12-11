@@ -151,6 +151,8 @@ Estimate Left: 113.8 million tokens (86.5%), with 3h 17m to go.
 python main.py program.fusion        # compile -> program.c and program.exe (settings.toml optional - none is written)
 python main.py main.fusion --interface [module]   # public interface of the modules it imports
 python main.py program.fusion --errors json       # errors and warnings as JSON Lines on stdout (67.2)
+python main.py program.fusion --docs              # program.docs.md from its /** */ doc comments (69.2)
+python main.py program.fusion --todo              # every TODO comment, @todo and @deprecated, with file and line (69.3)
 python main.py run tidy.fusion [arguments]        # a script: built once (into the cache folder), then run
 python check.py                      # all checks, short summary (about 1 min - tests on every core)
 python check.py --quick              # unit tests only

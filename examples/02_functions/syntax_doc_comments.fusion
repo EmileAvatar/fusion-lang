@@ -11,9 +11,18 @@ int function add(int a, int b) : a + b
 
 /** The larger of two numbers. */
 int function larger(int a, int b) : (a > b) ? a : b
+
+/** WHY: a loop, not recursion - a large n would overflow the stack. */
+int function total(int n)
+    int sum = 0
+    for i in 1...n
+        sum += i
+    return sum
 #End Region
 
 void function main()
+    // TODO: read the numbers from a file
     int s = add(1, 2)
     int big = larger(4, 9)
-    print("{s} {big}")
+    int t = total(4)
+    print("{s} {big} {t}")

@@ -134,7 +134,7 @@
     <main class="content">
       <h1>Fusion Doc Comments</h1>
       <div class="pager"><a class="button" href="any-number-of-values.html">&#8249; Fusion Any Number of Values</a><a class="button next" href="structs.html">Fusion Structs &#8250;</a></div>
-      <p class="lead">Documentation comments and regions: <code>/** ... */</code>, <code>#Region</code></p><p>A documentation comment <code>/** ... */</code> goes right above a declaration - a function, class, field, property or method (D.281); its text, then <code>@param name what</code>, <code>@return what</code>, <code>@example</code> (the lines after it). An editor shows it; where a parameter has no <code>@param</code>, its type and name are shown. <code>python main.py prog.fusion --docs</code> writes <code>prog.docs.md</code> from them, <code>--interface</code> lists them; an <code>@param</code> naming no parameter is a warning (<code>[docs] checkParams = false</code> turns it off). <code>#Region &lt;name&gt;</code> / <code>#End Region</code> mark a section an editor can fold - any case (<code>#region</code>, <code>#endregion</code>; Fusion writes Region), nested; one never closed is a warning; nothing else changes (D.282).</p>
+      <p class="lead">Documentation comments and regions: <code>/** ... */</code>, <code>#Region</code></p><p>A documentation comment <code>/** ... */</code> goes right above a declaration - a function, class, field, property or method (D.281); its text, then <code>@param name what</code>, <code>@return what</code>, <code>@example</code> (the lines after it). An editor shows it; where a parameter has no <code>@param</code>, its type and name are shown. <code>python main.py prog.fusion --docs</code> writes <code>prog.docs.md</code> from them, <code>--interface</code> lists them; an <code>@param</code> naming no parameter is a warning (<code>[docs] checkParams = false</code> turns it off). <code>#Region &lt;name&gt;</code> / <code>#End Region</code> mark a section an editor can fold - any case (<code>#region</code>, <code>#endregion</code>; Fusion writes Region), nested; one never closed is a warning; nothing else changes (D.282). Comment levels (D.284): a doc comment starting <code>WHY:</code> - a decision - goes in a &quot;Why&quot; part of <code>--docs</code>; <code>python main.py prog.fusion --todo</code> lists every <code>// TODO</code>, <code>@todo</code> and <code>@deprecated</code> with file and line.</p>
       <div class="example">
         <div class="example-title">Example</div>
 <pre class="fusion"><code>#<span class="type">Region</span> <span class="type">Maths</span>
@@ -150,13 +150,22 @@
 
 <span class="com">/** The larger of two numbers. */</span>
 <span class="type">int</span> <span class="kw">function</span> <span class="fn">larger</span>(<span class="type">int</span> a, <span class="type">int</span> b) : (a &gt; b) ? a : b
+
+<span class="com">/** WHY: a loop, not recursion - a large n would overflow the stack. */</span>
+<span class="type">int</span> <span class="kw">function</span> <span class="fn">total</span>(<span class="type">int</span> n)
+    <span class="type">int</span> sum = <span class="num">0</span>
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="num">1</span>...n
+        sum += i
+    <span class="kw">return</span> sum
 #<span class="kw">End</span> <span class="type">Region</span>
 
 <span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="com">// TODO: read the numbers from a file</span>
     <span class="type">int</span> s = <span class="fn">add</span>(<span class="num">1</span>, <span class="num">2</span>)
     <span class="type">int</span> big = <span class="fn">larger</span>(<span class="num">4</span>, <span class="num">9</span>)
-    <span class="fn">print</span>(<span class="str">&quot;{s} {big}&quot;</span>)</code></pre>
-              <div class="example-output">3 9</div>
+    <span class="type">int</span> t = <span class="fn">total</span>(<span class="num">4</span>)
+    <span class="fn">print</span>(<span class="str">&quot;{s} {big} {t}&quot;</span>)</code></pre>
+              <div class="example-output">3 9 10</div>
             </div>
       <p class="source">The program <code>examples/02_functions/syntax_doc_comments.fusion</code> - built and run by the test suite.</p>
       <div class="pager"><a class="button" href="any-number-of-values.html">&#8249; Fusion Any Number of Values</a><a class="button next" href="structs.html">Fusion Structs &#8250;</a></div>
