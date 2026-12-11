@@ -214,7 +214,7 @@ void function strings() {
     print(formatMask("5551234567", "(###) ###-####"))
     // [designed] Mutable strings: edit in place (Task 29)
     name[0] = 'E'
-    // [designed] fixed(n): at most n characters, reserved at once (D.064, Task 47.5); const: never changes
+    // [designed] fixed(n): at most n bytes of text (D.290), reserved at once (D.064, Task 47.5); const: never changes
     fixed(10) string code = "ABC-123"
     // [designed] A string with a size limit, to match a database column
     string(255) title = "Captain"

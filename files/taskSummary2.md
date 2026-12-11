@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 71.1 the string struct and its limit; then 71.2-71.4
+- **Next Action:** 71.1b `name.maxLength` (the struct and bytes done - 71.1a); then 71.2-71.4
 
 ---
 

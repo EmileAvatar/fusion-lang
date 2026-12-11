@@ -381,7 +381,7 @@ def test_structs_config_changes_compiler_behaviour(tmp_path):
         "[structs]\nstring_warn_length = 10\n[strings]\nmax_length = 20\n")
     result = compile_it()
     assert result.returncode != 0
-    assert "String has 100 characters, more than the project's maxLength of 20" in result.stderr
+    assert "String takes 100 bytes, more than the project's maxLength of 20" in result.stderr
 
 
 def test_nesting_depth_config_changes_compiler_behaviour(tmp_path):

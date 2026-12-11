@@ -139,7 +139,7 @@ class StringsConfig:
     Attributes:
         encoding: "utf-8" (default - any Unicode character; len counts characters, lenb
             bytes) or "ascii" (English only; non-ASCII text is a compile error)
-        max_length: The most characters any string may hold, or None for no limit ("max",
+        max_length: The most bytes any string may hold (D.290 - was characters), or None for no limit ("max",
             the default) - a longer string is an error (Task 18.3.4b)
         null_becomes_empty: `s = null` makes s "" (Task 52.12) - false (the default): a compile
             error, since a string is never null (D.138) and nothing changes silently (D.003)

@@ -457,10 +457,10 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             return
         if isinstance(expected, PrimitiveType) and expected.name == 'string':
             if isinstance(value, LiteralExpr) and value.type_hint == 'string':
-                count = len(str(value.value))
+                count = len(str(value.value).encode('utf-8'))      # bytes (D.290)
                 if count > limit:
                     self.errors.append(SemanticError(
-                        f"\"{value.value}\" has {count} characters - this string holds at most {limit} (fixed({limit}))",
+                        f"\"{value.value}\" takes {count} bytes - this string holds at most {limit} bytes (fixed({limit}))",
                         value.location))
                 return
             value.fixed_check = ('string', limit, None)
@@ -960,12 +960,13 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         # [strings] max_length applies to source text too (Task 18.3.4b): too long is an error,
         # never a cut
         max_length = self.strings_config.max_length
-        if node.type_hint == 'string' and max_length is not None and len(str(node.value)) > max_length \
+        size = len(str(node.value).encode('utf-8')) if node.type_hint == 'string' else 0     # bytes (D.290)
+        if node.type_hint == 'string' and max_length is not None and size > max_length \
                 and id(node) not in self.checked_literals:
             self.checked_literals.add(id(node))
             self.errors.append(SemanticError(
-                f"String has {len(str(node.value))} characters, more than the project's "
-                f"maxLength of {max_length} ([strings] in settings.toml)", node.location))
+                f"String takes {size} bytes, more than the project's "
+                f"maxLength of {max_length} bytes ([strings] in settings.toml)", node.location))
 
         # A project using ascii encoding can only hold ASCII text (Task 18.3.2b)
         if self.strings_config.encoding == 'ascii' and node.type_hint in ('string', 'char'):

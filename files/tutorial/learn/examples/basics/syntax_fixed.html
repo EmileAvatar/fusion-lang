@@ -134,16 +134,16 @@
     <main class="content">
       <h1>At most n: fixed(n)</h1>
       <div class="pager"><a class="button" href="syntax_equality.html">&#8249; Equality: =, ==, !=, ===, !==</a><a class="button next" href="syntax_functions_and_blocks.html">Hello, functions and the three block styles &#8250;</a></div>
-      <p><code>fixed(n)</code> limits only the size - at most n characters, elements or keys; the values may change (<code>const</code>: nothing changes - D.064). On a string, a List or a Map; anywhere a type is written - a variable, a struct field, a parameter, a List&#x27;s element or a Map&#x27;s value. Written past n it is a compile error (<code>fixed(10) string s = &quot;TOO-LONG-CODE&quot;</code>); while running a CapacityError, and the value stored before stays - never cut (D.020, D.202). A List&#x27;s or Map&#x27;s n slots are reserved when it is made. An array that never changes size is <code>fixed int[10] a</code> (D.141). For now a fixed string is an ordinary string whose length is checked; kept inline, without the heap, later with FSMA (D.203).</p>
+      <p><code>fixed(n)</code> limits only the size - at most n bytes of text (D.290: ASCII 1 a character, UTF-8 1 to 4), elements or keys; the values may change (<code>const</code>: nothing changes - D.064). On a string, a List or a Map; anywhere a type is written - a variable, a struct field, a parameter, a List&#x27;s element or a Map&#x27;s value. Written past n it is a compile error (<code>fixed(10) string s = &quot;TOO-LONG-CODE&quot;</code>); while running a CapacityError, and the value stored before stays - never cut (D.020, D.202). A List&#x27;s or Map&#x27;s n slots are reserved when it is made. An array that never changes size is <code>fixed int[10] a</code> (D.141). For now a fixed string is an ordinary string whose length is checked; kept inline, without the heap, later with FSMA (D.203).</p>
       <div class="example">
         <div class="example-title">examples/01_basics/syntax_fixed.fusion</div>
 <pre class="fusion"><code><span class="kw">const</span> <span class="type">int</span> <span class="type">CODE_SIZE</span> = <span class="num">6</span>
 
 <span class="kw">struct</span> <span class="type">Item</span>
-    <span class="kw">fixed</span>(<span class="type">CODE_SIZE</span>) <span class="type">string</span> code                <span class="com">// at most 6 characters - n a number or a constant</span>
+    <span class="kw">fixed</span>(<span class="type">CODE_SIZE</span>) <span class="type">string</span> code                <span class="com">// at most 6 bytes - n a number or a constant</span>
 
 <span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
-    <span class="kw">fixed</span>(<span class="num">10</span>) <span class="type">string</span> name = <span class="str">&quot;Ada&quot;</span>               <span class="com">// at most 10 characters; the text may change</span>
+    <span class="kw">fixed</span>(<span class="num">10</span>) <span class="type">string</span> name = <span class="str">&quot;Ada&quot;</span>               <span class="com">// at most 10 bytes; the text may change</span>
     name = <span class="str">&quot;Ada Byron&quot;</span>
     <span class="kw">fixed</span>(<span class="num">3</span>) <span class="type">List</span>&lt;<span class="type">int</span>&gt; scores = [<span class="num">90</span>, <span class="num">85</span>]        <span class="com">// at most 3 - the 3 slots reserved at once</span>
     scores.<span class="fn">add</span>(<span class="num">77</span>)
@@ -151,7 +151,7 @@
         scores.<span class="fn">add</span>(<span class="num">64</span>)                          <span class="com">// a 4th: a CapacityError - nothing cut, nothing added</span>
     <span class="kw">catch</span> <span class="type">CapacityError</span> e
         <span class="fn">print</span>(<span class="str">&quot;{e}&quot;</span>)                            <span class="com">// the List holds at most 3 (fixed(3))</span>
-    <span class="kw">fixed</span>(<span class="num">2</span>) <span class="type">Map</span>&lt;<span class="type">string</span>, <span class="kw">fixed</span>(<span class="num">4</span>) <span class="type">string</span>&gt; codes <span class="com">// at most 2 keys, each value at most 4 characters</span>
+    <span class="kw">fixed</span>(<span class="num">2</span>) <span class="type">Map</span>&lt;<span class="type">string</span>, <span class="kw">fixed</span>(<span class="num">4</span>) <span class="type">string</span>&gt; codes <span class="com">// at most 2 keys, each value at most 4 bytes</span>
     codes[<span class="str">&quot;a&quot;</span>] = <span class="str">&quot;AB&quot;</span>
     <span class="type">Item</span> it = <span class="type">Item</span>(<span class="str">&quot;AB-123&quot;</span>)
     <span class="fn">print</span>(<span class="str">&quot;{name} {@1} {@2} {it.code}&quot;</span>, scores.<span class="fn">len</span>(), codes[<span class="str">&quot;a&quot;</span>])    <span class="com">// Ada Byron 3 AB AB-123</span></code></pre>

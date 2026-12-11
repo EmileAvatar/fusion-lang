@@ -103,7 +103,7 @@
 
   <section name="strings" description="Strings">
     <setting name="maxLength" type="int-or-max" min="1" default="max" task="18.3.4b">
-      <description>The longest a string may be, in characters - longer is an error, never cut</description>
+      <description>The most bytes a string's text may take (D.290) - longer is an error, never cut; the ceiling for every string's own maxLength (D.294)</description>
     </setting>
     <setting name="encoding" type="choice" default="utf-8" task="18.3.2b">
       <description>How text is stored</description>

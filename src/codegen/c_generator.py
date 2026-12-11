@@ -90,14 +90,14 @@ static inline fusion_string fusion_type_of(const void* o) {
         memcpy(text + at, chain[i]->name, (size_t)k); at += k;
         text[at++] = i ? '.' : '\0';
     }
-    return (fusion_string){text, len - 1, len - 1, 1};
+    return (fusion_string){.data = text, .len = len - 1, .chars = len - 1, .owned = 1};
 }
 static inline const char* fusion_class_name(const void* o) {
     return o ? ((const fusion_object*)o)->fusion_class->name : "null";
 }
 static inline fusion_string fusion_class_text(const void* o) {
     const char* n = fusion_class_name(o); int len = (int)strlen(n);
-    return (fusion_string){(char*)n, len, len, 0};
+    return (fusion_string){.data = (char*)n, .len = len, .chars = len};
 }
 // A cast that may fail (Task 32.5a): a null stays null; anything else must pass the test
 static inline void* fusion_cast(void* o, int ok, const char* where, const char* to) {

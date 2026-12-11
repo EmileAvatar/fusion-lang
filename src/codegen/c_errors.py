@@ -78,7 +78,7 @@ static inline fusion_string fusion_error_kind_text(fusion_error e) {
     const char* name = e.kind > 0 && fusion_error_kinds ? fusion_error_kinds[e.kind].name : "Error";
     int n = 0;
     while (name[n]) n++;
-    fusion_string s = {(char*)name, n, n, 0};
+    fusion_string s = {.data = (char*)name, .len = n, .chars = n};
     return s;
 }
 // A fixed-size array's index (Task 27.1): outside the array is an IndexError, and the
@@ -306,7 +306,7 @@ static inline void fusion_raise(fusion_error e) {
 // A run-time error (fusion_runtime_error): its text, and where it happened
 static inline fusion_string fusion_error_string(const char* text, int len) {
     // Built directly - an error's own text is never held to [strings] max_length
-    fusion_string r;
+    fusion_string r = {0};
     r.data = (char*)fusion_alloc((size_t)len + 1);
     if (len > 0) memcpy(r.data, text, (size_t)len);
     r.data[len] = '\0'; r.len = len; r.chars = fusion_utf8_count(text, len); r.owned = 1;
@@ -364,7 +364,7 @@ static inline fusion_string fusion_trace_text(fusion_string before) {
     if (fusion_trace_dropped > 0)
         len += snprintf(buf + len, size - (size_t)len, "\n... %d more", fusion_trace_dropped);
     fusion_str_free(&before);
-    fusion_string r; r.data = buf; r.len = len; r.chars = fusion_utf8_count(buf, len); r.owned = 1;
+    fusion_string r = {0}; r.data = buf; r.len = len; r.chars = fusion_utf8_count(buf, len); r.owned = 1;
     return r;
 }
 // Take the travelling error - it stops travelling (none: an Error holding none)

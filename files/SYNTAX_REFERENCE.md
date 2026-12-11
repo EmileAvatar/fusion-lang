@@ -3215,10 +3215,10 @@ is a compile error. Added to a program only when it uses FusionType.
 const int CODE_SIZE = 6
 
 struct Item
-    fixed(CODE_SIZE) string code                // at most 6 characters - n a number or a constant
+    fixed(CODE_SIZE) string code                // at most 6 bytes - n a number or a constant
 
 void function main()
-    fixed(10) string name = "Ada"               // at most 10 characters; the text may change
+    fixed(10) string name = "Ada"               // at most 10 bytes; the text may change
     name = "Ada Byron"
     fixed(3) List<int> scores = [90, 85]        // at most 3 - the 3 slots reserved at once
     scores.add(77)
@@ -3226,12 +3226,12 @@ void function main()
         scores.add(64)                          // a 4th: a CapacityError - nothing cut, nothing added
     catch CapacityError e
         print("{e}")                            // the List holds at most 3 (fixed(3))
-    fixed(2) Map<string, fixed(4) string> codes // at most 2 keys, each value at most 4 characters
+    fixed(2) Map<string, fixed(4) string> codes // at most 2 keys, each value at most 4 bytes
     codes["a"] = "AB"
     Item it = Item("AB-123")
     print("{name} {@1} {@2} {it.code}", scores.len(), codes["a"])    // Ada Byron 3 AB AB-123
 ```
-`fixed(n)` limits only the size - at most n characters, elements or keys; the values may change (`const`: nothing
+`fixed(n)` limits only the size - at most n bytes of text (D.290: ASCII 1 a character, UTF-8 1 to 4), elements or keys; the values may change (`const`: nothing
 changes - D.064). On a string, a List or a Map; anywhere a type is written - a variable, a struct field, a parameter, a
 List's element or a Map's value. Written past n it is a compile error (`fixed(10) string s = "TOO-LONG-CODE"`); while
 running a CapacityError, and the value stored before stays - never cut (D.020, D.202). A List's or Map's n slots are
@@ -3521,7 +3521,7 @@ minNameLength = 3               # strict mode: a shorter variable or parameter n
 
 [strings]
 encoding = "utf-8"               # utf-8 (default) | ascii - also named: utf-16, utf-32 (future)
-maxLength = "max"               # no limit (default); a number = longer strings are an error
+maxLength = "max"               # no limit (default); a number of bytes = longer strings are an error (D.290)
 nullBecomesEmpty = false         # a string is never null: s = null is an error | true: s becomes ""
 assignment = "copy"              # string b = a copies | "move": handed over as a List is (needs strict ownership)
 

@@ -16,7 +16,7 @@ BYTES_LIBRARY = r'''
 typedef fusion_string fusion_bytes;
 // A bytes value from a buffer of `len` bytes made with fusion_alloc(len + 1)
 static inline fusion_bytes fusion_bytes_take(char* data, int len) {
-    fusion_bytes r;
+    fusion_bytes r = {0};
     data[len] = '\0';
     r.data = data; r.len = len; r.chars = len; r.owned = 1;
     return r;
@@ -67,8 +67,8 @@ static inline fusion_bytes fusion_bytes_concat(fusion_bytes a, fusion_bytes b) {
     memcpy(out + a.len, b.data, (size_t)b.len);
     return fusion_bytes_take(out, a.len + b.len);
 }
-static inline fusion_bytes fusion_bytes_append(fusion_bytes a, uint8_t v) { char c = (char)v; fusion_bytes one = {&c, 1, 1, 0}; return fusion_bytes_concat(a, one); }
-static inline fusion_bytes fusion_byte_prepend(uint8_t v, fusion_bytes b) { char c = (char)v; fusion_bytes one = {&c, 1, 1, 0}; return fusion_bytes_concat(one, b); }
+static inline fusion_bytes fusion_bytes_append(fusion_bytes a, uint8_t v) { char c = (char)v; fusion_bytes one = {.data = &c, .len = 1, .chars = 1}; return fusion_bytes_concat(a, one); }
+static inline fusion_bytes fusion_byte_prepend(uint8_t v, fusion_bytes b) { char c = (char)v; fusion_bytes one = {.data = &c, .len = 1, .chars = 1}; return fusion_bytes_concat(one, b); }
 
 static inline fusion_bytes fusion_bytes_slice(fusion_bytes b, int start, int count, const char* where) {
     if (start < 0 || count < 0 || start > b.len || count > b.len - start) {

@@ -53,7 +53,8 @@ minNameLength = 3
 [strings]
 # [built] utf-8 or ascii; [designed] utf-16 / utf-32
 encoding = "utf-8"
-# [built] "max" = no limit; a number = a longer string is a StringTooLongError
+# [built] "max" = no limit; a number of bytes (D.290) = a longer string is a StringTooLongError - the ceiling
+# for every string's own maxLength (D.294)
 maxLength = "max"
 # [built] A string is never null (D.138): s = null is an error - true: s becomes "" (Task 52.12)
 nullBecomesEmpty = false

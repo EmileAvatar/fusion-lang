@@ -14,8 +14,10 @@
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -24,8 +26,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -331,7 +333,7 @@ static inline void fusion_dealloc(void* p) {
 // prints null
 static inline const char* fusion_str_text(fusion_string s) { return s.data ? s.data : "null"; }
 static inline fusion_string fusion_str_copy(fusion_string s) {
-    fusion_string r;
+    fusion_string r = {0};
 #ifndef FUSION_LEAK_CHECK
     if (!s.owned) return s;
 #endif
@@ -425,8 +427,8 @@ static inline fusion_char_buf fusion_char_text(fusion_char c) {
 #ifdef FUSION_MAX_LENGTH
 static const char* fusion_at = NULL;   // "file:line" of the statement running now
 static inline void fusion_check_length(fusion_string* r) {
-    if (r->chars > FUSION_MAX_LENGTH)
-        fusion_fail(FUSION_KIND_StringTooLongError, fusion_at, "a string of %d characters is longer than maxLength %d ([strings] in settings.toml)", r->chars, FUSION_MAX_LENGTH);
+    if (r->len > FUSION_MAX_LENGTH)
+        fusion_fail(FUSION_KIND_StringTooLongError, fusion_at, "a string of %d bytes is longer than maxLength %d bytes ([strings] in settings.toml)", r->len, FUSION_MAX_LENGTH);
 }
 #define FUSION_CHECK_LENGTH(r) fusion_check_length(&(r))
 #else
@@ -434,7 +436,7 @@ static inline void fusion_check_length(fusion_string* r) {
 #endif
 
 static inline fusion_string fusion_str_make(const char* data, int len) {
-    fusion_string r;
+    fusion_string r = {0};
     r.data = (char*)fusion_alloc((size_t)len + 1);
     if (len > 0) memcpy(r.data, data, (size_t)len);
     r.data[len] = '\0';
@@ -446,7 +448,7 @@ static inline fusion_string fusion_str_make(const char* data, int len) {
 }
 
 static inline fusion_string fusion_str_concat(fusion_string a, fusion_string b) {
-    fusion_string r;
+    fusion_string r = {0};
     r.data = (char*)fusion_alloc((size_t)a.len + (size_t)b.len + 1);
     memcpy(r.data, a.data, (size_t)a.len);
     memcpy(r.data + a.len, b.data, (size_t)b.len);
@@ -459,7 +461,7 @@ static inline fusion_string fusion_str_concat(fusion_string a, fusion_string b) 
 }
 // A character as a string that is never freed - only for joining (the text is copied)
 static inline fusion_string fusion_char_view(fusion_char c, char* buf) {
-    fusion_string v; v.len = fusion_utf8_encode(c, buf); v.data = buf; v.chars = 1; v.owned = 0; return v;
+    fusion_string v = {0}; v.len = fusion_utf8_encode(c, buf); v.data = buf; v.chars = 1; v.owned = 0; return v;
 }
 static inline fusion_string fusion_str_concat_char(fusion_string a, fusion_char c) { char buf[4]; return fusion_str_concat(a, fusion_char_view(c, buf)); }
 static inline fusion_string fusion_char_concat_str(fusion_char c, fusion_string b) { char buf[4]; return fusion_str_concat(fusion_char_view(c, buf), b); }
@@ -529,7 +531,7 @@ static inline fusion_string fusion_str_format(const char* format, ...) {
     va_copy(measure, args);
     int n = vsnprintf(NULL, 0, format, measure);
     va_end(measure);
-    fusion_string r;
+    fusion_string r = {0};
     r.data = (char*)fusion_alloc((size_t)n + 1);
     vsnprintf(r.data, (size_t)n + 1, format, args);
     va_end(args);
@@ -544,7 +546,7 @@ static inline fusion_string fusion_str_format(const char* format, ...) {
 static inline bool fusion_str_isAscii(fusion_string s) { return s.chars == s.len; }
 static inline fusion_string fusion_str_asciiOnly(fusion_string s, fusion_char replacement) {
     char rep[4]; int replen = fusion_utf8_encode(replacement, rep);
-    fusion_string r; int out = 0;
+    fusion_string r = {0}; int out = 0;
     r.data = (char*)fusion_alloc((size_t)s.len * 4 + 1);
     for (int i = 0; i < s.len; ) {
         if ((unsigned char)s.data[i] < 0x80) { r.data[out++] = s.data[i++]; continue; }
@@ -566,7 +568,7 @@ static inline fusion_char fusion_fromCharCode(int code, const char* where) {
 // A loop's step from a value (Task 33.2g, D.170): never 0 - the loop would never end
 // fixed(n) string (47.5, D.202, D.203): at most n characters - checked when stored, never cut
 static inline fusion_string fusion_fixed_str(fusion_string s, int n, const char* where) {
-    if (s.chars > n) fusion_fail(FUSION_KIND_CapacityError, where, "the text has %d characters - it holds at most %d (fixed(%d))", s.chars, n, n);
+    if (s.len > n) fusion_fail(FUSION_KIND_CapacityError, where, "the text takes %d bytes - it holds at most %d bytes (fixed(%d))", s.len, n, n);
     return s;
 }
 static inline int fusion_range_step(int step, const char* where) {
@@ -718,7 +720,7 @@ static inline fusion_string fusion_str_right(fusion_string s, int n, const char*
 // ---- Change (18.3.6b)
 // A new string from a buffer of `len` bytes made with fusion_alloc(len + 1)
 static inline fusion_string fusion_str_take(char* data, int len) {
-    fusion_string r;
+    fusion_string r = {0};
     data[len] = '\0';
     r.data = data; r.len = len; r.chars = fusion_utf8_count(data, len); r.owned = 1;
     FUSION_CHECK_LENGTH(r);
@@ -1261,7 +1263,7 @@ static inline fusion_string fusion_str_maskEmail(fusion_string s, int keep, fusi
 typedef fusion_string fusion_bytes;
 // A bytes value from a buffer of `len` bytes made with fusion_alloc(len + 1)
 static inline fusion_bytes fusion_bytes_take(char* data, int len) {
-    fusion_bytes r;
+    fusion_bytes r = {0};
     data[len] = '\0';
     r.data = data; r.len = len; r.chars = len; r.owned = 1;
     return r;
@@ -1312,8 +1314,8 @@ static inline fusion_bytes fusion_bytes_concat(fusion_bytes a, fusion_bytes b) {
     memcpy(out + a.len, b.data, (size_t)b.len);
     return fusion_bytes_take(out, a.len + b.len);
 }
-static inline fusion_bytes fusion_bytes_append(fusion_bytes a, uint8_t v) { char c = (char)v; fusion_bytes one = {&c, 1, 1, 0}; return fusion_bytes_concat(a, one); }
-static inline fusion_bytes fusion_byte_prepend(uint8_t v, fusion_bytes b) { char c = (char)v; fusion_bytes one = {&c, 1, 1, 0}; return fusion_bytes_concat(one, b); }
+static inline fusion_bytes fusion_bytes_append(fusion_bytes a, uint8_t v) { char c = (char)v; fusion_bytes one = {.data = &c, .len = 1, .chars = 1}; return fusion_bytes_concat(a, one); }
+static inline fusion_bytes fusion_byte_prepend(uint8_t v, fusion_bytes b) { char c = (char)v; fusion_bytes one = {.data = &c, .len = 1, .chars = 1}; return fusion_bytes_concat(one, b); }
 
 static inline fusion_bytes fusion_bytes_slice(fusion_bytes b, int start, int count, const char* where) {
     if (start < 0 || count < 0 || start > b.len || count > b.len - start) {
@@ -1640,7 +1642,7 @@ static inline fusion_string fusion_error_kind_text(fusion_error e) {
     const char* name = e.kind > 0 && fusion_error_kinds ? fusion_error_kinds[e.kind].name : "Error";
     int n = 0;
     while (name[n]) n++;
-    fusion_string s = {(char*)name, n, n, 0};
+    fusion_string s = {.data = (char*)name, .len = n, .chars = n};
     return s;
 }
 // A fixed-size array's index (Task 27.1): outside the array is an IndexError, and the
@@ -1906,7 +1908,7 @@ static inline void fusion_raise(fusion_error e) {
 // A run-time error (fusion_runtime_error): its text, and where it happened
 static inline fusion_string fusion_error_string(const char* text, int len) {
     // Built directly - an error's own text is never held to [strings] max_length
-    fusion_string r;
+    fusion_string r = {0};
     r.data = (char*)fusion_alloc((size_t)len + 1);
     if (len > 0) memcpy(r.data, text, (size_t)len);
     r.data[len] = '\0'; r.len = len; r.chars = fusion_utf8_count(text, len); r.owned = 1;
@@ -1964,7 +1966,7 @@ static inline fusion_string fusion_trace_text(fusion_string before) {
     if (fusion_trace_dropped > 0)
         len += snprintf(buf + len, size - (size_t)len, "\n... %d more", fusion_trace_dropped);
     fusion_str_free(&before);
-    fusion_string r; r.data = buf; r.len = len; r.chars = fusion_utf8_count(buf, len); r.owned = 1;
+    fusion_string r = {0}; r.data = buf; r.len = len; r.chars = fusion_utf8_count(buf, len); r.owned = 1;
     return r;
 }
 // Take the travelling error - it stops travelling (none: an Error holding none)

@@ -375,7 +375,7 @@ class CollectionsMixin:
 
     def _past_the_end(self, element) -> str:
         if isinstance(element, PrimitiveType) and element.name == 'string':
-            return 'return (fusion_string){NULL, 0, 0, 0};'
+            return 'return (fusion_string){0};'
         if self.nullable_item(element):
             return f'return {self.error_value(element)};'
         return (f'{{ fusion_fail(FUSION_KIND_IndexError, NULL, "next() past the end of the List - '

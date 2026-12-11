@@ -100,7 +100,7 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [R](#research) | Research - files to study in full before a task starts | - | open |
 | [53](#task-53) | Check the Core language | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
-| [71](#task-71) | String settings - kinds of string | 2 | open |
+| [71](#task-71) | String settings - on the string itself: maxLength (bytes), encoding | 2 | open |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
 | [31](#task-31) | Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) | 2 | postponed |
 | [35](#task-35) | Self-hosting phase 2 - fully independent | 2 | open |
@@ -501,17 +501,22 @@ then each point is decided and solved completely. One line per section and per l
 		internal DSLs (modules) or external ones (HIDL, Task 41)
 
 <a id="task-71"></a>
-#### 71 String settings - kinds of string (user, 2026-12-05) [ ] [index](#index)
-	Settings for a string - per string, or a profile a string type takes; the questions go to OpenQuestions.md when
-	planned. Input: files/Research/Strings/Google_string_types.md (Google AI - input, not decisions)
-	[ ] 71.1 The settings: a maximum capacity (`fixed(n)` today), never pooled, copy only, a maximum size, mutable,
-		readonly, a template string (mainly for interpolation - templates built in 29.3)
-	[ ] 71.2 The kinds: a small status string as an enum (a limited range of values); a normal string up to 64KB,
-		pooled or not; size classes 255 bytes, 8KB, 16KB, 32KB, 64KB ... up to 4GB; encodings ASCII, UTF-8, UTF-16; an
-		ultra large string up to 4GB
-	[ ] 71.3 With what exists: `fixed(n) string` (47.5), `[strings] maxLength` / `encoding` (built), pooling (29.4),
-		assignment copy / move (70.2), templates (29.3), paged / memory-mapped strings (STR.010), FSMA's StringPool
-		Data Stack (R11)
+#### 71 String settings - a string's settings on the string itself (user, 2026-12-05; designed 2026-12-11) [ ] [index](#index)
+	No new words: a string's settings are properties on it (D.285-D.296, Q.149-Q.161 answered). Input:
+	files/Research/Strings/Google_string_types.md (Google AI - input, not decisions)
+	[DONE] 71.1a One struct for every string (D.293, D.294): `fusion_string` - len, chars, maxBytes, owned and encoding a
+		byte each, the text last - 24 bytes, as before; every string the run-time makes fully set. `[strings] maxLength`
+		and `fixed(n) string` count bytes (D.290) - the messages say bytes; a written text past either a compile error
+	[ ] 71.1b `name.maxLength` (D.291, D.292): a property in bytes - in the set-up block or later; checked where text
+		lands (written: a compile error; running: a CapacityError); never above settings.toml's maxLength (D.294);
+		sizes with KB / MB / GB (D.286)
+	[ ] 71.2 `default enum Encoding { ASCII, default UTF8, UTF16 }` (D.295 - never null) and `name.encoding`; UTF-8 text
+		into an ASCII string checked; UTF16 reserved
+	[ ] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`
+	[ ] 71.4 Enums for a few allowed values (D.289): an example - outside data checked with `values()` / `fromString`
+	[POSTPONED to STR.010 + FSMA (R11)] 71.5 A text longer than an int holds (2 GB) kept as pieces - one string to the
+		developer (D.293)
+	[POSTPONED - after 71.1-71.4] 71.6 Extending string itself - a string as a struct a developer builds on (D.293)
 
 <a id="task-29"></a>
 #### 29 Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) [POSTPONED] [index](#index)

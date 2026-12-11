@@ -252,7 +252,8 @@ class EnumsMixin:
         """A value worked out when compiling, as a C constant of the field's type."""
         if kind == 'string':
             text = str(value)
-            return (f'{{ (char*)"{escape_c_text(text, chr(34))}", {len(text.encode("utf-8"))}, {len(text)}, 0 }}')
+            return (f'{{ .data = (char*)"{escape_c_text(text, chr(34))}", .len = {len(text.encode("utf-8"))}, '
+                    f'.chars = {len(text)} }}')
         if kind == 'bool':
             return 'true' if value else 'false'
         if kind == 'char':

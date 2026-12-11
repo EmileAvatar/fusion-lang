@@ -1,6 +1,6 @@
 # Fusion Compiler Verification Report
 
-**Date:** Tue Dec 08 21:20:36 2026
+**Date:** Fri Dec 11 16:40:30 2026
 **Total Examples:** 23
 
 ## Summary
@@ -40,8 +40,10 @@ Prod: 50```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -50,8 +52,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -78,8 +80,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -131,8 +131,10 @@ All const tests passed!```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -141,8 +143,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -169,8 +171,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -221,8 +221,10 @@ in stock: 10```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -231,8 +233,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -259,8 +261,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -289,8 +289,10 @@ Factorial of 5 is 120```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -299,8 +301,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -327,8 +329,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -390,8 +390,10 @@ FizzBuzz```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -400,8 +402,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -428,8 +430,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -458,8 +458,10 @@ Hello, World!```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -468,8 +470,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -496,8 +498,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -526,8 +526,10 @@ Maximum of 10, 25, 15 is 25```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -536,8 +538,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -564,8 +566,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -598,8 +598,10 @@ total 7, countdown 0```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -608,8 +610,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -636,8 +638,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -670,8 +670,10 @@ total 7, countdown 0```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -680,8 +682,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -708,8 +710,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -742,8 +742,10 @@ total 7, countdown 0```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -752,8 +754,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -780,8 +782,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -825,8 +825,10 @@ All function tests passed!```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -835,8 +837,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -863,8 +865,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -911,8 +911,10 @@ All string tests passed!```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -921,8 +923,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -949,8 +951,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -993,8 +993,10 @@ All array tests passed!```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1003,8 +1005,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1031,8 +1033,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -1061,8 +1061,10 @@ Sum of 1 to 10: 55```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1071,8 +1073,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1099,8 +1101,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -1159,8 +1159,10 @@ All struct tests passed!```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1169,8 +1171,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1197,8 +1199,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -1248,8 +1248,10 @@ classic: the List has it already (noDuplicates)
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1258,8 +1260,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1285,8 +1287,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
 ... (truncated)
 ```
 
@@ -1330,8 +1330,10 @@ gear costs 15
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1340,8 +1342,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1367,8 +1369,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
 ... (truncated)
 ```
 
@@ -1417,8 +1417,10 @@ all handled```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1427,8 +1429,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1455,8 +1457,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -1491,8 +1491,10 @@ static inline void fusion_leak_report(void) {
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1501,8 +1503,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1529,8 +1531,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -1561,8 +1561,10 @@ total 28 m2```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1571,8 +1573,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1599,8 +1601,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -1643,8 +1643,10 @@ Total + VAT... R 29.30```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1653,8 +1655,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1681,8 +1683,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -1721,8 +1721,10 @@ the shop's own database
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1731,8 +1733,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1759,8 +1761,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 
@@ -1799,8 +1799,10 @@ quick...   2```
 
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
-// ASCII text chars == len, and indexing needs no scanning
-typedef struct { char* data; int len; int chars; int owned; } fusion_string;
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1809,8 +1811,8 @@ typedef uint32_t fusion_char;
 #endif
 // Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
 // ASCII text; FUSION_STRU gives the character count of non-ASCII text
-#define FUSION_STR(lit) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (int)(sizeof(lit) - 1), 0})
-#define FUSION_STRU(lit, n) ((fusion_string){(char*)(lit), (int)(sizeof(lit) - 1), (n), 0})
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
 // A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
 #define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
@@ -1837,8 +1839,6 @@ static inline void fusion_leak_report(void) {
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
 #endif
-// -DFUSION_TRACE_OBJECTS (tests): every object freed is shown in the output, in order, so a
-// test can check it was freed at the right moment (Task 32.10c)
 ... (truncated)
 ```
 

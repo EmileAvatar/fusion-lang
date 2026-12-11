@@ -29,7 +29,10 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
 
 **Length (Task 18.3.4b, user decisions 2026-10-09):**
 - Strings grow as large as the machine allows - no limit by default (`[strings] maxLength = "max"`)
-- A project for a memory-constrained device or app can set a number of characters
+- A project for a memory-constrained device or app can set a number of **bytes** (D.290, Task 71 - was characters):
+  ASCII takes 1 byte a character; UTF-8 1 for English letters, 2 for most accented, Greek, Cyrillic, Arabic and Hebrew,
+  3 for most others (Chinese, Japanese, Hindi, the euro sign), 4 for emoji
+- It is the ceiling for every string: a string's own limit can never go past it (D.294)
 - A string longer than that is always an **error**, never cut:
   - a compile error for text written in the source
   - a run-time error (naming the file and line) for text built while the program runs

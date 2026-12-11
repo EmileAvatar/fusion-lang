@@ -1,6 +1,6 @@
 """Task 47.5 - `fixed(n)`: at most n (D.020, D.064, D.202, D.203).
 
-    fixed(10) string code               // at most 10 characters - the text may change
+    fixed(10) string code               // at most 10 bytes - the text may change (D.290)
     fixed(14) List<Person> people       // at most 14 elements, the 14 reserved at once
     fixed(3) Map<string, int> m         // at most 3 keys
     fixed(MAX_NAME) string name         // n a whole number or a constant
@@ -33,29 +33,29 @@ def test_a_string_within_its_size():
 
 def test_a_string_past_its_size_while_running():
     assert run('fixed(10) string name = "Ada"\nstring longer = "Ada Lovelace!"\n' + catching('name = longer') +
-               '\nprint(name)') == ['the text has 13 characters - it holds at most 10 (fixed(10))', 'Ada']
+               '\nprint(name)') == ['the text takes 13 bytes - it holds at most 10 bytes (fixed(10))', 'Ada']
 
 
 def test_a_string_made_by_joining():
     assert run('fixed(5) string s = "ab"\nstring t = "cdef"\n' + catching('s = s + t', 'print(s)')) == [
-        'the text has 6 characters - it holds at most 5 (fixed(5))', 'ab']
+        'the text takes 6 bytes - it holds at most 5 bytes (fixed(5))', 'ab']
 
 
 def test_a_written_string_past_its_size():
-    assert '"TOO-LONG-CODE" has 13 characters - this string holds at most 10 (fixed(10))' in errors_of(
+    assert '"TOO-LONG-CODE" takes 13 bytes - this string holds at most 10 bytes (fixed(10))' in errors_of(
         main('fixed(10) string code = "TOO-LONG-CODE"'))
 
 
 def test_a_struct_field_and_a_constant_size():
     top = 'const int CODE_SIZE = 6\n\nstruct Item\n    fixed(CODE_SIZE) string code\n\n'
     assert run('Item it = Item("AB-123")\nstring other = "TOO-LONG"\n' + catching('it.code = other') +
-               '\nprint(it.code)', top) == ['the text has 8 characters - it holds at most 6 (fixed(6))', 'AB-123']
+               '\nprint(it.code)', top) == ['the text takes 8 bytes - it holds at most 6 bytes (fixed(6))', 'AB-123']
 
 
 def test_a_parameter():
     top = 'void function show(fixed(3) string s)\n    print(s)\n\n'
     assert run('string ok = "abc"\nstring bad = "abcd"\nshow(ok)\n' + catching('show(bad)'), top) == [
-        'abc', 'the text has 4 characters - it holds at most 3 (fixed(3))']
+        'abc', 'the text takes 4 bytes - it holds at most 3 bytes (fixed(3))']
 
 
 # ---- Lists and Maps ----

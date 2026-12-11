@@ -81,7 +81,7 @@ mode = "safe"              # "strict": every warning an error
 
 | Setting | Values | Default | What it does | Task |
 |---|---|---|---|---|
-| `maxLength` | `max` or a whole number, at least 1 | `max` | The longest a string may be, in characters - longer is an error, never cut | 18.3.4b |
+| `maxLength` | `max` or a whole number, at least 1 | `max` | The most bytes a string's text may take (D.290) - longer is an error, never cut; the ceiling for every string's own maxLength (D.294) | 18.3.4b |
 | `encoding` | `utf-8` / `ascii` / `utf-16` (reserved) / `utf-32` (reserved) | `utf-8` | How text is stored | 18.3.2b |
 | `nullBecomesEmpty` | bool | `false` | A string is never null: s = null makes s "" - false (the default): s = null is a compile error, nothing changes silently (D.138, D.003) | 52.12 |
 | `assignment` | `copy` / `move` | `copy` | string b = a: copy (the default) - a string acts as a value, as an int does; move - a string is owned as a List is: b = a hands it over and a can't be used until it gets a new value, byVal a copies, passing lends it - for restricted memory or strict ownership; needs [memory] ownership = "strict" (D.244) | 70.2 |

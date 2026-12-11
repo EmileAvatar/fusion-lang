@@ -86,7 +86,7 @@ static inline fusion_string fusion_str_right(fusion_string s, int n, const char*
 // ---- Change (18.3.6b)
 // A new string from a buffer of `len` bytes made with fusion_alloc(len + 1)
 static inline fusion_string fusion_str_take(char* data, int len) {
-    fusion_string r;
+    fusion_string r = {0};
     data[len] = '\0';
     r.data = data; r.len = len; r.chars = fusion_utf8_count(data, len); r.owned = 1;
     FUSION_CHECK_LENGTH(r);
