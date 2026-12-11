@@ -8532,3 +8532,15 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 	  until it gets a new value, `byVal a` copies, passing lends it - with Task 48's ownership checks
 	- A truth table in Ownership.md first (assign, pass, return, store in a field / List, `byVal`, in a loop, a
 	  captured lambda) - each row a test, both settings
+
+#### Task 70 Copying and settings - in detail (done 2026-12-11)
+- **Settings:** new - `[errors] maxTraceLines`, `[source] minNameLength`; decided, built here - `[memory] copy`,
+  `[strings] assignment`, `[project] name` / `version` / `main`, `[source] strictTypes`, `[source] maxChainOnLine`;
+  `[threads] enabled` postponed to Task 42 (nothing makes a thread yet). Each into fusionSettings.xml, project_config,
+  the spec's "Built" table, the showcase's fusion.toml
+- Order: smallest first - 70.3, 70.1, 70.2, 70.5; each shipped on its own, `--full` at the end
+- **70.5 Strict mode: null checks forced** (SET.022 - A, user 2026-12-10): in strict mode `.` on an object that may
+  be null, with no check before it (`?.`, `if x is not null`, `case null`), is a compile error; `Weak<T>` (Task 38) and
+  callbacks (68.4) get their strict rules when they are built
+- **Afterwards:** FEATURES "Later" checked (Rule 1.6); Decisions MEM.008, SET.019, SET.022 (part), SYN.038, D.244,
+  D.249, D.250 lines to [BUILT]; spec, SYNTAX_REFERENCE examples, showcase, FeatureTree

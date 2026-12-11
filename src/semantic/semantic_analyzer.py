@@ -438,6 +438,9 @@ class SemanticAnalyzer:
         self.errors.extend(check_error_settings(ast, self.errors_config))
         if getattr(self.source_config, 'strict_types', False):      # [source] strictTypes (70.7, D.249)
             self.errors.extend(strict_type_errors(ast))
+        if self.strict and not self.errors:                           # null checks forced (70.5, SET.022 A)
+            from .null_checks import check_null_uses
+            self.errors.extend(check_null_uses(ast))
         # Classes set up in the order they depend on each other; a circle (Task 32.2c)
         self.errors.extend(static_setup_order(ast))
         # readonly parameters: never changed, passed on to a change or kept (Task 32.2e)

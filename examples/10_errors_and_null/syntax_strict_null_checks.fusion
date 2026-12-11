@@ -1,0 +1,23 @@
+Fusion.Settings {
+    safety.mode = "strict"                   // every warning an error - and null checks forced
+}
+
+class Engine
+    public int power = 100
+
+class Car
+    public Engine engine
+
+int function powerOf(Car car)
+    if car is null                           // a parameter may be null: checked first
+        return 0
+    Engine motor = car.engine
+    if motor is not null
+        return motor.power                   // ok - checked
+    return motor?.power ?? 0                 // ok - the guard is a check too
+
+void function main()
+    Car car = Car()                          // a new object is never null
+    car.engine = Engine()
+    print("{@1}", powerOf(car))              // 100
+    // Engine motor = car.engine, then motor.power: 'motor' may be null here

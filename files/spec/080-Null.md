@@ -107,6 +107,22 @@ Where numbers count as true / false (user, 2026-10-27) - only when the setting i
 
 ---
 
+### Strict mode: null checks forced (Task 70.5, built)
+
+With `[safety] mode = "strict"` a `.` on an object that may be null, with no check before it, is a compile error
+(SET.022 A, D.272). Known not null: a new object, `this`, a value inside `if x is not null` (or after `if x is null`
+that leaves), the right side of `x is not null and ...`, a local given one of those. May be null: a parameter, a
+field, a call's result, a loop value. A call that gets an object forgets what was known about its fields. Every case:
+files/Nullable_Values.md Table 3.
+
+```fusion
+Engine e = car.engine
+print(e.power)                 // strict: error - 'e' may be null here
+if e is not null
+    print(e.power)             // ok
+int power = e?.power ?? 0      // ok
+```
+
 ### Strict Mode (replaced)
 
 The earlier "strict mode" (the compiler adding null checks to every parameter) is replaced

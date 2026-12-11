@@ -329,6 +329,8 @@ void function nulls(Ship ship) {
     }
     // [built] The null guard (52.8): a value through ?. needs a default with ??
     string captain = ship?.captain?.name ?? "none"
+    // [built] Strict mode forces the checks (70.5, D.272): `.` on an object that may be null, with no check
+    //         before it, is a compile error - if ship is not null / ship?.name / case null
     string label = ship?.name ?? "Unknown"
     // [rejected] An array that may be null - an array is never null (D.138)
     //     int[]? maybe = loadScores()

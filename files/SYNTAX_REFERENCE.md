@@ -2549,6 +2549,38 @@ on its own (D.116; `[conditions] notAroundGuard = true` allows it with a warning
 null when passed (`Car c = null` then `drive(c)`) is an error too (D.117). Before `?.` stands a variable or a field path - after a call, store the result
 first. A string, array, List or Map is never null, so `?.` on one does nothing (a warning).
 
+#### Strict mode: null checks forced
+
+<!-- example: syntax_strict_null_checks | task: 70.5 | folder: 10_errors_and_null -->
+```fusion
+Fusion.Settings {
+    safety.mode = "strict"                   // every warning an error - and null checks forced
+}
+
+class Engine
+    public int power = 100
+
+class Car
+    public Engine engine
+
+int function powerOf(Car car)
+    if car is null                           // a parameter may be null: checked first
+        return 0
+    Engine motor = car.engine
+    if motor is not null
+        return motor.power                   // ok - checked
+    return motor?.power ?? 0                 // ok - the guard is a check too
+
+void function main()
+    Car car = Car()                          // a new object is never null
+    car.engine = Engine()
+    print("{@1}", powerOf(car))              // 100
+    // Engine motor = car.engine, then motor.power: 'motor' may be null here
+```
+In strict mode `.` on an object that may be null - a parameter, a field, a call's result, a loop value - needs a
+check first: `if x is not null`, `x?.name`, `case null`, or `if x is null` that leaves. A new object and `this` never
+need one (70.5, D.272; every case: Nullable_Values.md Table 3).
+
 #### `Default`: an object that is never null
 
 <!-- example: syntax_default | task: 32.5b | folder: 08_classes -->

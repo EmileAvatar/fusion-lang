@@ -210,6 +210,7 @@ Syntax
    - ''' comment blocks, comment levels [design]
    - Semicolons, other languages' syntax [design]
    - Minimum name length [built]     in strict mode ([source] minNameLength)
+   - Null checks forced [built]      in strict mode: `.` on a maybe-null object unchecked an error (70.5)
    - Closures, nested named lambdas [postponed]
    - ' comments (VB) [postponed]
 

@@ -102,7 +102,6 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [68](#task-68) | Classes completed: properties, static constants, `virtual`, callbacks and events | 2 | open |
 | [69](#task-69) | Annotations and documentation: `@name`, doc comments, `#Region`, comment levels | 2 | open |
-| [70](#task-70) | Copying and settings: `copy` / `copyDeep`, `[strings] assignment`, `[project]`, `[threads]`, strict extras | 2 | open |
 | [71](#task-71) | String settings - kinds of string | 2 | open |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
 | [31](#task-31) | Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) | 2 | postponed |
@@ -509,36 +508,13 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 68.2 A constant in a class is always static (CLS.012)
 	[ ] 68.3 `virtual` - reserved today; decide its job (CLS.018)
 	[ ] 68.4 Callbacks and events (MOD.007)
+		- strict mode limits callbacks (SET.022, from 70.5) - decided with them
 
 <a id="task-69"></a>
 #### 69 Annotations and documentation (user, 2026-12-06) [ ] [index](#index)
 	[ ] 69.1 Annotations `@name(...)` (SYN.035) - the form capability permissions use (R13.2)
 	[ ] 69.2 Documentation comments; `#Region` / `#End Region`; documentation written from them (SYN.032)
 	[ ] 69.3 `'''` comment blocks; comment levels 0-5; coding hints (SYN.036)
-
-<a id="task-70"></a>
-#### 70 Copying and settings (user, 2026-12-06) [ ] [index](#index)
-	[DONE 2026-12-10] 70.0 Stack traces: the cap a setting (D.268, user 2026-12-10): repeated lines folded; `[errors] maxTraceLines`
-		64 by default for now, raised as needed, `max` no cap - tests/test_stack_trace.py
-	[DONE 2026-12-10] 70.1 `copy(x)` follows `[memory] copy` (deep by default); `copyDeep(x)` always deep (MEM.008) -
-		shallow shares the Lists, Maps and objects inside (a struct inside copied the same shallow way); `byVal` stays deep
-	[DONE 2026-12-11] 70.2 `[strings] assignment = "copy" | "move"` (was 29.7 - D.244): copy the default (as today); move - a string
-		owned as a List is (`string b = a` hands it over, `byVal a` copies, passing lends it) - for when memory is
-		restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in Ownership.md - Ownership.md truth table 1b;
-		move needs strict ownership; a local handed over isn't copied; a lambda reading a local waits for closures
-		for each case, tests both ways
-	[DONE 2026-12-10] 70.3 `[project]` name, version, the file that holds main (SET.019) - `--version` answered only
-		when a version is set (else it stays the program's own argument)
-	[POSTPONED to 42] 70.4 `[threads] enabled` - threads off for small devices (SET.021) - nothing makes a thread yet:
-		it is built with the first thing that does (Task 42)
-	[ ] 70.5 Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited (SET.022) - the null
-		checks here; `Weak<T>` with Task 38 and callbacks with 68.4 (neither built yet)
-	[DONE 2026-12-10] 70.6 A minimum variable-name length in strict mode (default 3; loop counters and type parameters excepted) (SYN.038)
-		- `[source] minNameLength`; constants, lambda parameters and `_` excepted too - tests/test_source_rules.py
-	[DONE 2026-12-10] 70.7 `[source] strictTypes` (default false): `let` / `var` an error - every type written (D.249, Task 59)
-	[DONE 2026-12-10 - default 0, off (user)] 70.8 `[source] maxChainOnLine` (e.g. 5): a warning for more chained calls than that on one line - one call per
-		line is the preferred style, and never warned (D.250, Task 59); a line starting with `.` / `?.` continues the one
-		before (Q.138 A, D.271 - built, both lexers)
 
 <a id="task-71"></a>
 #### 71 String settings - kinds of string (user, 2026-12-05) [ ] [index](#index)
@@ -642,6 +618,7 @@ then each point is decided and solved completely. One line per section and per l
 		it (`xs.add(b)`, `field = b`, `Car d = b`) moves it instead of counting; no null check
 		on a local just made (`Car c = Car()`) - a "last use" analysis over branches and loops
 	[ ] 38.3 Weak references - break a circle of objects (32.10d warns where one can form)
+		- `Weak<T>` an error in strict mode (SET.022, from 70.5)
 	[ ] 38.4 Manual memory in `unsafe` (`allocate`, a raw malloc) never freed: the compiler frees it at the end
 		of the scope it is declared in (user, 2026-11-11 - D.134, files/Object_Lifetime.md 2); one returned or
 		stored moves to its new owner (user, 2026-11-11)
@@ -944,6 +921,8 @@ then each point is decided and solved completely. One line per section and per l
 		local in `run` a warning, made safe and explained; blocking work marked - AUTO its own worker, SHARED a
 		warning; tiers 0-3 the compiler's or the developer's, a hot path the developer's; R3.7 (a worked example of
 		Scheduler / Priority / Rule) and R3.8 (Service.md tidy-ups) done with it
+	[ ] 42.46 `[threads] enabled` - threads off for small devices (SET.021, was 70.4): built with the first thing that
+		makes a thread
 
 <a id="task-43"></a>
 #### 43 Core modules design (fusionlib) (user, 2026-10-24) [ ] [index](#index)

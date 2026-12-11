@@ -1119,3 +1119,26 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 		(67.1) - what failed, where, when, and the fix - the trace part with 67.1; tools/debug_log.py, tests/test_debug_log.py;
 		`logs/debug_log.toml` (git-ignored) `[ignore] programs` - a program's failures not kept, only its newest
 		log in `logs/ignored/` (user, 2026-12-08)
+
+#### 70 Copying and settings (user, 2026-12-06) [DONE 2026-12-11] [index](#index)
+	[DONE 2026-12-10] 70.0 Stack traces: the cap a setting (D.268, user 2026-12-10): repeated lines folded; `[errors] maxTraceLines`
+		64 by default for now, raised as needed, `max` no cap - tests/test_stack_trace.py
+	[DONE 2026-12-10] 70.1 `copy(x)` follows `[memory] copy` (deep by default); `copyDeep(x)` always deep (MEM.008) -
+		shallow shares the Lists, Maps and objects inside (a struct inside copied the same shallow way); `byVal` stays deep
+	[DONE 2026-12-11] 70.2 `[strings] assignment = "copy" | "move"` (was 29.7 - D.244): copy the default (as today); move - a string
+		owned as a List is (`string b = a` hands it over, `byVal a` copies, passing lends it) - for when memory is
+		restricted or strict ownership is wanted; with Task 48's ownership checks; a truth table row in Ownership.md - Ownership.md truth table 1b;
+		move needs strict ownership; a local handed over isn't copied; a lambda reading a local waits for closures
+		for each case, tests both ways
+	[DONE 2026-12-10] 70.3 `[project]` name, version, the file that holds main (SET.019) - `--version` answered only
+		when a version is set (else it stays the program's own argument)
+	[POSTPONED to 42] 70.4 `[threads] enabled` - threads off for small devices (SET.021) - nothing makes a thread yet:
+		it is built with the first thing that does (Task 42)
+	[DONE 2026-12-11 - the null checks; Weak and callbacks below] 70.5 Strict mode extras: null checks forced, `Weak<T>` an error, callbacks limited (SET.022) - the null
+		checks here; `Weak<T>` with Task 38 and callbacks with 68.4 (neither built yet)
+	[DONE 2026-12-10] 70.6 A minimum variable-name length in strict mode (default 3; loop counters and type parameters excepted) (SYN.038)
+		- `[source] minNameLength`; constants, lambda parameters and `_` excepted too - tests/test_source_rules.py
+	[DONE 2026-12-10] 70.7 `[source] strictTypes` (default false): `let` / `var` an error - every type written (D.249, Task 59)
+	[DONE 2026-12-10 - default 0, off (user)] 70.8 `[source] maxChainOnLine` (e.g. 5): a warning for more chained calls than that on one line - one call per
+		line is the preferred style, and never warned (D.250, Task 59); a line starting with `.` / `?.` continues the one
+		before (Q.138 A, D.271 - built, both lexers)

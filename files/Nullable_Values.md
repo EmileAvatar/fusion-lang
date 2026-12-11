@@ -191,6 +191,28 @@ int; `getSpouse()` returns a Person, or null when there is none.
   (Task 30.3)
 - **`??` after `?.length()`:** the default is never used, because -1 is not null
 
+#### Table 3: strict mode - null checks forced (Task 70.5, SET.022 A, D.272)
+
+In strict mode (`[safety] mode = "strict"`) a `.` on an object that may be null, with no check before it, is a compile
+error; outside strict mode every row builds and a null is a NullError a `catch` handles. Each row is a test in
+`tests/test_null_checks_strict.py`.
+
+| # | Code (`Car` has a field `Engine engine`) | Strict mode |
+|---|---|---|
+| 1 | `Car car = Car()`, then `car.name` | ok - a new object is never null |
+| 2 | `this.size` in a method | ok - `this` is never null |
+| 3 | `Engine e = car.engine`, then `e.power` | error: 'e' may be null here - fix: `if e is not null ...`, `e?.power`, or `case null` |
+| 4 | `if e is not null` then `e.power` inside | ok |
+| 5 | `if e is null` + `return`, then `e.power` after | ok - the block always leaves |
+| 6 | `if car.engine is not null and car.engine.power > 50` | ok - the right side knows the left |
+| 7 | `(e is not null) ? e.power : 0`, `e?.power ?? 0` | ok |
+| 8 | `car.engine = Engine()`, then `car.engine.power` | ok - just given a new object |
+| 9 | inside `if car.engine is not null`: `car.repair()`, then `car.engine.power` | error - a call that gets `car` may change its fields |
+| 10 | a parameter `Engine e`: `e.power` with no check | error - a caller may pass null |
+| 11 | `for c in cars`: `c.name` | error - a List may hold null; `if c is not null` first |
+| 12 | `car = null`, then `car.name` | error |
+| 13 | a loop: what its body gives a new value is forgotten at the top | as rows 3 / 4 |
+
 ---
 
 ## 6. When to use `?.` - and when not to
@@ -251,3 +273,4 @@ fail loudly (plain `.`), or check first and handle it on purpose.
 | 2026-11-07 | A `?.` comparison is false on null and warns; `!` around one is a compile error, a `[conditions]` setting allows it with a warning; handle null on its own with `if x is null ... else if` (D.116) |
 | 2026-11-07 | Made before use: passing a surely-null object is a compile error; a `?` parameter without a null check warns; a `Default` type left null is a compile error (D.117) |
 | 2026-11-01 | An Iterator's `next()` past the end gives null for a string, List or Map too - whatever the nullable settings say (null = no more items); `s is null` works on them; a null string prints `null`. A primitive gives an IndexError (D.094) |
+| 2026-12-11 | Strict mode forces null checks (70.5, SET.022 A - user 2026-12-10): `.` on an object that may be null with no check first is a compile error - Table 3; the details (a call forgets the fields, a loop value may be null) D.272, proposed |

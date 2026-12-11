@@ -10,27 +10,15 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** Task 70 (approved 2026-12-10) - 70.5 strict-mode null checks next, then the task closes; then 68, 69
+- **Next Action:** Task 68 - its detailed plan to write and show for approval (Rule 1); then 69, 71
 
 ---
 
-## Tasks 70, 68, 69, 71 - the plan (2026-12-07, the user: "then task 67-71"; 67 done 2026-12-10)
+## Tasks 70, 68, 69, 71 - the plan (2026-12-07, the user: "then task 67-71"; 67 done 2026-12-10, 70 done 2026-12-11)
 
 Order: 70 (copying and settings - mostly small, settings already decided) -> 68 (classes) -> 69 (annotations,
 comments) -> 71 (string kinds - design first). Each task shipped on its own (Rule 7, `--full` at the end
 of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
-
-#### Task 70 Copying and settings - in detail
-- **Settings:** new - `[errors] maxTraceLines`, `[source] minNameLength`; decided, built here - `[memory] copy`,
-  `[strings] assignment`, `[project] name` / `version` / `main`, `[source] strictTypes`, `[source] maxChainOnLine`;
-  `[threads] enabled` postponed to Task 42 (nothing makes a thread yet). Each into fusionSettings.xml, project_config,
-  the spec's "Built" table, the showcase's fusion.toml
-- Order: smallest first - 70.3, 70.1, 70.2, 70.5; each shipped on its own, `--full` at the end
-- **70.5 Strict mode: null checks forced** (SET.022 - A, user 2026-12-10): in strict mode `.` on an object that may
-  be null, with no check before it (`?.`, `if x is not null`, `case null`), is a compile error; `Weak<T>` (Task 38) and
-  callbacks (68.4) get their strict rules when they are built
-- **Afterwards:** FEATURES "Later" checked (Rule 1.6); Decisions MEM.008, SET.019, SET.022 (part), SYN.038, D.244,
-  D.249, D.250 lines to [BUILT]; spec, SYNTAX_REFERENCE examples, showcase, FeatureTree
 
 - **68 Classes completed:** properties (CLS.011), a class constant always static (CLS.012), `virtual`'s job (CLS.018 -
   a question), callbacks and events (MOD.007 - design questions first). Settings: none expected
