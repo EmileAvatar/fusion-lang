@@ -264,6 +264,12 @@
     </setting>
   </section>
 
+  <section name="docs" description="Documentation comments: /** ... */ above a declaration">
+    <setting name="checkParams" type="bool" default="true" task="69.2">
+      <description>An @param naming no parameter of its function is a warning (D.281)</description>
+    </setting>
+  </section>
+
   <section name="visibility" description="Who can use what">
     <setting name="required" type="bool" default="false" task="32.2h">
       <description>Writing public / internal / private on every top-level item and class member is mandatory; false: nothing written means its default (fields and module variables private, the rest public)</description>

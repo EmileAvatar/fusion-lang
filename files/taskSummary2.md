@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 69.2 doc comments, `#Region`, `--docs`; then 69.3; then 71
+- **Next Action:** 69.3 `--todo` (the Why part of --docs built with 69.2); then Task 69 complete (`--full`); then 71
 
 ---
 
@@ -29,11 +29,6 @@ of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
 
 Settings: `[docs] checkParams` (D.281, default true) - to files/fusionSettings.xml when built. A region not
 closed - a warning (D.282); the IDE shows a parameter's type and name where no doc line is written:
-- **69.2a Doc comments:** `/** */` just above a declaration kept by the lexer (not skipped) and attached by the
-  parser; `@param` / `@return` / `@example`; `[docs] checkParams` warnings; `--interface` shows them
-- **69.2b `#Region` / `#End Region`:** read by the lexer as a marker, balanced (an error naming the line),
-  nested; no effect on the program; the editors' grammar folds them (`build_grammar.py --vsix`)
-- **69.2c `--docs`:** Markdown per module - public types, functions, signatures, doc comments, examples
 - **69.3 Comment levels:** `--todo` lists `// TODO`, `@todo` and `@deprecated` with file and line; `--docs`
   puts a doc comment starting `WHY:` in a Why part; the triple quote stays text (D.283) - spec 130 says so; coding hints -
   `[POSTPONED to fusionlib.IDE]` in FEATURES

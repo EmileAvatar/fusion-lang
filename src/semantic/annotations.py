@@ -47,7 +47,7 @@ def check_deprecated(program) -> List[SemanticError]:
         if mark is None or location is None:
             return
         who = display or _display(decl)
-        key = (who, getattr(location, 'file', None), location.line)
+        key = (who, getattr(location, 'filename', None), location.line)
         if key in seen:
             return
         seen.add(key)
@@ -103,4 +103,22 @@ def check_deprecated(program) -> List[SemanticError]:
         elif isinstance(d, StructDecl):
             for f in d.fields:
                 visit(f.field_type, f, d.name, set())
+    return warnings
+
+
+def check_doc_params(program) -> List[SemanticError]:
+    """`[docs] checkParams` (69.2, D.281): an `@param` naming no parameter of its function - a warning. A parameter
+    with no `@param` is fine - the IDE shows its type and name."""
+    warnings: List[SemanticError] = []
+    for d in program.declarations:
+        doc = getattr(d, 'doc', None)
+        if not isinstance(d, FunctionDecl) or doc is None or not doc.params:
+            continue
+        names = [p.name for p in d.parameters if p.name != 'this']
+        for name in doc.params:
+            if name not in names:
+                have = ', '.join(names) if names else 'none'
+                warnings.append(SemanticError(
+                    f"'@param {name}' names no parameter of '{_display(d)}' - its parameters: {have}",
+                    doc.location))
     return warnings

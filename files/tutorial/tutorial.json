@@ -281,6 +281,10 @@
           "example": "02_functions/syntax_variadic"
         },
         {
+          "title": "Fusion Doc Comments",
+          "example": "02_functions/syntax_doc_comments"
+        },
+        {
           "group": "Fusion Classes"
         },
         {

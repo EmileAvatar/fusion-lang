@@ -16,6 +16,7 @@ from .literals import (
     is_digit, is_literal_start
 )
 from .comments import is_comment_start, skip_comment
+from .doc_comments import TokenList, mark_regions
 from .source_security import (
     BYTE_ORDER_MARK, find_disallowed_character, disallowed_character_message,
     check_identifier
@@ -75,6 +76,9 @@ class Lexer:
         # A `Fusion.Settings { ... }` block first in the file - read with the settings, blanked here (58.2, D.224)
         from src.config.settings_block import blank_settings_block
         source, self.settings_block = blank_settings_block(source)
+        # `#Region` / `#End Region` lines - comments to the rest of the lexer (69.2, D.282)
+        source, self.regions, region_warnings = mark_regions(source)
+        self.doc_comments = {}          # /** ... */ by the line it ends on -> (first line, text) (69.2)
         self.source = source
         self.filename = filename
         self.allow_unicode_identifiers = allow_unicode_identifiers
@@ -88,6 +92,8 @@ class Lexer:
         # Open ( and [ - inside them a line break only continues the line (Task 44.3)
         self.bracket_depth = 0
         self.diagnostics = DiagnosticReporter()
+        for message, line in region_warnings:
+            self.warning(LexerWarning(message, SourceLocation(filename, line, 1)))
 
     # ============================================================
     # Position and Character Navigation
@@ -329,8 +335,11 @@ class Lexer:
         Raises:
             LexerError: If multi-line comment is unterminated
         """
+        start, first_line = self.pos, self.line
         try:
             result = skip_comment(self.source, self.pos)
+            if result and self.source.startswith('/**', start) and not self.source.startswith('/**/', start):
+                self.doc_comments[first_line + result[1]] = (first_line, self.source[start:result[0]])   # 69.2
             if result:
                 new_pos, lines = result
                 # Update position
@@ -655,6 +664,8 @@ class Lexer:
         # Emit EOF token
         tokens.append(Token(TokenType.EOF, "", loc))
 
+        tokens = TokenList(tokens)
+        tokens.doc_comments, tokens.regions = self.doc_comments, self.regions   # 69.2
         return tokens
 
 

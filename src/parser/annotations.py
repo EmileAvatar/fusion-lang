@@ -36,13 +36,31 @@ def annotation_of(decl, name: str):
     return None
 
 
+class Marks(list):
+    """A declaration's annotations, and the doc comment right above them (`doc` - 69.2) - an empty list may
+    still carry a doc."""
+    doc = None
+
+
 class AnnotationParsing:
     """A mixin of the Parser."""
 
+    def doc_above(self, line: int):
+        """The `/** ... */` ending on the line right above `line` (69.2, D.281), read - or None."""
+        from src.lexer.doc_comments import read_doc_comment
+        from src.lexer.token import SourceLocation
+        found = getattr(self.tokens, 'doc_comments', {}).get(line - 1)
+        if found is None:
+            return None
+        first_line, text = found
+        return read_doc_comment(text, SourceLocation(self.peek().location.filename, first_line, 1))
+
     def read_annotations(self) -> List[Annotation]:
-        """`@name` or `@name("text")`, each on its own line (or several on one), before a declaration."""
+        """`@name` or `@name("text")`, each on its own line (or several on one), before a declaration; the doc
+        comment right above the first of them (or the declaration) rides along as `.doc`."""
         from src.parser.parser import ParserError
-        found: List[Annotation] = []
+        found = Marks()
+        found.doc = self.doc_above(self.peek().location.line)
         while self.check(TokenType.AT):
             at = self.advance()
             if not self.check(TokenType.IDENTIFIER):
@@ -90,11 +108,14 @@ class AnnotationParsing:
 
     @staticmethod
     def attach_annotations(items, annotations) -> None:
-        """Put the annotations on each item - a property's or event's get / set / add methods too."""
-        if not annotations:
-            return
+        """Put the annotations (and the doc comment - 69.2) on each item - a property's or event's get / set /
+        add methods too."""
+        doc = getattr(annotations, 'doc', None)
         for item in items:
-            item.annotations = list(annotations)
+            if annotations:
+                item.annotations = list(annotations)
+            if doc is not None:
+                item.doc = doc
 
     def annotation_misplaced(self, annotations, what: str):
         from src.parser.parser import ParserError

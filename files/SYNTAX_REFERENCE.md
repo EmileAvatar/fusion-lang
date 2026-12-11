@@ -481,6 +481,37 @@ void function main()
     print("\{name\} is written as \{name\}")      // \{ \} - a brace as text: {name} is written as {name}
 ```
 
+#### Documentation comments and regions: `/** ... */`, `#Region`
+
+<!-- example: syntax_doc_comments | task: 69.2 | folder: 02_functions -->
+```fusion
+#Region Maths
+/**
+ * Adds two numbers.
+ * @param a the first
+ * @param b the second
+ * @return the sum
+ * @example
+ *   int s = add(1, 2)     // 3
+ */
+int function add(int a, int b) : a + b
+
+/** The larger of two numbers. */
+int function larger(int a, int b) : (a > b) ? a : b
+#End Region
+
+void function main()
+    int s = add(1, 2)
+    int big = larger(4, 9)
+    print("{s} {big}")
+```
+A documentation comment `/** ... */` goes right above a declaration - a function, class, field, property or
+method (D.281); its text, then `@param name what`, `@return what`, `@example` (the lines after it). An editor shows
+it; where a parameter has no `@param`, its type and name are shown. `python main.py prog.fusion --docs` writes
+`prog.docs.md` from them, `--interface` lists them; an `@param` naming no parameter is a warning (`[docs]
+checkParams = false` turns it off). `#Region <name>` / `#End Region` mark a section an editor can fold - any case
+(`#region`, `#endregion`; Fusion writes Region), nested; one never closed is a warning; nothing else changes (D.282).
+
 #### String templates: `template string greet = "Hello {@1}"`
 
 <!-- example: syntax_templates | task: 29.3 | folder: 02_functions -->

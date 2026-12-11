@@ -237,6 +237,9 @@ bool function skipLine(bytes data, int pos) {
             if c == 47 and pos + 1 < n and (data[pos + 1] == 47 or data[pos + 1] == 42) {
                 return true
             }
+            if c == 35 {
+                return true                  // #Region / #End Region - a comment line (69.2, D.282)
+            }
             return false
         }
         pos = pos + 1
@@ -770,8 +773,9 @@ public List<Token>, Error function tokenize(bytes data, string file) {
             }
         } else if c == 32 or c == 9 or c == 13 {
             pos = pos + 1
-        } else if c == 47 and pos + 1 < n and data[pos + 1] == 47 {
-            // A // comment, to the end of the line
+        } else if (c == 47 and pos + 1 < n and data[pos + 1] == 47) or c == 35 {
+            // A // comment, to the end of the line; a #Region / #End Region line too (69.2) - the Python
+            // lexer checks the word
             while pos < n and data[pos] != 10 {
                 pos = pos + 1
             }

@@ -8586,3 +8586,10 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 - **69.1 Annotations:** the lexer reads `@name` / `@name(args)` before a declaration; the parser keeps them on
   the node (`annotations`); `@deprecated("why")` - a warning at each use naming why; `@todo("what")` - for
   `--todo`; an unknown name an error listing the known ones. Tests both ways; spec 130 table; example
+
+#### 69.2 Doc comments, regions, --docs (2026-12-11, done)
+- **69.2a Doc comments:** `/** */` just above a declaration kept by the lexer (not skipped) and attached by the
+  parser; `@param` / `@return` / `@example`; `[docs] checkParams` warnings; `--interface` shows them
+- **69.2b `#Region` / `#End Region`:** read by the lexer as a marker, balanced (an error naming the line),
+  nested; no effect on the program; the editors' grammar folds them (`build_grammar.py --vsix`)
+- **69.2c `--docs`:** Markdown per module - public types, functions, signatures, doc comments, examples

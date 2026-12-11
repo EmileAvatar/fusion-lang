@@ -3243,7 +3243,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             self._attach_member_annotations(pending, member_lists, constructors, constructor_annotations)
             pending = None
             annotations = self.read_annotations()
-            if annotations:
+            if annotations or annotations.doc is not None:      # a doc comment alone too (69.2)
                 if self.check(closing) or self.is_at_end():
                     self.annotation_misplaced(annotations, "the end of the class")
                 pending = (annotations, [len(x) for x in member_lists], len(constructors))
@@ -3409,7 +3409,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         added = [item for items, size in zip(member_lists, sizes) for item in items[size:]]
         for index in range(constructor_count, len(constructors)):
             constructor_annotations[index] = annotations
-        if not added and len(constructors) == constructor_count:
+        if annotations and not added and len(constructors) == constructor_count:
             raise ParserError(self.previous(), f"An annotation (@{annotations[0].name}) goes right before a "
                                                f"field, method, constructor or property - not a static block")
         self.attach_annotations(added, annotations)

@@ -97,6 +97,7 @@ void function main(<(nothing) | string... args>)
 
     // Any member, or anything at the top level: annotations right before it (69.1, D.280)
     //   <annotation: (nothing) | @deprecated[("why")] | @todo("what")>
+    //   and above them a documentation comment: /** <text> [@param <name> <what>] [@return <what>] [@example] */ (69.2)
 
     // A field - (nothing) visibility: private
     <visibility> <copying: (nothing) | nocopy | noshare> <Type> <Name> [= <value>] [{ <set-up statements> }]

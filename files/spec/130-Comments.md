@@ -13,7 +13,7 @@
 ## Comments and Code Organization
 
 **Status:** [PARTLY] `//` and `/* */` comments are built (01-04, SYN.029); `'` comments postponed (SYN.031);
-region blocks and documentation comments designed (SYN.032 - D.281, D.282); annotations `@deprecated` / `@todo`
+region blocks and documentation comments built (69.2, SYN.032 - D.281, D.282); annotations `@deprecated` / `@todo`
 built (69.1, D.280); comment levels designed (SYN.036, D.284); `'''` is a block of text, never a comment (D.283)
 
 Description: Code documentation and organizational features.
@@ -123,19 +123,30 @@ struct CacheEntry
 #End Region
 ```
 
-**Features**:
-* String literal displays in IDE when collapsed
-* Can nest regions
-* Helps navigate large files
-* No effect on compilation
-* IDE shows as: `[+] Initialization Code`
+**Rules** (built - 69.2, D.282):
+* A line of its own: `#Region <name>` ... `#End Region`; the case is the developer's (`#region`, `#REGION`,
+  `#endregion` too) - Fusion's own code writes `Region`
+* Regions nest; one never closed, or an `#End Region` with nothing open - a warning, never an error
+* No effect on the program - the line is a comment to the compiler, every line keeps its number
+* An editor folds them (the VS Code extension: `[+] Initialization Code`)
+
+**Truth table** - regions (`tests/test_doc_comments.py`, rows 9-13):
+
+| # | Written | Result |
+|---|---|---|
+| 9 | `#Region` / `#region` / `#REGION`, `#End Region` / `#endregion` around code | the same program as without them |
+| 10 | regions nested, each closed | no warning |
+| 11 | a `#Region` never closed | a warning naming it |
+| 12 | an `#End Region` with nothing open | a warning |
+| 13 | code after a region | its line numbers unchanged |
 
 ---
 
 ### Documentation Comments
 
-Description: Special comments for API documentation generation - read by the documentation
-generator ([131 AutoDocs](131-AutoDocs.md)). Designed (SYN.032).
+Description: `/** ... */` right above a declaration - a function, class, struct, field, property, method or
+constructor (built - 69.2, D.281). What an editor shows for it; where a parameter or the result has no doc line,
+the editor shows its type and name. Read by `--interface` and by `--docs` ([131 AutoDocs](131-AutoDocs.md)).
 
 ```
 /**
@@ -154,6 +165,29 @@ float function calculateDistance(float x1, float y1, float x2, float y2)
     float dy = y2 - y1
     return sqrt(dx * dx + dy * dy)
 ```
+
+* Its text first, then the tags: `@param name what`, `@return what`, `@example` (the lines after it, until the next
+  tag); any other `@tag` kept as written
+* Only right above: a blank line between the comment and the declaration parts them; `/* ... */` is no doc comment
+* `[docs] checkParams` (default true): an `@param` naming no parameter of its function is a warning; a parameter
+  with no `@param` is fine
+* A doc comment starting `WHY:` is level 3 - an implementation decision, in a "Why" part of `--docs` (69.3, D.284)
+
+**Truth table** - documentation comments (`tests/test_doc_comments.py`, rows 1-8 and 14-16):
+
+| # | Written | Result |
+|---|---|---|
+| 1 | text, `@param`, `@return`, `@example` above a function | each read; the example's indentation kept relative |
+| 2 | above a class, a field, a property, a method with an annotation between | each its own; a property's on its get / set |
+| 3 | a blank line between the comment and the declaration | no doc |
+| 4 | `/* ... */` | no doc |
+| 5 | `@param c` - no parameter `c` | a warning listing the parameters |
+| 6 | the same with `[docs] checkParams = false` | no warning |
+| 7 | a parameter with no `@param` | no warning |
+| 8 | `[docs] checkParams` in settings.toml; a misspelt setting | read; an error naming the known one |
+| 14 | `--docs` | prog.docs.md: signatures, text, parameters, result, example, Why; not main, not get / set |
+| 15 | `--docs` on a program that doesn't lex | the error, exit 1 |
+| 16 | `--interface` | a module's doc comments as `//` lines above each declaration |
 
 ### Annotations
 

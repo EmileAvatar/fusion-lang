@@ -73,7 +73,7 @@ class SemanticAnalyzer:
     def __init__(self, structs_config: Optional[StructsConfig] = None,
                  strings_config: Optional[StringsConfig] = None, stdlib_config=None,
                  errors_config=None, numbers_config=None, modules_config=None,
-                 conditions_config=None, visibility_config=None, interfaces_config=None, source_config=None, memory_config=None,
+                 conditions_config=None, visibility_config=None, interfaces_config=None, source_config=None, memory_config=None, docs_config=None,
                  collections_config=None, arrays_config=None, generics_config=None, ranges_config=None,
                  enums_config=None, settings_data=None, safety_mode=None):
         """Initialize the semantic analyzer with all validation passes.
@@ -102,6 +102,7 @@ class SemanticAnalyzer:
         self.visibility_required = bool(getattr(visibility_config, 'required', False))
         # [interfaces] defaultMethods (Task 32.5a, D.006): an interface's function may have code
         self.default_methods = bool(getattr(interfaces_config, 'default_methods', False))
+        self.check_params = bool(getattr(docs_config, 'check_params', True))   # [docs] checkParams (69.2)
         # [memory] assignment (Task 48.1): "move" - use after a move is an error
         self.assignment = getattr(memory_config, 'assignment', DEFAULT_ASSIGNMENT)
         self.move_field_out = getattr(memory_config, 'move_field_out', False)
@@ -194,6 +195,7 @@ class SemanticAnalyzer:
                    errors_config=c.errors, numbers_config=c.numbers, modules_config=c.modules,
                    conditions_config=c.conditions, visibility_config=c.visibility,
                    interfaces_config=c.interfaces, source_config=c.source, memory_config=c.memory,
+                   docs_config=getattr(c, 'docs', None),
                    collections_config=c.collections, arrays_config=c.arrays, generics_config=c.generics,
                    ranges_config=c.ranges, enums_config=c.enums,
                    settings_data=getattr(c, 'settings_data', None), safety_mode=c.safety_mode)
@@ -226,6 +228,9 @@ class SemanticAnalyzer:
         source_errors, source_warnings = source_rules(ast, self.source_config, self.strict)   # 70.6, 70.8
         self.errors.extend(source_errors)
         self.warnings.extend(source_warnings)
+        if self.check_params:                          # [docs] checkParams (69.2, D.281)
+            from .annotations import check_doc_params
+            self.warnings.extend(check_doc_params(ast))
         from .copies import expand_copies
         self.errors.extend(expand_copies(ast, self.copy_mode))   # copy(x) / copyDeep(x) -> byVal x (70.1)
 

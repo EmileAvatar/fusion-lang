@@ -1,0 +1,19 @@
+#Region Maths
+/**
+ * Adds two numbers.
+ * @param a the first
+ * @param b the second
+ * @return the sum
+ * @example
+ *   int s = add(1, 2)     // 3
+ */
+int function add(int a, int b) : a + b
+
+/** The larger of two numbers. */
+int function larger(int a, int b) : (a > b) ? a : b
+#End Region
+
+void function main()
+    int s = add(1, 2)
+    int big = larger(4, 9)
+    print("{s} {big}")

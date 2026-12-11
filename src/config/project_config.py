@@ -325,6 +325,16 @@ class InterfacesConfig:
 
 
 @dataclass
+class DocsConfig:
+    """Documentation comments (Task 69.2, D.281).
+
+    Attributes:
+        check_params: True (the default) - an `@param` naming no parameter of its function is a warning.
+    """
+    check_params: bool = True
+
+
+@dataclass
 class VisibilityConfig:
     """Who can use what (Task 32.2h, user decisions 2026-10-30).
 
@@ -394,6 +404,7 @@ class ProjectConfig:
     libraries: Dict[str, str] = field(default_factory=dict)
     visibility: VisibilityConfig = field(default_factory=VisibilityConfig)
     interfaces: InterfacesConfig = field(default_factory=InterfacesConfig)
+    docs: DocsConfig = field(default_factory=DocsConfig)
     memory: MemoryConfig = field(default_factory=MemoryConfig)
     collections: CollectionsConfig = field(default_factory=CollectionsConfig)
     arrays: ArraysConfig = field(default_factory=ArraysConfig)
@@ -830,6 +841,21 @@ def _load_memory_section(data: dict, config_path: str, warnings: list = None) ->
     return memory
 
 
+def _load_docs_section(data: dict, config_path: str) -> DocsConfig:
+    """Parse and validate the [docs] section (Task 69.2, D.281)."""
+    docs = DocsConfig()
+    section = _require_table(data, "docs", config_path)
+    for key, value in section.items():
+        if key != "checkParams":
+            raise ProjectConfigError(
+                f"{config_path}: unknown setting docs.{key} (known: ['checkParams'])")
+        if not isinstance(value, bool):
+            raise ProjectConfigError(
+                f"{config_path}: docs.checkParams must be true or false, got {value!r}")
+        docs.check_params = value
+    return docs
+
+
 def _load_interfaces_section(data: dict, config_path: str) -> InterfacesConfig:
     """Parse and validate the [interfaces] section (Task 32.5a)."""
     interfaces = InterfacesConfig()
@@ -1169,6 +1195,7 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
         libraries=_load_libraries_section(data, config_path),
         visibility=_load_visibility_section(data, config_path),
         interfaces=_load_interfaces_section(data, config_path),
+        docs=_load_docs_section(data, config_path),
         memory=_load_memory_section(data, config_path, warnings),
         collections=_load_collections_section(data, config_path),
         arrays=_load_arrays_section(data, config_path),

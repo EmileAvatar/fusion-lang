@@ -26,8 +26,8 @@
   "folding": {
     "offSide": true,
     "markers": {
-      "start": "^\\s*//\\s*region\\b",
-      "end": "^\\s*//\\s*endregion\\b"
+      "start": "^\\s*(//\\s*region\\b|#\\s*[Rr][Ee][Gg][Ii][Oo][Nn]\\b)",
+      "end": "^\\s*(//\\s*endregion\\b|#\\s*[Ee][Nn][Dd]\\s*[Rr][Ee][Gg][Ii][Oo][Nn]\\b)"
     }
   },
   "wordPattern": "[A-Za-z_][A-Za-z0-9_]*|\\d[\\d_]*(\\.\\d[\\d_]*)?",

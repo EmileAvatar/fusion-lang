@@ -704,6 +704,18 @@ def type_text(type_node, own_module: str = '') -> str:
     return '?'
 
 
+def doc_comment_lines(decl, indent: str) -> List[str]:
+    """A declaration's doc comment as `//` lines (69.2): its text, then @param / @return - none, nothing."""
+    doc = getattr(decl, 'doc', None)
+    if doc is None:
+        return []
+    lines = [f'{indent}// {line}'.rstrip() for line in doc.summary.split('\n')] if doc.summary else []
+    lines += [f'{indent}// @param {name} {what}'.rstrip() for name, what in doc.params.items()]
+    if doc.returns:
+        lines.append(f'{indent}// @return {doc.returns}')
+    return lines
+
+
 def module_interface(module: Module) -> List[str]:
     """A module's interface (Task 18.4.4): its public and internal structs and functions with
     their types - what other modules may rely on; never private ones (D.115, Task 50.5). A
@@ -717,12 +729,14 @@ def module_interface(module: Module) -> List[str]:
         decl = module.names[name]
         if not (decl.is_public or getattr(decl, 'is_internal', False)):
             continue                                   # private: never shown (D.115)
+        lines += doc_comment_lines(decl, '    ')        # its documentation comment (69.2, D.281)
         level = 'public' if decl.is_public else 'internal'
         if structured and isinstance(decl, (FunctionDecl, VarDeclStmt)) and not getattr(decl, 'is_const', False):
             level += ' static'
         if isinstance(decl, StructDecl):
             lines.append(f"    {level} {'class' if decl.is_class else 'struct'} {name}")
             for f in decl.fields:
+                lines += doc_comment_lines(f, '        ')
                 lines.append(f'        {type_text(f.field_type, module.id)} {f.name}')
         elif isinstance(decl, ErrorDecl):
             parent = '' if decl.parent == 'Error' else f' : {decl.parent}'

@@ -1193,7 +1193,7 @@ extern "C" int function abs(int x)
 /* [built] A block comment
    over several lines */
 
-// [designed] Documentation comments, read by the documentation generator
+// [built] Documentation comments (D.281): what an editor shows; --docs writes prog.docs.md, --interface lists them
 /**
  * Distance between two points.
  * @param a the first point
@@ -1202,8 +1202,8 @@ extern "C" int function abs(int x)
  */
 double function distance(Point a, Point b) : sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2)
 
-// [designed] Regions: sections an editor can fold - any case (#region too), Fusion writes Region; one not
-//            closed a warning (D.282)
+// [built] Regions: sections an editor can fold - any case (#region too), Fusion writes Region; one not
+//         closed a warning (D.282)
 #Region Helpers
 int function helper() : 1
 #End Region

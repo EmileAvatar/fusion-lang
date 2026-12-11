@@ -317,6 +317,8 @@ def main():
               "(errors and warnings as JSON Lines on stdout - for editors and AI agents)", file=sys.stderr)
         print("       fusion <source.fusion> --interface [module]   "
               "(the public interface of the modules it imports)", file=sys.stderr)
+        print("       fusion <source.fusion> --docs                 "
+              "(its documentation, from its doc comments: <source>.docs.md)", file=sys.stderr)
         return 1
 
     if sys.argv[1] == 'run':                               # `run tidy.fusion [arguments]` (58.3, D.221)
@@ -334,6 +336,8 @@ def main():
         ERRORS_MODE['mode'] = mode
     if '--interface' in sys.argv[2:]:
         return print_interfaces(source_path, sys.argv[2:])
+    if '--docs' in sys.argv[2:]:
+        return write_docs(source_path)
     return compile_file(source_path)
 
 
@@ -448,6 +452,25 @@ def run_script(script: str, arguments: list) -> int:
         with open(record_path, 'w', encoding='utf-8') as f:
             json.dump(_build_record(script), f)
     return subprocess.run([exe, *arguments]).returncode
+
+
+def write_docs(source_path: str) -> int:
+    """`fusion prog.fusion --docs` (Task 69.2, D.281): its documentation, from its doc comments - prog.docs.md
+    next to it."""
+    from src.modules.docs import program_docs
+    from src.parser.parser import ParserError
+    from src.config import load_project_config, ProjectConfigError
+    from src.utils.errors import LexerError
+    try:
+        text = program_docs(source_path, load_project_config(source_path))
+    except (OSError, ValueError, ParserError, ProjectConfigError, LexerError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    target = os.path.splitext(source_path)[0] + '.docs.md'
+    with open(target, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+    print(f"[OK] Documentation written: {target}")
+    return 0
 
 
 def print_interfaces(source_path: str, args: list) -> int:

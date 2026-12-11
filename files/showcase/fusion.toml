@@ -324,7 +324,9 @@ output = "exe"
 waitAtExit = false
 
 [docs]
-# [designed] Make documentation from /** */ comments
+# [built] An @param naming no parameter of its function is a warning (D.281, 69.2)
+checkParams = true
+# [designed] Make documentation from /** */ comments on every build - today: main.py prog.fusion --docs
 generate = false
 output = "docs/"
 
