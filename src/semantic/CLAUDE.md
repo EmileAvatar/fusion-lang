@@ -39,6 +39,7 @@
 | `symbol.py` | `Symbol` (a named thing) and `Scope` (one block's names) |
 | `symbol_table.py` | The stack of scopes: enter/exit blocks, define and look up names |
 | `source_rules.py` | How the source is written (Task 70): `[source] strictTypes` - `let` / `var` an error, the fix naming the type; `maxChainOnLine` - a warning for long chains on one line (MemberExpr.member_line); `minNameLength` - short names an error in strict mode; never Fusion's own library code |
+| `properties.py` | Properties (68.1, D.273, D.274): a mixin of the type checker - `ship.Name`, `ship.Name = x`, `inv.Items[0]`, `grid.Cell[5, 3]` checked (who may get / set, read only, `{ get; }` in the constructor) and marked with their get / set call; `lower_properties` puts each call in its place right after type checking, so later passes see plain calls |
 | `copies.py` | `copy(x)` / `copyDeep(x)` (Task 70.1, D.033): before names are resolved, each call becomes `byVal x` - `copy` marked `shallow` under `[memory] copy = "shallow"` (the C writer's `shallow_code`); a function of the program's own named copy keeps its name |
 | `null_checks.py` | Strict mode's null checks (Task 70.5, SET.022 A, D.272): after type checking, a flow of what is known not null per path (`car`, `car.engine`) - a new object, `this`, inside `if x is not null` ...; `.` on an object that may be null with no check first is an error with a fix line; a call that gets an object forgets its fields; never Fusion's library code |
 | `errors.py` | `SemanticError`, used for both errors and warnings |

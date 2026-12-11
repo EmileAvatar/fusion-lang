@@ -229,6 +229,20 @@ double pi = MathUtils.PI
 
 Description: VB.NET-inspired properties with enhanced features.
 
+**Built (Task 68.1, D.273, D.274, D.278 - files/Classes.md section 8b, the truth table):**
+- Two forms, the same thing: `public string Name { get; private set; }` (written as a field) and
+  `property Name: string { get; set; }`; public when nothing is written
+- Read and written as a field - `ship.Name`, `ship.Name = x`, `ship.Speed += 1` (get, then set); inside the class by
+  its bare name
+- `{ get; set; }` with no bodies - Fusion keeps the value and may start it (`= 10`); `{ get; }` - set in the constructor
+- `get` / `set` bodies (`{ }`, indented lines, or `get: expression`); `value` in `set` is the new value; with `get`
+  only and a body it is computed, never stored
+- `private set` / `protected set` / `internal set` narrow one accessor
+- Indexed: `property Items[int index]: string` - `inv.Items[0]`; several indexes `grid.Cell[5, 3]`; a plain and an
+  indexed property may share a name (below)
+- In an interface (`{ get; }`, no bodies), `override` in a child class, a `readonly` parameter reads but can't set
+- `;` is only for between accessors; static and abstract properties come later (68.5)
+
 * **Simple Auto-Property**
 
 ```

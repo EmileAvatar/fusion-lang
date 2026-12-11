@@ -1,0 +1,28 @@
+class Ship
+    public string Name { get; private set; }            // implicit - written as a field
+    property Speed: int { get; set; } = 10              // explicit - says it is a property
+    property Id: int { get; }                           // read only - set in the constructor
+    private int fuel = 50
+    property Fuel: int                                  // bodies: `value` is the new value
+        get
+            return fuel
+        set
+            fuel = (value < 0) ? 0 : value
+    property IsReady: bool { get: fuel > 0 }            // computed - never stored
+
+    constructor(string name)
+        Name = name                                     // a bare name inside the class
+        Id = 7
+
+class Inventory
+    private List<string> items = ["sword", "shield"]
+    property Items[int index]: string { get { return items[index] } set { items[index] = value } }
+
+void function main()
+    Ship s = Ship("Ada")
+    s.Speed += 5                                        // get, then set
+    s.Fuel = -3                                         // set's code keeps it at 0
+    print("{@1} {@2} {@3} {@4} {@5}", s.Name, s.Id, s.Speed, s.Fuel, s.IsReady)   // Ada 7 15 0 false
+    Inventory bag = Inventory()
+    bag.Items[1] = "bow"                                // an indexed property
+    print(bag.Items[0] + " and " + bag.Items[1])        // sword and bow

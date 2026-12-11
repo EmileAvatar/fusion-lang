@@ -731,7 +731,7 @@ void function structs() {
 // Fusion's own interfaces (ToString, Cloneable, Default, Collection<T>, List<T>, Service<T>):
 // Interfaces.fusion in this folder
 
-// [designed] An interface lists what a class must provide. Names need no I in front
+// [built] An interface lists what a class must provide - a property too (68.1). Names need no I in front
 //            (Movable, not IMovable - user, 2026-10-23)
 interface Movable {
     void function move(Vector3 direction, float deltaTime)
@@ -754,7 +754,7 @@ interface Damageable {
 // [built] A class: references, not copies - fields, methods, constructor (Task 32.10b)
 // [designed] implements interfaces
 class Ship implements Movable, Damageable {
-    // [designed] Auto-properties, with a private setter
+    // [built] Auto-properties, with a private setter (68.1) - also `public string Name { get; private set; }`
     property Name: string { get; private set; }
     property Speed: float { get; set; }
     property Health: float { get; set; }
@@ -796,14 +796,14 @@ class Ship implements Movable, Damageable {
         Health -= amount
     }
 
-    // [designed] A computed property
+    // [built] A computed property - `{ get: Health > 0 and fuel > 0 }` on one line
     property IsOperational: bool {
         get {
             return Health > 0 and fuel > 0
         }
     }
 
-    // [designed] A property that checks the value it is given
+    // [built] A property that checks the value it is given
     property Fuel: float {
         get {
             return fuel
@@ -817,7 +817,7 @@ class Ship implements Movable, Damageable {
         }
     }
 
-    // [designed] Static methods and properties
+    // [built] Static methods; [planned] static properties (68.5)
     public static Ship function createDefault() : Ship("Default", 100.0)
     public static int TotalShips { get { return shipCount } }
 
@@ -858,7 +858,7 @@ Weapon stick = Weapon() {
     int function damage() : 2
 }
 
-// [designed] An indexed property
+// [built] An indexed property (68.1, D.274) - several indexes too: Cell[int x, int y]
 class Inventory {
     private List<string> items
     property Items[int index]: string {
@@ -888,7 +888,7 @@ extend string {
 // =============================================================================================
 
 // [built] A generic class (33.2c) - copied once per set of types, its methods with it; a List<T> field starts
-// empty (no constructor needed); [designed] the property (Task 32.12)
+// empty (no constructor needed); [built] the property (68.1)
 class Container<T> {
     private List<T> items
     void function add(T item) {

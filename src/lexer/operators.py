@@ -93,6 +93,7 @@ DELIMITERS: Dict[str, TokenType] = {
     '}': TokenType.RBRACE,
     ',': TokenType.COMMA,
     ':': TokenType.COLON,
+    ';': TokenType.SEMICOLON,     # { get; set; } (68.1)
     '.': TokenType.DOT,
     '?': TokenType.QUESTION,
 }

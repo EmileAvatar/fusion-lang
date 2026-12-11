@@ -266,6 +266,63 @@ class Employee inherits Person           // `extends` as quick typing
 
 ---
 
+## 8b. Properties (built - Task 68.1, D.273, D.274, tests/test_properties.py)
+
+A property reads and writes like a field, but runs code: two forms, the same thing (D.273).
+
+```fusion
+class Ship
+    public string Name { get; private set; }         // implicit - written as a field
+    property Speed: int { get; set; } = 10           // explicit - says plainly it is a property
+    property Id: int { get; }                        // read only - set in the constructor
+    private int fuel = 50
+    property Fuel: int                               // with bodies: `value` is what set is given
+        get
+            return fuel
+        set
+            fuel = (value < 0) ? 0 : value
+    property IsReady: bool { get: fuel > 0 }         // computed - never stored
+
+class Inventory
+    private List<string> items = ["a", "b"]
+    property Items[int index]: string { get { return items[index] } set { items[index] = value } }   // D.274
+```
+
+Each property is a pair of methods, `get_Name()` and `set_Name(value)` (an indexed one takes the index first);
+`{ get; set; }` with no bodies also gets a hidden field, `__Name`. A property is public when nothing is
+written (as a function); `private set` / `protected set` / `internal set` narrows one accessor.
+
+| # | Property | Where | What | Result |
+|---|---|---|---|---|
+| 1 | `{ get; set; }` | outside | read `s.Speed` | its value (get) |
+| 2 | `{ get; set; }` | outside | write `s.Speed = 5` | set |
+| 3 | `{ get; set; }` | outside | `s.Speed += 5`, `s.Speed++` | get, then set |
+| 4 | `{ get; set; } = 10` | - | a new object | starts at 10 (the hidden field's value) |
+| 5 | `{ get; private set; }` | inside (method, constructor) | write | set |
+| 6 | `{ get; private set; }` | outside | write | an error: can be set only inside Ship (private set) |
+| 7 | `{ get; private set; }` | outside | read | its value |
+| 8 | `{ get; protected set; }` | a child class / outside | write | set / an error (protected set) |
+| 9 | `{ get; }` | its constructor, or the parent's through `super(...)` | write | sets the hidden field |
+| 10 | `{ get; }` | a method, outside | write | an error: read only (set in its constructor) |
+| 11 | `get` / `set` bodies | anywhere allowed | write | set's code runs, `value` the new value |
+| 12 | computed (`get` only, a body) | anywhere | read / write | its code / an error: read only - never stored |
+| 13 | indexed | outside | `inv.Items[0]` / `inv.Items[1] = x` | get / set with the index |
+| 13b | indexed by two (`Cell[int x, int y]`) | outside | `g.Cell[1, 2] = 42`, `+=` | get / set with both indexes |
+| 13c | `Items` and `Items[int index]` both | outside | `inv.Items` / `inv.Items[0]` | the plain one (a List) / the indexed one |
+| 14 | indexed | outside | no index, or too few / many; `a[1, 2]` on an array | an error |
+| 15 | in an interface, `{ get; }` | a value of the interface | read | the class's get (auto or bodies) |
+| 16 | `override property` | through the parent's type | read | the child's get |
+| 17 | any | inside the class or a child class | its bare name | `this.Name` |
+| 18 | any | a call `f(s.Name)` | passed | the value get gives |
+| 19 | any | a `readonly` parameter | read / write | its value / an error: sets property Name of s |
+| 20 | any | a null object | `s.Name` / `s?.Name ?? "none"` | NullError (a `catch` takes it) / "none" (Rule 4b) |
+| 21 | holds an object | strict mode | `car.Motor.power` unchecked / checked | an error naming car.Motor / runs |
+| 22 | `static` / `abstract` property | - | declared | an error: comes later |
+| 23 | `set` with no `get`; one body and one without | - | declared | an error |
+| 24 | `;` | anywhere but between accessors | - | an error: one statement per line |
+
+---
+
 ## 9. Decisions log
 
 | Date | Decision |

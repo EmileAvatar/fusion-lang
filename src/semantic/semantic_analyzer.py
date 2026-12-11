@@ -258,6 +258,8 @@ class SemanticAnalyzer:
         self.errors.extend(fold_constants(ast))
         from .enum_fields import ConstantValues
         self.type_checker.const_values = ConstantValues(ast)     # an assert of constants (62.2, D.238)
+        self.type_checker.property_names = {info.name for d in ast.declarations
+                                            for info in getattr(d, 'properties', {}).values()}   # 68.1
         # Form B on any variable (Task 32.2d): a local's set-up block runs right after it
         self.errors.extend(expand_setup_blocks(ast))
         mark_storage_calls(ast)         # m.setStorage(...) right after its declaration (45.15, D.147)
@@ -403,6 +405,9 @@ class SemanticAnalyzer:
                     self.type_checker.current_function_name = decl.name
                     # Whose private members this function may use (Task 32.2a)
                     self.type_checker.current_class = getattr(decl, 'method_of', None)
+                    self.type_checker.current_constructor_of = \
+                        decl.method_of if getattr(decl, 'is_constructor', False) \
+                        or getattr(decl, 'is_parent_init', False) else None   # 68.1 - a { get; } set here
                     # Where it is - who may use an internal member (Task 32.2h)
                     self.type_checker.current_place = (getattr(decl, 'module_id', ''),
                                                        getattr(decl, 'namespace', None))
@@ -433,6 +438,10 @@ class SemanticAnalyzer:
         self.warnings.extend(self.type_checker.warnings)
         self.errors.extend(self.control_flow_validator.errors)
         self.warnings.extend(self.control_flow_validator.warnings)
+
+        # Properties (68.1): each use becomes its get / set call before the passes below
+        from .properties import lower_properties
+        lower_properties(ast)
 
         # Return success if no errors
         # Ways of handling errors the project turned off (Task 26.5)

@@ -431,6 +431,7 @@ class_member =
       [ access ] constructor
     | [ access ] { "override" | "sealed" | "abstract" } method   (* virtual: an error - every function can be overridden *)
     | [ access ] [ "nocopy" | "noshare" ] { "const" | "static" } field
+    | [ access ] [ "override" | "sealed" ] property_declaration   (* public when nothing is written *)
     | "static" block ;                         (* form C - the class's static set-up (32.2c) *)
 
 access = "public" | "private" | "internal" | "protected" ;
@@ -441,7 +442,7 @@ constructor = ( "constructor" | identifier ) "(" [ parameter_list ] ")" block ;
 method = function_declaration ;                (* `this` is the object; abstract: no body *)
 
 (* A field; with a value and a block after it - form B, the block sets it up (32.2c-d).
-   In a class `const` goes with `static`: const static Car CAR = Car() *)
+   In a class `const` is static by itself - `static` optional (68.2, D.275): const int MAX = 10 *)
 field = [ passing ] type identifier [ "=" expression [ block ] ] ;
 
 (* ========== Interfaces ========== *)
@@ -454,8 +455,9 @@ interface_declaration =
     [ end_marker "interface" ] ;
 
 interface_member =
-    [ "public" | "internal" ] [ "readonly" ] type ( "function" | "func" ) identifier
-    "(" [ parameter_list ] ")" [ ":" expression | block ] ;
+      [ "public" | "internal" ] [ "readonly" ] type ( "function" | "func" ) identifier
+      "(" [ parameter_list ] ")" [ ":" expression | block ]
+    | [ "public" | "internal" ] property_declaration ;     (* accessors without bodies: { get; } *)
 
 (* ========== Structs ========== *)
 
@@ -583,10 +585,19 @@ duration_literal = digits ( "ms" | "s" | "min" | "h" | "us" | "ns" ) ;
 (* An endless loop *)
 loop_statement = "loop" block [ end_marker "loop" ] ;
 
-(* Properties - get / set blocks *)
+(* Task 68.1 (D.273, D.274): properties - two forms, the same thing. Each is a get_Name / set_Name pair;
+   with no bodies Fusion keeps the value (a hidden field), and only then may it take a value.
+   `;` is only for between accessors. `value` in `set` is the new value *)
 property_declaration =
-    [ access ] type "property" identifier
-    INDENT [ "get" block ] [ "set" "(" identifier ")" block ] DEDENT ;
+      type identifier [ property_index ] accessors [ "=" expression ]                 (* public string Name { get; set; } *)
+    | "property" identifier [ property_index ] ":" type accessors [ "=" expression ] ;  (* property Name: string { get; set; } *)
+
+property_index = "[" parameter { "," parameter } "]" ;     (* public string Items[int index] - inv.Items[0] *)
+
+accessors = "{" { accessor [ ";" ] } "}" | NEWLINE INDENT { accessor NEWLINE } DEDENT ;
+
+accessor = [ access ] ( "get" | "set" )
+           [ ":" ( expression | assignment ) | block ] ;   (* none: kept by Fusion; get: fuel > 0 *)
 
 (* Task 47.5: a maximum size - fixed(10) string name, fixed(14) List<Person> people *)
 fixed_size_type = "fixed" "(" expression ")" type ;

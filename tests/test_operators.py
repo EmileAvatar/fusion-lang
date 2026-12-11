@@ -28,11 +28,11 @@ class TestOperatorTables:
         assert len(THREE_CHAR_OPERATORS) == 4  # ... **= === !==
         assert len(TWO_CHAR_OPERATORS) == 20   # All 2-char operators (?? - Task 52.8)
         assert len(SINGLE_CHAR_OPERATORS) == 9  # Single-char operators
-        assert len(DELIMITERS) == 10            # Delimiters
+        assert len(DELIMITERS) == 11            # Delimiters - ';' since 68.1 ({ get; set; })
 
         assert OPERATOR_COUNT == 33  # 4 + 20 + 9
-        assert DELIMITER_COUNT == 10
-        assert TOTAL_OPERATOR_AND_DELIMITER_COUNT == 43
+        assert DELIMITER_COUNT == 11
+        assert TOTAL_OPERATOR_AND_DELIMITER_COUNT == 44
 
     def test_all_tables_are_dicts(self):
         """Verify all operator tables are dictionaries."""

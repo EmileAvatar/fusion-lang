@@ -263,7 +263,10 @@ def _errors(functions, found, changed) -> List[SemanticError]:
                     if extra not in changed:
                         continue
                     callee = functions[extra[0]]
-                    if getattr(node, 'struct_method', False) and extra[1] == 0:
+                    if getattr(node, 'struct_method', False) and extra[1] == 0 \
+                            and getattr(callee, 'property_of', None) and callee.method_name.startswith('set_'):
+                        message = f"{start} sets property {callee.property_of} of {p.name} ({copy})"   # 68.1
+                    elif getattr(node, 'struct_method', False) and extra[1] == 0:
                         message = (f"{start} calls {callee.method_name}, which changes "
                                    f"{p.name}")
                     else:

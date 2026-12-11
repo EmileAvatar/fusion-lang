@@ -8551,3 +8551,15 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 	  (as statics today); `static` optional (D.275)
 	- Tests: read in and outside the class, in a static and an object method, change it - an error; folded while
 	  compiling like a module const (62.1)
+
+#### 68.1 Properties - the plan (done 2026-12-11)
+- **68.1 Properties** (CLS.011, D.273, D.274) - both forms: `public string Name { get; set; }` and
+	  `property Name: string { get; set; }`; indexed ones (`public Item Items[int index]`) now too
+	- `{ get; set; }` - a hidden field; `private set` / `protected set` - written only inside; `get` / `set` bodies with
+	  `value`; a computed one (`get` only) - never stored
+	- Read and written as a field: `ship.Name`, `ship.Name = "x"` (the set runs), `ship.Speed += 1` (get, then set)
+	- Truth table (Rule 4c) in files/Classes.md: kind (auto / with bodies / computed) x where used (inside, child,
+	  outside) x read / write / `+=` / passed / `?.`
+	- Works with interfaces (a property in an interface), inheritance (`override` a property), `readonly`, strict
+	  mode's null checks (a property's value may be null)
+	- Tests: each table row; a set with a check; a computed one; `private set` from outside - an error; leak check

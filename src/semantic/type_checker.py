@@ -31,6 +31,7 @@ from .enums import EnumRulesMixin, ENUM_METHODS
 from .error_rules import ErrorRulesMixin
 from .struct_parents import StructParentRulesMixin, flat_field_names
 from .inferred import InferredRulesMixin, set_later, not_yet_set
+from .properties import PropertyRulesMixin
 from .name_resolver import (BUILTIN_DEFAULTS, FLEXIBLE_FIRST_ARG, MUTATING_BUILTINS,
                             TYPE_CLASSES, CLASS_STATICS, NOT_METHODS, ARRAY_CLASS,
                             ARRAY_METHODS, builtin_defaults)
@@ -55,7 +56,7 @@ def field_default(field: StructField):
 
 
 class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructParentRulesMixin,
-                  InferredRulesMixin, ManyDimsMixin, GenericsMixin, RangesMixin):
+                  InferredRulesMixin, ManyDimsMixin, GenericsMixin, RangesMixin, PropertyRulesMixin):
     """Type checks the AST using visitor pattern.
 
     Validates type compatibility in expressions, assignments, function calls,
@@ -3077,6 +3078,11 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Returns:
             The array's element type (void for error recovery if the target isn't an array)
         """
+        if isinstance(node.array, MemberExpr) and node.index is not None:
+            indexed = self.property_index_read(node)              # inv.Items[0] (68.1, D.274)
+            if indexed is not None:
+                return indexed
+        self.several_indexes_error(node)                          # a[1, 2] - only a property's
         self._allow_array_call(node.array)  # make()[0] (Task 18.2.4)
         array_type = self.visit(node.array)
         if isinstance(array_type, EnumType) and node.index is not None:
@@ -3144,6 +3150,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Returns:
             The field's type (void for error recovery)
         """
+        read = self.property_read(node)                         # ship.Name - its get (68.1, D.273)
+        if read is not None:
+            return read
         if isinstance(node.object, IdentifierExpr) and node.object.name in self.NUMBER_CONSTANTS \
                 and self.symbol_table.lookup(node.object.name) is None:
             return self.number_constant(node)                   # Double.MAX, Float.NAN (47.9e)
@@ -3410,6 +3419,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 node.value = CallExpr(location=node.value.location,
                                       callee=IdentifierExpr(location=node.value.location, name=convert),
                                       arguments=[node.value])
+        if isinstance(node.target, (MemberExpr, IndexExpr)) and self.property_write(node):
+            return                                          # ship.Name = x - its set (68.1, D.273)
         # `s = null` on a Default type (32.5b): the old object goes, a new default one comes
         if isinstance(node.value, LiteralExpr) and node.value.type_hint == 'null' \
                 and isinstance(node.target, (IdentifierExpr, MemberExpr)):

@@ -2128,6 +2128,45 @@ name inside the class, or through an object (`s.MAX_CREW` - any static can be re
 class's object). Made only of written values and other such constants, it is worked out while compiling (62.1);
 otherwise it is set in the class's set-up (forms A, B, C above). Changing it is a compile error.
 
+#### Properties: read and written as a field, code behind them
+
+<!-- example: syntax_properties | task: 68.1 | folder: 08_classes -->
+```fusion
+class Ship
+    public string Name { get; private set; }            // implicit - written as a field
+    property Speed: int { get; set; } = 10              // explicit - says it is a property
+    property Id: int { get; }                           // read only - set in the constructor
+    private int fuel = 50
+    property Fuel: int                                  // bodies: `value` is the new value
+        get
+            return fuel
+        set
+            fuel = (value < 0) ? 0 : value
+    property IsReady: bool { get: fuel > 0 }            // computed - never stored
+
+    constructor(string name)
+        Name = name                                     // a bare name inside the class
+        Id = 7
+
+class Inventory
+    private List<string> items = ["sword", "shield"]
+    property Items[int index]: string { get { return items[index] } set { items[index] = value } }
+
+void function main()
+    Ship s = Ship("Ada")
+    s.Speed += 5                                        // get, then set
+    s.Fuel = -3                                         // set's code keeps it at 0
+    print("{@1} {@2} {@3} {@4} {@5}", s.Name, s.Id, s.Speed, s.Fuel, s.IsReady)   // Ada 7 15 0 false
+    Inventory bag = Inventory()
+    bag.Items[1] = "bow"                                // an indexed property
+    print(bag.Items[0] + " and " + bag.Items[1])        // sword and bow
+```
+A property is a pair of methods - `get` and `set` - used as a field (D.273): `{ get; set; }` with no bodies keeps
+the value itself and may start with one (`= 10`); `private set` (or `protected` / `internal`) lets only the class
+set it; with no `set` it is read only - `{ get; }` set in the constructor. Public when nothing is written. An
+interface may list one (`property Name: string { get; }`), a child class may `override` it, and a `readonly`
+parameter can read it but not set it. Static and abstract properties come later.
+
 #### Form B on any variable: a block right after the value
 
 <!-- example: syntax_setup_blocks | task: 32.2d | folder: 08_classes -->

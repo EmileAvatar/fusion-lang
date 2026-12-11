@@ -120,10 +120,14 @@ void function main(<(nothing) | string... args>)
     //   parent's (required - D.084); sealed: no child may replace it; abstract: no body, in
     //   an abstract class; static: no `this`
 
-    // [designed] A property (CLS.011)
-    <visibility> <Type> property <Name>
-        get <block>
-        set(<value name>) <block>
+    // [built] A property (CLS.011, D.273, D.274, 68.1) - two forms, the same thing; public when nothing is written
+    <visibility> [override | sealed] <Type> <Name>[<[index parameters]>] { <accessors> } [= <value>]
+    <visibility> [override | sealed] property <Name>[<[index parameters]>]: <Type> { <accessors> } [= <value>]
+    //   <accessors>: [private | protected | internal] get [<body>]; [private | protected | internal] set [<body>]
+    //   no bodies: Fusion keeps the value (only then `= <value>`); `{ get; }` set in the constructor
+    //   a body: <block>, or `: <expression>` for get; `value` in set is the new value
+    //   on lines of their own instead of { }:  get <newline> <indented block>
+    // [planned] static and abstract properties (68.5)
 
 // Making one: <Name>(<arguments>) or new <Name>(<arguments>), then [{ <set-up statements> }]
 

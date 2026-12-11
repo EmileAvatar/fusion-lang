@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 68.1 properties (both forms, indexed) - its truth table in files/Classes.md first; then 68.3, 68.4, then 69, 71
+- **Next Action:** 68.3 `virtual` (a message and a test), then 68.4 events; 68.5 static / abstract properties; then 69, 71
 
 ---
 
@@ -23,17 +23,7 @@ of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
 #### Task 68 Classes completed - in detail (2026-12-11, approved)
 - **Settings:** none - unless Q.142 B (`[classes] overrideDefault`)
 - **Answered 2026-12-11** (D.273-D.277): Q.139 A and B, Q.140 B, Q.141 A, Q.142 A, Q.143 A (`->` or `:` in the type)
-- Order: 68.2 (smallest), 68.1, 68.3, 68.4; each shipped on its own, `--full` at the end
-- **68.1 Properties** (CLS.011, D.273, D.274) - both forms: `public string Name { get; set; }` and
-	  `property Name: string { get; set; }`; indexed ones (`public Item Items[int index]`) now too
-	- `{ get; set; }` - a hidden field; `private set` / `protected set` - written only inside; `get` / `set` bodies with
-	  `value`; a computed one (`get` only) - never stored
-	- Read and written as a field: `ship.Name`, `ship.Name = "x"` (the set runs), `ship.Speed += 1` (get, then set)
-	- Truth table (Rule 4c) in files/Classes.md: kind (auto / with bodies / computed) x where used (inside, child,
-	  outside) x read / write / `+=` / passed / `?.`
-	- Works with interfaces (a property in an interface), inheritance (`override` a property), `readonly`, strict
-	  mode's null checks (a property's value may be null)
-	- Tests: each table row; a set with a check; a computed one; `private set` from outside - an error; leak check
+- Order: 68.2 (smallest), 68.1, 68.3, 68.4, 68.5; each shipped on its own, `--full` at the end
 - **68.3 `virtual`** (CLS.018, D.276) - a message and a test only
 - **68.4 Events** (MOD.007, Q.143)
 	- D.277: `public event (Button) -> void clicked` (or `: void`), add / remove, call in order, only the class calls it; a handler removed while the

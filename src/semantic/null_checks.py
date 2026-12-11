@@ -150,6 +150,9 @@ class _Check:
 
     def _error(self, obj, member) -> None:
         what = _path(obj) or 'this value'
+        callee = getattr(getattr(obj, 'callee', None), 'name', '') if isinstance(obj, CallExpr) else ''
+        if '.get_' in callee and obj.arguments and _path(obj.arguments[0]):     # Car.get_Motor(car) - a property (68.1)
+            what = f"{_path(obj.arguments[0])}.{callee.split('.get_', 1)[1]}"
         self.errors.append(SemanticError(
             f"'{what}' may be null here - check it before '.{member.member}' (strict mode: null checks forced)",
             getattr(member, 'location', None),

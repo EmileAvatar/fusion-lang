@@ -149,6 +149,10 @@ def expand_inheritance(program) -> List[SemanticError]:
 
         # Bare names of the parent's fields and functions in the child's code
         parent_fields = {f.name for f in inherited_fields}
+        above_decl = classes.get(decl.class_parent)
+        while above_decl is not None:                # the parents' properties too (68.1)
+            parent_fields |= {info.name for info in getattr(above_decl, 'properties', {}).values()}
+            above_decl = classes.get(above_decl.class_parent) if above_decl.class_parent else None
         inherited_names = set(decl.inherited)
 
         def fail(message):

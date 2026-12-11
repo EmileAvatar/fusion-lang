@@ -13,6 +13,7 @@ from typing import List, Optional
 from src.lexer.token import Token, TokenType, SourceLocation
 from src.lexer.literals import decode_char_literal, integer_value
 from src.parser.ast_nodes import *
+from src.parser.properties import PropertyDecl, PropertyParsing, property_names
 
 # `byVal a` / `byValue a` - a copy; `byRef a` - shared (Task 32.10a; words, not keywords)
 PASSING_WORDS = {'byVal': True, 'byValue': True, 'byRef': False}
@@ -75,7 +76,7 @@ class ParserError(Exception):
         super().__init__(f"{message} at {token.location}")
 
 
-class Parser:
+class Parser(PropertyParsing):
     """Recursive descent parser for Fusion language.
 
     Converts a stream of tokens into an Abstract Syntax Tree (AST).
@@ -541,6 +542,9 @@ class Parser:
             elif self.match(TokenType.LBRACKET):
                 # cube[][2] - an index left out: all of that dimension (a view - 45.12b, D.149)
                 index = None if self.check(TokenType.RBRACKET) else self.parse_expression()
+                more = []
+                while index is not None and self.match(TokenType.COMMA):
+                    more.append(self.parse_expression())    # grid.Cell[5, 3] - an indexed property's (68.1)
                 self.consume(TokenType.RBRACKET, "Expected ']' after array index")
 
                 expr = IndexExpr(
@@ -548,6 +552,8 @@ class Parser:
                     array=expr,
                     index=index
                 )
+                if more:
+                    expr.more_indexes = more
             elif self.match(TokenType.DOT):
                 if type_args is not None and isinstance(expr, IdentifierExpr):
                     expr.type_args, type_args = type_args, None      # Box<int>.made (33.3c)
@@ -3000,7 +3006,7 @@ class Parser:
         else:
             raise ParserError(self.peek(), f"Expected the functions of interface '{name}' - an "
                                            f"indented block, or '{{' ... '}}'")
-        methods = []
+        methods, interface_properties = [], {}
         while True:
             while self.match(TokenType.NEWLINE):
                 pass
@@ -3016,7 +3022,22 @@ class Parser:
             readonly = self.is_readonly_result_start()              # Task 50.1 (D.110)
             if readonly:
                 self.advance()
-            return_type = self.parse_type()
+            prop = self.parse_explicit_property() if self.is_explicit_property() else None
+            if prop is None:
+                return_type = self.parse_type()
+                if self.check(TokenType.IDENTIFIER) and not self.check_any(TokenType.FUNCTION, TokenType.FUNC):
+                    name_token = self.advance()
+                    if self.property_follows():
+                        prop = self.parse_property_rest(return_type, name_token)
+                    else:
+                        self.current -= 1
+            if prop is not None:                    # 68.1 - property Speed: float { get; }
+                _, accessors, info = self.property_methods(prop, name, True, in_interface=True)
+                for method in accessors:
+                    method.returns_readonly, method.is_internal = False, internal
+                    methods.append(method)
+                interface_properties[info.key] = info
+                continue
             if not self.match(TokenType.FUNCTION, TokenType.FUNC):
                 raise ParserError(self.peek(), f"An interface holds functions only - '{name}' "
                                                f"can't have a field (a class that implements it can)")
@@ -3031,6 +3052,7 @@ class Parser:
             self.consume(TokenType.INTERFACE, "Expected 'interface' after 'End'")
         decl = StructDecl(location=start.location, name=name, fields=[], is_class=True,
                           is_interface=True, interfaces=parents)
+        decl.properties = interface_properties
         decl.interface_kinds = [k for k in self.generic_interfaces if k.name in parents]   # 32.4
         for method in methods:
             method.method_name, method.method_of = method.name, name
@@ -3184,6 +3206,7 @@ class Parser:
                                            f"indented block, or '{{' ... '}}'")
         fields, methods, constructors = [], [], []
         static_fields, static_methods, static_block = [], [], None
+        properties = {}                            # 68.1 - name -> PropertyInfo
         while True:
             while self.match(TokenType.NEWLINE):
                 pass
@@ -3249,7 +3272,18 @@ class Parser:
                 constructors.append((start, parameters, self.parse_block_statement(),
                                      written is False, written))
                 continue
-            item = self.parse_struct_field(signature_only='abstract' in member_words)
+            if self.is_explicit_property():
+                item = self.parse_explicit_property()
+            else:
+                self.in_class_body = True
+                try:
+                    item = self.parse_struct_field(signature_only='abstract' in member_words)
+                finally:
+                    self.in_class_body = False
+            if isinstance(item, PropertyDecl):      # 68.1 - its methods (and an auto one's field)
+                self._class_property(item, name, written, member_words, is_static or is_const, copying,
+                                     fields, methods, properties)
+                continue
             if member_words and not isinstance(item, FunctionDecl):
                 raise ParserError(self.previous(), f"'{sorted(member_words)[0]}' goes before a "
                                                    f"function")
@@ -3291,6 +3325,7 @@ class Parser:
                           static_fields=static_fields, static_block=static_block,
                           interfaces=interfaces, class_parent=parent)
         decl.interface_kinds = [k for k in self.generic_interfaces if k.name in interfaces]   # 32.4
+        decl.properties = properties
         decl.class_parent_args = parent_args
         decl.type_params = type_params
         decl.type_conditions = conditions
@@ -3311,6 +3346,40 @@ class Parser:
         for number, written in enumerate(constructors or [None], start=1):
             decl.methods.append(self._constructor(decl, written, number))
         return decl
+
+    def _class_property(self, prop, owner, written, member_words, is_static, copying, fields, methods,
+                        properties) -> None:
+        """A class's property (68.1, D.273): its get / set methods, an auto one's hidden field. Public
+        when nothing is written, as a function is; `private set` narrows the one accessor."""
+        if is_static:
+            raise ParserError(self.previous(), f"A static property ('{prop.name}') comes later - a static "
+                                               f"function gives the value meanwhile")
+        if copying is not None:
+            raise ParserError(self.previous(), f"'{copying}' goes before a field, not property '{prop.name}'")
+        if 'abstract' in member_words:
+            raise ParserError(self.previous(), f"An abstract property ('{prop.name}') comes later - an "
+                                               f"interface can list it: property {prop.name}: T {{ get; }}")
+        key = f'{prop.name}[]' if prop.index_params else prop.name
+        if key in properties or any(f.name == prop.name for f in fields):
+            raise ParserError(self.previous(), f"'{prop.name}' is declared twice in class '{owner}'")
+        field_decl, accessors, info = self.property_methods(prop, owner, written)
+        level_of = {True: 'public', False: 'private', 'internal': 'internal', 'protected': 'protected',
+                    None: 'public'}
+        for method in accessors:
+            level = method.accessor_level or level_of[written]
+            method.is_override = 'override' in member_words
+            method.is_sealed = 'sealed' in member_words
+            method.is_abstract = False
+            method.is_private = level == 'private'
+            method.is_protected = level == 'protected'
+            method.is_internal = level == 'internal'
+            method.visibility_written = True
+            method.copying, method.is_static = None, False
+            methods.append(method)
+        if field_decl is not None:
+            fields.append(field_decl)
+        info.level = level_of[written]
+        properties[info.key] = info
 
     def _constructor(self, decl: StructDecl, written, number: int = 1) -> FunctionDecl:
         """`Car.new(...)`: `Car this = <a new Car>`, the constructor's body, `return this`. A
@@ -3335,7 +3404,8 @@ class Parser:
             if self._this_call(statement) is not None:
                 raise ParserError(self.previous(), "this(...) calls another constructor only on "
                                                    "a constructor's first line")
-        field_names = {f.name for f in decl.fields} - {p.name for p in parameters}
+        field_names = ({f.name for f in decl.fields} | property_names(decl)) \
+            - {p.name for p in parameters}
         if delegate is not None:
             used = self._names_in(delegate.arguments)
             clash = sorted(used & (field_names | {'this'}))
@@ -3450,7 +3520,7 @@ class Parser:
         whose first parameter is `this` - the struct itself, by reference, so a method can
         change it. Inside, a field's bare name means `this.field`, and another method's bare
         name `this.method(...)`; a parameter or local can't take a field's name."""
-        field_names = {f.name for f in struct.fields}
+        field_names = {f.name for f in struct.fields} | property_names(struct)   # 68.1
         method_names = {m.name for m in methods}
         for method in methods:
             clash = next((n for n in method_names if n in field_names), None)
@@ -3940,6 +4010,8 @@ class Parser:
                 "functions (write a separate function that takes the struct instead)"
             )
         name_token = self.consume(TokenType.IDENTIFIER, "Expected field name")
+        if getattr(self, 'in_class_body', False) and self.property_follows():
+            return self.parse_property_rest(field_type, name_token)     # 68.1 - public string Name { get; set; }
         if self.check(TokenType.LPAREN):
             raise ParserError(
                 self.peek(),

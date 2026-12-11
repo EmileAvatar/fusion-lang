@@ -199,6 +199,7 @@ class TokenType(Enum):
     COLON = auto()          # :
     DOT = auto()            # .
     QUESTION = auto()       # ?
+    SEMICOLON = auto()      # ;  only between a property's accessors: { get; set; } (68.1, D.273)
 
     # ============================================================
     # LITERALS (4 tokens)
@@ -377,5 +378,6 @@ class Token:
         return self.type in {
             TokenType.LPAREN, TokenType.RPAREN, TokenType.LBRACKET,
             TokenType.RBRACKET, TokenType.LBRACE, TokenType.RBRACE,
-            TokenType.COMMA, TokenType.COLON, TokenType.DOT, TokenType.QUESTION
+            TokenType.COMMA, TokenType.COLON, TokenType.DOT, TokenType.QUESTION,
+            TokenType.SEMICOLON
         }
