@@ -30,6 +30,9 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
+Earlier: Q.159-Q.161 (Task 71 - the struct A, 24 bytes, settings.toml's maxLength the ceiling code never passes; a default enum never null, = null an error; enums extended, the code checks the parent's own values, sealed enum) answered 2026-12-11: Decisions.md D.294-D.296.
+Earlier: Q.155-Q.158 (Task 71 - A in each: bytes everywhere, a property `name.maxLength`, the limit the variable's and on the text, one struct - its layout given by the user) answered 2026-12-11: Decisions.md D.290-D.293.
+Earlier: Q.149-Q.154 (Task 71 - no new words: settings on the string itself, a struct, Encoding an enum; any size with units; bytes only; narrowing checked where a limit is set; status values - an enum) answered 2026-12-11: Decisions.md D.285-D.289.
 Earlier: Q.144-Q.148 (Task 69 - A in each: built-in annotations only, `/** */` doc comments, `#Region` any case - not closed a warning, `'''` a block of text, comment levels sort `--docs` / `--todo`) answered 2026-12-11: Decisions.md D.280-D.284.
 Earlier: Q.139-Q.143 (Task 68 - properties A and B, indexed ones now, a class const static, `virtual` A, events A with `->` or `:`) answered 2026-12-11: Decisions.md D.273-D.277.
 Earlier: Q.138 (a chain on several lines - A, a line starting with `.` or `?.` continues the one before) answered 2026-12-10: Decisions.md D.271.
@@ -81,6 +84,6 @@ namespaces) answered 2026-11-12: Decisions.md D.136, FEATURES Task 57. Q.014 (a 
 parameter mark) answered 2026-11-14: no mark - every object may be null (D.138, D.117). Q.001-Q.012
 answered 2026-11-07: Decisions.md D.103, D.113-D.124, the Decisions.md status PARTIAL; FEATURES
 48.10-48.12, 50.4, 51.5, 52.6-52.7, 42.29, Task 53 (the Core language and the name). Q.015-Q.020
-(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.149.
+(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.162.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

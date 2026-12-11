@@ -311,7 +311,7 @@ Decided (in `Decisions.md`, a design document or `files/FEATURES.md`), not built
 | `[build] mode` | `debug` / `release` | `debug` | | SET.010 |
 | `[build] optimize` | `speed` / `size` / `none` | `none` | | SET.010 |
 | `[build] output` | `exe` / `lib` | `exe` | A program or a library (DLL / shared library) | SET.013 |
-| `[docs] generate`, `output` | `true` / `false`; a folder | `false`, `docs/` | Documentation made from `/** */` comments on every build - today on request: `python main.py prog.fusion --docs` writes `prog.docs.md` (69.2) | SYN.032, D.281 |
+| `[docs] generate`, `output` | `true` / `false`; a folder | `false`, `docs/` | Documentation made from `/** */` comments on every build - with self-hosting (35.9, user 2026-12-11); today on request: `python main.py prog.fusion --docs` writes `prog.docs.md` (69.2) | SYN.032, D.281 |
 
 ## Ideas - not decided yet
 

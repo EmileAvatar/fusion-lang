@@ -326,7 +326,8 @@ waitAtExit = false
 [docs]
 # [built] An @param naming no parameter of its function is a warning (D.281, 69.2)
 checkParams = true
-# [designed] Make documentation from /** */ comments on every build - today: main.py prog.fusion --docs
+# [designed] Make documentation from /** */ comments on every build - with self-hosting (35.9); today:
+# main.py prog.fusion --docs
 generate = false
 output = "docs/"
 

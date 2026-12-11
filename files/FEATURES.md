@@ -546,6 +546,8 @@ then each point is decided and solved completely. One line per section and per l
 		choose - suggested Semantic Versioning, MAJOR.MINOR.PATCH (MAJOR: a change that breaks existing code; MINOR: new
 		features, nothing broken; PATCH: fixes only); 1.0 once the language is stable - one version for the language,
 		the compiler and the grammar
+	[ ] 35.9 Documentation made on every build (user, 2026-12-11 - D.281): `[docs] generate` / `output` - the
+		self-hosted compiler writes it from the doc comments into a folder, as `--docs` does on request today (69.2)
 
 ---
 

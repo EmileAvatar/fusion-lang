@@ -29,6 +29,6 @@ python main.py prog.fusion --docs      # writes prog.docs.md next to it
 * Each: its signature, the doc comment's text, the parameters (the doc's words, else type and name), what it returns,
   an example, and a `WHY:` comment in a "Why" part (level 3, D.284)
 * Private and protected members never shown (D.115); a property as a property, not its get / set
-* Designed: `[docs] generate` / `output` - on every build, into a folder
+* Designed: `[docs] generate` / `output` - on every build, into a folder - with self-hosting (35.9, user 2026-12-11)
 
 [< 130 Comments](130-Comments.md) | [Index](index.md) | [140 Collections >](140-Collections.md) <!-- nav -->
