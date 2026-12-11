@@ -42,6 +42,11 @@
       <a href="../special/services.html#a-plain-variable">- a plain variable</a>
       <a href="../special/services.html#atomics">- atomics</a>
       <a href="../special/services.html#a-mailbox">- a mailbox</a>
+      <a class="sidebar-group" href="../special/events.html">Events</a>
+      <a href="../special/events.html#what-an-event-is">What an event is</a>
+      <a href="../special/events.html#a-complete-example">A complete example</a>
+      <a href="../special/events.html#step-by-step">Step by step</a>
+      <a href="../special/events.html#without-events">Without events</a>
       <a class="sidebar-group" href="../special/hidl.html">HIDL</a>
       <a href="../special/hidl.html#what-hidl-will-be">What HIDL will be</a>
       <a href="../special/hidl.html#ideas">Ideas</a>
@@ -69,6 +74,11 @@
       <p>Shared state without locks: the problem with many threads changing one value, what a service is, how it is
         used, and the three ways one runs. Designed - built with Task 42.
         <a href="services.html">Read it</a></p>
+
+      <h2 id="events">Events <span class="tag">designed</span></h2>
+      <p>A class says "something happened": other code signs up a function with <code>+=</code>, and the class calls
+        each one when it fires the event. A complete example, step by step. Designed - built with Task 68.4.
+        <a href="events.html">Read it</a></p>
 
       <h2 id="hidl">HIDL <span class="tag">idea</span></h2>
       <p>Hardware described in Fusion - registers as typed properties, testbenches in the style of Maia. An idea for

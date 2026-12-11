@@ -200,14 +200,14 @@ CLS.007 [BUILT] Inheritance: one parent, `inherits` (alias `extends`), `override
 CLS.008 [BUILT] `nocopy` / `noshare` fields; `byVal` copies objects; `Cloneable` with its own clone() (32.5b)
 CLS.009 [POSTPONED] The builder pattern (after Task 32)
 CLS.010 [BUILT] A warning for each circle of classes that could leak
-CLS.011 [DESIGN] Properties: `property Name: type { get; set; }`, computed and indexed ones
-CLS.012 [DESIGN] A constant in a class is always static
+CLS.011 [DESIGN] Properties: `public string Name { get; set; }` (implicit) or `property Name: string { get; set; }` (explicit), computed and indexed ones (D.273, D.274 - Task 68.1)
+CLS.012 [DESIGN] A constant in a class is always static - `static` optional (D.275, Task 68.2)
 CLS.013 [BUILT] `abstract`, `sealed`, `override`, `protected` (32.7)
 CLS.014 [BUILT] `implements Default` - a variable, field or static of the type is never null; `= null` makes a new one (32.5b)
 CLS.015 [BUILT] `implements ToString` - print, format, "{x}", toString(x) use its toString(), also through an interface (32.5b)
 CLS.016 [POSTPONED] Form D: `{ }` on an abstract class or an interface makes a class right there - fields set, functions given, using the variables around it; after closures (52.1, D.119)
 CLS.017 [BUILT] `private` on a top-level class, struct, enum or interface - its module only (D.212, 57.2); on a function still an error - a rule, no setting needed
-CLS.018 [DESIGN] `virtual` - a reserved word, not used yet
+CLS.018 [DESIGN] `virtual` - stays reserved with a message: functions are overridable unless `sealed` (D.276, Task 68.3)
 CLS.019 [BUILT] An interface's functions are public or internal - `private` is a compile error (52.6, D.114)
 
 #### MOD - modules
@@ -217,7 +217,7 @@ MOD.003 [POSTPONED] A Fusion library other programs load (`.dll` / `.so`) - a mo
 MOD.004 [DESIGN] Library trust: nothing trusted by default - a library without source is sandboxed (no files / network) unless the developer trusts it; capability signatures, supply-chain checks (Task 39, D.122)
 MOD.005 [BUILT] Import only some names (`import geometry { square, circle }`, `from geometry import square`, `as` - D.241, D.242) [BUILT 63]; external libraries - `[libraries]` in fusion.toml and `import "C:/vendor".SQL.Database` [BUILT 57.3] (D.213)
 MOD.006 [DESIGN] Working with other code: loading a DLL, assembly blocks, calling outside compilers
-MOD.007 [DESIGN] Callbacks and events
+MOD.007 [DESIGN] Callbacks and events - `public event (Button) -> void clicked` (or `: void`), `+=` / `-=`, only the class calls it (D.277, Task 68.4)
 MOD.008 [BUILT] Grouped import blocks - indented or in { } (D.243, 63.3)
 MOD.009 [DESIGN] Data formats module (fusionlib): JSON, XML, TOML, YAML, INI, MD to an in-memory document, load / save; JSON and XML written in the code: `(FILE_LANG.XML)"""..."""` (43.2)
 MOD.010 [DESIGN] HIDL library: hardware testing in the style of Maia - a DUT block, drive / expect vectors, clocks, bit widths (41.10)
@@ -579,5 +579,10 @@ SET.028 [PLANNED] `[resources] autoClose` (default true) - a local file / databa
 | D.270 | `?` details (67.3 - Claude's choices while building, confirmed by the user 2026-12-10): a mark on a call that can't fail is a warning; the default runs only when the call (or anything in its arguments) failed; arithmetic, an index and a choice count as "not a value" too; `f() ? x` with no `:` after it is the default, with `:` the conditional; markFailing skips Fusion's own library code | a mark that means something | FUN.010 | 2026-12-08 | FEATURES 67.3 | ACTIVE |
 | D.271 | A call chain over lines (Q.138 A, user): a line starting (after its spaces) with `.name` or `?.name` continues the line before - no NEWLINE, no indentation there; `..`, `...` and `.5` never do; each line counted apart by `[source] maxChainOnLine` | one call per line (D.250) without brackets, as C#, Java, Kotlin, JavaScript, Swift | SYN.050 | 2026-12-10 | files/spec/040-Functions.md | ACTIVE (built 70.8) |
 | D.272 | Strict mode's null checks (70.5 - Claude's choices while building option A): known not null - a new object, `this`, inside `if x is not null` / after `if x is null` that leaves, the right of `and` / `or`, a local given one; may be null - a parameter, a field, a call's result, a loop value (a List may hold null); a call that gets an object (or a method of this class) forgets its fields; a loop forgets what its body changes; enums not checked yet; Fusion's library code never | Kotlin-like smart checks, safe when unsure | SET.022 | 2026-12-11 | files/Nullable_Values.md Table 3 | PROPOSED |
+| D.273 | A property's form (Q.139 A and B, user): implicit - type first as a field, `public string Name { get; private set; }`; explicit - `property Name: string { get; set; }` so the developer sees it is a property; both the same thing; `get` / `set` bodies with `value`, a computed one `get` only; read and written as a field | A reads like a field; B says plainly it's a property | CLS.011 | 2026-12-11 | files/taskSummary2.md (68.1) | ACTIVE |
+| D.274 | Indexed properties now, with the plain ones (Q.140 B, user): `public Item Items[int index]` with `get` / `set` - `inv.Items[0]`, `inv.Items[1] = x` | done in one go | CLS.011 | 2026-12-11 | files/taskSummary2.md (68.1) | ACTIVE |
+| D.275 | A constant in a class is static (Q.141 A, user): `const` = `static const`, the word `static` optional - one value for every object, `Ship.MAX_CREW` | a constant never differs per object | CLS.012 | 2026-12-11 | files/taskSummary2.md (68.2) | ACTIVE |
+| D.276 | `virtual` (Q.142 A, user): no job - every function can be overridden with `override` unless `sealed` (D.084); `virtual` stays a reserved word whose message says so | one way to say it; nothing replaced by accident (override required) | CLS.018 | 2026-12-11 | files/taskSummary2.md (68.3) | ACTIVE |
+| D.277 | Events (Q.143 A, user): `event` on a field of a function type - `public event (Button) -> void clicked`, or `(Button) : void` (both function-type forms, as everywhere); `+=` adds a handler, `-=` removes it; calling the event calls each handler in the order added, none - nothing happens; only the class itself calls it; strict mode: no limit on callbacks (a hot-path matter, 42.23) | a list of callbacks the class owns, safe from outside | MOD.007 | 2026-12-11 | files/taskSummary2.md (68.4) | ACTIVE |
 
 [< Main](Main.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [OpenQuestions >](OpenQuestions.md) <!-- nav -->

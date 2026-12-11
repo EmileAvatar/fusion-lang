@@ -40,5 +40,6 @@
 | `symbol_table.py` | The stack of scopes: enter/exit blocks, define and look up names |
 | `source_rules.py` | How the source is written (Task 70): `[source] strictTypes` - `let` / `var` an error, the fix naming the type; `maxChainOnLine` - a warning for long chains on one line (MemberExpr.member_line); `minNameLength` - short names an error in strict mode; never Fusion's own library code |
 | `copies.py` | `copy(x)` / `copyDeep(x)` (Task 70.1, D.033): before names are resolved, each call becomes `byVal x` - `copy` marked `shallow` under `[memory] copy = "shallow"` (the C writer's `shallow_code`); a function of the program's own named copy keeps its name |
+| `null_checks.py` | Strict mode's null checks (Task 70.5, SET.022 A, D.272): after type checking, a flow of what is known not null per path (`car`, `car.engine`) - a new object, `this`, inside `if x is not null` ...; `.` on an object that may be null with no check first is an error with a fix line; a call that gets an object forgets its fields; never Fusion's library code |
 | `errors.py` | `SemanticError`, used for both errors and warnings |
 | `__init__.py` | Exports `SemanticAnalyzer` |

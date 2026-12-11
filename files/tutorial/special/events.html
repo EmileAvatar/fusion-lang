@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events - Fusion</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../fusion-code.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../index.html">Home</a>
+      <a class="tab" href="../learn/learn.html">Learn</a>
+      <a class="tab active" href="../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Reference Sheets</div>
+      <a href="../special/reference.html">About the sheets</a>
+      <a class="sidebar-group" href="../special/ownership.html">Ownership</a>
+      <a href="../special/ownership.html#one-owner">One owner</a>
+      <a href="../special/ownership.html#moving">Moving</a>
+      <a href="../special/ownership.html#borrowing">Borrowing</a>
+      <a href="../special/ownership.html#readonly">readonly</a>
+      <a href="../special/ownership.html#one-writer">One writer</a>
+      <a href="../special/ownership.html#settings">Settings: strict / relaxed</a>
+      <a class="sidebar-group" href="../special/services.html">Services</a>
+      <a href="../special/services.html#the-problem">The problem</a>
+      <a href="../special/services.html#what-a-service-is">What a service is</a>
+      <a href="../special/services.html#using-a-service">Using a service</a>
+      <a href="../special/services.html#why-it-solves-them">Why it solves them</a>
+      <a href="../special/services.html#how-a-service-runs">How a service runs</a>
+      <a href="../special/services.html#a-plain-variable">- a plain variable</a>
+      <a href="../special/services.html#atomics">- atomics</a>
+      <a href="../special/services.html#a-mailbox">- a mailbox</a>
+      <a class="sidebar-group" href="../special/events.html">Events</a>
+      <a href="../special/events.html#what-an-event-is">What an event is</a>
+      <a href="../special/events.html#a-complete-example">A complete example</a>
+      <a href="../special/events.html#step-by-step">Step by step</a>
+      <a href="../special/events.html#without-events">Without events</a>
+      <a class="sidebar-group" href="../special/hidl.html">HIDL</a>
+      <a href="../special/hidl.html#what-hidl-will-be">What HIDL will be</a>
+      <a href="../special/hidl.html#ideas">Ideas</a>
+      <a class="sidebar-group" href="../special/cross-compiler.html">Cross Compiler</a>
+      <a href="../special/cross-compiler.html#other-languages-through-fusion">Other languages through Fusion</a>
+      <a href="../special/cross-compiler.html#how-it-is-named">How it is named</a>
+      <div class="sidebar-group">Reference sheets</div>
+      <a href="../special/reference.html#sheet=ArrayCube.html">Array Cube</a>
+      <a href="../special/reference.html#sheet=DataStructures.html">Data Structures</a>
+      <a href="../special/reference.html#sheet=fusion.ebnf.html">Fusion grammar (EBNF)</a>
+      <a href="../special/reference.html#sheet=FusionTypes.html">Fusion Types</a>
+    </aside>
+
+    <main class="content">
+      <h1 id="what-an-event-is">Events <span class="tag">designed - Task 68.4</span></h1>
+      <p class="lead">A class says "something happened" without knowing who cares: other code signs up a function, and
+        the class calls every one of them when it happens.</p>
+
+      <h2>What an event is</h2>
+      <p>An event is a field holding a list of functions - its <b>handlers</b>. It starts empty. Code outside the class
+        signs a function up with <code>+=</code> and takes it off with <code>-=</code>. When the class fires the
+        event, each handler is called in the order it was added; with none signed up, nothing happens.</p>
+      <p>The event's type is a function type, written either way Fusion writes one:
+        <code>(Button) : void</code> or <code>(Button) -&gt; void</code> - a function that takes a Button and returns
+        nothing.</p>
+
+      <h2 id="a-complete-example">A complete example</h2>
+      <div class="example">
+        <div class="example-title">Example (designed - not built yet)</div>
+<pre class="fusion"><code><span class="kw">class</span> <span class="type">Button</span>
+    <span class="kw">public</span> <span class="type">string</span> label = <span class="str">"OK"</span>
+    <span class="kw">public</span> <span class="kw">event</span> (<span class="type">Button</span>) : <span class="kw">void</span> clicked         <span class="com">// 1. the event: a list of handlers, each taking a Button</span>
+
+    <span class="kw">public</span> <span class="kw">void</span> <span class="kw">function</span> <span class="fn">press</span>()
+        <span class="fn">print</span>(<span class="str">"[{label} pressed]"</span>)
+        <span class="fn">clicked</span>(<span class="kw">this</span>)                            <span class="com">// 2. fire it: every handler is called, in the order added</span>
+
+<span class="kw">void</span> <span class="kw">function</span> <span class="fn">sayHello</span>(<span class="type">Button</span> source)            <span class="com">// a handler: takes a Button, returns nothing</span>
+    <span class="fn">print</span>(<span class="str">"hello from {source.label}"</span>)
+
+<span class="kw">void</span> <span class="kw">function</span> <span class="fn">logPress</span>(<span class="type">Button</span> source)
+    <span class="fn">print</span>(<span class="str">"log: {source.label} was pressed"</span>)
+
+<span class="kw">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">Button</span> ok = <span class="type">Button</span>()
+
+    ok.<span class="fn">press</span>()                                   <span class="com">// [OK pressed]  - nobody signed up, nothing else happens</span>
+
+    ok.clicked += sayHello                       <span class="com">// 3. sign up a handler</span>
+    ok.clicked += logPress                       <span class="com">//    and another</span>
+    ok.clicked += <span class="kw">func</span>(<span class="type">Button</span> b) : <span class="fn">print</span>(<span class="str">"a lambda sees {b.label}"</span>)
+    ok.<span class="fn">press</span>()
+
+    ok.clicked -= sayHello                       <span class="com">// 4. remove a handler</span>
+    ok.<span class="fn">press</span>()
+
+    <span class="com">// ok.clicked(ok)                            // error: only Button itself may fire its event</span></code></pre>
+        <div class="example-output">
+[OK pressed]
+[OK pressed]
+hello from OK
+log: OK was pressed
+a lambda sees OK
+[OK pressed]
+log: OK was pressed
+a lambda sees OK</div>
+      </div>
+
+      <h2 id="step-by-step">Step by step</h2>
+      <ol>
+        <li><code>public event (Button) : void clicked</code> - a field named <code>clicked</code> holding a list of
+          functions, each taking a <code>Button</code> and returning nothing. It starts empty.</li>
+        <li><code>clicked(this)</code> inside the class fires the event: each handler is called in turn, given the
+          button that was pressed.</li>
+        <li><code>+=</code> signs a function up - a named function or a lambda, as long as it matches the type.</li>
+        <li><code>-=</code> takes a function off again.</li>
+        <li>Only the class fires its own event: code outside may sign up and leave, but never press the button for
+          it - <code>ok.clicked(ok)</code> is a compile error.</li>
+      </ol>
+
+      <h2 id="without-events">Without events</h2>
+      <p>The same can be written today by hand: a <code>List&lt;(Button) : void&gt;</code> and a loop that calls each
+        function. The <code>event</code> word gives the adding, removing and firing for free, and stops code outside
+        the class from firing it.</p>
+
+      <div class="note">Events are designed, not built yet (Task 68.4, decision D.277) - this page shows the plan. The
+        sample is kept in the project's files/showcase/Events.fusion; once built it becomes a real example and a Learn
+        lesson.</div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the site (the plan: main.md)</footer>
+
+</body>
+</html>

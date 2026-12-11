@@ -1,0 +1,49 @@
+// Events - a sample (D.277, Task 68.4) [designed - not built yet]
+//
+// An event lets a class say "something happened" without knowing who cares. Other code signs up a function (a
+// handler); when the class fires the event, every signed-up function is called, in the order added.
+//
+//   public event (Button) : void clicked    the event: a list of handlers, each taking a Button
+//                                           - the type may also be written (Button) -> void
+//   clicked(this)                           fire it - inside the class only; no handlers: nothing happens
+//   ok.clicked += sayHello                  sign up a handler - a named function or a lambda
+//   ok.clicked -= sayHello                  take it off again
+//
+// Once 68.4 is built this becomes a real example in examples/ and a Learn lesson; until then the site shows it on
+// files/tutorial/special/events.html (designed).
+
+class Button
+    public string label = "OK"
+    public event (Button) : void clicked         // 1. the event: a list of handlers, each taking a Button
+
+    public void function press()
+        print("[{label} pressed]")
+        clicked(this)                            // 2. fire it: every handler is called, in the order added
+
+void function sayHello(Button source)            // a handler: takes a Button, returns nothing
+    print("hello from {source.label}")
+
+void function logPress(Button source)
+    print("log: {source.label} was pressed")
+
+void function main()
+    Button ok = Button()
+
+    ok.press()                                   // [OK pressed]  - nobody signed up, nothing else happens
+
+    ok.clicked += sayHello                       // 3. sign up a handler
+    ok.clicked += logPress                       //    and another
+    ok.clicked += func(Button b) : print("a lambda sees {b.label}")
+    ok.press()
+    // [OK pressed]
+    // hello from OK
+    // log: OK was pressed
+    // a lambda sees OK
+
+    ok.clicked -= sayHello                       // 4. remove a handler
+    ok.press()
+    // [OK pressed]
+    // log: OK was pressed
+    // a lambda sees OK
+
+    // ok.clicked(ok)                            // error: only Button itself may fire its event

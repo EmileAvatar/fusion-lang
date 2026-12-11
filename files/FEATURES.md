@@ -508,7 +508,9 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 68.2 A constant in a class is always static (CLS.012)
 	[ ] 68.3 `virtual` - reserved today; decide its job (CLS.018)
 	[ ] 68.4 Callbacks and events (MOD.007)
-		- strict mode limits callbacks (SET.022, from 70.5) - decided with them
+		- strict mode: no limit on callbacks (D.277 - a hot-path matter, 42.23)
+		- the sample (user, 2026-12-11): files/showcase/Events.fusion and the site's special/events.html (designed) -
+		  when built, a real example in examples/ and a Learn lesson; the page's tag to built
 
 <a id="task-69"></a>
 #### 69 Annotations and documentation (user, 2026-12-06) [ ] [index](#index)

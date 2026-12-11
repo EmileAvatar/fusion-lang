@@ -414,6 +414,25 @@
           ]
         },
         {
+          "group": "Events",
+          "page": "special/events.html",
+          "status": "designed",
+          "items": [
+            {
+              "title": "What an event is"
+            },
+            {
+              "title": "A complete example"
+            },
+            {
+              "title": "Step by step"
+            },
+            {
+              "title": "Without events"
+            }
+          ]
+        },
+        {
           "group": "HIDL",
           "page": "special/hidl.html",
           "status": "idea",

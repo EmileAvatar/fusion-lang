@@ -37,6 +37,9 @@ GROUPS = [
         ('using-a-service', 'Using a service'), ('why-it-solves-them', 'Why it solves them'),
         ('how-a-service-runs', 'How a service runs'), ('a-plain-variable', '- a plain variable'),
         ('atomics', '- atomics'), ('a-mailbox', '- a mailbox')]),
+    ('events', 'Events', '../special/events.html', [
+        ('what-an-event-is', 'What an event is'), ('a-complete-example', 'A complete example'),
+        ('step-by-step', 'Step by step'), ('without-events', 'Without events')]),
     ('hidl', 'HIDL', '../special/hidl.html', [('what-hidl-will-be', 'What HIDL will be'), ('ideas', 'Ideas')]),
     ('cross-compiler', 'Cross Compiler', '../special/cross-compiler.html', [
         ('other-languages-through-fusion', 'Other languages through Fusion'), ('how-it-is-named', 'How it is named')]),
@@ -94,6 +97,11 @@ REFERENCE_BODY = '''
       <p>Shared state without locks: the problem with many threads changing one value, what a service is, how it is
         used, and the three ways one runs. Designed - built with Task 42.
         <a href="services.html">Read it</a></p>
+
+      <h2 id="events">Events <span class="tag">designed</span></h2>
+      <p>A class says "something happened": other code signs up a function with <code>+=</code>, and the class calls
+        each one when it fires the event. A complete example, step by step. Designed - built with Task 68.4.
+        <a href="events.html">Read it</a></p>
 
       <h2 id="hidl">HIDL <span class="tag">idea</span></h2>
       <p>Hardware described in Fusion - registers as typed properties, testbenches in the style of Maia. An idea for
@@ -164,7 +172,7 @@ def written() -> dict:
     def read(name):
         return (SITE / name).read_text(encoding='utf-8')
     out[SITE / 'index.html'] = with_bar_and_index(read('index.html'), '', 'home')
-    for name, key in (('ownership', 'ownership'), ('services', 'services'), ('hidl', 'hidl'),
+    for name, key in (('ownership', 'ownership'), ('services', 'services'), ('events', 'events'), ('hidl', 'hidl'),
                       ('cross-compiler', 'cross-compiler')):
         path = f'special/{name}.html'
         out[SITE / path] = with_bar_and_index(read(path), '../', 'reference', key)

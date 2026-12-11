@@ -10,6 +10,7 @@
 // Its settings: fusion.toml in this folder. Topics shown in full, in this folder:
 //   Interfaces.fusion   Fusion's own interfaces
 //   Ownership.fusion    moving, borrowing, readonly, const - allowed and not allowed
+//   Events.fusion       an event, a complete sample: signing up, firing, removing (designed - 68.4)
 //   Fusion_template.fusion  the shape of every construct, each choice as <a | b | c>
 // Kept up to date with every new or changed feature (CLAUDE.md, auto-update policy).
 //
@@ -1090,19 +1091,28 @@ void function producer(Channel<int> out) {
 // [designed] A name for a function type
 type Callback = void function(int result)
 
-// [designed] An event: many handlers, called in turn
+// [designed] An event (D.277, Task 68.4): a field holding many handlers, called in turn - the type written
+//            (Button) -> void or (Button) : void; only the class itself calls it
 class Button {
-    Event<void function(Button)> onClick
-    void function click() {
-        onClick.invoke(this)
+    public string label = "OK"
+    public event (Button) -> void clicked
+    public void function press() {
+        clicked(this)                            // each handler, in the order added; none - nothing happens
     }
+}
+
+void function sayHello(Button source) {
+    print("hello from {source.label}")
 }
 
 void function events() {
     Button btn = Button()
-    // [designed] Add a handler with +=
-    btn.onClick += func(Button b) : print("Clicked!")
-    btn.click()
+    btn.clicked += sayHello                      // [designed] add a handler: a named function
+    btn.clicked += func(Button b) : print("pressed")   // or a lambda
+    btn.press()                                  // hello from OK, then pressed
+    btn.clicked -= sayHello                      // [designed] remove it again
+    btn.press()                                  // pressed
+    // btn.clicked(btn) here: an error - only Button calls its event
 }
 
 

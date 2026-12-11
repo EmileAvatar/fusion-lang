@@ -15,4 +15,5 @@ developed definitions are elsewhere:
 | `Fusion_showcase.fusion` | A sample of every feature, each tagged - kept current (CLAUDE.md auto-update policy) |
 | `Fusion_template.fusion` | Each construct's shape and its choices |
 | `Ownership.fusion`, `Interfaces.fusion` | Samples for one topic each |
+| `Events.fusion` | Events - a complete sample (designed, D.277); the site shows it on `files/tutorial/special/events.html`; a real example in `examples/` once 68.4 is built |
 | `fusion.toml` | A sample settings file showing every setting at its default, tagged - not the file the compiler reads (D.227) |

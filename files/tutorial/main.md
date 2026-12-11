@@ -43,6 +43,7 @@ Top bar
 |   +-- About the sheets
 |   +-- [Ownership]              One owner / Moving / Borrowing / One writer / Settings     special/ownership.html
 |   +-- [Services]               The problem / What a service is / Using one / Why    (designed - Task 42)
+|   +-- [Events]                 What an event is / A complete example / Step by step / Without events (designed - 68.4)
 |   +-- [HIDL]                   What HIDL will be / Ideas                             (an idea - Task 41)
 |   +-- [Cross Compiler]         Other languages through Fusion / How it is named      (an idea - Task 49)
 |   +-- [Reference sheets]       Array Cube / Data Structures / Fusion grammar / Fusion Types   special/
