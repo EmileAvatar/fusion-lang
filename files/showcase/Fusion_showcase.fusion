@@ -840,7 +840,8 @@ class Warship inherits Ship {
         this.WeaponPower = power
     }
 
-    // [designed] override replaces a parent method (virtual / abstract / sealed are reserved)
+    // [built] override replaces a parent method; sealed stops it; virtual - reserved, an error saying
+    //         every function can be overridden already (68.3, D.276)
     override void function stop() {
         print("{Name} holds position")
         super.stop()

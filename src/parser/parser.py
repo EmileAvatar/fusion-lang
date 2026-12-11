@@ -196,7 +196,13 @@ class Parser(PropertyParsing):
         """
         if self.check(token_type):
             return self.advance()
+        if self.check(TokenType.VIRTUAL):
+            raise ParserError(self.peek(), self.VIRTUAL_MESSAGE)
         raise ParserError(self.peek(), message)
+
+    # `virtual` has no job - a reserved word whose message says why (68.3, D.276, CLS.018)
+    VIRTUAL_MESSAGE = ("'virtual' is a reserved word with no job - every function can be overridden already: write "
+                       "'override' on the child's function; 'sealed' stops it (D.276)")
 
     # ========================================================================
     # Expression Parsing (Precedence Climbing)
@@ -1035,6 +1041,8 @@ class Parser(PropertyParsing):
 
             return base_type
 
+        if self.check(TokenType.VIRTUAL):
+            raise ParserError(self.peek(), self.VIRTUAL_MESSAGE)
         raise ParserError(
             self.peek(),
             f"Expected type name, got '{self.peek().value}'"
@@ -2924,9 +2932,13 @@ class Parser(PropertyParsing):
 
             # Could be a global variable declaration
             # For MVP, we might not support global vars
+            if self.check(TokenType.VIRTUAL):
+                raise ParserError(self.peek(), self.VIRTUAL_MESSAGE)
             raise ParserError(self.peek(), "Expected 'function' keyword after type")
 
         # Skip unexpected tokens (error recovery)
+        if self.check(TokenType.VIRTUAL):
+            raise ParserError(self.peek(), self.VIRTUAL_MESSAGE)
         raise ParserError(self.peek(), f"Unexpected token '{self.peek().value}' at top level")
 
     def parse_module_variable(self, var_type: TypeNode, is_const: bool) -> VarDeclStmt:
@@ -3225,8 +3237,7 @@ class Parser(PropertyParsing):
                     or self.check(TokenType.ABSTRACT) or self.check(TokenType.VIRTUAL):
                 word = self.advance()
                 if word.type == TokenType.VIRTUAL:
-                    raise ParserError(word, "Every function can be overridden - 'virtual' isn't "
-                                            "needed ('sealed' stops it)")
+                    raise ParserError(word, self.VIRTUAL_MESSAGE)
                 member_words.add(word.value)
             # Form C, the static block: `static { ... }` (Task 32.2c)
             if self.check(TokenType.STATIC) and self.peek(1).type in (

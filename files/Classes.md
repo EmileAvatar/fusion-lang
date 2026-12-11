@@ -260,6 +260,7 @@ class Employee inherits Person           // `extends` as quick typing
 | `super(...)` on the first line of B's constructor | A's constructor code on this object; without it, A's constructor without arguments |
 | `abstract class A` / `abstract float function area()` | A can't be made; a class below must give every abstract function |
 | `protected` field / function | A and the classes below it; private: A only |
+| `virtual` anywhere | an error: a reserved word with no job - every function can be overridden already (68.3, D.276) |
 | `(B)a`, `a is B` | checked while running: a CastError when it isn't; a null stays null |
 | `typeOf(x)` | the chain, top first: `Person.Employee.Manager`; a null: `null`; any other value: its type |
 | `byVal a` holding a B | a copy of the whole B |

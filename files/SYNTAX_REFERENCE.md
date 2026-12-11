@@ -2682,7 +2682,8 @@ void function main()
 ```
 `abstract class` can't be made and `abstract` functions must be given below; `sealed` stops a
 class being inherited or a function overridden; `protected` is for the class and the classes
-below it. Fusion favours holding an object (composition) over inheritance.
+below it. Fusion favours holding an object (composition) over inheritance. Every function can be
+overridden already, so `virtual` has no job: a reserved word, an error that says so (68.3, D.276).
 
 #### `foreach`, and a collection of your own: `Collection<T>`, `Iterator<T>`
 

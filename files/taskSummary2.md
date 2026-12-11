@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 68.3 `virtual` (a message and a test), then 68.4 events; 68.5 static / abstract properties; then 69, 71
+- **Next Action:** 68.4 events (D.277) - the truth table first; 68.5 static / abstract properties; then 69, 71
 
 ---
 
@@ -24,7 +24,6 @@ of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
 - **Settings:** none - unless Q.142 B (`[classes] overrideDefault`)
 - **Answered 2026-12-11** (D.273-D.277): Q.139 A and B, Q.140 B, Q.141 A, Q.142 A, Q.143 A (`->` or `:` in the type)
 - Order: 68.2 (smallest), 68.1, 68.3, 68.4, 68.5; each shipped on its own, `--full` at the end
-- **68.3 `virtual`** (CLS.018, D.276) - a message and a test only
 - **68.4 Events** (MOD.007, Q.143)
 	- D.277: `public event (Button) -> void clicked` (or `: void`), add / remove, call in order, only the class calls it; a handler removed while the
 	  event runs; ownership - the event holds its handlers (counted), a lambda can't capture yet (closures later)

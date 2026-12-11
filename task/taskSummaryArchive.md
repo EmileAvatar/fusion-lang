@@ -8563,3 +8563,6 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 	- Works with interfaces (a property in an interface), inheritance (`override` a property), `readonly`, strict
 	  mode's null checks (a property's value may be null)
 	- Tests: each table row; a set with a check; a computed one; `private set` from outside - an error; leak check
+
+#### 68.3 `virtual` - the plan (done 2026-12-11)
+- **68.3 `virtual`** (CLS.018, D.276) - a message and a test only

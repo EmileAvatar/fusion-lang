@@ -4,7 +4,7 @@
 
 ## Inheritance
 
-**Status:** [DONE 32.7] one parent (`inherits` / `extends`), `override`, `sealed`, `abstract`, `protected`, `super(...)` / `super.f()`, `typeOf(x)` - the truth table: files/Classes.md section 8. Favour composition over inheritance (D.083).
+**Status:** [DONE 32.7] one parent (`inherits` / `extends`), `override`, `sealed`, `abstract`, `protected`, `super(...)` / `super.f()`, `typeOf(x)` - the truth table: files/Classes.md section 8. `virtual` is a reserved word with no job - every function is overridable unless `sealed`; writing it is an error that says so (68.3, D.276). Favour composition over inheritance (D.083).
 
 Description: Single inheritance with interface support.
 

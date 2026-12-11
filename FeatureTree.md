@@ -120,7 +120,7 @@ Classes
    - Properties               { get; private set; }, bodies with value, computed, indexed; both forms
    - Visibility               private / internal / public / protected; namespace A.B; private on a top-level type (57.2)
    - Interfaces               several, building on others, as a type, is, casts, default methods
-   - Inheritance              one parent, override, sealed, abstract, super
+   - Inheritance              one parent, override, sealed, abstract, super; virtual reserved, with a message
    - Default / ToString       implements Default (never null), implements ToString
    - Copying rules            nocopy / noshare fields, Cloneable
    - Leak warning             a warning for each circle of classes that could leak
@@ -246,7 +246,6 @@ Functions & errors
 
 Classes
    - Static / abstract properties [planned]   68.5
-   - virtual [design]                reserved, not used
    - Builder pattern [postponed]
    - Form D (anonymous class) [postponed]
 

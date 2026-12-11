@@ -130,7 +130,7 @@
     <main class="content">
       <h1>Inheritance: inherits, override, super, typeOf</h1>
       <div class="pager"><a class="button" href="syntax_getters.html">&#8249; A getter lends: its result borrows from the object</a><a class="button next" href="syntax_interfaces.html">Interfaces: interface, implements, is, a cast in front &#8250;</a></div>
-      <p><code>abstract class</code> can&#x27;t be made and <code>abstract</code> functions must be given below; <code>sealed</code> stops a class being inherited or a function overridden; <code>protected</code> is for the class and the classes below it. Fusion favours holding an object (composition) over inheritance.</p>
+      <p><code>abstract class</code> can&#x27;t be made and <code>abstract</code> functions must be given below; <code>sealed</code> stops a class being inherited or a function overridden; <code>protected</code> is for the class and the classes below it. Fusion favours holding an object (composition) over inheritance. Every function can be overridden already, so <code>virtual</code> has no job: a reserved word, an error that says so (68.3, D.276).</p>
       <div class="example">
         <div class="example-title">examples/08_classes/syntax_inheritance.fusion</div>
 <pre class="fusion"><code><span class="kw">class</span> <span class="type">Person</span>
