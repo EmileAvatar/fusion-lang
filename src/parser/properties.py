@@ -55,8 +55,9 @@ class PropertyInfo:
 
 
 def property_names(decl) -> set:
-    """The names of a class's (or interface's) properties - indexed ones too."""
-    return {info.name for info in getattr(decl, 'properties', {}).values()}
+    """The names of a class's (or interface's) properties - indexed ones too - and events (68.4): inside the
+    class a bare name means `this.Name`."""
+    return {info.name for info in getattr(decl, 'properties', {}).values()} | set(getattr(decl, 'events', {}))
 
 
 @dataclass
@@ -249,3 +250,90 @@ class PropertyParsing:
             setter.property_of, setter.accessor_level = name, set_[0]
             methods.append(setter)
         return field_decl, methods, info
+
+
+# ---------------------------------------------------------------------------------------- events (68.4, D.277)
+
+@dataclass
+class EventInfo:
+    """An event: `public event (Button) : void clicked` - a list of handlers the class owns.
+    `ok.clicked += h` -> add_clicked(h), `-= h` -> remove_clicked(h), `clicked(this)` (the class only) ->
+    fire_clicked(this): each handler, in the order added, over a copy - one removed while it runs is safe."""
+    name: str
+    owner: str
+    adder: str
+    remover: str
+    firer: str
+    level: str = 'public'
+    location: object = None
+    event_type: object = None             # the handlers' function type
+
+
+class EventParsing:
+    """The Parser's part for events."""
+
+    def is_event(self) -> bool:
+        return self.check(TokenType.IDENTIFIER) and self.peek().value == 'event' \
+            and self.peek(1).type == TokenType.LPAREN
+
+    def parse_event(self, owner: str, written):
+        """`event (Button) -> void clicked` (or `: void`): (its hidden List field, [its methods], EventInfo)."""
+        from src.parser.parser import ParserError
+        from src.parser.ast_nodes import (ExpressionStmt, ForStmt, CallExpr, FunctionType, ListType,
+                                          PassingExpr)
+        self.advance()
+        event_type = self.parse_type()
+        name_token = self.consume(TokenType.IDENTIFIER, "Expected the event's name after its type - "
+                                                        "event (Button) -> void clicked")
+        name, where = name_token.value, name_token.location
+        if not isinstance(event_type, FunctionType):
+            raise ParserError(name_token, f"An event's type is a function type - event (Button) -> void {name}")
+        if not (isinstance(event_type.return_type, PrimitiveType) and event_type.return_type.name == 'void'):
+            raise ParserError(name_token, f"Event '{name}': its handlers return nothing - (Button) -> void")
+        if self.check(TokenType.ASSIGN):
+            raise ParserError(self.peek(), f"Event '{name}' starts with no handlers - add them with +=")
+        level = {True: 'public', False: 'private', 'internal': 'internal', 'protected': 'protected',
+                 None: 'public'}[written]
+        store = f'__{name}'
+        this = lambda: IdentifierExpr(location=where, name='this')
+        handlers = lambda: MemberExpr(location=where, object=this(), member=store)
+        field_decl = StructField(location=where, name=store, default_value=None,
+                                 field_type=ListType(location=where, element_type=copy.deepcopy(event_type)))
+        field_decl.copying, field_decl.is_internal, field_decl.visibility_written = None, False, True
+        field_decl.is_private, field_decl.is_protected, field_decl.setup = True, False, None
+        field_decl.event_store = name
+
+        def handler_param():
+            return ParameterDecl(location=where, name='handler', default_value=None,
+                                 param_type=copy.deepcopy(event_type))
+
+        def list_call(method):
+            return BlockStmt(location=where, statements=[ExpressionStmt(location=where, expression=CallExpr(
+                location=where, callee=MemberExpr(location=where, object=handlers(), member=method),
+                arguments=[IdentifierExpr(location=where, name='handler')]))])
+
+        void = lambda: PrimitiveType(location=where, name='void')
+        adder = FunctionDecl(location=where, name=f'add_{name}', parameters=[handler_param()],
+                             return_type=void(), body=list_call('add'))
+        remover = FunctionDecl(location=where, name=f'remove_{name}', parameters=[handler_param()],
+                               return_type=void(), body=list_call('remove'))
+        params = [ParameterDecl(location=where, name=f'__value{i + 1}', default_value=None, param_type=copy.deepcopy(t))
+                  for i, t in enumerate(event_type.parameter_types)]
+        each = CallExpr(location=where, callee=IdentifierExpr(location=where, name='__handler'),
+                        arguments=[IdentifierExpr(location=where, name=p.name) for p in params])
+        loop = ForStmt(location=where, variable='__handler',
+                       iterable=PassingExpr(location=where, value=handlers(), by_val=True),
+                       body=BlockStmt(location=where, statements=[ExpressionStmt(location=where, expression=each)]))
+        firer = FunctionDecl(location=where, name=f'fire_{name}', parameters=params, return_type=void(),
+                             body=BlockStmt(location=where, statements=[loop]))
+        for method, private in ((adder, level == 'private'), (remover, level == 'private'), (firer, True)):
+            method.is_override = method.is_sealed = method.is_abstract = False
+            method.is_private = private
+            method.is_protected = level == 'protected' and method is not firer
+            method.is_internal = level == 'internal' and method is not firer
+            method.visibility_written = True
+            method.copying, method.is_static = None, False
+            method.event_of = name
+        info = EventInfo(name=name, owner=owner, adder=adder.name, remover=remover.name, firer=firer.name,
+                         level=level, location=where, event_type=copy.deepcopy(event_type))
+        return field_decl, [adder, remover, firer], info

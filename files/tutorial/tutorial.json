@@ -300,6 +300,14 @@
           "example": "08_classes/syntax_inheritance"
         },
         {
+          "title": "Fusion Properties",
+          "example": "08_classes/syntax_properties"
+        },
+        {
+          "title": "Fusion Events",
+          "example": "08_classes/syntax_events"
+        },
+        {
           "title": "Fusion Enums",
           "example": "06_match_and_enums/syntax_enums"
         },
@@ -416,7 +424,7 @@
         {
           "group": "Events",
           "page": "special/events.html",
-          "status": "designed",
+          "status": "built",
           "items": [
             {
               "title": "What an event is"

@@ -2167,6 +2167,39 @@ set it; with no `set` it is read only - `{ get; }` set in the constructor. Publi
 interface may list one (`property Name: string { get; }`), a child class may `override` it, and a `readonly`
 parameter can read it but not set it. Static and abstract properties come later.
 
+#### Events: a class says "something happened"
+
+<!-- example: syntax_events | task: 68.4 | folder: 08_classes -->
+```fusion
+class Button
+    public string label = "OK"
+    public event (Button) : void clicked                // a list of handlers - (Button) -> void too
+
+    public void function press()
+        print("[{label} pressed]")
+        clicked(this)                                   // fire it: each handler, in the order added
+
+void function sayHello(Button source)
+    print("hello from {source.label}")
+
+void function logPress(Button source)
+    print("log: {source.label} was pressed")
+
+void function main()
+    Button ok = Button()
+    ok.press()                                          // [OK pressed] - no handlers, nothing else
+    ok.clicked += sayHello                              // add a handler
+    ok.clicked += logPress
+    ok.clicked += func(Button b) : print("a lambda sees {b.label}")
+    ok.press()                                          // hello from OK, log: ..., a lambda sees OK
+    ok.clicked -= sayHello                              // take one off
+    ok.press()
+```
+An event is a list of functions the class owns (D.277): code outside signs one up with `+=` and takes it off with
+`-=`; only the class fires it - `ok.clicked(ok)` from outside is an error, as is `ok.clicked = f`. With no handlers
+firing does nothing; a handler that takes itself off while the event runs is safe. The handlers return nothing; a
+lambda that reads a local waits for closures.
+
 #### Form B on any variable: a block right after the value
 
 <!-- example: syntax_setup_blocks | task: 32.2d | folder: 08_classes -->

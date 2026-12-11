@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 68.4 events (D.277) - the truth table first; 68.5 static / abstract properties; then 69, 71
+- **Next Action:** 68.5 static and abstract properties; then Task 68 complete (`--full`, archive, Later checked); then 69, 71
 
 ---
 
@@ -24,10 +24,6 @@ of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
 - **Settings:** none - unless Q.142 B (`[classes] overrideDefault`)
 - **Answered 2026-12-11** (D.273-D.277): Q.139 A and B, Q.140 B, Q.141 A, Q.142 A, Q.143 A (`->` or `:` in the type)
 - Order: 68.2 (smallest), 68.1, 68.3, 68.4, 68.5; each shipped on its own, `--full` at the end
-- **68.4 Events** (MOD.007, Q.143)
-	- D.277: `public event (Button) -> void clicked` (or `: void`), add / remove, call in order, only the class calls it; a handler removed while the
-	  event runs; ownership - the event holds its handlers (counted), a lambda can't capture yet (closures later)
-	- Tests: add, remove, call with none, with several, order, from outside an error; leak check
 - **Afterwards:** FEATURES "Later" checked (Rule 1.6); Decisions CLS.011, CLS.012, CLS.018, MOD.007; spec 050 and 190,
   SYNTAX_REFERENCE examples, showcase, the editors' grammar if a keyword is added (`event`), FeatureTree
 

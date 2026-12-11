@@ -8566,3 +8566,9 @@ item), **a setting**, or **rejected**. Decisions to Decisions.md; open ones to O
 
 #### 68.3 `virtual` - the plan (done 2026-12-11)
 - **68.3 `virtual`** (CLS.018, D.276) - a message and a test only
+
+#### 68.4 Events - the plan (done 2026-12-11)
+- **68.4 Events** (MOD.007, Q.143)
+	- D.277: `public event (Button) -> void clicked` (or `: void`), add / remove, call in order, only the class calls it; a handler removed while the
+	  event runs; ownership - the event holds its handlers (counted), a lambda can't capture yet (closures later)
+	- Tests: add, remove, call with none, with several, order, from outside an error; leak check

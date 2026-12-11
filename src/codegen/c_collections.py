@@ -43,6 +43,12 @@ class CollectionsMixin:
             return 'list_' + self._list_key(element.element_type)
         if isinstance(element, MapType):
             return f'map_{self._list_key(element.key_type)}__{self._list_key(element.value_type)}'
+        if isinstance(element, FunctionType):
+            name = self.function_typedef_name(element)       # an event's handlers (68.4) - fusion_fn_1
+            if not hasattr(self, 'early_function_typedefs'):
+                self.early_function_typedefs = set()
+            self.early_function_typedefs.add(name)           # written before the List types that hold it
+            return name
         raise NotImplementedError(f"Internal compiler error: a List of {type(element).__name__}")
 
     def list_c_name(self, list_type: ListType) -> str:
@@ -68,6 +74,10 @@ class CollectionsMixin:
             # an interface's value is any object - void in C (Task 32.5a)
             lines.append(f'typedef void {c};' if getattr(struct, 'is_interface', False)
                          else f'typedef struct {c} {c};')
+        early = getattr(self, 'early_function_typedefs', set())
+        for signature, name in getattr(self, 'function_typedefs', {}).items():
+            if name in early:                                # a List of functions' element (68.4)
+                lines.append('typedef ' + signature.replace('(*)', f'(*{name})', 1) + ';')
         for name, kind in self.list_types.items():
             # count: how many places hold it (Task 32.10a); changes: elements added /
             # removed - a for loop going over it checks it (Task 27.2e)

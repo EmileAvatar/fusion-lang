@@ -507,10 +507,11 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] 68.1 Properties (CLS.011, D.273, D.274, D.278): `public string Name { get; private set; }` and `property Name: string { get; set; }`; auto (a hidden field, `= 10`), `{ get; }` set in the constructor, bodies with `value`, computed, indexed (one or more indexes; plain and indexed of one name); private / protected / internal set; interfaces, override, readonly, strict null checks; `;` between accessors only. Files/Classes.md 8b (26 rows), tests/test_properties.py, example syntax_properties
 	[DONE] 68.2 A constant in a class is always static (CLS.012): `static` optional; `Ship.MAX_CREW`, bare inside, `ship.MAX_CREW` (any static, through a child too); folded while compiling when made of constants (`int[Ship.MAX_CREW]`); changed - an error. tests/test_class_consts.py, example syntax_class_consts
 	[DONE] 68.3 `virtual` (CLS.018, D.276): a reserved word with no job - one message wherever it is written (a method, a property, an interface, a function, a name). tests/test_virtual.py
-	[ ] 68.4 Callbacks and events (MOD.007)
+	[DONE] 68.4 Events (MOD.007, D.277, D.279): `public event (Button) : void clicked`, `+=` / `-=` handlers, only the class
+	  fires it (over a copy - a handler taken off while it runs is safe); a List of a function type now allowed.
+	  Files/Classes.md 8c (13 rows), tests/test_events.py (14); example syntax_events (= files/showcase/Events.fusion),
+	  Learn lessons Fusion Properties and Fusion Events; special/events.html built
 		- strict mode: no limit on callbacks (D.277 - a hot-path matter, 42.23)
-		- the sample (user, 2026-12-11): files/showcase/Events.fusion and the site's special/events.html (designed) -
-		  when built, a real example in examples/ and a Learn lesson; the page's tag to built
 	[ ] 68.5 Static and abstract properties (CLS.011): `public static int TotalShips { get { ... } }` (the showcase),
 	  `abstract property X: int { get; }` - an error today, "comes later" (D.278)
 

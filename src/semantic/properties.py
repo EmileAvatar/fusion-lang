@@ -178,6 +178,101 @@ class PropertyRulesMixin:
         return True
 
 
+class EventRulesMixin:
+    """The type checker's part for events (68.4, D.277): `ok.clicked += h`, `-= h`, `clicked(this)`."""
+
+    def event_of(self, struct, name):
+        """(EventInfo, the class declaring it) - through parents - or (None, None)."""
+        seen = set()
+        while struct is not None and struct.name not in seen:
+            seen.add(struct.name)
+            info = getattr(struct, 'events', {}).get(name)
+            if info is not None:
+                return info, struct
+            parent = getattr(struct, 'class_parent', None)
+            struct = self.struct_named(parent) if parent else None
+        return None, None
+
+    def _event_on(self, member_expr):
+        if not isinstance(member_expr, MemberExpr) or member_expr.member not in getattr(self, 'event_names', ()):
+            return None, None
+        object_type = self._typed_once(member_expr.object)
+        struct = self.struct_declaration(object_type)
+        info, owner = self.event_of(struct, member_expr.member) if struct is not None else (None, None)
+        if info is not None:
+            member_expr.object.inferred_type = object_type
+        return info, owner
+
+    def _event_allowed(self, info, owner, location) -> bool:
+        here = getattr(self, 'current_class', None)
+        if info.level == 'private' and here != owner.name:
+            self.errors.append(SemanticError(
+                f"Event '{info.name}' of class '{owner.name}' is private - only {owner.name} adds its handlers",
+                location))
+            return False
+        if info.level == 'protected':
+            decl = self.struct_named(here) if here else None
+            if here != owner.name and owner.name not in getattr(decl, 'ancestors', ()):
+                self.errors.append(SemanticError(
+                    f"Event '{info.name}' of class '{owner.name}' is protected - only {owner.name} and the "
+                    f"classes that inherit it add its handlers", location))
+                return False
+        if info.level == 'internal' and not self.same_place(owner):
+            self.errors.append(SemanticError(
+                self.internal_text(f"Event '{info.name}' of class '{owner.name}'", owner), location))
+            return False
+        return True
+
+    def event_read(self, node: MemberExpr):
+        """`ok.clicked` on its own - an error: an event is added to, taken from and fired, never read."""
+        info, owner = self._event_on(node)
+        if info is None:
+            return None
+        self.errors.append(SemanticError(
+            f"Event '{info.name}' of class '{owner.name}' isn't a value - add a handler with "
+            f"{info.name} += f, take it off with -= f; {owner.name} fires it: {info.name}(...)", node.location))
+        return PrimitiveType(location=node.location, name='void')
+
+    def event_fire(self, node: CallExpr):
+        """`clicked(this)` - inside the class only (D.277); None when the callee isn't an event."""
+        info, owner = self._event_on(node.callee)
+        if info is None:
+            return None
+        if getattr(self, 'current_class', None) != owner.name:
+            self.errors.append(SemanticError(
+                f"Only {owner.name} fires its event '{info.name}' - from outside, add a handler: "
+                f"{info.name} += f", node.location))
+            return PrimitiveType(location=node.location, name='void')
+        node.property_call = self._accessor_call(node.callee, info.firer, node.arguments)
+        return self.visit(node.property_call)
+
+    def event_change(self, node: AssignmentStmt) -> bool:
+        """`ok.clicked += h` / `-= h`; `= x` an error. False when the target isn't an event."""
+        info, owner = self._event_on(node.target)
+        if info is None:
+            return False
+        if node.compound not in ('+=', '-='):
+            self.errors.append(SemanticError(
+                f"Event '{info.name}' of class '{owner.name}' is changed with += (add a handler) and -= "
+                f"(take one off)", node.location))
+            return True
+        if not self._event_allowed(info, owner, node.location):
+            return True
+        handler = node.value.right                    # `c += h` arrived as `c = c + h`
+        given = self._typed_once(handler)
+        if info.event_type is not None and not self.types_compatible(info.event_type, given):
+            self.checked_receivers.pop(id(handler), None)
+            self.errors.append(SemanticError(
+                f"A handler of event '{info.name}' takes {self.type_to_string(info.event_type)} - got "
+                f"{self.type_to_string(given)}", handler.location))
+            return True
+        method = info.adder if node.compound == '+=' else info.remover
+        call = self._accessor_call(node.target, method, [handler])
+        self.visit(call)
+        node.property_call = ExpressionStmt(location=node.location, expression=call)
+        return True
+
+
 def lower_properties(program) -> None:
     """Each checked property use becomes its call (68.1) - before the passes after type checking."""
     def replace(node):

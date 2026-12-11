@@ -10,7 +10,7 @@
 // Its settings: fusion.toml in this folder. Topics shown in full, in this folder:
 //   Interfaces.fusion   Fusion's own interfaces
 //   Ownership.fusion    moving, borrowing, readonly, const - allowed and not allowed
-//   Events.fusion       an event, a complete sample: signing up, firing, removing (designed - 68.4)
+//   Events.fusion       an event, a complete sample: signing up, firing, removing (built - 68.4)
 //   Fusion_template.fusion  the shape of every construct, each choice as <a | b | c>
 // Kept up to date with every new or changed feature (CLAUDE.md, auto-update policy).
 //
@@ -1092,7 +1092,7 @@ void function producer(Channel<int> out) {
 // [designed] A name for a function type
 type Callback = void function(int result)
 
-// [designed] An event (D.277, Task 68.4): a field holding many handlers, called in turn - the type written
+// [built] An event (D.277, Task 68.4): a field holding many handlers, called in turn - the type written
 //            (Button) -> void or (Button) : void; only the class itself calls it
 class Button {
     public string label = "OK"

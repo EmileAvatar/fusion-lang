@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events: a class says &quot;something happened&quot; - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-and-power.html">+=, ++ and ** power</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <details>
+        <summary><a href="../../if-else.html">Fusion If...Else</a></summary>
+        <a href="../../if-else-if-else-if-else.html">if, else if, else</a>
+        <a href="../../if-else-elif.html">elif</a>
+      </details>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-switch-default-and-guards.html">switch, default and guards</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../properties.html">Fusion Properties</a>
+      <a href="../../events.html">Fusion Events</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a class="active" href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>Events: a class says &quot;something happened&quot;</h1>
+      <div class="pager"><a class="button" href="syntax_default.html">&#8249; Default: an object that is never null</a><a class="button next" href="syntax_getters.html">A getter lends: its result borrows from the object &#8250;</a></div>
+      <p>An event is a list of functions the class owns (D.277): code outside signs one up with <code>+=</code> and takes it off with <code>-=</code>; only the class fires it - <code>ok.clicked(ok)</code> from outside is an error, as is <code>ok.clicked = f</code>. With no handlers firing does nothing; a handler that takes itself off while the event runs is safe. The handlers return nothing; a lambda that reads a local waits for closures.</p>
+      <div class="example">
+        <div class="example-title">examples/08_classes/syntax_events.fusion</div>
+<pre class="fusion"><code><span class="kw">class</span> <span class="type">Button</span>
+    <span class="kw">public</span> <span class="type">string</span> label = <span class="str">&quot;OK&quot;</span>
+    <span class="kw">public</span> event (<span class="type">Button</span>) : <span class="type">void</span> clicked                <span class="com">// a list of handlers - (Button) -&gt; void too</span>
+
+    <span class="kw">public</span> <span class="type">void</span> <span class="kw">function</span> <span class="fn">press</span>()
+        <span class="fn">print</span>(<span class="str">&quot;[{label} pressed]&quot;</span>)
+        <span class="fn">clicked</span>(<span class="kw">this</span>)                                   <span class="com">// fire it: each handler, in the order added</span>
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">sayHello</span>(<span class="type">Button</span> source)
+    <span class="fn">print</span>(<span class="str">&quot;hello from {source.label}&quot;</span>)
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">logPress</span>(<span class="type">Button</span> source)
+    <span class="fn">print</span>(<span class="str">&quot;log: {source.label} was pressed&quot;</span>)
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">Button</span> ok = <span class="type">Button</span>()
+    ok.<span class="fn">press</span>()                                          <span class="com">// [OK pressed] - no handlers, nothing else</span>
+    ok.clicked += sayHello                              <span class="com">// add a handler</span>
+    ok.clicked += logPress
+    ok.clicked += <span class="kw">func</span>(<span class="type">Button</span> b) : <span class="fn">print</span>(<span class="str">&quot;a lambda sees {b.label}&quot;</span>)
+    ok.<span class="fn">press</span>()                                          <span class="com">// hello from OK, log: ..., a lambda sees OK</span>
+    ok.clicked -= sayHello                              <span class="com">// take one off</span>
+    ok.<span class="fn">press</span>()</code></pre>
+      </div>
+      <div class="example-output">[OK pressed]
+[OK pressed]
+hello from OK
+log: OK was pressed
+a lambda sees OK
+[OK pressed]
+log: OK was pressed
+a lambda sees OK</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../lambdas.html">Fusion Lambdas</a> &middot; <a href="../../classes.html">Fusion Classes</a> &middot; <a href="../../events.html">Fusion Events</a></p>
+      <div class="pager"><a class="button" href="syntax_default.html">&#8249; Default: an object that is never null</a><a class="button next" href="syntax_getters.html">A getter lends: its result borrows from the object &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

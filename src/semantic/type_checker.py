@@ -31,7 +31,7 @@ from .enums import EnumRulesMixin, ENUM_METHODS
 from .error_rules import ErrorRulesMixin
 from .struct_parents import StructParentRulesMixin, flat_field_names
 from .inferred import InferredRulesMixin, set_later, not_yet_set
-from .properties import PropertyRulesMixin
+from .properties import EventRulesMixin, PropertyRulesMixin
 from .name_resolver import (BUILTIN_DEFAULTS, FLEXIBLE_FIRST_ARG, MUTATING_BUILTINS,
                             TYPE_CLASSES, CLASS_STATICS, NOT_METHODS, ARRAY_CLASS,
                             ARRAY_METHODS, builtin_defaults)
@@ -56,7 +56,8 @@ def field_default(field: StructField):
 
 
 class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructParentRulesMixin,
-                  InferredRulesMixin, ManyDimsMixin, GenericsMixin, RangesMixin, PropertyRulesMixin):
+                  InferredRulesMixin, ManyDimsMixin, GenericsMixin, RangesMixin, PropertyRulesMixin,
+                  EventRulesMixin):
     """Type checks the AST using visitor pattern.
 
     Validates type compatibility in expressions, assignments, function calls,
@@ -1778,6 +1779,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         (Task 18.2.4). C returns the array inside a hidden struct, which can be copied into
         an array or indexed - but not passed on by reference or printed whole."""
         self._money_method_call(node)               # m.convert(...) -> Currency.convert(m, ...) (47.2b)
+        fired = self.event_fire(node)               # clicked(this) - the class fires its event (68.4, D.277)
+        if fired is not None:
+            return fired
         result = self._visit_call(node)
         self._copy_by_val_arguments(node)          # `byVal List<int> xs` (Task 32.10a)
         if isinstance(result, ArrayType) and id(node) not in self.allowed_array_calls:
@@ -3151,6 +3155,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             The field's type (void for error recovery)
         """
         read = self.property_read(node)                         # ship.Name - its get (68.1, D.273)
+        if read is None:
+            read = self.event_read(node)                        # ok.clicked alone - an error (68.4)
         if read is not None:
             return read
         if isinstance(node.object, IdentifierExpr) and node.object.name in self.NUMBER_CONSTANTS \
@@ -3404,6 +3410,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             node: Assignment statement node
         """
         self._assign_target = node.target                  # `ship.MAX_CREW = 5` - an error (68.2)
+        if isinstance(node.target, MemberExpr) and self.event_change(node):
+            return                                          # ok.clicked += h (68.4, D.277)
         if node.compound:                                 # `c += 5`, `i++` (Task 66.1, 66.2, D.247)
             name = getattr(self._typed_once(node.target), 'name', None)
             if node.compound in ('++', '--') and name is not None \

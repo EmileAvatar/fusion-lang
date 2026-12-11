@@ -432,6 +432,7 @@ class_member =
     | [ access ] { "override" | "sealed" | "abstract" } method   (* virtual: an error - every function can be overridden *)
     | [ access ] [ "nocopy" | "noshare" ] { "const" | "static" } field
     | [ access ] [ "override" | "sealed" ] property_declaration   (* public when nothing is written *)
+    | [ access ] "event" function_type identifier   (* 68.4, D.277: += / -= handlers; only the class fires it *)
     | "static" block ;                         (* form C - the class's static set-up (32.2c) *)
 
 access = "public" | "private" | "internal" | "protected" ;

@@ -1,4 +1,4 @@
-// Events - a sample (D.277, Task 68.4) [designed - not built yet]
+// Events - a sample (D.277, Task 68.4) [built]
 //
 // An event lets a class say "something happened" without knowing who cares. Other code signs up a function (a
 // handler); when the class fires the event, every signed-up function is called, in the order added.
@@ -9,8 +9,8 @@
 //   ok.clicked += sayHello                  sign up a handler - a named function or a lambda
 //   ok.clicked -= sayHello                  take it off again
 //
-// Once 68.4 is built this becomes a real example in examples/ and a Learn lesson; until then the site shows it on
-// files/tutorial/special/events.html (designed).
+// The same program is a real example (examples/08_classes/syntax_events, from files/SYNTAX_REFERENCE.md) and a
+// Learn lesson; the site explains it step by step on files/tutorial/special/events.html.
 
 class Button
     public string label = "OK"

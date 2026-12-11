@@ -161,7 +161,10 @@ class TypeMapperMixin:
     def function_typedef_lines(self) -> list:
         """The typedef declarations for every function type used, in first-use order."""
         lines = []
+        early = getattr(self, 'early_function_typedefs', set())    # already written with the Lists (68.4)
         for signature, name in getattr(self, 'function_typedefs', {}).items():
+            if name in early:
+                continue
             # 'int (*)(int)' -> 'typedef int (*fusion_fn_1)(int);'
             lines.append('typedef ' + signature.replace('(*)', f'(*{name})', 1) + ';')
         return lines

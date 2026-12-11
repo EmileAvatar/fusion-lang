@@ -1,0 +1,23 @@
+class Button
+    public string label = "OK"
+    public event (Button) : void clicked                // a list of handlers - (Button) -> void too
+
+    public void function press()
+        print("[{label} pressed]")
+        clicked(this)                                   // fire it: each handler, in the order added
+
+void function sayHello(Button source)
+    print("hello from {source.label}")
+
+void function logPress(Button source)
+    print("log: {source.label} was pressed")
+
+void function main()
+    Button ok = Button()
+    ok.press()                                          // [OK pressed] - no handlers, nothing else
+    ok.clicked += sayHello                              // add a handler
+    ok.clicked += logPress
+    ok.clicked += func(Button b) : print("a lambda sees {b.label}")
+    ok.press()                                          // hello from OK, log: ..., a lambda sees OK
+    ok.clicked -= sayHello                              // take one off
+    ok.press()

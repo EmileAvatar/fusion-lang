@@ -118,6 +118,7 @@ Classes
    - Statics                  three set-up forms, run before main
    - Class constants          const = static const; Ship.MAX_CREW, ship.MAX_CREW; folded while compiling
    - Properties               { get; private set; }, bodies with value, computed, indexed; both forms
+   - Events                   event (Button) : void clicked; += / -= handlers; only the class fires it
    - Visibility               private / internal / public / protected; namespace A.B; private on a top-level type (57.2)
    - Interfaces               several, building on others, as a type, is, casts, default methods
    - Inheritance              one parent, override, sealed, abstract, super; virtual reserved, with a message
@@ -253,7 +254,7 @@ Modules & libraries
    - Shared libraries .dll / .so [postponed]
    - Library trust / sandbox [design]
    - Other code: DLLs, assembly, outside compilers [design]
-   - Callbacks and events [design]
+   - Type aliases for function types [design]   type Callback = ... (MOD.007)
    - Data formats module [design]    JSON, XML, TOML, YAML, INI, MD
    - HIDL library [design]           hardware testing, Maia-style
    - Language modules [design]       import Lang.Python.Fusion

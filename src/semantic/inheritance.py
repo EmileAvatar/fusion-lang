@@ -22,6 +22,7 @@ from typing import List
 from src.parser.ast_nodes import (CallExpr, ExpressionStmt, FunctionDecl, IdentifierExpr,
                                   MemberExpr, ParameterDecl, PrimitiveType, ReturnStmt,
                                   StructDecl, StructType, VarDeclStmt)
+from src.parser.properties import property_names
 from .errors import SemanticError
 from .interfaces import _same_signature, _signature
 
@@ -151,7 +152,7 @@ def expand_inheritance(program) -> List[SemanticError]:
         parent_fields = {f.name for f in inherited_fields}
         above_decl = classes.get(decl.class_parent)
         while above_decl is not None:                # the parents' properties too (68.1)
-            parent_fields |= {info.name for info in getattr(above_decl, 'properties', {}).values()}
+            parent_fields |= property_names(above_decl)          # and events (68.4)
             above_decl = classes.get(above_decl.class_parent) if above_decl.class_parent else None
         inherited_names = set(decl.inherited)
 

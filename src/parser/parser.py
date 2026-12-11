@@ -13,7 +13,7 @@ from typing import List, Optional
 from src.lexer.token import Token, TokenType, SourceLocation
 from src.lexer.literals import decode_char_literal, integer_value
 from src.parser.ast_nodes import *
-from src.parser.properties import PropertyDecl, PropertyParsing, property_names
+from src.parser.properties import EventParsing, PropertyDecl, PropertyParsing, property_names
 
 # `byVal a` / `byValue a` - a copy; `byRef a` - shared (Task 32.10a; words, not keywords)
 PASSING_WORDS = {'byVal': True, 'byValue': True, 'byRef': False}
@@ -76,7 +76,7 @@ class ParserError(Exception):
         super().__init__(f"{message} at {token.location}")
 
 
-class Parser(PropertyParsing):
+class Parser(PropertyParsing, EventParsing):
     """Recursive descent parser for Fusion language.
 
     Converts a stream of tokens into an Abstract Syntax Tree (AST).
@@ -3219,6 +3219,7 @@ class Parser(PropertyParsing):
         fields, methods, constructors = [], [], []
         static_fields, static_methods, static_block = [], [], None
         properties = {}                            # 68.1 - name -> PropertyInfo
+        events = {}                                # 68.4 - name -> EventInfo
         while True:
             while self.match(TokenType.NEWLINE):
                 pass
@@ -3283,6 +3284,17 @@ class Parser(PropertyParsing):
                 constructors.append((start, parameters, self.parse_block_statement(),
                                      written is False, written))
                 continue
+            if self.is_event():                     # public event (Button) -> void clicked (68.4, D.277)
+                if member_words or is_static or is_const or copying is not None:
+                    raise ParserError(self.peek(), "An event takes only public / private / internal / "
+                                                   "protected before it")
+                field_decl, event_methods, info = self.parse_event(name, written)
+                if info.name in events or info.name in properties or any(f.name == info.name for f in fields):
+                    raise ParserError(self.previous(), f"'{info.name}' is declared twice in class '{name}'")
+                fields.append(field_decl)
+                methods.extend(event_methods)
+                events[info.name] = info
+                continue
             if self.is_explicit_property():
                 item = self.parse_explicit_property()
             else:
@@ -3337,6 +3349,7 @@ class Parser(PropertyParsing):
                           interfaces=interfaces, class_parent=parent)
         decl.interface_kinds = [k for k in self.generic_interfaces if k.name in interfaces]   # 32.4
         decl.properties = properties
+        decl.events = events
         decl.class_parent_args = parent_args
         decl.type_params = type_params
         decl.type_conditions = conditions
@@ -3550,7 +3563,7 @@ class Parser(PropertyParsing):
         changes = {m.method_name: self.assigns_this(m) for m in methods}
         while True:          # a method that calls one that changes `this` changes it too
             more = {m.method_name for m in methods if not changes[m.method_name]
-                    and any(changes[n] for n in self.this_calls(m))}
+                    and any(changes.get(n, False) for n in self.this_calls(m))}   # an event's firing: no (68.4)
             if not more:
                 break
             for name in more:

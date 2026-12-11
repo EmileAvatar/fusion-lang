@@ -98,9 +98,9 @@ REFERENCE_BODY = '''
         used, and the three ways one runs. Designed - built with Task 42.
         <a href="services.html">Read it</a></p>
 
-      <h2 id="events">Events <span class="tag">designed</span></h2>
+      <h2 id="events">Events <span class="tag">built</span></h2>
       <p>A class says "something happened": other code signs up a function with <code>+=</code>, and the class calls
-        each one when it fires the event. A complete example, step by step. Designed - built with Task 68.4.
+        each one when it fires the event. A complete example, step by step. Built - Task 68.4.
         <a href="events.html">Read it</a></p>
 
       <h2 id="hidl">HIDL <span class="tag">idea</span></h2>

@@ -1036,6 +1036,7 @@ class NameResolver:
                 data_type=int_type,
                 location=stmt.location
             )
+            loop_var_symbol.loop_placeholder = True    # its real type comes in the type checker
             try:
                 self.symbol_table.define(loop_var_symbol)
             except SemanticError as e:
@@ -1244,7 +1245,8 @@ class NameResolver:
                 ))
             elif symbol.symbol_type in ('struct', 'generic_function', 'generic_struct'):
                 pass  # A struct constructor, Point(3, 4) (Task 18.2.1); a generic function (33.2a)
-            elif symbol.symbol_type != 'function' and not isinstance(symbol.data_type, FunctionType):
+            elif symbol.symbol_type != 'function' and not isinstance(symbol.data_type, FunctionType) \
+                    and not getattr(symbol, 'loop_placeholder', False):   # a loop's value - typed later (68.4)
                 # A variable or parameter holding a function can be called (Task 18.1.3)
                 self.errors.append(SemanticError(
                     f"'{func_name}' is not a function",

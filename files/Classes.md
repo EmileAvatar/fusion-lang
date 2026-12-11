@@ -324,6 +324,46 @@ written (as a function); `private set` / `protected set` / `internal set` narrow
 
 ---
 
+## 8c. Events (built - Task 68.4, D.277, tests/test_events.py)
+
+An event lets a class say "something happened" without knowing who cares (files/showcase/Events.fusion, the
+site's special/events.html):
+
+```fusion
+class Button
+    public string label = "OK"
+    public event (Button) : void clicked         // or (Button) -> void - a list of handlers
+
+    public void function press()
+        clicked(this)                            // fire it: each handler, in the order added
+
+void function main()
+    Button ok = Button()
+    ok.clicked += sayHello                       // add a handler - a named function or a lambda
+    ok.clicked -= sayHello                       // take it off
+```
+
+Each event is a hidden List of handlers the class owns, with `add_clicked` / `remove_clicked` (the event's
+visibility) and a private `fire_clicked`, which calls each handler over a copy of the List.
+
+| # | What | Where | Result |
+|---|---|---|---|
+| 1 | `ok.clicked += f` - a named function or a lambda | outside, inside | added, in order |
+| 2 | `clicked(this)` with no handlers | inside the class | nothing happens |
+| 3 | `clicked(this)` with several | inside the class | each called, in the order added |
+| 4 | `ok.clicked -= f` | anywhere `+=` may | the first match taken off; not there - nothing happens |
+| 5 | the same handler added twice | - | called twice; `-=` takes one off |
+| 6 | a handler takes itself (or another) off while the event runs | - | safe: this firing goes on over the copy; the next firing without it |
+| 7 | `ok.clicked(ok)` | outside, or a child class | an error: only Button fires its event |
+| 8 | `ok.clicked = f`, reading `ok.clicked` | anywhere | an error: += / -= only; not a value |
+| 9 | a handler of another type | `+=` / `-=` | an error naming both types |
+| 10 | a `private` / `protected` / `internal` event | outside its reach | an error - only the class (and children) add handlers |
+| 11 | handlers that return a value, `= ...` on the event, `static` | declared | an error |
+| 12 | `+=` on a null object | outside | NullError (a `catch` takes it) - Rule 4b |
+| 13 | a lambda that reads a local | - | waits for closures (as everywhere) |
+
+---
+
 ## 9. Decisions log
 
 | Date | Decision |

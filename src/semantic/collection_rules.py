@@ -156,6 +156,8 @@ class CollectionRulesMixin:
         """What a list or a map's values can be: any value type but void, arrays and functions."""
         if isinstance(element, PrimitiveType) and element.name == 'void':
             self.errors.append(SemanticError(f"{holder} can't hold void", location))
+        elif isinstance(element, FunctionType) and holder == 'A List':
+            pass                                # a List of functions - an event's handlers (68.4, D.277)
         elif isinstance(element, (ArrayType, FunctionType)):
             self.errors.append(SemanticError(
                 f"{holder} can't hold {self.type_to_string(element)} yet - use a List of "

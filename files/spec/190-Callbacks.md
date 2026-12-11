@@ -5,7 +5,16 @@
 ## Callbacks and Events
 
 **Status:** [PARTLY] function values, function types and lambdas are built (18.1.3, SYN.004 - [041 Lambdas](041-Lambdas.md)),
-so a callback works today; events (`Event<...>`, `+=`) and type aliases: design, no task yet (MOD.007)
+so a callback works today; events are built (68.4, D.277 - below, and files/Classes.md 8c); type aliases: design (MOD.007)
+
+**Events (built - Task 68.4, D.277):**
+- `public event (Button) : void clicked` (or `(Button) -> void`) - a list of handlers the class owns, empty at first
+- `ok.clicked += f` adds a handler (a named function or a lambda), `ok.clicked -= f` takes the first match off
+- `clicked(this)` - only the class fires it (not from outside, nor a child class): each handler, in the order added,
+  over a copy of the list - a handler that takes itself off while it runs is safe; no handlers - nothing happens
+- The handlers return nothing; `ok.clicked = f`, reading `ok.clicked` - errors; a private / protected / internal event
+  limits who adds handlers
+- A `List` of a function type works since (a class field, a parameter); a lambda reading a local waits for closures
 
 Description: Function pointers and event-driven programming.
 
