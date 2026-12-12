@@ -1239,3 +1239,5 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 		ideas scheduled: Q.168 (few roles per symbol), Q.169 (breaking changes after 1.0), 39.7 (a library's version)
 	[DONE] 53.2 The name: CoreFusion / FusionCore next to Core - no clash with Core; FusionCore used by other software
 		(Photon's Fusion Core SDK the closest), no language; CoreFusion unused (D.317)
+	[DONE] 53.3 Every symbol's roles in one table (D.318, Q.168 A): files/spec/200-ReservedWords.md "Symbols and their
+		roles" - each symbol, every role, an example, its task; a new role asked first (Q.NNN); `:` preferred to `=>` / `->`

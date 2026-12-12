@@ -48,7 +48,7 @@ Each of Core's principles in one line: **same** (Fusion does the same), **differ
 The parser reads `:` as: `? :`; a replacement pair `'x':'y'` (71.2d); a growable array `int:[2][3]`; a function
 type's result `(int, int): int` (beside `->`); a one-line function `int function add(int a, int b) : a + b`; a
 lambda's parameters; a loop label `outer: for` (56.3); a match case's value `case 1: "one"`; a property's type
-`property Name: string` (68.1); a class's parent `class B : A` (beside `extends`); planned - a pattern in
+`property Name: string` (68.1); a type parameter's condition `<T : Vehicle>` (beside `extends`); planned - a pattern in
 interpolation `{value:pattern}`.
 
 ---

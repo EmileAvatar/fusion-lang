@@ -224,7 +224,7 @@ Syntax
    - #Region, doc comments [built]   /** */ with @param / @return, --docs; #Region any case (69.2, D.281, D.282)
    - Comment levels [built]          --docs and --todo sort them (69.3, D.284); ''' a text block, not a comment (D.283)
    - Coding hints [planned]          an editor suggests simpler structure - fusionlib.IDE (SYN.051)
-   - Symbol roles [planned]          every symbol's roles in one table, a new role approved first (SYN.052, 53.3)
+   - Symbol roles [built]            every symbol's roles in one table, a new role approved first (SYN.052, 53.3)
    - Semicolons, other languages' syntax [design]
    - Minimum name length [built]     in strict mode ([source] minNameLength)
    - Null checks forced [built]      in strict mode: `.` on a maybe-null object unchecked an error (70.5)

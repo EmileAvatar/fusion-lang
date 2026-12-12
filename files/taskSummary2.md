@@ -10,5 +10,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 53.3 (every symbol's roles in one table - D.318) when the user picks it; or the user picks the
-  next task (open: 55, 31.5, 35 ...; `python check.py --status`)
+- **Next Action:** Task 53 done (53.3, 2026-12-12) - the user picks the next task (open: 55, 31.5, 35 ...;
+  `python check.py --status`); 13 older PROPOSED rows to ask as Q.NNN if the user wants (open: 55, 31.5, 35 ...; `python check.py --status`)

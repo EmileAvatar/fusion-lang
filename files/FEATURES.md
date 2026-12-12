@@ -98,7 +98,6 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
-| [53](#task-53) | Check the Core language - the rest: every symbol's roles in one table | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [71](#task-71) | String settings - the postponed parts: text past 2 GB in pieces, extending string | 2 | postponed |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
@@ -491,12 +490,6 @@ then each point is decided and solved completely. One line per section and per l
 
 <a id="phase-2"></a>
 ## Phase 2 - growing the language, then a fully independent compiler [index](#index)
-
-<a id="task-53"></a>
-#### 53 Check the Core language - the rest (53.1, 53.2 done 2026-12-12: task/featuresArchive.md) [ ] [index](#index)
-	[ ] 53.3 Every symbol's roles in one table (D.318, Q.168 A): each symbol - `:` `.` `=` `?` `@` `#` brackets, the
-		operators - with every role it has (the `:` list in files/Research/Languages/Core_lang.md the start), in the spec;
-		kept current - a new role shown to the user before it is built; `:` preferred to `=>` / `->`
 
 <a id="task-55"></a>
 #### 55 Review the ChatGPT notes: features, domains, DSLs (user, 2026-11-09) [ ] [index](#index)

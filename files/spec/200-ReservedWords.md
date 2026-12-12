@@ -7,6 +7,7 @@
 - [Reserved Keywords](#reserved-keywords)
 - [Operators](#operators)
 - [Operator Precedence](#operator-precedence)
+- [Symbols and their roles](#symbols-and-their-roles)
 
 ## Reserved Words and Operators
 
@@ -267,5 +268,113 @@ Priority | Operators | Associativity
 16 | `=`, `+=`, `-=`, `*=`, `/=`, `%=` | Right-to-left
 
 **Use parentheses for clarity**: When in doubt, use `()` to make order explicit.
+
+
+---
+
+### Symbols and their roles
+
+Every symbol and each role it has in Fusion, in one table (Task 53.3, D.318 - the user, 2026-12-12). Kept current: **a
+new role for a symbol is asked first** (a Q.NNN in OpenQuestions.md), then added here when it is built. `:` is
+preferred to `=>` or `->` for a new role - the same `:` in each place reads the same. A role marked *planned* is
+decided but not built.
+
+#### `:` - "what follows is its value / type"
+
+| Role | Example | Task / decision |
+|---|---|---|
+| the second value of a condition | `ok ? "yes" : "no"` | 18.1 |
+| a one-line function's body | `int function add(int a, int b) : a + b` | 18.1.3 |
+| a lambda's body | `func(int x) : x * 2` | 18.1.3 |
+| a function type's result | `(int) : int f` (beside `->`) | 18.1.3 |
+| a match case's value | `case 1: "one"`, `case JANUARY: print("january")` | 18.4 |
+| a loop's label | `outer: for row in 1...3` | 56.3, D.219 |
+| a growable array's type | `int:[]`, `int:[2][3]` | 45.3, D.141 |
+| a property's type | `property Speed: int { get; set; }` | 68.1, D.273 |
+| a type parameter's condition | `park<T : Vehicle>(T v)` (beside `extends`) | 33.2d, D.167 |
+| a replacement pair | `'x':'y'`, `"--":"-"` | 71.2d, D.303, D.315 |
+| *planned* - a value's pattern in a string | `"{price:0.00}"` | - |
+
+#### `.` - "a part of"
+
+| Role | Example | Task / decision |
+|---|---|---|
+| a field, method or property of a value | `car.name`, `s.len()` | 18.1 |
+| a module, namespace or enum value | `Fusion.Currency`, `Color.Red`, `Encoding.ASCII` | 25, 57.5 |
+| a decimal point | `2.5`, `0.25` | 18.1 |
+| a line starting with `.` continues the one before | `.toUpper()` on its own line | 70.8, D.271 |
+| part of `...` and `?.` | below | |
+
+#### `=` and the comparisons
+
+| Symbol | Role | Example | Task / decision |
+|---|---|---|---|
+| `=` | assigns | `x = 5` | 18.1 |
+| `=` | a declaration's value, a parameter's default | `int x = 5`, `int f(int n = 1)` | 18.2.2 |
+| `=` | a named argument | `f(width = 10)` | 18.2.2 |
+| `=` | a setting in a set-up block or signature | `{ maxLength = 10 }` | 71.1b, D.291 |
+| `=` | compares inside an `if` / `while` / `else if` condition | `if x = 2` | 18.3.5 |
+| `==` `!=` | equal / not equal values | `a == b` | 18.3.5 |
+| `===` `!==` | the same type and value / not | `a === b` | 18.3.5 |
+| `<>` | not equal (the alternative to `!=`) | `a <> b` | 18.3.5 |
+| `+=` `-=` `*=` `/=` `%=` `**=` | change by - the long form `x = x + 5` | `c += 5` | 66.1, D.247 |
+| `+=` `-=` | add / remove an event's handler | `ok.clicked += h` | 68.4 |
+
+#### `?` - "maybe"
+
+| Symbol | Role | Example | Task / decision |
+|---|---|---|---|
+| `?` | a condition | `ok ? a : b` | 18.1 |
+| `?` | after a call: its error leaves here (a mark) | `return toInt(text)?` | 67.3, D.269 |
+| `?.` | the null guard - nothing when null | `nobody?.age` | 52.8 |
+| `??` | the default when null | `nobody?.age ?? -1` | 52.8 |
+| `?[` | *reserved* - an element of what may be null | `list?[0]` | - |
+
+#### Brackets
+
+| Symbol | Role | Example | Task / decision |
+|---|---|---|---|
+| `( )` | a call's arguments | `add(2, 3)` | 18.1 |
+| `( )` | a function's parameters | `int function add(int a, int b)` | 18.1 |
+| `( )` | grouping | `(a + b) * c` | 18.1 |
+| `( )` | a function type's parameters | `(int) : int` | 18.1.3 |
+| `( )` | an annotation's or enum value's arguments | `@deprecated("why")`, `MERCURY(0.33, ...)` | 69.1, 47.3 |
+| `[ ]` | an element | `items[0]`, `grid[1][2]`, `cube[0],[1],[2]` | 18.5.1, 45.12 |
+| `[ ]` | an array / List literal | `[1, 2, 3]`, `['a':'b']` | 18.5.1 |
+| `[ ]` | an array type and its size | `int[]`, `int[3]`, `int:[]`, `int[[]]` | 18.5.1, 45.3 |
+| `{ }` | a block (braces style) | `if x { ... }` | 18.2.1 |
+| `{ }` | a set-up block / a string's settings | `Car c = Car() { c.speed = 5 }`, `{ maxLength = 10 }` | 32.2d, 71.1b |
+| `{ }` | a property's accessors | `{ get; private set; }` | 68.1 |
+| `{ }` | a value in a string | `"{name}"`, `"{@1}"` | 18.3 |
+| `{ }` | the names imported | `import geometry { square, circle }` | 63, D.241 |
+| `< >` | type parameters / arguments | `List<int>`, `first<T>(...)`, `Map<string, int>` | 18.5.1, 33.2 |
+| `< >` `<=` `>=` | compare | `a < b` | 18.1 |
+
+#### Other symbols
+
+| Symbol | Role | Example | Task / decision |
+|---|---|---|---|
+| `,` | separates values, parameters, settings | `f(a, b)`, `{ maxLength = 10, unit = SizeUnit.Bytes }` | 18.1 |
+| `,` | several indexes in a row | `cube[0],[1],[2]` | 45.12 |
+| `;` | between a property's accessors only | `{ get; set; }` | 68.1 |
+| `...` | a range | `1...10`, `0.0...1.0 step 0.1` | 33.2f, D.169 |
+| `...` | any number of values | `int... numbers`, `CharacterReplace... pairs` | 33.2e, D.315 |
+| `->` | a function type's result (beside `:`) | `(string) -> string line` | 18.1.3 |
+| `->` | an event's handler type | `event (Button) -> void clicked` | 68.4, D.277 |
+| `@` | an annotation | `@deprecated("why")`, `@todo("what")` | 69.1, D.280 |
+| `@` | a value given by its place, in a string | `"{@1} {@2}"` | 29.3 |
+| `#` | a region (whole line) | `#Region Maths` ... `#End Region` | 69.2, D.282 |
+| `+` | adds; joins text | `a + b`, `"a" + s` | 18.1 |
+| `-` | subtracts; a negative number | `a - b`, `-5` | 18.1 |
+| `*` `/` `%` `**` | multiply, divide, remainder, power | `a ** 2` | 18.1 |
+| `++` `--` | one more / one less (a statement) | `i++` | 66.2, D.247 |
+| `!` `&&` `\|\|` | not, and, or (beside `not`, `and`, `or`) | `!done`, `a && b` | 18.1 |
+| `_` | a value skipped in a match | `case RECT(w, _):` | 25 |
+| `'` | a character - or two or more, a string | `'a'`, `'some text'` | 18.3.2b, 71.2f, D.305 |
+| `"` | a string | `"text"` | 18.3 |
+| `\` | an escape in a string or character | `"\n"`, `'\u00e9'` | 18.3 |
+| `//` `/* */` | a comment | `// why` | 130 |
+| `/** */` | a documentation comment | `/** Adds two numbers. */` | 69.2, D.281 |
+| `<-` | *reserved* - a channel's send | `ch <- value` | 42 |
 
 [< 191 Interop](191-Interop.md) | [Index](index.md) | [210 FeaturesSummary >](210-FeaturesSummary.md) <!-- nav -->
