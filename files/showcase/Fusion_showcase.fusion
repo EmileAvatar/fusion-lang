@@ -219,6 +219,8 @@ void function strings() {
     // [built] A string's own limit, in bytes - a property on the string (71.1b, D.285-D.294)
     string title = "Captain" { maxLength = 255 }
     title.maxLength = 8KB
+    // [built] The same on a class field (each object's), a module variable and a parameter, in its signature -
+    // void function save(string tag { maxLength = 4 }) - the argument checked as it arrives (71.1c, D.310, D.311)
     // [built] Its encoding - Encoding a default enum, never null (71.2, D.295); text ASCII can't hold an EncodingError
     string tag = "" { maxLength = 16, encoding = Encoding.ASCII }
     // [built] How many bytes in an encoding, and the bytes themselves (71.2b, D.299)

@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-11
+Updated: 2026-12-12
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -82,6 +82,7 @@ Strings
    - String library           search, extract, change, pad, number bases, format
    - const string             an unchangeable string
    - A string's own limit     name.maxLength in bytes - in its set-up block or later; 8KB / 64MB sizes
+   - Limits where text is held  a class field (each object's), a module variable, a parameter's signature
    - A string's own encoding  name.encoding = Encoding.ASCII - text it can't hold an EncodingError
    - Bytes in an encoding     'é'.byteSize(Encoding.UTF8) 2; toBytes(Encoding.UTF16), toText
    - Whole characters only    name.leftBytes(8), name.charsThatFit(8) - never half a character
@@ -239,8 +240,7 @@ Strings
    - String pooling, secure strings, StringBuilder [postponed]
    - Full expressions in {...}, Unicode case / normalization, Base64 / JSON escaping, regex [postponed]
    - Paged / memory-mapped strings [postponed]
-   - maxLength on a field, module variable, parameter [design]
-   - Encoding helpers: leftBytes, toEncoding with replacements 'ë':'e', fitsIn [design]
+   - A replacement pair held in a variable or a List, for toEncoding [design]
    - [strings] assignment         string b = a copies (default) or moves - for restricted memory / strict ownership [built]
 
 Collections

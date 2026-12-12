@@ -192,6 +192,8 @@ def _parameter_uses(program):
                 if n.initializer is not None and mine(n.initializer) and \
                         shared(getattr(n.initializer, 'inferred_type', None)):
                     tracked.add(n.name)                   # `Car c = a` - the same object
+            elif isinstance(n, AssignmentStmt) and getattr(n, 'from_signature', None):
+                pass                                      # string s { maxLength = 4 } - its setting (71.1c)
             elif isinstance(n, AssignmentStmt):
                 target = n.target
                 if _root(target) in tracked and not (isinstance(target, IdentifierExpr)

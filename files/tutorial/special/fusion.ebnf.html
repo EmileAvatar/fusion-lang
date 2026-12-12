@@ -235,7 +235,7 @@ Task 63 (D.241-D.243): some names - in { } or Python&#x27;s from ... import; `as
 </div>
 <pre><span class="rule">module_variable</span> <span class="o">=</span>
       <span class="s">&quot;const&quot;</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span>
-    <span class="o">|</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">]</span>
+    <span class="o">|</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">string_settings</span> <span class="o">]</span> <span class="o">]</span>     <span class="c">(* a string&#x27;s own: 71.1c, D.310 *)</span>
     <span class="o">|</span> <span class="o">(</span> <span class="s">&quot;let&quot;</span> <span class="o">|</span> <span class="s">&quot;var&quot;</span> <span class="o">)</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">]</span> <span class="o">;</span></pre>
 </div>
 <h2 id="functions">Functions</h2>
@@ -294,7 +294,9 @@ Task 63 (D.241-D.243): some names - in { } or Python&#x27;s from ... import; `as
 </div>
 <pre><span class="rule">parameter</span> <span class="o">=</span>
     <span class="o">[</span> <span class="s">&quot;let&quot;</span> <span class="o">|</span> <span class="s">&quot;var&quot;</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;readonly&quot;</span> <span class="o">|</span> <span class="nt">passing</span> <span class="o">]</span> <span class="nt">type</span> <span class="o">[</span> <span class="s">&quot;...&quot;</span> <span class="o">]</span> <span class="nt">parameter_name</span>
-    <span class="o">[</span> <span class="nt">array_brackets</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">]</span> <span class="o">;</span></pre>
+    <span class="o">[</span> <span class="nt">array_brackets</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">]</span> <span class="o">[</span> <span class="nt">string_settings</span> <span class="o">]</span> <span class="o">;</span>
+    <span class="c">(* string_settings on a string parameter: `string code { maxLength = 8 }` - written values,
+       the argument checked as it arrives (71.1c, D.311) *)</span></pre>
 </div>
 <div class="card" id="functions-parameter-name">
 <div class="head">

@@ -25,7 +25,7 @@ from .source_rules import source_rules, strict_type_errors
 from .class_rules import check_class_cycles, check_constructors
 from .statics import expand_statics, static_setup_order
 from .setup_blocks import expand_setup_blocks
-from .string_limits import add_encoding_enum, find_string_limits
+from .string_limits import add_encoding_enum, find_held_limits, find_string_limits
 from .encoding_helpers import add_character_replace_struct
 from .enum_parents import expand_enum_parents
 from .readonly import check_readonly, check_readonly_calls, check_readonly_values
@@ -272,6 +272,8 @@ class SemanticAnalyzer:
         self.type_checker.event_names = {n for d in ast.declarations for n in getattr(d, 'events', {})}   # 68.4
         # Form B on any variable (Task 32.2d): a local's set-up block runs right after it
         self.errors.extend(expand_setup_blocks(ast))
+        self.errors.extend(find_held_limits(ast))    # parameters', module variables', fields' limits (71.1c)
+        self.type_checker.limited_fields = ast.limited_fields
         find_string_limits(ast)         # name.maxLength - each function's strings with a limit (71.1b)
         mark_storage_calls(ast)         # m.setStorage(...) right after its declaration (45.15, D.147)
         # Inheritance (Task 32.7): fields, functions, virtual ones, super - before interfaces
@@ -554,6 +556,9 @@ class SemanticAnalyzer:
         if symbol is not None:
             symbol.module_variable = True
         self.type_checker.visit(decl)
+        for setting in getattr(decl, 'string_settings', None) or []:    # { maxLength = 8 } (71.1c)
+            self.name_resolver.resolve_statement(setting)
+            self.type_checker.visit(setting)
 
     def check_structs_settings(self, structs: List[StructDecl]) -> None:
         """Report [structs] settings that need saying on every build (Task 18.2.1).

@@ -8605,3 +8605,10 @@ closed - a warning (D.282); the IDE shows a parameter's type and name where no d
   SYN.035 / SYN.036, FEATURES; Task 69 complete with `--full`
 - **69 Annotations and documentation:** `@name(...)` (SYN.035 - with R13.2), documentation comments and `#Region`
   (SYN.032), `'''` blocks, comment levels, hints (SYN.036). Settings: maybe a comment-level setting - asked then
+
+## Sub-task 71.1c (done 2026-12-12) - settings on a field, a module variable, a parameter
+- Field: `string name = "" { maxLength = 50 }` - the set-up block's settings applied as each object is made; `c.name.maxLength = 80` / read back per object; `c.name = x` checked against the field's own struct
+- Module variable: as a local (set-up block or later)
+- Parameter: `string code { maxLength = 8 }` in the signature - the argument checked at the call (written: compile error; else CapacityError); --interface / --docs show it
+- Tests both ways, Strings.md truth table rows, spec 032, ebnf (parameter set-up), SYNTAX_REFERENCE example
+

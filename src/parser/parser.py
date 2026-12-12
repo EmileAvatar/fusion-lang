@@ -981,8 +981,11 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         default_value = None
         if self.match(TokenType.ASSIGN):
             default_value = self.parse_expression()
+        # `string code { maxLength = 8 }` - the parameter's own settings, in the signature (71.1c, D.311)
+        settings = self._parameter_settings(name) \
+            if self._string_settings_next(PrimitiveType(location=param_type.location, name='string')) else None
 
-        return ParameterDecl(
+        param = ParameterDecl(
             location=param_type.location,
             by_val=passing is True,
             written_by_ref=passing is False,
@@ -993,6 +996,13 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             name=name,
             default_value=default_value
         )
+        param.settings = settings
+        return param
+
+    def _parameter_settings(self, name: str) -> list:
+        """`{ maxLength = 8, encoding = Encoding.ASCII }` after a parameter (71.1c, D.311): each `setting = value` an
+        assignment, checked by the semantic pass."""
+        return self._string_settings().statements
 
     def parse_type(self) -> TypeNode:
         """Parse type annotation: int, float, double, string, bool, char, void, a struct
@@ -3051,9 +3061,13 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             self.reject_compare_with_single_equals()
         elif is_const:
             raise ParserError(name_token, "const declaration must have an initializer")
-        self.consume_statement_terminator()
-        return VarDeclStmt(location=name_token.location, var_type=var_type,
-                           name=name_token.value, initializer=initializer, is_const=is_const)
+        setup = None
+        if initializer is not None and not is_const and self._string_settings_next(var_type):
+            setup = self._string_settings()     # { maxLength = 8 } - applied as main starts (71.1c, D.310)
+        else:
+            self.consume_statement_terminator()
+        return VarDeclStmt(location=name_token.location, var_type=var_type, name=name_token.value,
+                           initializer=initializer, is_const=is_const, setup=setup)
 
     def _implements_list(self) -> list:
         """`implements A, B, C` - the IMPLEMENTS token already consumed (Task 32.5a);
@@ -3620,7 +3634,15 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 location=f.location, target=IdentifierExpr(location=f.location, name=f.name),
                 value=copy.deepcopy(value))])
             if getattr(f, 'setup', None) is not None:
-                block.statements.append(copy.deepcopy(f.setup))
+                setup = copy.deepcopy(f.setup)
+                if isinstance(f.field_type, PrimitiveType) and f.field_type.name == 'string':
+                    for s in setup.statements:   # { maxLength = 50 } - this object's name.maxLength (71.1c, D.310)
+                        if isinstance(s, AssignmentStmt) and isinstance(s.target, IdentifierExpr) \
+                                and s.target.name in ('maxLength', 'encoding'):
+                            where = s.target.location
+                            s.target = MemberExpr(location=where, object=IdentifierExpr(location=where, name=f.name),
+                                                  member=s.target.name)
+                block.statements.append(setup)
             holder = FunctionDecl(location=f.location, name=f'{decl.name}.new', parameters=[],
                                   return_type=None, body=block)
             self.rewrite_method_body(holder, decl.name, every_field, method_names,

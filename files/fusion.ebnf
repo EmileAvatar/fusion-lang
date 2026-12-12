@@ -82,7 +82,7 @@ visibility = "public" | "internal" | "private" ;
 (* Task 44.1, 46.1: a variable or constant outside any function *)
 module_variable =
       "const" type identifier "=" expression
-    | type identifier [ "=" expression ]
+    | type identifier [ "=" expression [ string_settings ] ]     (* a string's own: 71.1c, D.310 *)
     | ( "let" | "var" ) identifier [ "=" expression ] ;
 
 (* ========== Functions ========== *)
@@ -109,7 +109,9 @@ parameter_list = parameter { "," parameter } [ "," ] ;
    number of values (18.5.4, 33.2e); `int numbers[]` - brackets after the name (D.141) *)
 parameter =
     [ "let" | "var" ] [ "readonly" | passing ] type [ "..." ] parameter_name
-    [ array_brackets ] [ "=" expression ] ;
+    [ array_brackets ] [ "=" expression ] [ string_settings ] ;
+    (* string_settings on a string parameter: `string code { maxLength = 8 }` - written values,
+       the argument checked as it arrives (71.1c, D.311) *)
 
 parameter_name = identifier | primitive_type | "end" ;
 

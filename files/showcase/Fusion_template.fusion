@@ -178,7 +178,8 @@ void function main(<(nothing) | string... args>)
 
 <Type> <Name> [= <value>] [{ <set-up statements> }]   // explicit type; may be set later
 string <Name> = <value> { maxLength = <bytes | 8KB>[, encoding = <Encoding>] }   // a string's settings
-                                                     // (71.1b, 71.2 built)
+                                                     // (71.1b, 71.2 built); on a field, a module variable (71.1c)
+<Type> function <name>(string <param> { maxLength = <bytes> }) // a parameter's settings - written values (71.1c)
 <let | var> <Name> [= <value>]                       // the type from the value; let: set once
 const <Type> <Name> = <value> [{ <set-up statements> }]   // never changes - deep for List,
                                                      // Map, struct; an object [designed 50.2]

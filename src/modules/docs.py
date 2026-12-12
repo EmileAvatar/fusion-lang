@@ -10,13 +10,14 @@ Private and protected members are never shown (D.115); a property is shown as a 
 from typing import List, Optional
 
 from src.parser.ast_nodes import EnumDecl, ErrorDecl, FunctionDecl, StructDecl, VarDeclStmt
-from .loader import ModuleLoader, make_file_parser, type_text
+from .loader import ModuleLoader, make_file_parser, settings_text, type_text
 
 _MADE = ('get_', 'set_', 'add_', 'remove_', 'fire_')     # a property's or event's own methods (68.1, 68.4)
 
 
 def _params(decl, own: str) -> str:
-    return ', '.join(f'{type_text(p.param_type, own)} {p.name}' for p in decl.parameters if p.name != 'this')
+    return ', '.join(f'{type_text(p.param_type, own)} {p.name}{settings_text(p)}' for p in decl.parameters
+                     if p.name != 'this')
 
 
 def _signature(decl, own: str) -> str:

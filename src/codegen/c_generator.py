@@ -2309,6 +2309,12 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             self.emit_line(self.checked_code(f'fusion_str_set_encoding(&{self.visit(node.target.object)}, '
                                              f'{self.visit(node.value)}, {self._where(node)})', None))
             return ''
+        if getattr(node, 'string_limit_set', False) and getattr(node, 'from_signature', None):
+            # string code { maxLength = 8 } - the argument checked as it arrives (71.1c, D.311)
+            self.emit_line(self.checked_code(f'fusion_param_limit(&{self.visit(node.target.object)}, '
+                                             f'{self.visit(node.value)}, "{node.from_signature}", '
+                                             f'{self._where(node)})', None))
+            return ''
         if getattr(node, 'string_limit_set', False):    # name.maxLength = 50 - checked (71.1b, D.294)
             self.emit_line(self.checked_code(f'fusion_str_set_limit(&{self.visit(node.target.object)}, '
                                              f'{self.visit(node.value)}, {self._where(node)})', None))
@@ -2532,6 +2538,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
                                           value=decl.initializer))
             else:
                 self.emit_line(f'{c_name} = {self._default_value_code(decl.var_type)}')
+            for setting in getattr(decl, 'string_settings', None) or []:   # { maxLength = 8 } (71.1c, D.310)
+                self.visit(setting)
             self.register_owned(c_name, decl.var_type, decl.location)
 
     @staticmethod

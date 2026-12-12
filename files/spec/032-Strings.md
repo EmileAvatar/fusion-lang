@@ -59,7 +59,10 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
   - below the text already held: a CapacityError
   - above settings.toml's `[strings] maxLength`: an error - settings.toml says what code can and cannot do (D.294)
 - Only a string with a limit pays for the check: the compiler marks each local whose maxLength is set
-- For now on a local string variable; a field, a module variable or a parameter: FEATURES 71.1c
+- Where (71.1c, D.310, D.311): a local or module variable; a class field (`public string name = "" { maxLength = 10 }` -
+  every new object starts with it, `c.name.maxLength = 20` changes that object's); a parameter, in its signature
+  (`void save(string tag { maxLength = 4 })` - written values, the argument checked as it arrives, shown by --interface and
+  --docs); a struct's field has none of its own
 - The struct holds it: `fusion_string { len, chars, maxBytes, owned, encoding, data }` - 24 bytes (D.294, 71.1a)
 
 #### A string's own encoding: `name.encoding`

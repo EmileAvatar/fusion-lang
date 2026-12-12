@@ -10,6 +10,7 @@ rules of strings in general are in `files/spec/032-Strings.md`; the decisions D.
 - [maxLength - the truth table](#maxlength---the-truth-table)
 - [Setting maxLength - the truth table](#setting-maxlength---the-truth-table)
 - [encoding - the truth table](#encoding---the-truth-table)
+- [Where the settings go - the truth table](#where-the-settings-go---the-truth-table)
 - [Not built yet](#not-built-yet)
 - [Ideas - not for implementation](#ideas---not-for-implementation)
 
@@ -78,7 +79,8 @@ Each row a test in `tests/test_string_limits.py`.
 | 8 | above 2,147,483,647 (`4GB`) | written | compile error |
 | 9 | not a whole number | written | compile error |
 | 10 | with `+=` | - | compile error - set with `=` |
-| 11 | on a parameter, a field, a module variable | - | compile error - 71.1c |
+| 11 | on a parameter in the function's body | - | compile error - written in its signature (D.311) |
+| 11b | on a struct's field | - | compile error - a class's field has its own (D.310) |
 
 ## encoding - the truth table
 
@@ -168,9 +170,30 @@ Each row a test in `tests/test_string_encoding.py`.
 | 5 | `'it\'s'`, `"a \"word\""` | each escapes its own quote | `'say "hi"'` needs none |
 | 6 | `'abc` with no closing quote | a compile error | names both, a char or text |
 
+## Where the settings go - the truth table
+
+71.1c (D.310, D.311): maxLength and encoding, written or set later; tests/test_string_limits_held.py.
+
+| # | On | Written | Text past the limit | Read back |
+|---|---|---|---|---|
+| 1 | a local | `string s = "" { maxLength = 8 }`, or `s.maxLength = 8` | written: compile error; else CapacityError | its own |
+| 2 | a module variable | `string code = "" { maxLength = 8 }` (applied as main starts), or later | written: compile error; else CapacityError | its own |
+| 3 | a class field | `public string name = "" { maxLength = 10 }` - every new object starts with it | CapacityError (stored in a method too) | each object's own |
+| 4 | one object's field | `c.name.maxLength = 20` - that object only | CapacityError | 20 for it, 10 for the rest |
+| 5 | a copied object | `copy(c)` | - | the copy keeps its fields' limits |
+| 6 | a null object | `c.name = "x"` with c null | NullError (catchable); `if c is not null` runs on | - |
+| 7 | a parameter | `void save(string tag { maxLength = 4 })` - written values only | written argument: compile error; else CapacityError as it arrives | its own |
+| 8 | a parameter given a new value | `tag = t` inside | CapacityError | its own |
+| 9 | the caller's variable | `save(mine)` | - | unchanged - the text moves freely (D.292) |
+| 10 | a readonly / let parameter | `readonly string tag { maxLength = 4 }` | as 7 | the setting is the signature's, not a change |
+| 11 | an ASCII parameter | `string s { encoding = Encoding.ASCII }` | written non-ASCII: compile error; else EncodingError | ASCII |
+| 12 | settings on another type | `int n { maxLength = 4 }` | compile error | - |
+| 13 | a size from a variable | `string s { maxLength = size }` | compile error - part of the signature | - |
+| 14 | in the body | `tag.maxLength = 9` on a parameter | compile error (D.311) | - |
+| 15 | a struct's field | `p.name.maxLength = 5` | compile error | - |
+
 ## Not built yet
 
-- 71.1c - maxLength on a field, a module variable, a parameter
 - 71.2d2 - a replacement pair held in a variable or a List, passed to toEncoding / asciiOnly
 - A text longer than an int holds, kept as pieces (D.293 - STR.010, FSMA)
 

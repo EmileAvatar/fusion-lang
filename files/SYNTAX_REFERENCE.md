@@ -1874,7 +1874,40 @@ settings separated by `,` or a new line) or later (`name.maxLength = 50`); read 
 limit of its own; 0 takes it away. In bytes (D.287 - `"ééé"` is 6); a size may have its unit: `8KB`, `64MB`, `1GB`
 (1024 based). The limit is the variable's (D.292); the text is checked where it lands - written past a limit set in
 the set-up block a compile error, else a CapacityError while running (D.288). Never above settings.toml's `[strings]
-maxLength` (D.294). For now on a local string; a field, module variable or parameter is 71.1c.
+maxLength` (D.294).
+
+#### On a field, a module variable and a parameter
+
+<!-- example: syntax_string_limit_held | task: 71.1c | folder: 03_strings -->
+```fusion
+string code = "" { maxLength = 8 }              // a module variable - set as main starts
+
+class Customer
+    public string name = "" { maxLength = 10 }  // every new Customer starts with it
+End class
+
+void function save(string tag { maxLength = 4 })   // the caller sees the limit
+    print("saved {tag}")
+End function
+
+void function main()
+    code = "AB12"
+    Customer ann = Customer()
+    Customer bob = Customer()
+    bob.name.maxLength = 20                     // this object only
+    bob.name = "Robert Tables"
+    print("{code} {ann.name.maxLength} {bob.name.maxLength} {bob.name}")   // AB12 10 20 Robert Tables
+    save("AB")
+    string tooLong = "ABCDEFG"
+    try
+        save(tooLong)                              // 7 bytes: a CapacityError as it arrives
+    catch CapacityError e
+        print("{e}")
+```
+The same settings on a module variable, a class field and a parameter (D.310, D.311). A field's set-up block gives
+every new object its limit; `bob.name.maxLength = 20` changes one object's; a copied object keeps them. A parameter's
+are written in its signature - numbers and `Encoding.X` only, shown by `--interface` and `--docs`; a written argument
+too long is a compile error, any other is checked as it arrives. A struct's field has no settings of its own.
 
 #### String operations (each returns a new string)
 

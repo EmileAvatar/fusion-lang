@@ -687,6 +687,20 @@ def load_program_file(main_file: str, config=None) -> Tuple[ProgramNode, List[st
 
 # ---------------------------------------------------------------------- module interfaces
 
+def settings_text(param) -> str:
+    """` { maxLength = 8 }` - a parameter's own settings, as written in its signature (71.1c, D.311)."""
+    shown = []
+    for s in getattr(param, 'settings', None) or []:
+        name = getattr(s.target, 'member', None) or getattr(s.target, 'name', '')
+        value = s.value
+        if isinstance(value, LiteralExpr):
+            text = str(value.value)
+        else:
+            text = f"Encoding.{getattr(value, 'member', '?')}"
+        shown.append(f'{name} = {text}')
+    return f" {{ {', '.join(shown)} }}" if shown else ''
+
+
 def type_text(type_node, own_module: str = '') -> str:
     """A type as Fusion source (`money.Price` is written `Price` inside module money)."""
     if isinstance(type_node, PrimitiveType):
@@ -760,7 +774,7 @@ def module_interface(module: Module) -> List[str]:
         else:
             params = []
             for p in decl.parameters:
-                text = f'{type_text(p.param_type, module.id)} {p.name}'
+                text = f'{type_text(p.param_type, module.id)} {p.name}{settings_text(p)}'
                 if getattr(p, 'is_readonly', False):
                     text = 'readonly ' + text            # only read, never changed (32.2e)
                 if getattr(p, 'kept', False):

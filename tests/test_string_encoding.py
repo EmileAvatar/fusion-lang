@@ -155,9 +155,9 @@ def test_bad_encodings(body, message):
     assert message in errors_of(main(body))
 
 
-def test_on_a_parameter_comes_later():
+def test_on_a_parameter_in_the_body():
     source = 'void function f(string p)\n    p.encoding = Encoding.ASCII\nEnd function\n' + main('f("a")')
-    assert 'encoding is set on a local string variable for now' in errors_of(source)
+    assert "A parameter's encoding is written in its signature" in errors_of(source)     # 71.1c, D.311
 
 
 def test_an_ascii_project_keeps_strings_ascii():

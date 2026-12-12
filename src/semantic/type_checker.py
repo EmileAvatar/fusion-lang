@@ -2291,6 +2291,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 [(p.name, p.param_type, p.default_value) for p in declaration.parameters],
                 func_name=func_name)
             node.callee_declaration = declaration
+            self.parameter_limits_at_call(node, declaration)      # string code { maxLength = 8 } (71.1c)
             return func_type.return_type
 
         if declaration is None and func_name in ('round', 'divide'):
@@ -2439,6 +2440,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         node.resolved_arguments = list(node.arguments) + defaults[actual_count:]
         # A direct call to a declared function - codegen reads its parameters from here
         node.callee_declaration = declaration
+        self.parameter_limits_at_call(node, declaration)          # string code { maxLength = 8 } (71.1c)
 
         # An interpolated string can only be print's own argument (Task 15.10)
         if func_name == 'print' and node.arguments and isinstance(node.arguments[0], InterpolatedStringExpr):
@@ -3508,6 +3510,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             if self.enum_field_assigned(node.target):          # EARTH.mass = 1.0 (47.3, D.190)
                 return
             self._check_member_assignment(node)
+            self.string_field_assigned(node)               # c.name = x - the field's own limit (71.1c)
         elif type(node.target).__name__ == 'SettingExpr':
             self.errors.append(SemanticError(
                 "Fusion.Settings is read only - it says how the app is built; an app keeps its own settings "

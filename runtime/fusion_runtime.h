@@ -619,6 +619,11 @@ static inline void fusion_str_set_limit(fusion_string* s, int limit, const char*
     if (limit > 0 && s->len > limit) { fusion_fail(FUSION_KIND_CapacityError, where, "the text takes %d bytes - more than the new maxLength of %d bytes", s->len, limit); return; }
     s->maxBytes = limit;
 }
+// string code { maxLength = 8 } - a parameter's own limit, the argument checked as it arrives (71.1c, D.311)
+static inline void fusion_param_limit(fusion_string* s, int limit, const char* name, const char* where) {
+    if (limit > 0 && s->len > limit) { fusion_fail(FUSION_KIND_CapacityError, where, "the text takes %d bytes - parameter '%s' holds at most %d bytes (maxLength)", s->len, name, limit); return; }
+    s->maxBytes = limit;
+}
 static inline int fusion_range_step(int step, const char* where) {
     if (step == 0) { fusion_fail(FUSION_KIND_RangeError, where, "a range's step can't be 0 - the loop would never end"); return 1; }
     return step;

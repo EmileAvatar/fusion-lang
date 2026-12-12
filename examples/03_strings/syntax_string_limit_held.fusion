@@ -1,0 +1,23 @@
+string code = "" { maxLength = 8 }              // a module variable - set as main starts
+
+class Customer
+    public string name = "" { maxLength = 10 }  // every new Customer starts with it
+End class
+
+void function save(string tag { maxLength = 4 })   // the caller sees the limit
+    print("saved {tag}")
+End function
+
+void function main()
+    code = "AB12"
+    Customer ann = Customer()
+    Customer bob = Customer()
+    bob.name.maxLength = 20                     // this object only
+    bob.name = "Robert Tables"
+    print("{code} {ann.name.maxLength} {bob.name.maxLength} {bob.name}")   // AB12 10 20 Robert Tables
+    save("AB")
+    string tooLong = "ABCDEFG"
+    try
+        save(tooLong)                              // 7 bytes: a CapacityError as it arrives
+    catch CapacityError e
+        print("{e}")

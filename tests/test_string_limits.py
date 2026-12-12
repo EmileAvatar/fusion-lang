@@ -145,14 +145,14 @@ def test_bad_limits(body, message):
     assert message in errors_of(main(body))
 
 
-def test_on_a_parameter_comes_later():
+def test_on_a_parameter_in_the_body():           # written in its signature (71.1c, D.311)
     source = 'void function f(string p)\n    p.maxLength = 5\nEnd function\n' + main('f("a")')
-    assert 'maxLength is set on a local string variable for now' in errors_of(source)
+    assert "A parameter's maxLength is written in its signature" in errors_of(source)
 
 
-def test_on_a_field_comes_later():
+def test_on_a_struct_field():                   # a class's field has its own (71.1c); a struct's not
     source = 'struct Box\n    string label\n' + main('Box b = Box("a")\nb.label.maxLength = 5')
-    assert 'maxLength is set on a local string variable for now' in errors_of(source)
+    assert 'not on b.label' in errors_of(source)
 
 
 def test_an_unknown_setting_in_the_list():

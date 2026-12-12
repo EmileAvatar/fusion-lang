@@ -520,8 +520,11 @@ then each point is decided and solved completely. One line per section and per l
 		running: a CapacityError, the old text stays) - `s[i] = c` too (and for fixed(n)); never above settings.toml's
 		maxLength (D.294); only a marked local pays; sizes with KB / MB / GB, 1024 based (D.286, D.297);
 		files/Strings.md truth tables, tests/test_string_limits.py
-	[ ] 71.1c `name.maxLength` on a class or struct field, a module variable and a parameter - the field's limit kept
-		by its object (on local string variables only in 71.1b)
+	[DONE] 71.1c Settings where text is held (D.310, D.311): a class field - its set-up block gives every new object the
+		limit, `c.name.maxLength = 20` one object's, a copy keeps them; a module variable - its set-up block (applied as
+		main starts) or later; a parameter - in its signature `string tag { maxLength = 4 }` (written values; a written
+		argument too long a compile error, else checked as it arrives; --interface / --docs show it); a struct's field has
+		none; a function with a string limit can fail (its callers check); tests/test_string_limits_held.py
 	[DONE] 71.2 `default enum` (D.295): one value marked default - the value when none is given (a variable, a field, an
 		array slot); null written a compile error, a null test a warning. The built-in `default enum Encoding { ASCII,
 		default UTF8, UTF16 }` (added when used) and `name.encoding` - in the set-up block or later, read back (the

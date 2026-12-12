@@ -133,8 +133,8 @@
 
     <main class="content">
       <h1>A string&#x27;s own limit: name.maxLength</h1>
-      <div class="pager"><a class="button" href="syntax_string_library.html">&#8249; String library: inspect, search, extract, change, pad, number bases, formatting, compare, mask</a><a class="button next" href="syntax_string_operations.html">String operations (each returns a new string) &#8250;</a></div>
-      <p>A string&#x27;s settings are properties on the string itself (D.285, D.291): in its set-up block (<code>{ maxLength = 50 }</code>, settings separated by <code>,</code> or a new line) or later (<code>name.maxLength = 50</code>); read back by the same name - 0 when it has no limit of its own; 0 takes it away. In bytes (D.287 - <code>&quot;ééé&quot;</code> is 6); a size may have its unit: <code>8KB</code>, <code>64MB</code>, <code>1GB</code> (1024 based). The limit is the variable&#x27;s (D.292); the text is checked where it lands - written past a limit set in the set-up block a compile error, else a CapacityError while running (D.288). Never above settings.toml&#x27;s <code>[strings] maxLength</code> (D.294). For now on a local string; a field, module variable or parameter is 71.1c.</p>
+      <div class="pager"><a class="button" href="syntax_string_library.html">&#8249; String library: inspect, search, extract, change, pad, number bases, formatting, compare, mask</a><a class="button next" href="syntax_string_limit_held.html">On a field, a module variable and a parameter &#8250;</a></div>
+      <p>A string&#x27;s settings are properties on the string itself (D.285, D.291): in its set-up block (<code>{ maxLength = 50 }</code>, settings separated by <code>,</code> or a new line) or later (<code>name.maxLength = 50</code>); read back by the same name - 0 when it has no limit of its own; 0 takes it away. In bytes (D.287 - <code>&quot;ééé&quot;</code> is 6); a size may have its unit: <code>8KB</code>, <code>64MB</code>, <code>1GB</code> (1024 based). The limit is the variable&#x27;s (D.292); the text is checked where it lands - written past a limit set in the set-up block a compile error, else a CapacityError while running (D.288). Never above settings.toml&#x27;s <code>[strings] maxLength</code> (D.294).</p>
       <div class="example">
         <div class="example-title">examples/03_strings/syntax_string_limit.fusion</div>
 <pre class="fusion"><code><span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
@@ -158,7 +158,7 @@ Bobby
 8192</div>
       <h2>Lessons it uses</h2>
       <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../try-catch.html">Fusion try / catch</a></p>
-      <div class="pager"><a class="button" href="syntax_string_library.html">&#8249; String library: inspect, search, extract, change, pad, number bases, formatting, compare, mask</a><a class="button next" href="syntax_string_operations.html">String operations (each returns a new string) &#8250;</a></div>
+      <div class="pager"><a class="button" href="syntax_string_library.html">&#8249; String library: inspect, search, extract, change, pad, number bases, formatting, compare, mask</a><a class="button next" href="syntax_string_limit_held.html">On a field, a module variable and a parameter &#8250;</a></div>
     </main>
 
   </div>
