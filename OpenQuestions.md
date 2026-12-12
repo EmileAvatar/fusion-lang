@@ -30,6 +30,7 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
+Earlier: Q.167 (a limit in characters, one way to see a string's size - characters by default, a SizeUnit enum on each string, bytes for strict sizes; the most bytes a character takes: ASCII 1, UTF-8 / UTF-16 / UTF-32 4) answered 2026-12-12: Decisions.md D.312, D.313 (research: files/Research/Strings/String_size_and_limits.md).
 Earlier: Q.166 (a string in single quotes too - A: one character a char, two or more a string; more than one into a char an error) answered 2026-12-11: Decisions.md D.305.
 Earlier: Q.162-Q.165 (Task 71.2 - byteSize and toBytes(encoding), an EncodingError going up as usual; leftBytes / charsThatFit; toEncoding - an error, or the replacements written as pairs 'ë':'e', asciiOnly takes them too; fitsIn and isText(encoding)) answered 2026-12-11: Decisions.md D.299-D.302.
 Earlier: Q.159-Q.161 (Task 71 - the struct A, 24 bytes, settings.toml's maxLength the ceiling code never passes; a default enum never null, = null an error; enums extended, the code checks the parent's own values, sealed enum) answered 2026-12-11: Decisions.md D.294-D.296.
@@ -86,6 +87,6 @@ namespaces) answered 2026-11-12: Decisions.md D.136, FEATURES Task 57. Q.014 (a 
 parameter mark) answered 2026-11-14: no mark - every object may be null (D.138, D.117). Q.001-Q.012
 answered 2026-11-07: Decisions.md D.103, D.113-D.124, the Decisions.md status PARTIAL; FEATURES
 48.10-48.12, 50.4, 51.5, 52.6-52.7, 42.29, Task 53 (the Core language and the name). Q.015-Q.020
-(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.167.
+(arrays) answered 2026-11-14/15: D.141-D.147. Next question: Q.168.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

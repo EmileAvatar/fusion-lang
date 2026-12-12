@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Characters or bytes: name.unit - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-and-power.html">+=, ++ and ** power</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <details>
+        <summary><a href="../../if-else.html">Fusion If...Else</a></summary>
+        <a href="../../if-else-if-else-if-else.html">if, else if, else</a>
+        <a href="../../if-else-elif.html">elif</a>
+      </details>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-switch-default-and-guards.html">switch, default and guards</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <a href="../../doc-comments.html">Fusion Doc Comments</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../properties.html">Fusion Properties</a>
+      <a href="../../events.html">Fusion Events</a>
+      <a href="../../annotations.html">Fusion Annotations</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a class="active" href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>Characters or bytes: name.unit</h1>
+      <div class="pager"><a class="button" href="syntax_string_put.html">&#8249; Changing a character: s[i] = c</a><a class="button next" href="syntax_strings.html">Strings (values, freed automatically) &#8250;</a></div>
+      <p>A string&#x27;s size counts characters by default (D.312) - <code>maxLength = 5</code> is 5 characters, as <code>len</code> counts them; the bytes grow as the text needs. <code>unit = SizeUnit.Bytes</code> counts bytes instead - for strict sizes (memory, files, protocols, databases, C). <code>name.maxChars</code> and <code>name.maxBytes</code> (read only, D.314) show the limit in both units: the most bytes a character takes is 1 in ASCII, 4 in UTF-8 (D.313) - so 5 characters may take 20 bytes, and 6 bytes surely hold 1 character (more when they are smaller). <code>[strings] sizeUnit = &quot;bytes&quot;</code> makes bytes the project&#x27;s default; <code>[strings] maxLength</code> and <code>fixed(n) string</code> count in it.</p>
+      <div class="example">
+        <div class="example-title">examples/03_strings/syntax_string_size_unit.fusion</div>
+<pre class="fusion"><code><span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">string</span> name = <span class="str">&quot;&quot;</span> { maxLength = <span class="num">5</span> }      <span class="com">// 5 characters - the bytes grow as the text needs</span>
+    name = <span class="str">&quot;Zo\u00eb&quot;</span>                       <span class="com">// 3 characters, 4 bytes</span>
+    <span class="fn">print</span>(<span class="str">&quot;{name}: {name.maxLength} {name.unit} - up to {name.maxBytes} bytes&quot;</span>)   <span class="com">// Zo\u00eb: 5 Characters - up to 20 bytes</span>
+    <span class="type">string</span> code = <span class="str">&quot;&quot;</span> { maxLength = <span class="num">6</span>, unit = <span class="type">SizeUnit</span>.<span class="type">Bytes</span> }   <span class="com">// 6 bytes - a strict size</span>
+    code = <span class="str">&quot;\u00e9\u00e9\u00e9&quot;</span>                 <span class="com">// 3 characters, 6 bytes - fits</span>
+    <span class="fn">print</span>(<span class="str">&quot;{code}: {code.maxLength} {code.unit} - surely holds {code.maxChars}&quot;</span>)   <span class="com">// 6 Bytes - surely holds 1</span>
+    <span class="type">string</span> more = code + <span class="str">&quot;!&quot;</span>
+    <span class="kw">try</span>
+        code = more                         <span class="com">// 7 bytes: a CapacityError</span>
+    <span class="kw">catch</span> <span class="type">CapacityError</span> e
+        <span class="fn">print</span>(<span class="str">&quot;{e}&quot;</span>)</code></pre>
+      </div>
+      <div class="example-output">Zoë: 5 Characters - up to 20 bytes
+ééé: 6 Bytes - surely holds 1
+the text takes 7 bytes - this string holds at most 6 bytes (maxLength)</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../try-catch.html">Fusion try / catch</a></p>
+      <div class="pager"><a class="button" href="syntax_string_put.html">&#8249; Changing a character: s[i] = c</a><a class="button next" href="syntax_strings.html">Strings (values, freed automatically) &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

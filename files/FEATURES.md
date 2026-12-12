@@ -280,6 +280,8 @@ then each point is decided and solved completely. One line per section and per l
 		as numbered boxes, pointers, the OS and system calls; a C string ends at a zero and knows no length - Heartbleed.
 		Fusion: close to the hardware, a string a struct knowing its size and encoding (D.293, D.294), every index
 		checked; a huge text split into pieces (71.5); C the meeting point of languages (L-interop) - for the courses
+	[DONE] R9.9 A string's size and limits in other languages (user, 2026-12-12 - for Q.167, 71.1d -
+		files/Research/Strings/String_size_and_limits.md): bytes / code points / graphemes; name the unit (Swift, Oracle)
 
 #### R10 Money and decimals: COBOL and other languages - for Task 47 (47.2, 47.6) (user, 2026-11-23) [ ] [index](#index)
 	Findings: [files/Research/Money/Money.md](Research/Money/Money.md) (2026-11-24) - the preference holds; new: the steps
@@ -525,6 +527,13 @@ then each point is decided and solved completely. One line per section and per l
 		main starts) or later; a parameter - in its signature `string tag { maxLength = 4 }` (written values; a written
 		argument too long a compile error, else checked as it arrives; --interface / --docs show it); a struct's field has
 		none; a function with a string limit can fail (its callers check); tests/test_string_limits_held.py
+	[DONE] 71.1d A string's size in characters by default (Q.167, D.312-D.314): `default enum SizeUnit { default
+		Characters, Bytes }`, a `unit` byte in the struct (still 24 bytes; `maxBytes` now `maxSize`); `maxLength = 10`
+		10 characters, `unit = SizeUnit.Bytes` for strict sizes (written beside it, applied first; set later, the text
+		rechecked); `name.maxChars` / `name.maxBytes` read only - the most bytes a character takes ASCII 1, UTF-8 4
+		(D.313); `[strings] sizeUnit = "characters"` - its maxLength and `fixed(n) string` count in it, a string's own
+		limit compared with it as bytes; Encoding.UTF32 reserved; a class field's set-up takes `,` as a local's;
+		tests/test_string_size_unit.py
 	[DONE] 71.2 `default enum` (D.295): one value marked default - the value when none is given (a variable, a field, an
 		array slot); null written a compile error, a null test a warning. The built-in `default enum Encoding { ASCII,
 		default UTF8, UTF16 }` (added when used) and `name.encoding` - in the set-up block or later, read back (the

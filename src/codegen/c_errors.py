@@ -586,6 +586,7 @@ class ErrorsMixin:
         if isinstance(node, ThrowStmt) or getattr(node, 'raises', False):
             return True    # throw, or `return Error(...)` in any function (Task 26.7)
         if getattr(node, 'string_limit_set', False) or getattr(node, 'string_encoding_set', False) \
+                or getattr(node, 'string_unit_set', False) \
                 or getattr(node, 'string_limit', 'reset') != 'reset':
             return True    # a string's own maxLength / encoding - a CapacityError, an EncodingError (71.1b, 71.1c)
         if type(node).__name__ == 'AssertStmt' and node.decided is None                 and getattr(self, 'build_mode', 'debug') != 'release':

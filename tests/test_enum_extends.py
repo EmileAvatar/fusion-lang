@@ -102,7 +102,7 @@ def test_a_child_of_encoding():
 
 def test_its_own_value_given_to_a_string_helper_is_an_encoding_error():
     assert run('Encoding plain = MyEncoding.LATIN1\n' + catching('int n = "ab".byteSize(plain)'), MINE) == [
-        "encoding value 3 is not one of Fusion's (ASCII, UTF8, UTF16) - it comes from an enum extending Encoding"]
+        "encoding value 4 is not one of Fusion's (ASCII, UTF8, UTF16, UTF32) - it comes from an enum extending Encoding"]
 
 
 def test_its_parents_values_still_work():
@@ -113,7 +113,7 @@ def test_a_string_held_in_it():
     assert "MyEncoding.LATIN1 is not one of Fusion's encodings" in errors_of(
         MINE + main('string a = "" { encoding = MyEncoding.LATIN1 }'))
     assert run('MyEncoding mine = MyEncoding.LATIN1\nstring c = "x"\n' + catching('c.encoding = mine'), MINE)[0].startswith(
-        'encoding value 3')
+        'encoding value 4')
 
 
 def test_sealed_needs_enum_after_it():

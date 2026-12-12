@@ -105,10 +105,11 @@ class EncodingHelpersMixin:
                       'toBytes': f'fusion_{prefix}_toBytesIn', 'fitsIn': f'fusion_{prefix}_fitsIn',
                       'isText': 'fusion_bytes_isTextIn'}[func_name]
         own = None                                          # the string's own encoding, when it has one
-        if len(args) == 1 and isinstance(args[0], IdentifierExpr):
-            held = self.symbol_table.lookup(args[0].name)
-            if getattr(getattr(held, 'declaration', None), 'string_limited', False):
-                own = args[0]
+        if len(args) == 1 and self.has_own_settings(args[0]):   # a local, module variable, field, parameter (71.1c)
+            own = args[0]
+        if len(args) == 2 and getattr(args[1], 'member', None) == 'UTF32':
+            self.errors.append(SemanticError("UTF32 is reserved - text is ASCII, UTF8 or UTF16 for now (D.313)",
+                                             args[1].location))
         node.encoding_call = (c_function, own, result)
         node.resolved_arguments = list(args)
         node.inferred_type = PrimitiveType(location=node.location, name=result)
@@ -142,9 +143,9 @@ class EncodingHelpersMixin:
                     self.errors.append(SemanticError(
                         "Argument 2 to 'toEncoding': an Encoding - Encoding.ASCII or Encoding.UTF8", target.location))
                 written = target.member if isinstance(target, EnumValueExpr) else None
-                if written == 'UTF16':
-                    self.errors.append(SemanticError("UTF16 is reserved - a string is UTF8 or ASCII for now (71.2)",
-                                                     target.location))
+                if written in ('UTF16', 'UTF32'):
+                    self.errors.append(SemanticError(f"{written} is reserved - a string is UTF8 or ASCII for now "
+                                                     f"(71.2, D.313)", target.location))
         elif rest and not _is_pair(rest[0]):
             fallback, rest = rest[0], rest[1:]
             if getattr(self.visit(fallback), 'name', None) != 'char':

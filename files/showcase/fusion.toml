@@ -53,9 +53,11 @@ minNameLength = 3
 [strings]
 # [built] utf-8 or ascii; [designed] utf-16 / utf-32
 encoding = "utf-8"
-# [built] "max" = no limit; a number of bytes (D.290) = a longer string is a StringTooLongError - the ceiling
+# [built] "max" = no limit; a number (in sizeUnit) = a longer string is a StringTooLongError - the ceiling
 # for every string's own maxLength (D.294)
 maxLength = "max"
+# [built] What a string's size counts: "characters" (default, as len counts) | "bytes" - for strict sizes (71.1d, D.312)
+sizeUnit = "characters"
 # [built] A string is never null (D.138): s = null is an error - true: s becomes "" (Task 52.12)
 nullBecomesEmpty = false
 # [built] string b = a: "copy" (default) | "move" - owned as a List is, b = a hands it over, byVal a copies; needs

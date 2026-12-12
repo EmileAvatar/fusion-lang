@@ -259,7 +259,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             [d for d in program.declarations if isinstance(d, EnumDecl)]))
         # A program extending Encoding (71.3): every Encoding given to a string helper is checked to be Fusion's own
         self.encoding_extended = any(isinstance(d, EnumDecl) and d.name == 'Encoding' and getattr(d, 'children', None)
-                                     for d in program.declarations)
+                                     for d in program.declarations) or getattr(program, 'uses_utf32', False)   # reserved (71.1d)
 
         # Lists' types and prototypes go here, before the structs (they may hold each
         # other) - inserted at the end, once every list type is known (Task 18.5.1)
@@ -396,8 +396,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         elif limit is not None:                         # name = value - checked against name.maxLength (D.288)
             free = 'fusion_str_free(&fusion_r);' if hasattr(self, 'is_fresh') and self.is_fresh(node) else ''
             held = self.visit(limit)
-            code = self.checked_code(f'fusion_limited_str({code}, ({held}).maxBytes, ({held}).encoding, '
-                                     f'{self._where(node)})', 'fusion_string', free)
+            code = self.checked_code(f'fusion_limited_str({code}, ({held}).maxSize, ({held}).encoding, '
+                                     f'({held}).unit, {self._where(node)})', 'fusion_string', free)
         check = getattr(node, 'fixed_check', None)
         if check is not None:                           # stored where fixed(n) is written (47.5, D.202)
             kind, limit, collection = check
@@ -461,6 +461,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             self.emit('#define FUSION_ASCII 1  // [strings] encoding = "ascii" (Task 18.3.2b)')
         if getattr(self, 'max_length', None) is not None:
             self.emit(f'#define FUSION_MAX_LENGTH {self.max_length}  // [strings] maxLength (18.3.4b)')
+        if getattr(self, 'size_unit', 'characters') == 'bytes':
+            self.emit('#define FUSION_SIZE_BYTES 1  // [strings] sizeUnit = "bytes" (71.1d, D.312)')
         if getattr(self, 'wait_at_exit', False):
             self.emit('#define FUSION_WAIT_AT_EXIT 1  // [build] waitAtExit = true')
         if getattr(self, 'max_trace_lines', 64) != 64:
@@ -2099,7 +2101,11 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         if getattr(node, 'length_call', None) is not None:
             return self.visit(node.length_call)       # x.length, x.len (Task 30.8)
         if getattr(node, 'string_max', None) is not None:     # name.maxLength - its own limit, 0 none (71.1b)
-            return f'({self.visit(node.object)}).maxBytes' if node.string_max == 'own' else '0'
+            if node.string_max == 'none':
+                return 'FUSION_DEFAULT_UNIT' if node.member == 'unit' else '0'
+            held = self.visit(node.object)
+            return {'maxLength': f'({held}).maxSize', 'unit': f'fusion_str_unit({held})',      # 71.1d (D.312, D.314)
+                    'maxChars': f'fusion_str_maxChars({held})', 'maxBytes': f'fusion_str_maxBytes({held})'}[node.member]
         if getattr(node, 'string_encoding', None) is not None:  # name.encoding - its own, else the project's (71.2)
             return f'fusion_str_encoding({self.visit(node.object)})' if node.string_encoding == 'own' \
                 else 'FUSION_DEFAULT_ENCODING'
@@ -2309,6 +2315,10 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             self.emit_line(self.checked_code(f'fusion_str_set_encoding(&{self.visit(node.target.object)}, '
                                              f'{self.visit(node.value)}, {self._where(node)})', None))
             return ''
+        if getattr(node, 'string_unit_set', False):      # name.unit = SizeUnit.Bytes - checked (71.1d, D.312)
+            self.emit_line(self.checked_code(f'fusion_str_set_unit(&{self.visit(node.target.object)}, '
+                                             f'{self.visit(node.value)}, {self._where(node)})', None))
+            return ''
         if getattr(node, 'string_limit_set', False) and getattr(node, 'from_signature', None):
             # string code { maxLength = 8 } - the argument checked as it arrives (71.1c, D.311)
             self.emit_line(self.checked_code(f'fusion_param_limit(&{self.visit(node.target.object)}, '
@@ -2339,10 +2349,13 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         if isinstance(node.target, IndexExpr) and self._is_string(node.target.array):
             text = node.target.array
             text_code = self.list_lvalue(text) if self.goes_through_list(text) else self.visit(text)
-            limit = getattr(node, 'put_limit', None) or 0       # maxLength / fixed(n) (71.1b)
+            limit = getattr(node, 'put_limit', None) or 0       # maxLength / fixed(n), in bytes only (71.1b, 71.1d)
             encoding = 0
             if limit == 'own':                                  # and its encoding (71.2)
-                limit, encoding = f'({text_code}).maxBytes', f'({text_code}).encoding'
+                limit, encoding = f'(fusion_str_unit({text_code}) == 1 ? ({text_code}).maxSize : 0)', \
+                    f'({text_code}).encoding'
+            elif getattr(self, 'size_unit', 'characters') != 'bytes':
+                limit = 0                                       # fixed(n) in characters: one for one keeps the count
             put = (f'fusion_str_put(&{text_code}, {self.visit(node.target.index)}, '
                    f'{self.visit(node.value)}, {limit}, {encoding}, {self._where(node)})')
             self.emit_line(self.checked_code(put, None))

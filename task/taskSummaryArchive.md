@@ -8612,3 +8612,14 @@ closed - a warning (D.282); the IDE shows a parameter's type and name where no d
 - Parameter: `string code { maxLength = 8 }` in the signature - the argument checked at the call (written: compile error; else CapacityError); --interface / --docs show it
 - Tests both ways, Strings.md truth table rows, spec 032, ebnf (parameter set-up), SYNTAX_REFERENCE example
 
+## Sub-task 71.1d (done 2026-12-12) - a string's size in characters by default
+Settings: adds `[strings] sizeUnit = "characters" | "bytes"` (default characters - name to confirm); `[strings] encoding` stays (default utf-8); `[strings] maxLength` counts in sizeUnit
+- The most bytes one character takes (the user, 2026-12-12): ASCII 1, UTF-8 4, UTF-16 4, UTF-32 4 - a character is a code point, as `len` counts; nothing Fusion holds needs more than 4
+- The unit an enum: `default enum SizeUnit { default Characters, Bytes }` (built in, added when used - as Encoding); a byte `unit` in the string struct, after `encoding` - still 24 bytes
+- Characters (default): `maxLength = 10` - at most 10 characters; the bytes grow as the text needs; where memory is reserved (`fixed(n)`, the ceiling) the most it can take: 10 x the encoding's most (ASCII 10, UTF-8 40 bytes)
+- Bytes - for strict sizes (memory, files, protocols, C): `{ maxLength = 10, unit = SizeUnit.Bytes }`; the characters it surely holds shown from the encoding: 10 / its most - ASCII 10, UTF-8 2 (more fit when they are smaller - checked in bytes)
+- The check: Characters - `chars > limit`, Bytes - `len > limit`; both kept in the struct, so equally cheap; messages say "characters" or "bytes"
+- Internally bytes as now: the struct's `maxBytes` becomes `maxSize` (in its unit)
+- Encoding gets UTF32 (reserved, as UTF16 - value 3, after UTF16)
+- Replaces: D.287 (bytes only), D.290 (bytes everywhere) - the developer's unit becomes characters; built 71.1a-c follow (tests, messages, Strings.md truth tables, spec 032)
+- Tests both ways, truth table in Strings.md (with the sizes table), SYNTAX_REFERENCE example, fusionSettings.xml + project_config, spec 001 / 032, ebnf, showcase, FeatureTree, Decisions

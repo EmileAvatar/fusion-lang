@@ -29,9 +29,9 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
 
 **Length (Task 18.3.4b, user decisions 2026-10-09):**
 - Strings grow as large as the machine allows - no limit by default (`[strings] maxLength = "max"`)
-- A project for a memory-constrained device or app can set a number of **bytes** (D.290, Task 71 - was characters):
-  ASCII takes 1 byte a character; UTF-8 1 for English letters, 2 for most accented, Greek, Cyrillic, Arabic and Hebrew,
-  3 for most others (Chinese, Japanese, Hindi, the euro sign), 4 for emoji
+- A project for a memory-constrained device or app can set a number - in `[strings] sizeUnit`, **characters** unless
+  set to bytes (D.312, 71.1d): a character takes 1 byte in ASCII, 1 to 4 in UTF-8 (D.313 - English letters 1, most
+  accented, Greek, Cyrillic, Arabic and Hebrew 2, most others 3 - Chinese, Japanese, Hindi, the euro sign - emoji 4)
 - It is the ceiling for every string: a string's own limit can never go past it (D.294)
 - A string longer than that is always an **error**, never cut:
   - a compile error for text written in the source
@@ -47,8 +47,14 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
   - in its set-up block: `string name = "" { maxLength = 50 }` - settings separated by `,` or a new line
   - or later: `name.maxLength = 50`
   - read back: `name.maxLength` - 0 when it has no limit of its own
-- In bytes, as every size of a string (D.287, D.290); a size may have its unit, right after the number: `8KB`, `64MB`,
-  `1GB` (1024 based - D.286, D.297)
+- In characters by default, as `len` counts them (D.312); in bytes when asked - `{ maxLength = 10, unit = SizeUnit.Bytes }`
+  or `name.unit = SizeUnit.Bytes` - for strict sizes (memory, files, protocols, databases, C); a size may have its unit,
+  right after the number: `8KB`, `64MB`, `1GB` (1024 based - D.286, D.297)
+- Seen in both units, read only (D.314): `name.maxChars` (the characters it surely holds) and `name.maxBytes` (the most
+  bytes it may take) - 10 characters in UTF-8: 10 and 40; 10 bytes: 2 and 10 (the most bytes a character takes: ASCII 1,
+  UTF-8 / UTF-16 / UTF-32 4 - D.313)
+- `SizeUnit` is a built-in `default enum SizeUnit { default Characters, Bytes }` (added when used); `name.unit` reads the
+  string's, the project's `[strings] sizeUnit` when it has none of its own; written beside maxLength it applies first
 - The limit is the variable's (D.292): `string copy = name` has none; `b = a` keeps b's limit, not a's
 - Checked where the text lands (D.288) - never cut:
   - a written text past a limit set in the set-up block: a compile error
@@ -63,7 +69,8 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
   every new object starts with it, `c.name.maxLength = 20` changes that object's); a parameter, in its signature
   (`void save(string tag { maxLength = 4 })` - written values, the argument checked as it arrives, shown by --interface and
   --docs); a struct's field has none of its own
-- The struct holds it: `fusion_string { len, chars, maxBytes, owned, encoding, data }` - 24 bytes (D.294, 71.1a)
+- The struct holds it: `fusion_string { len, chars, maxSize, owned, encoding, unit, data }` - 24 bytes (D.294, 71.1a,
+  71.1d)
 
 #### A string's own encoding: `name.encoding`
 

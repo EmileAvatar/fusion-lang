@@ -23,7 +23,7 @@ PASSING_WORDS = {'byVal': True, 'byValue': True, 'byRef': False}
 SIZE_UNITS = {'KB': 1024, 'MB': 1024 ** 2, 'GB': 1024 ** 3}
 
 # A string's settings - properties on the string itself (71.1b, 71.2 - D.285, D.291)
-STRING_SETTINGS = ('maxLength', 'encoding')
+STRING_SETTINGS = ('maxLength', 'encoding', 'unit')        # a string's own (71.1b, 71.2, 71.1d)
 
 # What may follow `f()?` when the `?` only marks the call (Task 67.3): the expression ends there
 _AFTER_FAIL_MARK = (TokenType.NEWLINE, TokenType.EOF, TokenType.RPAREN, TokenType.RBRACKET,
@@ -3460,7 +3460,9 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             item.is_private = written is not True and written not in ('internal', 'protected')
             # Form B: a block right after a field's value sets it up further (32.2c, 32.2d)
             item.setup = None
-            if item.default_value is not None and (self.check(TokenType.LBRACE) or (
+            if item.default_value is not None and self._string_settings_next(item.field_type):
+                item.setup = self._string_settings()     # { maxLength = 10, unit = ... } - as on a local (71.1c)
+            elif item.default_value is not None and (self.check(TokenType.LBRACE) or (
                     self.check(TokenType.NEWLINE) and self.peek(1).type == TokenType.INDENT)):
                 item.setup = self._setup_block(True)
             if not is_static:
@@ -3636,9 +3638,12 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             if getattr(f, 'setup', None) is not None:
                 setup = copy.deepcopy(f.setup)
                 if isinstance(f.field_type, PrimitiveType) and f.field_type.name == 'string':
+                    units = [s for s in setup.statements if getattr(s, 'target', None) is not None
+                             and getattr(s.target, 'name', None) == 'unit']
+                    setup.statements = units + [s for s in setup.statements if s not in units]   # unit first (71.1d)
                     for s in setup.statements:   # { maxLength = 50 } - this object's name.maxLength (71.1c, D.310)
                         if isinstance(s, AssignmentStmt) and isinstance(s.target, IdentifierExpr) \
-                                and s.target.name in ('maxLength', 'encoding'):
+                                and s.target.name in STRING_SETTINGS:
                             where = s.target.location
                             s.target = MemberExpr(location=where, object=IdentifierExpr(location=where, name=f.name),
                                                   member=s.target.name)

@@ -41,7 +41,7 @@ def test_a_field_starts_with_its_limit():
 def test_a_field_past_its_limit():
     out = run('Customer c = Customer()\nc.name = "Ann"\n' + catching('c.name = "Annabelle Smith"', 'print(c.name)'),
               CUSTOMER)
-    assert out == ['the text takes 15 bytes - this string holds at most 10 bytes (maxLength)', 'Ann']
+    assert out == ['the text takes 15 characters - this string holds at most 10 characters (maxLength)', 'Ann']
 
 
 def test_one_objects_limit_changed():
@@ -54,13 +54,13 @@ def test_a_field_set_in_a_method():
     top = ('class Tag\n    public string text = "" { maxLength = 3 }\n'
            '    public void function put(string t)\n        text = t\n    End function\nEnd class\n')
     out = run('Tag t = Tag()\nt.put("abc")\n' + catching('t.put("abcd")', 'print(t.text)'), top)
-    assert out == ['the text takes 4 bytes - this string holds at most 3 bytes (maxLength)', 'abc']
+    assert out == ['the text takes 4 characters - this string holds at most 3 characters (maxLength)', 'abc']
 
 
 def test_a_field_set_later_without_a_setup_block():
     top = 'class Note\n    public string text = ""\nEnd class\n'
     out = run('Note n = Note()\nn.text.maxLength = 2\n' + catching('n.text = "abc"'), top)
-    assert out == ['the text takes 3 bytes - this string holds at most 2 bytes (maxLength)']
+    assert out == ['the text takes 3 characters - this string holds at most 2 characters (maxLength)']
 
 
 def test_a_field_with_its_encoding():
@@ -91,20 +91,20 @@ def test_a_module_variable_in_its_setup_block():
     out = run('code = "AB12"\nprint("{code} {code.maxLength}")\nstring t = "ABCDEFGHIJ"\n'
               + catching('code = t', 'print(code)'),
               'string code = "" { maxLength = 8 }\n')
-    assert out == ['AB12 8', 'the text takes 10 bytes - this string holds at most 8 bytes (maxLength)', 'AB12']
+    assert out == ['AB12 8', 'the text takes 10 characters - this string holds at most 8 characters (maxLength)', 'AB12']
 
 
 def test_a_module_variable_set_later():
     out = run('code.maxLength = 3\n' + catching('code = "ABCD"'), 'string code = ""\n')
-    assert out == ['the text takes 4 bytes - this string holds at most 3 bytes (maxLength)']
+    assert out == ['the text takes 4 characters - this string holds at most 3 characters (maxLength)']
 
 
 def test_a_module_variable_written_too_long():
-    assert '"TOOLONGTEXT" takes 11 bytes' in errors_of('string code = "TOOLONGTEXT" { maxLength = 8 }\n' + main('print(code)'))
+    assert '"TOOLONGTEXT" takes 11 characters' in errors_of('string code = "TOOLONGTEXT" { maxLength = 8 }\n' + main('print(code)'))
 
 
 def test_a_module_variable_written_later_too_long():
-    assert '"ABCDEFGHIJ" takes 10 bytes' in errors_of('string code = "" { maxLength = 8 }\n' + main('code = "ABCDEFGHIJ"'))
+    assert '"ABCDEFGHIJ" takes 10 characters' in errors_of('string code = "" { maxLength = 8 }\n' + main('code = "ABCDEFGHIJ"'))
 
 
 # ---- a parameter ----
@@ -116,18 +116,18 @@ def test_a_parameter_within_its_limit():
 
 def test_a_parameter_past_its_limit_while_running():
     out = run('string t = "ABCDEFG"\n' + catching('save(t)', 'print("on")'), function('save(string tag { maxLength = 4 })'))
-    assert out == ["the text takes 7 bytes - parameter 'tag' holds at most 4 bytes (maxLength)", 'on']
+    assert out == ["the text takes 7 characters - parameter 'tag' holds at most 4 characters (maxLength)", 'on']
 
 
 def test_a_parameter_written_too_long():
-    assert "\"ABCDEFGHIJ\" takes 10 bytes - parameter 'tag' holds at most 4 bytes" in errors_of(
+    assert "\"ABCDEFGHIJ\" takes 10 characters - parameter 'tag' holds at most 4 characters" in errors_of(
         function('save(string tag { maxLength = 4 })') + main('save("ABCDEFGHIJ")'))
 
 
 def test_a_parameter_given_a_new_value_in_the_function():
     body = 'string t = "ABCDEFG"\ntry\n    tag = t\ncatch CapacityError e\n    print("{e}")'
     out = run('save("AB")', function('save(string tag { maxLength = 4 })', body))
-    assert out == ['the text takes 7 bytes - this string holds at most 4 bytes (maxLength)']
+    assert out == ['the text takes 7 characters - this string holds at most 4 characters (maxLength)']
 
 
 def test_a_parameter_with_a_default_value():
@@ -144,7 +144,7 @@ def test_a_method_parameter_written_too_long():
     top = ('class Box\n    public string label = ""\n'
            '    public void function rename(string to { maxLength = 3 })\n        label = to\n    End function\n'
            'End class\n')
-    assert "\"ABCD\" takes 4 bytes - parameter 'to' holds at most 3 bytes" in errors_of(top + main('Box b = Box()\nb.rename("ABCD")'))
+    assert "\"ABCD\" takes 4 characters - parameter 'to' holds at most 3 characters" in errors_of(top + main('Box b = Box()\nb.rename("ABCD")'))
 
 
 def test_the_caller_sees_no_limit():               # the text moves freely (D.292)

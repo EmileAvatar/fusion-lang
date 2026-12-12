@@ -72,7 +72,7 @@ def test_leak_check_catches_a_double_free():
 
 def test_runtime_is_in_every_program():
     c_code = generate_c(main('int x = 1'))
-    assert ('typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } '
+    assert ('typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } '
             'fusion_string;') in c_code      # one struct for every string, the text last (Task 71, D.294)
 
 
@@ -580,18 +580,28 @@ def test_a_longer_string_is_a_run_time_error_never_a_cut(statement):
     code, out, err = run_with_limit(ECHO + NOTE + main(f'print("before")\n{statement}\nprint("after")'), 10)
     assert code == 1 and out == ["before"]
     assert "Runtime error at test.fusion:" in err
-    assert "bytes is longer than maxLength 10 bytes ([strings] in settings.toml)" in err
+    assert "characters is longer than maxLength 10 characters ([strings] in settings.toml)" in err
 
 
-def test_limit_counts_bytes_not_characters():
-    # D.290: three e-acutes are 3 characters but 6 bytes - 6 fits a limit of 6, not one of 5
+def test_limit_counts_characters_by_default():
+    # D.312: three e-acutes are 3 characters (6 bytes) - they fit a project maxLength of 3 characters, not 2
     text = ECHO + main('string s = echo("\\u00e9\\u00e9\\u00e9")\nprint("{@1} {@2}", len(s), lenb(s))\n')
-    assert run_with_limit(text, 6)[:2] == (0, ["3 6"])
+    assert run_with_limit(text, 3)[:2] == (0, ["3 6"])
     from src.semantic import SemanticAnalyzer
     from src.config import StringsConfig
-    analyzer = SemanticAnalyzer(strings_config=StringsConfig(max_length=5))
-    assert not analyzer.analyze(parse(text))          # the written text itself takes 6 bytes
-    assert any("String takes 6 bytes, more than the project's maxLength of 5" in str(e) for e in analyzer.get_errors())
+    analyzer = SemanticAnalyzer(strings_config=StringsConfig(max_length=2))
+    assert not analyzer.analyze(parse(text))          # the written text itself takes 3 characters
+    assert any("String takes 3 characters, more than the project's maxLength of 2" in str(e) for e in analyzer.get_errors())
+
+
+def test_limit_in_bytes_counts_bytes():
+    # [strings] sizeUnit = "bytes" (D.312): the same text takes 6 bytes - past a maxLength of 5
+    from src.semantic import SemanticAnalyzer
+    from src.config import StringsConfig
+    text = ECHO + main('string s = echo("\\u00e9\\u00e9\\u00e9")\n')
+    analyzer = SemanticAnalyzer(strings_config=StringsConfig(max_length=5, size_unit='bytes'))
+    assert not analyzer.analyze(parse(text))
+    assert any("String takes 6 bytes, more than the project's maxLength of 5 bytes" in str(e) for e in analyzer.get_errors())
 
 
 def test_source_text_over_the_limit_is_a_compile_error():
@@ -599,5 +609,5 @@ def test_source_text_over_the_limit_is_a_compile_error():
     from src.config import StringsConfig
     analyzer = SemanticAnalyzer(strings_config=StringsConfig(max_length=5))
     assert not analyzer.analyze(parse(main('string s = "abcdefgh"')))
-    assert any("String takes 8 bytes, more than the project's maxLength of 5" in str(e)
+    assert any("String takes 8 characters, more than the project's maxLength of 5" in str(e)
                for e in analyzer.get_errors())

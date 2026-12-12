@@ -465,11 +465,12 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             return
         if isinstance(expected, PrimitiveType) and expected.name == 'string':
             if isinstance(value, LiteralExpr) and value.type_hint == 'string':
-                count = len(str(value.value).encode('utf-8'))      # bytes (D.290)
+                unit = self.project_unit()                          # characters by default (D.312)
+                count = self.text_size(value, unit)
                 if count > limit:
                     self.errors.append(SemanticError(
-                        f"\"{value.value}\" takes {count} bytes - this string holds at most {limit} bytes (fixed({limit}))",
-                        value.location))
+                        f"\"{value.value}\" takes {count} {unit} - this string holds at most {limit} {unit} "
+                        f"(fixed({limit}))", value.location))
                 return
             value.fixed_check = ('string', limit, None)
         elif isinstance(expected, (ListType, MapType)):
@@ -985,13 +986,14 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         # [strings] max_length applies to source text too (Task 18.3.4b): too long is an error,
         # never a cut
         max_length = self.strings_config.max_length
-        size = len(str(node.value).encode('utf-8')) if node.type_hint == 'string' else 0     # bytes (D.290)
+        unit = self.project_unit()                                  # characters by default (D.312)
+        size = self.text_size(node, unit) if node.type_hint == 'string' else 0
         if node.type_hint == 'string' and max_length is not None and size > max_length \
                 and id(node) not in self.checked_literals:
             self.checked_literals.add(id(node))
             self.errors.append(SemanticError(
-                f"String takes {size} bytes, more than the project's "
-                f"maxLength of {max_length} bytes ([strings] in settings.toml)", node.location))
+                f"String takes {size} {unit}, more than the project's "
+                f"maxLength of {max_length} {unit} ([strings] in settings.toml)", node.location))
 
         # A project using ascii encoding can only hold ASCII text (Task 18.3.2b)
         if self.strings_config.encoding == 'ascii' and node.type_hint in ('string', 'char'):
@@ -3657,7 +3659,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 f"created - the project sets [structs] stringMutable = false",
                 node.location))
         # its limit, as a character of another size can change the text's bytes (71.1b): maxLength or fixed(n)
-        if root is target.array and getattr(getattr(symbol, 'declaration', None), 'string_limited', False):
+        if self.has_own_settings(target.array):                    # a local, module variable, field, parameter (71.1c)
             node.put_limit = 'own'
         elif isinstance(getattr(getattr(target.array, 'inferred_type', None), 'fixed_max', None), int):
             node.put_limit = target.array.inferred_type.fixed_max

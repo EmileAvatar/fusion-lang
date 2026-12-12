@@ -76,8 +76,10 @@ PLAIN = [   # (Fusion type, C type, why, task) - types made from a C one
 # A short note on each field of the structs above - a field the compiler adds without one here is a problem
 NOTES = {
     'fusion_string': {'len': "the text's size in bytes", 'chars': 'how many characters',
-                      'maxBytes': 'the limit on the text, 0 none (71.1b)', 'owned': '1 when this string frees its text',
+                      'maxSize': 'the limit on the text in its unit, 0 none (71.1b, 71.1d)',
+                      'owned': '1 when this string frees its text',
                       'encoding': "0 the project's, else an Encoding value + 1 (71.2)",
+                      'unit': "0 the project's size unit, else a SizeUnit value + 1 - Characters, Bytes (71.1d)",
                       'data': 'the text itself - always last'},
     'fusion_decimal': {'value': 'every digit, as a whole number', 'scale': 'how many of them are after the point'},
     'fusion_money': {'value': "the amount in the currency's smallest unit", 'scale': 'digits after the point',

@@ -214,11 +214,14 @@ void function strings() {
     print(formatMask("5551234567", "(###) ###-####"))
     // [designed] Mutable strings: edit in place (Task 29)
     name[0] = 'E'
-    // [designed] fixed(n): at most n bytes of text (D.290), reserved at once (D.064, Task 47.5); const: never changes
+    // [designed] fixed(n): at most n characters of text (D.312), reserved at once (D.064, Task 47.5); const: never changes
     fixed(10) string code = "ABC-123"
-    // [built] A string's own limit, in bytes - a property on the string (71.1b, D.285-D.294)
+    // [built] A string's own limit, in characters - a property on the string (71.1b, D.285-D.294, D.312)
     string title = "Captain" { maxLength = 255 }
     title.maxLength = 8KB
+    // [built] In bytes for a strict size - SizeUnit a default enum; the limit seen in both units (71.1d, D.312-D.314)
+    string wire = "" { maxLength = 64, unit = SizeUnit.Bytes }
+    int most = title.maxBytes + wire.maxChars
     // [built] The same on a class field (each object's), a module variable and a parameter, in its signature -
     // void function save(string tag { maxLength = 4 }) - the argument checked as it arrives (71.1c, D.310, D.311)
     // [built] Its encoding - Encoding a default enum, never null (71.2, D.295); text ASCII can't hold an EncodingError

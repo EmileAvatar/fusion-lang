@@ -1871,7 +1871,7 @@ void function main()
 ```
 A string's settings are properties on the string itself (D.285, D.291): in its set-up block (`{ maxLength = 50 }`,
 settings separated by `,` or a new line) or later (`name.maxLength = 50`); read back by the same name - 0 when it has no
-limit of its own; 0 takes it away. In bytes (D.287 - `"ééé"` is 6); a size may have its unit: `8KB`, `64MB`, `1GB`
+limit of its own; 0 takes it away. In characters, as `len` counts (D.312 - next section); a size may have its unit: `8KB`, `64MB`, `1GB`
 (1024 based). The limit is the variable's (D.292); the text is checked where it lands - written past a limit set in
 the set-up block a compile error, else a CapacityError while running (D.288). Never above settings.toml's `[strings]
 maxLength` (D.294).
@@ -1908,6 +1908,30 @@ The same settings on a module variable, a class field and a parameter (D.310, D.
 every new object its limit; `bob.name.maxLength = 20` changes one object's; a copied object keeps them. A parameter's
 are written in its signature - numbers and `Encoding.X` only, shown by `--interface` and `--docs`; a written argument
 too long is a compile error, any other is checked as it arrives. A struct's field has no settings of its own.
+
+#### Characters or bytes: `name.unit`
+
+<!-- example: syntax_string_size_unit | task: 71.1d | folder: 03_strings -->
+```fusion
+void function main()
+    string name = "" { maxLength = 5 }      // 5 characters - the bytes grow as the text needs
+    name = "Zo\u00eb"                       // 3 characters, 4 bytes
+    print("{name}: {name.maxLength} {name.unit} - up to {name.maxBytes} bytes")   // Zo\u00eb: 5 Characters - up to 20 bytes
+    string code = "" { maxLength = 6, unit = SizeUnit.Bytes }   // 6 bytes - a strict size
+    code = "\u00e9\u00e9\u00e9"                 // 3 characters, 6 bytes - fits
+    print("{code}: {code.maxLength} {code.unit} - surely holds {code.maxChars}")   // 6 Bytes - surely holds 1
+    string more = code + "!"
+    try
+        code = more                         // 7 bytes: a CapacityError
+    catch CapacityError e
+        print("{e}")
+```
+A string's size counts characters by default (D.312) - `maxLength = 5` is 5 characters, as `len` counts them; the
+bytes grow as the text needs. `unit = SizeUnit.Bytes` counts bytes instead - for strict sizes (memory, files,
+protocols, databases, C). `name.maxChars` and `name.maxBytes` (read only, D.314) show the limit in both units: the
+most bytes a character takes is 1 in ASCII, 4 in UTF-8 (D.313) - so 5 characters may take 20 bytes, and 6 bytes
+surely hold 1 character (more when they are smaller). `[strings] sizeUnit = "bytes"` makes bytes the project's
+default; `[strings] maxLength` and `fixed(n) string` count in it.
 
 #### String operations (each returns a new string)
 
@@ -3470,7 +3494,7 @@ void function main()
     Item it = Item("AB-123")
     print("{name} {@1} {@2} {it.code}", scores.len(), codes["a"])    // Ada Byron 3 AB AB-123
 ```
-`fixed(n)` limits only the size - at most n bytes of text (D.290: ASCII 1 a character, UTF-8 1 to 4), elements or keys; the values may change (`const`: nothing
+`fixed(n)` limits only the size - at most n characters of text (in `[strings] sizeUnit` - D.312), elements or keys; the values may change (`const`: nothing
 changes - D.064). On a string, a List or a Map; anywhere a type is written - a variable, a struct field, a parameter, a
 List's element or a Map's value. Written past n it is a compile error (`fixed(10) string s = "TOO-LONG-CODE"`); while
 running a CapacityError, and the value stored before stays - never cut (D.020, D.202). A List's or Map's n slots are
@@ -3760,7 +3784,8 @@ minNameLength = 3               # strict mode: a shorter variable or parameter n
 
 [strings]
 encoding = "utf-8"               # utf-8 (default) | ascii - also named: utf-16, utf-32 (future)
-maxLength = "max"               # no limit (default); a number of bytes = longer strings are an error (D.290)
+maxLength = "max"               # no limit (default); a number (in sizeUnit) = longer strings are an error
+sizeUnit = "characters"          # what a size counts: characters (default) | bytes - for strict sizes (71.1d)
 nullBecomesEmpty = false         # a string is never null: s = null is an error | true: s becomes ""
 assignment = "copy"              # string b = a copies | "move": handed over as a List is (needs strict ownership)
 

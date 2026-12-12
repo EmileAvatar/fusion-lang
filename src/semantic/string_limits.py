@@ -19,11 +19,20 @@ from src.parser.ast_nodes import (
 )
 from .errors import SemanticError
 
-STRING_SETTINGS = ('maxLength', 'encoding')
+STRING_SETTINGS = ('maxLength', 'encoding', 'unit')
+STRING_READ_ONLY = ('maxChars', 'maxBytes')       # a limit seen in both units (71.1d, D.314)
 
 
 def _is_string(type_node) -> bool:
     return isinstance(type_node, PrimitiveType) and type_node.name == 'string'
+
+
+def unit_first(statements: list) -> list:
+    """A string's settings with `unit` first, so `maxLength = 10` is checked in the unit written beside it (71.1d)."""
+    def is_unit(s):
+        target = getattr(s, 'target', None)
+        return (getattr(target, 'member', None) or getattr(target, 'name', None)) == 'unit'
+    return [s for s in statements if is_unit(s)] + [s for s in statements if not is_unit(s)]
 
 
 def string_settings_in_setup(decl: VarDeclStmt) -> None:
@@ -37,6 +46,7 @@ def string_settings_in_setup(decl: VarDeclStmt) -> None:
             where = statement.target.location
             statement.target = MemberExpr(location=where, object=IdentifierExpr(location=where, name=decl.name),
                                           member=statement.target.name)
+    decl.setup.statements = unit_first(decl.setup.statements)
 
 
 def _constant(value):
@@ -49,21 +59,31 @@ def _constant(value):
     return None
 
 
-ENCODINGS = ('ASCII', 'UTF8', 'UTF16')            # the built-in default enum Encoding (71.2, D.295), in order
+ENCODINGS = ('ASCII', 'UTF8', 'UTF16', 'UTF32')   # the built-in default enum Encoding (71.2, D.295; UTF32 D.313)
+SIZE_UNITS = ('Characters', 'Bytes')              # the built-in default enum SizeUnit (71.1d, D.312), in order
+MOST_BYTES = {'ASCII': 1, 'UTF8': 4, 'UTF16': 4, 'UTF32': 4}     # the most bytes one character takes (D.313)
 
 
-def _written_encoding(value):
-    """`Encoding.ASCII` written - its name, else None."""
-    if type(value).__name__ == 'EnumValueExpr' and value.enum_name == 'Encoding' and value.member in ENCODINGS:
+def _written(value, enum_name, names):
+    """`Encoding.ASCII` / `SizeUnit.Bytes` written - its name, else None."""
+    if type(value).__name__ == 'EnumValueExpr' and value.enum_name == enum_name and value.member in names:
         return value.member
     if isinstance(value, MemberExpr) and isinstance(value.object, IdentifierExpr) \
-            and value.object.name == 'Encoding' and value.member in ENCODINGS:
+            and value.object.name == enum_name and value.member in names:
         return value.member
     return None
 
 
-def _uses_encoding(program) -> bool:
-    """The program names Encoding, or reads / sets a string's encoding."""
+def _written_encoding(value):
+    return _written(value, 'Encoding', ENCODINGS)
+
+
+def _written_unit(value):
+    return _written(value, 'SizeUnit', SIZE_UNITS)
+
+
+def _uses(program, enum_name: str, member: str) -> bool:
+    """The program names the enum, or reads / sets a string's setting of that name."""
     from dataclasses import fields as dataclass_fields, is_dataclass
     seen, todo = set(), [program.declarations]
     while todo:
@@ -74,8 +94,8 @@ def _uses_encoding(program) -> bool:
         if not is_dataclass(node) or isinstance(node, type) or id(node) in seen:
             continue
         seen.add(id(node))
-        if getattr(node, 'name', None) == 'Encoding' or getattr(node, 'parent', None) == 'Encoding' \
-                or (isinstance(node, MemberExpr) and node.member == 'encoding'):
+        if getattr(node, 'name', None) == enum_name or getattr(node, 'parent', None) == enum_name \
+                or (isinstance(node, MemberExpr) and node.member == member):
             return True
         for f in dataclass_fields(node):
             if f.name != 'location':
@@ -83,19 +103,26 @@ def _uses_encoding(program) -> bool:
     return False
 
 
-def add_encoding_enum(program) -> None:
-    """`default enum Encoding { ASCII, default UTF8, UTF16 }` (71.2, D.295) - added to a program that uses it,
-    before the enums are normalised; a program's own Encoding stays its own."""
+def _add_default_enum(program, name: str, values, default: str, member: str) -> None:
     from src.parser.ast_nodes import EnumDecl, EnumVariant
-    if any(isinstance(d, EnumDecl) and d.name == 'Encoding' for d in program.declarations) \
-            or not _uses_encoding(program):
+    if any(isinstance(d, EnumDecl) and d.name == name for d in program.declarations) \
+            or not _uses(program, name, member):
         return
     where = program.location
-    decl = EnumDecl(location=where, name='Encoding',
-                    variants=[EnumVariant(location=where, name=n, value=i) for i, n in enumerate(ENCODINGS)])
-    decl.is_default, decl.default_variant = True, 'UTF8'
+    decl = EnumDecl(location=where, name=name,
+                    variants=[EnumVariant(location=where, name=n, value=i) for i, n in enumerate(values)])
+    decl.is_default, decl.default_variant = True, default
     decl.added_by_compiler = True
     program.declarations.insert(0, decl)
+
+
+def add_encoding_enum(program) -> None:
+    """`default enum Encoding { ASCII, default UTF8, UTF16, UTF32 }` (71.2, D.295, D.313) and `default enum SizeUnit
+    { default Characters, Bytes }` (71.1d, D.312) - each added to a program that uses it, before the enums are
+    normalised; a program's own stays its own."""
+    program.uses_utf32 = _uses(program, 'UTF32', 'UTF32')    # reserved - every Encoding given a helper checked
+    _add_default_enum(program, 'Encoding', ENCODINGS, 'UTF8', 'encoding')
+    _add_default_enum(program, 'SizeUnit', SIZE_UNITS, 'Characters', 'unit')
 
 
 def _program_functions(program) -> list:
@@ -133,16 +160,19 @@ def find_held_limits(program) -> List[SemanticError]:
             if not settings:
                 continue
             if not _is_string(p.param_type):
-                errors.append(SemanticError(f"Only a string parameter has settings (maxLength, encoding) - "
+                errors.append(SemanticError(f"Only a string parameter has settings (maxLength, encoding, unit) - "
                                             f"'{p.name}' is not a string", p.location))
                 continue
+            p.settings = settings = unit_first(settings)
+            written_as = {'maxLength': 'a number (8, 8KB)', 'encoding': 'Encoding.ASCII or Encoding.UTF8',
+                          'unit': 'SizeUnit.Characters or SizeUnit.Bytes'}
             for s in settings:
                 kind = s.target.name
                 if (kind == 'maxLength' and _constant(s.value) is None) or \
-                        (kind == 'encoding' and _written_encoding(s.value) is None):
+                        (kind == 'encoding' and _written_encoding(s.value) is None) or \
+                        (kind == 'unit' and _written_unit(s.value) is None):
                     errors.append(SemanticError(
-                        f"A parameter's {kind} is part of its signature - written as "
-                        f"{'a number (8, 8KB)' if kind == 'maxLength' else 'Encoding.ASCII or Encoding.UTF8'}",
+                        f"A parameter's {kind} is part of its signature - written as {written_as[kind]}",
                         s.value.location))
                     continue
                 statement = _setting_of(p.name, s)
@@ -178,7 +208,9 @@ def find_held_limits(program) -> List[SemanticError]:
     for d in program.declarations:
         if not (isinstance(d, VarDeclStmt) and _is_string(d.var_type)):
             continue
-        settings = [_setting_of(d.name, s) for s in (d.setup.statements if d.setup is not None else [])]
+        settings = unit_first([_setting_of(d.name, s) for s in (d.setup.statements if d.setup is not None else [])])
+        if d.setup is not None:
+            d.setup.statements = settings
         d.string_settings = settings
         if not settings and not sets.get(d.name):
             continue
@@ -191,6 +223,8 @@ def find_held_limits(program) -> List[SemanticError]:
                     d.known_limit = _constant(s.value)
                 elif s.target.member == 'encoding':
                     d.known_ascii = _written_encoding(s.value) == 'ASCII'
+                elif s.target.member == 'unit':
+                    d.known_unit = _written_unit(s.value) or False      # False: set, not known
     return errors
 
 
@@ -212,7 +246,8 @@ def find_string_limits(program) -> None:
         if isinstance(node, AssignmentStmt) and isinstance(node.target, MemberExpr) \
                 and node.target.member in STRING_SETTINGS and isinstance(node.target.object, IdentifierExpr):
             name = node.target.object.name
-            info = found.setdefault(name, {'sets': 0, 'known': None, 'enc_sets': 0, 'known_enc': None})
+            info = found.setdefault(name, {'sets': 0, 'known': None, 'enc_sets': 0, 'known_enc': None,
+                                           'unit_sets': 0, 'known_unit': None})
             first = setting_up == name or getattr(node, 'from_signature', None) == name
             if getattr(node, 'from_signature', None) == name:
                 info['param'] = True                # a parameter's, from its signature (71.1c, D.311)
@@ -220,6 +255,9 @@ def find_string_limits(program) -> None:
                 info['sets'] += 1
                 value = _constant(node.value)
                 info['known'] = value if info['sets'] == 1 and first and value and value > 0 else None
+            elif node.target.member == 'unit':      # unit = SizeUnit.Bytes written (71.1d)
+                info['unit_sets'] += 1
+                info['known_unit'] = _written_unit(node.value) if info['unit_sets'] == 1 and first else None
             else:                                   # encoding = Encoding.ASCII written (71.2)
                 info['enc_sets'] += 1
                 written = _written_encoding(node.value)
@@ -241,11 +279,24 @@ def find_string_limits(program) -> None:
 class StringLimitsMixin:
     """The type rules of a string's own settings - maxLength and encoding (a mixin of the type checker)."""
 
-    def _text_bytes(self, value):
-        """A written text's size in bytes (D.287) - else None."""
+    def project_unit(self) -> str:
+        """The project's [strings] sizeUnit, as messages say it - 'characters' (the default) or 'bytes' (D.312)."""
+        return 'bytes' if getattr(self.strings_config, 'size_unit', 'characters') == 'bytes' else 'characters'
+
+    @staticmethod
+    def text_size(value, unit: str):
+        """A written text's size in characters (code points, as len counts) or bytes (D.312) - else None."""
         if isinstance(value, LiteralExpr) and value.type_hint == 'string':
-            return len(str(value.value).encode('utf-8'))
+            text = str(value.value)
+            return len(text.encode('utf-8')) if unit == 'bytes' else len(text)
         return None
+
+    def _unit_known(self, written_unit, sets: int):
+        """The unit a string's limit counts in, known while compiling: the one written once in its set-up block or
+        signature, else the project's when none is set - None when set elsewhere."""
+        if sets == 0:
+            return self.project_unit()
+        return {'Characters': 'characters', 'Bytes': 'bytes'}.get(written_unit) if sets == 1 else None
 
     def _class_field(self, node: MemberExpr) -> bool:
         """`c.name` - a string field of a class whose settings are set somewhere (71.1c, D.310)."""
@@ -271,6 +322,8 @@ class StringLimitsMixin:
         without another variable's settings (D.292); a written text past a known limit, or not ASCII in a string
         known to be ASCII, an error."""
         if getattr(node, 'string_settings', None) is not None:    # a module variable (71.1c) - find_held_limits
+            written = getattr(node, 'known_unit', None)
+            node.known_unit = self._unit_known(written or None, 0 if written is None else 1)
             if getattr(node, 'string_limited', False) and node.initializer is not None:
                 self._check_known_limit(node, node.initializer)
             return
@@ -280,6 +333,7 @@ class StringLimitsMixin:
         node.string_limited = True
         node.known_limit = info['known']
         node.known_ascii = info.get('known_enc') == 'ASCII'
+        node.known_unit = self._unit_known(info.get('known_unit'), info.get('unit_sets', 0))
         if node.initializer is not None:
             node.initializer.string_limit = 'reset'
             self._check_known_limit(node, node.initializer)
@@ -292,7 +346,8 @@ class StringLimitsMixin:
         decl = getattr(symbol, 'declaration', None)
         if decl is None:                            # a parameter with settings in its signature (71.1c)
             info = self.string_limits.get(node.target.name, {})
-            self._check_known(node.target.name, info.get('known'), info.get('known_enc') == 'ASCII', node.value)
+            self._check_known(node.target.name, info.get('known'), info.get('known_enc') == 'ASCII', node.value,
+                              unit=self._unit_known(info.get('known_unit'), info.get('unit_sets', 0)))
             return
         self._check_known_limit(decl, node.value)
 
@@ -311,25 +366,30 @@ class StringLimitsMixin:
         if len(parameters) == len(arguments) + 1 and parameters and parameters[0].name == 'this':
             parameters = parameters[1:]
         for p, arg in zip(parameters, arguments):
-            limit, ascii_only = None, False
+            limit, ascii_only, unit, sets = None, False, None, 0
             for s in getattr(p, 'settings', None) or []:
                 kind = getattr(s.target, 'member', None) or getattr(s.target, 'name', None)
                 if kind == 'maxLength':
                     limit = _constant(s.value)
                 elif kind == 'encoding':
                     ascii_only = _written_encoding(s.value) == 'ASCII'
+                elif kind == 'unit':
+                    unit, sets = _written_unit(s.value), 1
             if arg is not None and (limit or ascii_only):
-                self._check_known(p.name, limit if limit and limit > 0 else None, ascii_only, arg, 'parameter ')
+                self._check_known(p.name, limit if limit and limit > 0 else None, ascii_only, arg, 'parameter ',
+                                  unit=self._unit_known(unit, sets))
 
     def _check_known_limit(self, decl, value) -> None:
-        self._check_known(decl.name, getattr(decl, 'known_limit', None), getattr(decl, 'known_ascii', False), value)
+        self._check_known(decl.name, getattr(decl, 'known_limit', None), getattr(decl, 'known_ascii', False), value,
+                          unit=getattr(decl, 'known_unit', self.project_unit()))
 
-    def _check_known(self, name, limit, ascii_only, value, kind='') -> None:
-        size = self._text_bytes(value)
+    def _check_known(self, name, limit, ascii_only, value, kind='', unit=None) -> None:
+        size = self.text_size(value, unit) if unit else None       # unit None: set elsewhere - checked running
         if limit is not None and size is not None and size > limit:
             self.errors.append(SemanticError(
-                f"\"{value.value}\" takes {size} bytes - {kind}'{name}' holds at most {limit} bytes (maxLength)",
+                f"\"{value.value}\" takes {size} {unit} - {kind}'{name}' holds at most {limit} {unit} (maxLength)",
                 value.location))
+        size = self.text_size(value, 'bytes')
         if ascii_only and size is not None and size != len(str(value.value)):
             self.errors.append(SemanticError(
                 f"\"{value.value}\" has a character ASCII can't hold - {kind}'{name}' is ASCII (encoding)",
@@ -345,21 +405,26 @@ class StringLimitsMixin:
         return "a value that isn't stored"
 
     def _encoding_type(self, where):
-        symbol = self.symbol_table.lookup('Encoding')
+        return self._enum_named('Encoding', where)
+
+    def _enum_named(self, name, where):
+        symbol = self.symbol_table.lookup(name)
         decl = getattr(symbol, 'declaration', None)
         from src.parser.ast_nodes import EnumType
-        return EnumType(location=where, name='Encoding', declaration=decl)
+        return EnumType(location=where, name=name, declaration=decl)
 
     def string_setting_read(self, node: MemberExpr, object_type):
         """`name.maxLength` - the variable's limit in bytes, 0 when it has none of its own; `name.encoding` - its
         Encoding, the project's when it has none of its own."""
-        if not (_is_string(object_type) and node.member in STRING_SETTINGS):
+        if not (_is_string(object_type) and node.member in STRING_SETTINGS + STRING_READ_ONLY):
             return None
         own = self.has_own_settings(node.object)
         if node.member == 'encoding':
             node.string_encoding = 'own' if own else 'none'
             return self._encoding_type(node.location)
-        node.string_max = 'own' if own else 'none'
+        node.string_max = 'own' if own else 'none'          # maxLength, unit, maxChars, maxBytes (71.1d)
+        if node.member == 'unit':
+            return self._enum_named('SizeUnit', node.location)
         return PrimitiveType(location=node.location, name='int')
 
     def string_setting_write(self, node: AssignmentStmt) -> bool:
@@ -367,12 +432,17 @@ class StringLimitsMixin:
         module variable, a class field (each object's own), a parameter in its signature (71.1c); a written value
         checked here, any other while running."""
         target = node.target
-        if not (isinstance(target, MemberExpr) and target.member in STRING_SETTINGS):
+        if not (isinstance(target, MemberExpr) and target.member in STRING_SETTINGS + STRING_READ_ONLY):
             return False
         object_type = self.visit(target.object)
         if not _is_string(object_type):
             return False
         setting = target.member
+        if setting in STRING_READ_ONLY:
+            self.errors.append(SemanticError(
+                f"{setting} is read only - it comes from maxLength, unit and encoding (D.314); set maxLength "
+                f"(and unit = SizeUnit.Bytes for a limit in bytes)", node.location))
+            return True
         symbol = self.symbol_table.lookup(target.object.name) if isinstance(target.object, IdentifierExpr) else None
         shown = self._shown_holder(target.object)
         if getattr(symbol, 'symbol_type', None) == 'parameter' and not getattr(node, 'from_signature', None):
@@ -391,25 +461,75 @@ class StringLimitsMixin:
             return True
         if setting == 'encoding':
             return self._encoding_write(node)
+        if setting == 'unit':
+            return self._unit_write(node)
         value_type = self.visit(node.value)
         size = _constant(node.value)
         if size is None and getattr(value_type, 'name', None) not in ('int', 'short', 'byte'):
             self.errors.append(SemanticError(
-                f"maxLength is a size in bytes - a whole number (50, 8KB), not a "
+                f"maxLength is a size - a whole number (50, 8KB), not a "
                 f"{self.type_to_string(value_type)}", node.value.location))
             return True
-        ceiling = self.strings_config.max_length
-        if size is not None and size < 0:
-            self.errors.append(SemanticError(
-                f"maxLength {size} - a size is 0 (no limit of its own) or more bytes", node.value.location))
-        elif size is not None and ceiling is not None and size > ceiling:
-            self.errors.append(SemanticError(
-                f"maxLength {size} bytes is more than the project's maxLength of {ceiling} bytes ([strings] in "
-                f"settings.toml) - code never goes past it (D.294)", node.value.location))
-        elif size is not None and size > 2147483647:
-            self.errors.append(SemanticError(
-                f"maxLength {size} bytes is past what a string holds (2,147,483,647 bytes)", node.value.location))
+        unit = self._target_unit(target.object, node)
+        if size is not None:
+            self._check_written_limit(size, unit, node.value.location)
         node.string_limit_set = True
+        return True
+
+    def _target_unit(self, held, node):
+        """The unit a maxLength set here counts in, when known while compiling - else None."""
+        if getattr(node, 'from_signature', None):
+            info = self.string_limits.get(node.from_signature, {})
+        elif isinstance(held, IdentifierExpr):
+            info = getattr(self, 'string_limits', {}).get(held.name)
+            if info is None:                            # a module variable
+                decl = getattr(self.symbol_table.lookup(held.name), 'declaration', None)
+                return getattr(decl, 'known_unit', None)
+        else:
+            return None                                 # a class field - each object's own
+        return self._unit_known(info.get('known_unit'), info.get('unit_sets', 0))
+
+    def _check_written_limit(self, size: int, unit, where) -> None:
+        """A maxLength written: 0 or more; within what a string holds and settings.toml's maxLength - compared as the
+        most bytes each may take (D.294, D.313); unit None (not known): checked while running."""
+        most = 1 if self.strings_config.encoding == 'ascii' else 4
+        shown = unit or 'characters or bytes'
+        if size < 0:
+            self.errors.append(SemanticError(
+                f"maxLength {size} - a size is 0 (no limit of its own) or more", where))
+            return
+        if unit is None:
+            return
+        as_bytes = size if unit == 'bytes' else size * most
+        ceiling = self.strings_config.max_length
+        if ceiling is not None:
+            ceiling_bytes = ceiling if self.project_unit() == 'bytes' else ceiling * most
+            if as_bytes > ceiling_bytes:
+                self.errors.append(SemanticError(
+                    f"maxLength {size} {shown} is more than the project's maxLength of {ceiling} "
+                    f"{self.project_unit()} ([strings] in settings.toml) - code never goes past it (D.294)", where))
+                return
+        if as_bytes > 2147483647:
+            self.errors.append(SemanticError(
+                f"maxLength {size} {shown} may take more bytes than a string holds (2,147,483,647)", where))
+
+    def _unit_write(self, node: AssignmentStmt) -> bool:
+        """`name.unit = SizeUnit.Bytes` (71.1d, D.312): a SizeUnit, never null."""
+        if isinstance(node.value, LiteralExpr) and node.value.type_hint == 'null':
+            self.errors.append(SemanticError("A string's unit is never null - SizeUnit is a default enum; given "
+                                             "nothing it is the project's (D.312)", node.value.location))
+            return True
+        value_type = self.visit(node.value)
+        decl = getattr(value_type, 'declaration', None)
+        while getattr(decl, 'parent_decl', None) is not None:       # an enum extending SizeUnit (71.3)
+            decl = decl.parent_decl
+        if getattr(decl, 'name', getattr(value_type, 'name', None)) != 'SizeUnit':
+            given = self.type_to_string(value_type)
+            self.errors.append(SemanticError(
+                f"unit is a SizeUnit - SizeUnit.Characters or SizeUnit.Bytes, not "
+                f"{'an' if given[:1].lower() in 'aeiou' else 'a'} {given}", node.value.location))
+            return True
+        node.string_unit_set = True
         return True
 
     def _encoding_write(self, node: AssignmentStmt) -> bool:
@@ -439,8 +559,8 @@ class StringLimitsMixin:
                 f"{'an' if given[:1].lower() in 'aeiou' else 'a'} {given}", node.value.location))
             return True
         written = node.value.member if isinstance(node.value, EnumValueExpr) else None
-        if written == 'UTF16':
-            self.errors.append(SemanticError("UTF16 is reserved - a string is UTF8 or ASCII for now (71.2)",
+        if written in ('UTF16', 'UTF32'):
+            self.errors.append(SemanticError(f"{written} is reserved - a string is UTF8 or ASCII for now (71.2, D.313)",
                                              node.value.location))
         elif written == 'UTF8' and self.strings_config.encoding == 'ascii':
             self.errors.append(SemanticError(

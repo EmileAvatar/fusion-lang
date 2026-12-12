@@ -1,16 +1,19 @@
 # Strings - a string's own settings (Task 71)
 
-The design of a string's settings: its limit (`name.maxLength`, 71.1), its encoding (`name.encoding`, 71.2). The
-rules of strings in general are in `files/spec/032-Strings.md`; the decisions D.285-D.296 (`Decisions.md`, STR.012).
+The design of a string's settings: its limit (`name.maxLength`, 71.1), its size unit (`name.unit`, 71.1d), its encoding
+(`name.encoding`, 71.2). The rules of strings in general are in `files/spec/032-Strings.md`; the decisions D.285-D.314
+(`Decisions.md`, STR.012).
 
 ## Contents
 
 - [The idea](#the-idea)
 - [The struct](#the-struct)
+- [Sizes - characters and bytes](#sizes---characters-and-bytes)
 - [maxLength - the truth table](#maxlength---the-truth-table)
 - [Setting maxLength - the truth table](#setting-maxlength---the-truth-table)
 - [encoding - the truth table](#encoding---the-truth-table)
 - [Where the settings go - the truth table](#where-the-settings-go---the-truth-table)
+- [Size unit - the truth table](#size-unit---the-truth-table)
 - [Not built yet](#not-built-yet)
 - [Ideas - not for implementation](#ideas---not-for-implementation)
 
@@ -19,8 +22,9 @@ rules of strings in general are in `files/spec/032-Strings.md`; the decisions D.
 - A string stays a string - no new words (D.285); its settings are properties on it (D.291):
   - `string name = "" { maxLength = 50 }` - in its set-up block, settings separated by `,` or a new line
   - `name.maxLength = 50` - later; read back by the same name
-- Sizes in bytes everywhere (D.287, D.290): ASCII 1 byte a character; UTF-8 1 to 4; `fixed(n) string` and settings.toml's
-  `[strings] maxLength` too
+- Sizes in characters by default (D.312): `maxLength = 10` is 10 characters, as `len` counts them; bytes when a strict
+  size is needed - `unit = SizeUnit.Bytes`; `fixed(n) string` and settings.toml's `[strings] maxLength` count in the
+  project's `[strings] sizeUnit` (characters unless set); inside, the compiler works in bytes
 - A size may have its unit, right after the number: `8KB`, `64MB`, `1GB` - 1024 based (D.286, D.297)
 - Widening free, narrowing checked (D.288); the limit is the variable's (D.292); never cut
 - settings.toml's `[strings] maxLength` is the ceiling - code never goes past it (D.294)
@@ -31,21 +35,42 @@ rules of strings in general are in `files/spec/032-Strings.md`; the decisions D.
 
 ## The struct
 
-One struct for every string (D.293, D.294 - built in 71.1a), 24 bytes:
+One struct for every string (D.293, D.294 - built in 71.1a; `unit` 71.1d), 24 bytes:
 
 ```c
 typedef struct {
     int      len;        // the text's size in bytes
     int      chars;      // how many characters
-    int      maxBytes;   // the limit on the text, 0 none
+    int      maxSize;    // the limit on the text in its unit, 0 none
     uint8_t  owned;      // 1 when this string frees its text
     uint8_t  encoding;   // 0 the project's, else an Encoding value + 1
+    uint8_t  unit;       // 0 the project's, else a SizeUnit value + 1 - Characters, Bytes
     char*    data;       // the text itself - always last
 } fusion_string;
 ```
 
-- `maxBytes` - the limit on the text, 0 none; trusted only in a variable the compiler marked (one whose maxLength is set)
+- `maxSize` - the limit on the text in its unit, 0 none; trusted only in a variable the compiler marked (one whose
+  maxLength is set)
 - `encoding` - 0 the project's (`[strings] encoding`), else an `Encoding` value + 1 (71.2)
+- `unit` - 0 the project's (`[strings] sizeUnit`), else a `SizeUnit` value + 1 (71.1d); fits in the space after
+  `encoding`, so the struct stays 24 bytes
+
+## Sizes - characters and bytes
+
+The most bytes one character takes (D.313 - the user, 2026-12-12) - a character is a code point, as `len` counts:
+
+| Encoding | Fewest bytes | Most bytes |
+|---|---|---|
+| ASCII | 1 | 1 |
+| UTF-8 (the default) | 1 | 4 |
+| UTF-16 (reserved) | 2 | 4 |
+| UTF-32 (reserved) | 4 | 4 |
+
+- A limit in characters may take up to limit x the most: 10 characters - ASCII 10 bytes, UTF-8 40 (`name.maxBytes`)
+- A limit in bytes surely holds bytes / the most: 10 bytes - ASCII 10 characters, UTF-8 2 (`name.maxChars`); smaller
+  characters fit more - the check is in bytes
+- What a reader sees as one character can be several code points (a family emoji is 5) - counted as 5
+- Research: `files/Research/Strings/String_size_and_limits.md`
 
 ## maxLength - the truth table
 
@@ -53,13 +78,15 @@ Each row a test in `tests/test_string_limits.py`.
 
 | # | The string | What is stored | Where | Result |
 |---|---|---|---|---|
-| 1 | `{ maxLength = 5 }` | `"Bobby"` (5 bytes) | anywhere | stored |
+| 1 | `{ maxLength = 5 }` | `"Bobby"` (5 characters) | anywhere | stored |
 | 2 | `{ maxLength = 5 }` | written `"Hello!"` (6) | in the declaration or later | compile error |
-| 3 | `{ maxLength = 5 }` | a value of 7 bytes | while running | CapacityError; the text before stays |
-| 4 | `{ maxLength = 4 }` | `s + t` made here, 5 bytes | while running | CapacityError; the new text freed |
-| 5 | `{ maxLength = 5 }` | `"ééé"` - 3 characters, 6 bytes | while running | CapacityError (bytes, D.287) |
-| 6 | `{ maxLength = 3 }` | `s[0] = 'é'` - 4 bytes after | while running | CapacityError; the text before stays |
-| 7 | `fixed(3) string` | `s[0] = 'é'` - 4 bytes after | while running | CapacityError (the same check) |
+| 3 | `{ maxLength = 5 }` | a value of 7 characters | while running | CapacityError; the text before stays |
+| 4 | `{ maxLength = 4 }` | `s + t` made here, 5 characters | while running | CapacityError; the new text freed |
+| 5 | `{ maxLength = 3 }` | `"ééé"` - 3 characters, 6 bytes | while running | stored - characters by default (D.312) |
+| 5b | `{ maxLength = 5, unit = SizeUnit.Bytes }` | `"ééé"` - 6 bytes | while running | CapacityError |
+| 6 | `{ maxLength = 3, unit = SizeUnit.Bytes }` | `s[0] = 'é'` - 4 bytes after | while running | CapacityError; the text before stays |
+| 6b | `{ maxLength = 3 }` | `s[0] = 'é'` | while running | stored - one character for one |
+| 7 | `fixed(3) string` | `s[0] = 'é'` | while running | stored in characters; in a bytes project a CapacityError |
 | 8 | no limit | anything | - | stored - nothing checked, nothing paid |
 | 9 | `string copy = name` (name limited) | anything | - | copy has no limit; `copy.maxLength` is 0 (D.292) |
 | 10 | `b` limited 10, `a` limited 3 | `b = a` | - | b keeps 10 |
@@ -191,6 +218,37 @@ Each row a test in `tests/test_string_encoding.py`.
 | 13 | a size from a variable | `string s { maxLength = size }` | compile error - part of the signature | - |
 | 14 | in the body | `tag.maxLength = 9` on a parameter | compile error (D.311) | - |
 | 15 | a struct's field | `p.name.maxLength = 5` | compile error | - |
+
+## Size unit - the truth table
+
+71.1d (D.312-D.314); each row a test in `tests/test_string_size_unit.py`. `E3` is `"ééé"` - 3 characters, 6 bytes.
+
+| # | The string | What happens | Result |
+|---|---|---|---|
+| 1 | `{ maxLength = 3 }` | `s = E3` | stored - 3 characters; `s.unit` Characters |
+| 2 | `{ maxLength = 2 }` | `s = E3` while running | CapacityError - 3 characters |
+| 3 | `= E3 { maxLength = 2 }` | written | compile error - 3 characters |
+| 4 | `{ maxLength = 6, unit = SizeUnit.Bytes }` | `s = E3`, then 7 bytes | stored; then CapacityError - 7 bytes |
+| 5 | `= E3 { maxLength = 5, unit = SizeUnit.Bytes }` | written, in either order | compile error - 6 bytes (unit applied first) |
+| 6 | `= E3 { maxLength = 5 }` | `s.unit = SizeUnit.Bytes` later | CapacityError - 6 bytes; the unit before stays |
+| 7 | `{ maxLength = 10 }` (UTF-8) | `maxChars`, `maxBytes` | 10, 40 |
+| 8 | `{ maxLength = 10, unit = SizeUnit.Bytes }` (UTF-8) | `maxChars`, `maxBytes` | 2, 10 |
+| 9 | `{ maxLength = 10, encoding = Encoding.ASCII }` | `maxChars`, `maxBytes` | 10, 10 |
+| 10 | no settings | `maxLength`, `unit`, `maxChars`, `maxBytes` | 0, the project's unit, 0, 0 |
+| 11 | any | `s.maxChars = 3` / `s.maxBytes = 3` | compile error - read only |
+| 12 | any | `unit = null`, `unit = 1` | compile error - a SizeUnit, never null |
+| 13 | `{ maxLength = 600MB }` (characters) | written | compile error - x 4 bytes is more than a string holds |
+| 14 | a parameter `{ maxLength = 4, unit = SizeUnit.Bytes }` | `"éé"`; written `E3` | stored; compile error - 6 bytes |
+| 15 | a class field `{ maxLength = 4, unit = SizeUnit.Bytes }` | `t.text = E3` | CapacityError - 6 bytes |
+| 16 | `[strings] sizeUnit = "bytes"` | `{ maxLength = 5 }`, `s = E3` | CapacityError - 6 bytes; `s.unit` Bytes |
+| 17 | `[strings] sizeUnit = "bytes"` | `{ maxLength = 3, unit = SizeUnit.Characters }` | its own unit - stored |
+| 18 | `[strings] sizeUnit = "bytes"` | `fixed(5) string`, `s = E3` | CapacityError - 6 bytes |
+| 19 | `fixed(3) string` (characters) | `s = E3` | stored |
+| 20 | project maxLength 10 (characters, UTF-8: 40 bytes) | `{ maxLength = 41, unit = SizeUnit.Bytes }` / 40 | compile error / allowed - compared as bytes |
+| 21 | the same, an ascii project | `{ maxLength = 11, unit = SizeUnit.Bytes }` | compile error - 10 bytes |
+| 22 | settings.toml | `sizeUnit = "words"` | an error - characters or bytes |
+| 23 | `Encoding.UTF32` | a string's encoding, `byteSize` written | compile error - reserved |
+| 24 | `Encoding.UTF32` | from a variable, given to a helper | EncodingError - reserved |
 
 ## Not built yet
 

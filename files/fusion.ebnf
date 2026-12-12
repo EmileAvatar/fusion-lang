@@ -206,7 +206,7 @@ variable_declaration =
 
 (* A string's settings, each `name.setting` (71.1b, D.291); separated by "," or a new line *)
 string_settings = "{" string_setting { ( "," | NEWLINE ) string_setting } "}" ;
-string_setting = ( "maxLength" | "encoding" ) "=" expression ;
+string_setting = ( "maxLength" | "encoding" | "unit" ) "=" expression ;     (* unit: 71.1d, D.312 *)
 
 (* Task 29.3: a fixed text that works as a function - greet("Ann", 30) fills its {@N} *)
 template_declaration = "template" "string" identifier "=" string_literal ;

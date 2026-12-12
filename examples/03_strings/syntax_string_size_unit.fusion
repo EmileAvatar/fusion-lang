@@ -1,0 +1,12 @@
+void function main()
+    string name = "" { maxLength = 5 }      // 5 characters - the bytes grow as the text needs
+    name = "Zo\u00eb"                       // 3 characters, 4 bytes
+    print("{name}: {name.maxLength} {name.unit} - up to {name.maxBytes} bytes")   // Zo\u00eb: 5 Characters - up to 20 bytes
+    string code = "" { maxLength = 6, unit = SizeUnit.Bytes }   // 6 bytes - a strict size
+    code = "\u00e9\u00e9\u00e9"                 // 3 characters, 6 bytes - fits
+    print("{code}: {code.maxLength} {code.unit} - surely holds {code.maxChars}")   // 6 Bytes - surely holds 1
+    string more = code + "!"
+    try
+        code = more                         // 7 bytes: a CapacityError
+    catch CapacityError e
+        print("{e}")

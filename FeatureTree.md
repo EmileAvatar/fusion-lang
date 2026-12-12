@@ -81,7 +81,8 @@ Strings
    - Unicode                  characters vs bytes; bytes type for raw data
    - String library           search, extract, change, pad, number bases, format
    - const string             an unchangeable string
-   - A string's own limit     name.maxLength in bytes - in its set-up block or later; 8KB / 64MB sizes
+   - A string's own limit     name.maxLength in characters - in its set-up block or later; 8KB / 64MB sizes
+   - Characters or bytes      unit = SizeUnit.Bytes for a strict size; maxChars / maxBytes show both; [strings] sizeUnit
    - Limits where text is held  a class field (each object's), a module variable, a parameter's signature
    - A string's own encoding  name.encoding = Encoding.ASCII - text it can't hold an EncodingError
    - Bytes in an encoding     'é'.byteSize(Encoding.UTF8) 2; toBytes(Encoding.UTF16), toText

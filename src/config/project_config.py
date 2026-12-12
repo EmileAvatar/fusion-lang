@@ -139,13 +139,14 @@ class StringsConfig:
     Attributes:
         encoding: "utf-8" (default - any Unicode character; len counts characters, lenb
             bytes) or "ascii" (English only; non-ASCII text is a compile error)
-        max_length: The most bytes any string may hold (D.290 - was characters), or None for no limit ("max",
+        max_length: The most any string may hold, in size_unit (D.312), or None for no limit ("max",
             the default) - a longer string is an error (Task 18.3.4b)
         null_becomes_empty: `s = null` makes s "" (Task 52.12) - false (the default): a compile
             error, since a string is never null (D.138) and nothing changes silently (D.003)
     """
     encoding: str = DEFAULT_ENCODING
     max_length: Optional[int] = None
+    size_unit: str = "characters"  # what a string's size counts - "characters" (default) or "bytes" (71.1d, D.312)
     null_becomes_empty: bool = False
     assignment: str = "copy"        # "copy" (default) or "move" - a string owned as a List is (70.2, D.244)
 
@@ -529,11 +530,17 @@ def _load_strings_section(data: dict, config_path: str) -> StringsConfig:
     """Parse and validate the [strings] section (Task 18.3.2b)."""
     strings = StringsConfig()
     section = _require_table(data, "strings", config_path)
-    known = {"encoding", "maxLength", "nullBecomesEmpty", "assignment"}
+    known = {"encoding", "maxLength", "nullBecomesEmpty", "assignment", "sizeUnit"}
     for key in section:
         if key not in known:
             raise ProjectConfigError(
                 f"{config_path}: unknown setting strings.{key} (known: {sorted(known)})")
+    if "sizeUnit" in section:                                           # Task 71.1d (D.312)
+        value = section["sizeUnit"]
+        if value not in ("characters", "bytes"):
+            raise ProjectConfigError(
+                f"{config_path}: strings.sizeUnit must be \"characters\" or \"bytes\", got {value!r}")
+        strings.size_unit = value
     if "assignment" in section:                                         # Task 70.2 (D.244)
         value = section["assignment"]
         if value not in ("copy", "move"):
@@ -555,7 +562,7 @@ def _load_strings_section(data: dict, config_path: str) -> StringsConfig:
         else:
             raise ProjectConfigError(
                 f"{config_path}: strings.maxLength must be \"{MAX_LENGTH_UNLIMITED}\" (no limit) or a "
-                f"positive number of characters (TOML can't calculate, so write 64 * 64 as "
+                f"positive number, in sizeUnit (TOML can't calculate, so write 64 * 64 as "
                 f"4096), got {value!r}")
 
     if "encoding" in section:

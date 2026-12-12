@@ -1,6 +1,6 @@
 # Fusion Compiler Verification Report
 
-**Date:** Sat Dec 12 16:26:19 2026
+**Date:** Sat Dec 12 18:35:50 2026
 **Total Examples:** 24
 
 ## Summary
@@ -41,9 +41,10 @@ Prod: 50```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -79,7 +80,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -132,9 +132,10 @@ All const tests passed!```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -170,7 +171,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -222,9 +222,10 @@ in stock: 10```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -260,7 +261,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -290,9 +290,10 @@ Factorial of 5 is 120```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -328,7 +329,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -391,9 +391,10 @@ FizzBuzz```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -429,7 +430,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -459,9 +459,10 @@ Hello, World!```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -497,7 +498,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -527,9 +527,10 @@ Maximum of 10, 25, 15 is 25```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -565,7 +566,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -599,9 +599,10 @@ total 7, countdown 0```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -637,7 +638,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -671,9 +671,10 @@ total 7, countdown 0```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -709,7 +710,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -743,9 +743,10 @@ total 7, countdown 0```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -781,7 +782,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -826,9 +826,10 @@ All function tests passed!```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -864,7 +865,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -912,9 +912,10 @@ All string tests passed!```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -950,7 +951,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -994,9 +994,10 @@ All array tests passed!```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1032,7 +1033,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -1062,9 +1062,10 @@ Sum of 1 to 10: 55```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1100,7 +1101,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -1147,9 +1147,10 @@ DELIVERED: 1```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1185,7 +1186,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -1245,9 +1245,10 @@ All struct tests passed!```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1283,7 +1284,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -1334,9 +1334,10 @@ classic: the List has it already (noDuplicates)
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1371,7 +1372,6 @@ static inline void fusion_leak_report(void) {
 }
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
-#define FUSION_OBJECT_FREED() ((void)0)
 ... (truncated)
 ```
 
@@ -1416,9 +1416,10 @@ gear costs 15
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1453,7 +1454,6 @@ static inline void fusion_leak_report(void) {
 }
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
-#define FUSION_OBJECT_FREED() ((void)0)
 ... (truncated)
 ```
 
@@ -1503,9 +1503,10 @@ all handled```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1541,7 +1542,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -1577,9 +1577,10 @@ static inline void fusion_leak_report(void) {
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1615,7 +1616,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -1647,9 +1647,10 @@ total 28 m2```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1685,7 +1686,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -1729,9 +1729,10 @@ Total + VAT... R 29.30```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1767,7 +1768,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -1807,9 +1807,10 @@ the shop's own database
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1845,7 +1846,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 
@@ -1885,9 +1885,10 @@ quick...   2```
 // ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
-// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
-// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
 // One character: any Unicode code point - or one byte when the project uses ascii encoding
 #ifdef FUSION_ASCII
 typedef unsigned char fusion_char;
@@ -1923,7 +1924,6 @@ static inline void fusion_leak_report(void) {
 #else
 #define FUSION_OBJECT_MADE() ((void)0)
 #define FUSION_OBJECT_FREED() ((void)0)
-#endif
 ... (truncated)
 ```
 

@@ -255,9 +255,10 @@ One struct for every string (D.293, D.308): the size in bytes and characters kep
 typedef struct {
     int      len;       // the text's size in bytes
     int      chars;     // how many characters
-    int      maxBytes;  // the limit on the text, 0 none (71.1b)
+    int      maxSize;   // the limit on the text in its unit, 0 none (71.1b, 71.1d)
     uint8_t  owned;     // 1 when this string frees its text
     uint8_t  encoding;  // 0 the project's, else an Encoding value + 1 (71.2)
+    uint8_t  unit;      // 0 the project's size unit, else a SizeUnit value + 1 - Characters, Bytes (71.1d)
     char*    data;      // the text itself - always last
 } fusion_string;
 ```
@@ -387,7 +388,7 @@ An enum is an `int` (its value's number, 4 bytes); one with fields (47.3) also h
 
 | Enum | Values | For | Task |
 |---|---|---|---|
-| `default enum Encoding` | ASCII, **default UTF8**, UTF16 | a string's encoding, byteSize, toBytes, toEncoding | 71.2 |
+| `default enum Encoding` | ASCII, **default UTF8**, UTF16, UTF32 | a string's encoding, byteSize, toBytes, toEncoding | 71.2 |
 | `Rounding` | halfEven, halfUp, down, up, exact | round / divide of a decimal | 47.8 |
 | `Dimension` | ROWS, COLUMNS, DEPTH | expand on a growable array | 45.12 |
 | `Storage` | FLAT, RECT, JAGG | setStorage - how an array's dimensions are kept | 45.15 |

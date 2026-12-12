@@ -103,7 +103,7 @@
 
   <section name="strings" description="Strings">
     <setting name="maxLength" type="int-or-max" min="1" default="max" task="18.3.4b">
-      <description>The most bytes a string's text may take (D.290) - longer is an error, never cut; the ceiling for every string's own maxLength (D.294)</description>
+      <description>The most a string's text may take, in sizeUnit (D.312) - longer is an error, never cut; the ceiling for every string's own maxLength (D.294)</description>
     </setting>
     <setting name="encoding" type="choice" default="utf-8" task="18.3.2b">
       <description>How text is stored</description>
@@ -111,6 +111,11 @@
       <value>ascii</value>
       <value reserved="true">utf-16</value>
       <value reserved="true">utf-32</value>
+    </setting>
+    <setting name="sizeUnit" type="choice" default="characters" task="71.1d">
+      <description>What a string's size counts - maxLength here, a string's own maxLength, fixed(n) string (D.312): characters (code points, as len counts) or bytes - for strict sizes; a string may state its own unit</description>
+      <value>characters</value>
+      <value>bytes</value>
     </setting>
     <setting name="nullBecomesEmpty" type="bool" default="false" task="52.12">
       <description>A string is never null: s = null makes s "" - false (the default): s = null is a compile error, nothing changes silently (D.138, D.003)</description>

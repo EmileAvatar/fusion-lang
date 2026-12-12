@@ -161,6 +161,7 @@ def compile_and_run_leak_checked(source: str, source_path: str):
                                    max_call_depth=config.max_call_depth,
                                    overflow_wrap=config.numbers.overflow_wrap)
         generator.rounding = config.numbers.rounding          # [numbers] rounding (47.8)
+        generator.size_unit = config.strings.size_unit        # [strings] sizeUnit (71.1d)
         generator.max_iterations = config.max_iterations    # [safety] maxIterations (56.5)
         generator.stack_traces = config.errors.stack_traces  # [errors] stackTraces (67.1)
         generator.mark_failing = config.errors.mark_failing  # [errors] markFailing (67.3)
