@@ -3,7 +3,7 @@
 **Generated from the compiler** by `python check.py --builtins` (Task 28.1.4) - do not edit by hand.
 `python check.py` fails when this file no longer matches the compiler.
 
-108 functions, 24 List methods, 9 Map methods. Examples of each are in `files/SYNTAX_REFERENCE.md`.
+110 functions, 24 List methods, 9 Map methods. Examples of each are in `files/SYNTAX_REFERENCE.md`.
 
 - **Layer:** the lowest `[stdlib] layer` that allows it - `core` (no heap), `alloc` (no operating system), `std` (everything)
 - **Fails:** it can raise an error (catch it with `try`, or capture it); any function that makes text can also fail with StringTooLongError when `[strings] max_length` is set
@@ -68,6 +68,7 @@
 | `countOf(string, string)` | `int` | alloc |  |
 | `lenb(string)` | `int` | alloc |  |
 | `byteSize(string \| char)` | `int` | alloc | yes |
+| `charsThatFit(string, int)` | `int` | alloc | yes |
 
 #### Text - compare
 
@@ -84,6 +85,7 @@
 | `substring(string, int, int)` | `string` | alloc | yes |
 | `left(string, int)` | `string` | alloc | yes |
 | `right(string, int)` | `string` | alloc | yes |
+| `leftBytes(string, int)` | `string` | alloc | yes |
 | `insert(string, int, string)` | `string` | alloc | yes |
 | `remove(string, int, int)` | `string` | alloc | yes |
 | `replace(string, string, string)` | `string` | alloc | yes |

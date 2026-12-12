@@ -104,11 +104,23 @@ Each row a test in `tests/test_string_encoding.py`.
 | 7 | `"h\u00e9llo".toBytes(e)` | EncodingError | 6 bytes | 10 bytes, little-endian |
 | 8 | `toText(bytes, e)` | a byte past 0x7F: EncodingError | invalid UTF-8: EncodingError | odd count / half a pair: EncodingError |
 
+## leftBytes, charsThatFit - the truth table
+
+`"caf\u00e9 au lait"` - 13 bytes, 12 characters; the e-acute is bytes 4-5.
+
+| # | n | `leftBytes(n)` | `charsThatFit(n)` |
+|---|---|---|---|
+| 1 | 0 | `""` | 0 |
+| 2 | 3 | `"caf"` | 3 |
+| 3 | 4 | `"caf"` - half the e-acute would fit: left out | 3 |
+| 4 | 5 | `"caf\u00e9"` | 4 |
+| 5 | 13 or more | the whole text | 12 |
+| 6 | -1 | RangeError | RangeError |
+
 ## Not built yet
 
 - 71.1c - maxLength on a field, a module variable, a parameter
-- 71.2c-f - encoding helpers (D.300-D.302, D.305):
-  - `text.leftBytes(8)`, `text.charsThatFit(8)` - whole characters only, never a stray byte
+- 71.2d-f - encoding helpers (D.301, D.302, D.305):
   - `s.toEncoding(Encoding.ASCII)` - an EncodingError; `s.toEncoding(Encoding.ASCII, 'ë':'e', 'ö':'o')` - the replacements
     written (one that isn't ASCII a compile error); `asciiOnly(s, '?')` or `asciiOnly(s, 'ë':'e', ...)`
   - `'é'.fitsIn(Encoding.ASCII)`, `data.isText(Encoding.UTF8)`

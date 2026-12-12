@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 71.2c-f the encoding helpers (leftBytes, toEncoding, fitsIn, '...' strings); then 71.3,
+- **Next Action:** 71.2d-f the encoding helpers (toEncoding, fitsIn, '...' strings); then 71.3,
   71.4 (71.1c - maxLength / encoding on a field, module variable, parameter - after them or when asked)
 
 ---

@@ -531,7 +531,7 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] 71.2b A character's size (D.299): `byteSize(encoding)` on a char and a string (the encoding optional - the
 		string's own, else the project's); `toBytes(encoding)` (UTF-16 little-endian, D.306), `toText(bytes, encoding)` /
 		`Bytes.toText`; what an encoding can't hold an EncodingError, going up when not caught
-	[ ] 71.2c Whole characters only (D.300): `leftBytes(n)`, `charsThatFit(n)` - never half a character
+	[DONE] 71.2c Whole characters only (D.300): `leftBytes(n)`, `charsThatFit(n)` - never half a character
 	[ ] 71.2d A converter (D.301): `toEncoding(Encoding.ASCII)` (an EncodingError), with replacements written
 		`toEncoding(Encoding.ASCII, 'ë':'e', 'æ':"ae", '™':"")` (one the target can't hold a compile error);
 		`asciiOnly` takes the pairs; each pair the built-in struct CharacterReplace (D.303, D.304)

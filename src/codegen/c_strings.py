@@ -82,6 +82,29 @@ static inline fusion_string fusion_str_right(fusion_string s, int n, const char*
     int from = fusion_utf8_offset(s, s.chars - n);
     return fusion_str_make(s.data + from, s.len - from);
 }
+// Whole characters only (71.2c, D.300): how many fit in n bytes, and the text of at most n bytes - never half a character
+static inline int fusion_str_charsThatFit(fusion_string s, int n, const char* where) {
+    if (n < 0) { fusion_fail(FUSION_KIND_RangeError, where, "charsThatFit(%d): the size can't be negative", n); return 0; }
+    if (n >= s.len) return s.chars;
+    int count = 0;
+    for (int i = 0; i < s.len; count++) {
+        int step = fusion_utf8_size((unsigned char)s.data[i]);
+        if (i + step > n) break;
+        i += step;
+    }
+    return count;
+}
+static inline fusion_string fusion_str_leftBytes(fusion_string s, int n, const char* where) {
+    if (n < 0) { fusion_fail(FUSION_KIND_RangeError, where, "leftBytes(%d): the size can't be negative", n); return FUSION_STR(""); }
+    if (n >= s.len) return fusion_str_make(s.data, s.len);
+    int end = 0;
+    while (end < s.len) {
+        int step = fusion_utf8_size((unsigned char)s.data[end]);
+        if (end + step > n) break;
+        end += step;
+    }
+    return fusion_str_make(s.data, end);
+}
 
 // ---- Change (18.3.6b)
 // A new string from a buffer of `len` bytes made with fusion_alloc(len + 1)

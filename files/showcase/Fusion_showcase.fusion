@@ -225,6 +225,9 @@ void function strings() {
     int size = 'A'.byteSize(Encoding.UTF16)
     bytes wire = title.toBytes(Encoding.UTF16)
     string back = Bytes.toText(wire, Encoding.UTF16)
+    // [built] Whole characters only - never half a character (71.2c, D.300)
+    string column = title.leftBytes(8)
+    int fits = title.charsThatFit(8)
     // [idea] Raw strings: no escapes, backslashes stay as written
     string path = r"C:\Fusion\examples"
     // [idea] Multi-line strings, indentation removed up to the closing quotes

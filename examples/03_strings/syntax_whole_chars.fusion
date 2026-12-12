@@ -1,0 +1,6 @@
+void function main()
+    string name = "Ren\u00e9e Dubois"                 // the e-acute takes 2 bytes
+    string column = name.leftBytes(4)                  // "Ren" - half the e-acute won't fit
+    int count = name.charsThatFit(5)                   // 4 - "Ren" and the e-acute
+    print("[{column}] {count}")
+    print("[{@1}]", name.leftBytes(100))               // the whole text: it all fits

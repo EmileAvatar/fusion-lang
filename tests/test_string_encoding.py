@@ -248,3 +248,45 @@ def test_to_text_in_the_projects_encoding():
 ])
 def test_bad_encoding_calls(body, message):
     assert message in errors_of(main(body))
+
+
+# ---- whole characters only: leftBytes / charsThatFit (71.2c, D.300) ----
+
+CAFE = 'string s = "caf\\u00e9 au lait"\n'      # the e-acute takes 2 bytes, 13 bytes in all
+
+
+@pytest.mark.parametrize('n, text, count', [
+    (0, '', 0),
+    (3, 'caf', 3),
+    (4, 'caf', 3),          # half the e-acute would fit - never a stray byte
+    (5, 'caf\u00e9', 4),
+    (13, 'caf\u00e9 au lait', 12),
+    (100, 'caf\u00e9 au lait', 12),
+])
+def test_left_bytes_and_chars_that_fit(n, text, count):
+    assert run(CAFE + f'string part = s.leftBytes({n})\nint c = s.charsThatFit({n})\nprint("[{{part}}] {{c}}")') == [
+        f'[{text}] {count}']
+
+
+def test_an_empty_text_fits_anywhere():
+    assert run('string s = ""\nstring part = s.leftBytes(4)\nint c = s.charsThatFit(4)\nprint("[{part}] {c}")') == [
+        '[] 0']
+
+
+def test_a_four_byte_character_is_never_split():
+    assert run('string s = "a\U0001F600b"\nstring part = s.leftBytes(4)\nint c = s.charsThatFit(5)\n'
+               'print("[{part}] {c}")') == ['[a] 2']
+
+
+@pytest.mark.parametrize('call', ['string part = s.leftBytes(-1)', 'int c = s.charsThatFit(-2)'])
+def test_a_negative_size_is_a_range_error(call):
+    out = run(CAFE + catching(call, error='RangeError'))
+    assert len(out) == 1 and "can't be negative" in out[0]
+
+
+@pytest.mark.parametrize('body, message', [
+    ('string s = "a".leftBytes("2")', "Argument 2 to 'leftBytes': expected int, got string"),
+    ('int n = charsThatFit(5, 2)', "Argument 1 to 'charsThatFit': expected string, got int"),
+])
+def test_bad_whole_character_calls(body, message):
+    assert message in errors_of(main(body))

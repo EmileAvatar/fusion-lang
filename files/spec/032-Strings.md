@@ -83,6 +83,11 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
 - `toText(bytes, e)` / `Bytes.toText`: bytes back to text - not text in that encoding (a byte past 0x7F in ASCII,
   invalid UTF-8, an odd count or half a pair in UTF-16) an EncodingError
 
+**Whole characters only (Task 71.2c, D.300):**
+- `text.leftBytes(n)`: the most whole characters that fit in n bytes (UTF-8, the bytes `maxLength` counts) - never half
+  a character; `text.charsThatFit(n)`: how many that is
+- n past the text: the whole text; a negative n a RangeError
+
 #### Encoding
 
 **Encoding (Task 18.3.2b, user decision 2026-10-09):**

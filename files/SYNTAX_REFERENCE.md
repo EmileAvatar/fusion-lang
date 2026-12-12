@@ -1737,6 +1737,21 @@ gives the bytes themselves - UTF-16 little-endian, no byte-order mark (D.306) - 
 `Bytes.toText`) turns bytes back into text, checked. A character the encoding can't hold, or bytes that aren't text in
 it, are an EncodingError (a TextEncodingError) - never changed or dropped; not caught, it goes up as any error.
 
+#### Whole characters only: `leftBytes`, `charsThatFit`
+
+<!-- example: syntax_whole_chars | task: 71.2c | folder: 03_strings -->
+```fusion
+void function main()
+    string name = "Ren\u00e9e Dubois"                 // the e-acute takes 2 bytes
+    string column = name.leftBytes(4)                  // "Ren" - half the e-acute won't fit
+    int count = name.charsThatFit(5)                   // 4 - "Ren" and the e-acute
+    print("[{column}] {count}")
+    print("[{@1}]", name.leftBytes(100))               // the whole text: it all fits
+```
+A text cut to a size in bytes - a fixed column, a packet - never ends in half a character (D.300). `leftBytes(n)` gives
+the most whole characters that fit in n bytes, `charsThatFit(n)` how many that is. The bytes are the string's own,
+UTF-8 - the bytes `maxLength` counts. A negative n is a RangeError.
+
 #### A string's own limit: `name.maxLength`
 
 <!-- example: syntax_string_limit | task: 71.1b | folder: 03_strings -->

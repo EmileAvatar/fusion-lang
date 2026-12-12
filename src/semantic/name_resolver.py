@@ -274,6 +274,8 @@ class NameResolver:
             'containsAny': ([string_type, string_type], bool_type),
             'left': ([string_type, int_type], string_type),
             'right': ([string_type, int_type], string_type),
+            'leftBytes': ([string_type, int_type], string_type),     # whole characters only (71.2c, D.300)
+            'charsThatFit': ([string_type, int_type], int_type),
             'replace': ([string_type, string_type, string_type], string_type),
             'replaceFirst': ([string_type, string_type, string_type], string_type),
             'insert': ([string_type, int_type, string_type], string_type),
