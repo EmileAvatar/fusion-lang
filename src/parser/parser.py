@@ -2877,6 +2877,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 raise ParserError(self.peek(), "Only one of 'public' / 'internal' / 'private' "
                                                "may be given")
             if not (self.check(TokenType.STRUCT) or self.check(TokenType.ENUM)
+                    or (self.check(TokenType.DEFAULT) and self.peek(1).type == TokenType.ENUM)
                     or self.check(TokenType.CONST) or self.check(TokenType.CLASS)
                     or self.check(TokenType.STATIC)
                     or self.check(TokenType.INTERFACE) or self.check(TokenType.ABSTRACT)
@@ -2962,6 +2963,10 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         # Enum declaration (Task 25)
         if self.match(TokenType.ENUM):
             return self.parse_enum_declaration()
+        if self.check(TokenType.DEFAULT) and self.peek(1).type == TokenType.ENUM:
+            self.advance()                       # default enum - never null (71.2, D.295)
+            self.advance()
+            return self.parse_enum_declaration(default_enum=True)
 
         # Custom error type: `error FileError` (Task 26.9) - `error` is only special here
         if self.is_error_declaration_start():
@@ -3884,7 +3889,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             self.advance()
         return decl
 
-    def parse_enum_declaration(self) -> EnumDecl:
+    def parse_enum_declaration(self, default_enum: bool = False) -> EnumDecl:
         """Parse an enum (Task 25), on one line or in any of the three block styles:
 
             enum Color: Red Green Blue      enum Status          enum Token {
@@ -3932,7 +3937,16 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             if decl.fields or decl.methods or decl.constructor or decl.to_string:
                 raise ParserError(self.peek(), f"The values of enum '{name}' come first, then its fields "
                                                f"and functions")
+            marked = self.match(TokenType.DEFAULT)          # default UTF8 - the value when none is given (D.295)
             variants.append(self.parse_enum_variant(name, 0, closing))
+            if marked:
+                if not default_enum:
+                    raise ParserError(self.previous(), f"A value marked default needs a default enum - "
+                                                       f"default enum {name} {{ ... }} (D.295)")
+                if decl.default_variant is not None:
+                    raise ParserError(self.previous(), f"Enum '{name}' has one default value - "
+                                                       f"{decl.default_variant} is marked already")
+                decl.default_variant = variants[-1].name
         self._count_enum_ids(variants)
 
         if not self.is_at_end():
@@ -3946,6 +3960,10 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             self.advance()
         if not variants:
             raise ParserError(name_token, f"Enum '{name}' has no values - it needs at least one")
+        decl.is_default = default_enum
+        if default_enum and decl.default_variant is None:
+            raise ParserError(name_token, f"A default enum marks the value it is when none is given - "
+                                          f"default enum {name} {{ {variants[0].name}, default ... }} (D.295)")
         self._attach_enum_methods(decl)
         return decl
 

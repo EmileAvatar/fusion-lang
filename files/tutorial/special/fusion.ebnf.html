@@ -1137,7 +1137,8 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <div class="comment">`const static enum Planet` - accepted, changing nothing: an enum is const and static (47.3)</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">enum_declaration</span> <span class="o">=</span> <span class="o">{</span> <span class="s">&quot;const&quot;</span> <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="o">}</span> <span class="o">(</span> <span class="s">&quot;enum&quot;</span> <span class="o">|</span> <span class="s">&quot;Enum&quot;</span> <span class="o">)</span> <span class="nt">identifier</span> <span class="nt">enum_body</span> <span class="o">;</span></pre>
+<pre><span class="rule">enum_declaration</span> <span class="o">=</span> <span class="o">{</span> <span class="s">&quot;const&quot;</span> <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="o">}</span> <span class="o">[</span> <span class="s">&quot;default&quot;</span> <span class="o">]</span> <span class="o">(</span> <span class="s">&quot;enum&quot;</span> <span class="o">|</span> <span class="s">&quot;Enum&quot;</span> <span class="o">)</span> <span class="nt">identifier</span> <span class="nt">enum_body</span> <span class="o">;</span>
+    <span class="c">(* default enum: never null - one value marked default, the value when none is given (71.2, D.295) *)</span></pre>
 </div>
 <div class="card" id="enums-task-25-enum-body">
 <div class="head">
@@ -1170,7 +1171,7 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
    enum as a built-in value struct (47.3, D.188): EARTH(5.976, 6378.14, &quot;Earth&quot;), worked out when compiling</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">enum_value</span> <span class="o">=</span> <span class="o">[</span> <span class="o">[</span> <span class="s">&quot;-&quot;</span> <span class="o">]</span> <span class="nt">integer_literal</span> <span class="s">&quot;,&quot;</span> <span class="o">]</span> <span class="nt">identifier</span>
+<pre><span class="rule">enum_value</span> <span class="o">=</span> <span class="o">[</span> <span class="o">[</span> <span class="s">&quot;-&quot;</span> <span class="o">]</span> <span class="nt">integer_literal</span> <span class="s">&quot;,&quot;</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;default&quot;</span> <span class="o">]</span> <span class="nt">identifier</span>
              <span class="o">[</span> <span class="s">&quot;(&quot;</span> <span class="o">(</span> <span class="nt">struct_field</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">struct_field</span> <span class="o">}</span> <span class="o">|</span> <span class="nt">argument_list</span> <span class="o">)</span> <span class="s">&quot;)&quot;</span> <span class="o">]</span>
              <span class="o">[</span> <span class="s">&quot;,&quot;</span> <span class="o">[</span> <span class="s">&quot;-&quot;</span> <span class="o">]</span> <span class="nt">integer_literal</span> <span class="o">|</span> <span class="s">&quot;=&quot;</span> <span class="o">[</span> <span class="s">&quot;-&quot;</span> <span class="o">]</span> <span class="nt">integer_literal</span> <span class="o">]</span> <span class="o">;</span></pre>
 </div>

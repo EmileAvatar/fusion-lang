@@ -1,0 +1,11 @@
+default enum Speed { SLOW, default NORMAL, FAST }   // never null - NORMAL when not given
+
+class Car
+    public Speed speed
+
+void function main()
+    Speed s                                     // NORMAL, not null
+    Car c = new Car()                           // its field too: NORMAL
+    print("{s} {c.speed}")
+    s = Speed.FAST
+    print("{s}")                                // s = null would be a compile error

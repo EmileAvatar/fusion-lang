@@ -27,6 +27,11 @@ from .errors import SemanticError
 # The number that means "no value" (Task 30.11) - FUSION_ENUM_NULL in the C run-time
 ENUM_NULL = -2147483647
 
+
+def is_default_enum(type_node) -> bool:
+    """A `default enum` - never null, its default value when none is given (71.2, D.295)."""
+    return type(type_node).__name__ == 'EnumType' and getattr(getattr(type_node, 'declaration', None), 'is_default', False)
+
 # Calls on the enum itself, Color.values() - a value can't have one of these names
 ENUM_STATICS = ('values', 'fromString', 'fromValue')
 

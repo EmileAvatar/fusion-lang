@@ -67,6 +67,7 @@ Types
    - int as float             only when it fits exactly, else an error
    - Conversions              toInt, toFloat, toString, toByte, parseInt
    - Enums                    plain and with data (tagged unions); values(), fromString(); written Status.OK, case OK in a match
+   - default enum             never null - one value marked default: default enum Speed { SLOW, default NORMAL }
    - Enums as value structs   fields (EARTH.mass), ids (200, OK), constructor, methods, toString, fromValue - static, never on the heap
    - FusionType               every type described: FusionType.INT.max, .size, .kind, .canBeNull
    - Generics                 functions, structs, classes; conditions (extends / : / Number / int / implements);
@@ -80,6 +81,7 @@ Strings
    - String library           search, extract, change, pad, number bases, format
    - const string             an unchangeable string
    - A string's own limit     name.maxLength in bytes - in its set-up block or later; 8KB / 64MB sizes
+   - A string's own encoding  name.encoding = Encoding.ASCII - text it can't hold an EncodingError
 
 Collections
    - Arrays                   fixed size, bounds always checked; acts as an Array object (a.length)
@@ -231,7 +233,6 @@ Strings
    - String pooling, secure strings, StringBuilder [postponed]
    - Full expressions in {...}, Unicode case / normalization, Base64 / JSON escaping, regex [postponed]
    - Paged / memory-mapped strings [postponed]
-   - name.encoding, default enum Encoding { ASCII, default UTF8, UTF16 } - never null [design]
    - maxLength on a field, module variable, parameter [design]
    - Encoding helpers: byteSize, leftBytes, toEncoding with replacements 'ë':'e', fitsIn [design]
    - [strings] assignment         string b = a copies (default) or moves - for restricted memory / strict ownership [built]

@@ -62,6 +62,19 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
 - For now on a local string variable; a field, a module variable or a parameter: FEATURES 71.1c
 - The struct holds it: `fusion_string { len, chars, maxBytes, owned, encoding, data }` - 24 bytes (D.294, 71.1a)
 
+#### A string's own encoding: `name.encoding`
+
+**`name.encoding` (Task 71.2, D.291, D.295, D.298 - the truth table: `files/Strings.md`):**
+- A property on the string, as maxLength: `string code = "" { encoding = Encoding.ASCII }`, or `code.encoding = ...`
+- `Encoding` is a built-in `default enum` - `ASCII`, `UTF8` (the default), `UTF16` (reserved): never null; added to a
+  program that uses it (a program's own `Encoding` stays its own)
+- A string with no encoding of its own reads the project's `[strings] encoding`
+- Text the encoding can't hold - stored, set or one character changed - is an `EncodingError` (a `TextEncodingError`),
+  the text before kept; written in the source, a compile error
+- `UTF16` written a compile error, from a value an EncodingError - reserved until a need
+- An ascii project's strings stay ASCII: `Encoding.UTF8` written a compile error (D.294)
+- The struct's byte: 0 the project's, else the Encoding value + 1 (D.298)
+
 #### Encoding
 
 **Encoding (Task 18.3.2b, user decision 2026-10-09):**

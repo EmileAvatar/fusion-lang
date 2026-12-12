@@ -1422,6 +1422,26 @@ void function main()
         print("{e}")
 ```
 
+#### A default enum: never null
+
+<!-- example: syntax_default_enum | task: 71.2 | folder: 10_errors_and_null -->
+```fusion
+default enum Speed { SLOW, default NORMAL, FAST }   // never null - NORMAL when not given
+
+class Car
+    public Speed speed
+
+void function main()
+    Speed s                                     // NORMAL, not null
+    Car c = new Car()                           // its field too: NORMAL
+    print("{s} {c.speed}")
+    s = Speed.FAST
+    print("{s}")                                // s = null would be a compile error
+```
+`default enum` marks one value `default` - the value when none is given: a variable, a field, an array slot (D.295). It
+is never null: `null` written where one is stored, passed or returned is a compile error; `s == null` is always false (a
+warning). Fusion's own `Encoding` is one: `default enum Encoding { ASCII, default UTF8, UTF16 }`.
+
 #### Enums with data
 
 <!-- example: syntax_enum_data | task: 25.4 | folder: 06_match_and_enums -->
@@ -1669,6 +1689,29 @@ void function main()
     catch IndexError e
         print("{e}")
 ```
+
+#### A string's own encoding: `name.encoding`
+
+<!-- example: syntax_string_encoding | task: 71.2 | folder: 03_strings -->
+```fusion
+void function main()
+    string code = "ABC" { maxLength = 8, encoding = Encoding.ASCII }
+    string name = "Zo\u00eb"
+    print("{code.encoding} {name.encoding}")     // ASCII UTF8 - name has the project's
+    try
+        code = name                             // \u00eb has no ASCII form: an EncodingError
+    catch EncodingError e
+        print("{e}")
+    print(code)                                 // ABC - the text before stays
+    string note = "plain"
+    note.encoding = Encoding.ASCII              // set later - its text is checked
+    print("{note.encoding}")
+```
+A string's encoding is a property on it, as maxLength is (D.291): in its set-up block or later, read back by the same
+name. `Encoding` is a built-in `default enum` - `ASCII`, `UTF8` (its default), `UTF16` (reserved). A string with no
+encoding of its own has the project's (`[strings] encoding`); text it can't hold, stored or set, is an EncodingError
+(a TextEncodingError) - never changed; written in the source, a compile error. An ascii project's strings stay ASCII
+(D.294). For now on a local string; a field, module variable or parameter is 71.1c.
 
 #### A string's own limit: `name.maxLength`
 

@@ -9,6 +9,7 @@ rules of strings in general are in `files/spec/032-Strings.md`; the decisions D.
 - [The struct](#the-struct)
 - [maxLength - the truth table](#maxlength---the-truth-table)
 - [Setting maxLength - the truth table](#setting-maxlength---the-truth-table)
+- [encoding - the truth table](#encoding---the-truth-table)
 - [Not built yet](#not-built-yet)
 - [Ideas - not for implementation](#ideas---not-for-implementation)
 
@@ -68,10 +69,29 @@ Each row a test in `tests/test_string_limits.py`.
 | 10 | with `+=` | - | compile error - set with `=` |
 | 11 | on a parameter, a field, a module variable | - | compile error - 71.1c |
 
+## encoding - the truth table
+
+Each row a test in `tests/test_string_encoding.py`.
+
+| # | The string | What happens | Result |
+|---|---|---|---|
+| 1 | no encoding of its own | read `name.encoding` | the project's (`[strings] encoding`) - UTF8 by default |
+| 2 | `{ encoding = Encoding.ASCII }` | read | ASCII |
+| 3 | ASCII | written text with `\u00eb` stored | compile error |
+| 4 | ASCII | a value with `\u00eb` stored | EncodingError; the text before stays |
+| 5 | ASCII | `s[0] = '\u00e9'` | EncodingError; the text before stays |
+| 6 | holds `\u00eb` | `s.encoding = Encoding.ASCII` | EncodingError; it keeps its encoding |
+| 7 | any | `= Encoding.UTF16` written | compile error - reserved |
+| 8 | any | `= e`, e UTF16 while running | EncodingError |
+| 9 | any | `= null`, `= 1` | compile error |
+| 10 | ASCII, then `= Encoding.UTF8` | `\u00e9` stored | stored |
+| 11 | `string copy = code` (code ASCII) | read copy's | the project's - the encoding is the variable's |
+| 12 | an ascii project | `= Encoding.UTF8` written | compile error (D.294) |
+| 13 | caught | `catch TextEncodingError` | catches an EncodingError too |
+
 ## Not built yet
 
 - 71.1c - maxLength on a field, a module variable, a parameter
-- 71.2 - `name.encoding` and the `default enum Encoding`
 - 71.2b-e - encoding helpers (D.299-D.302):
   - `'é'.byteSize(Encoding.UTF8)` 2 - an EncodingError when it can't be held; `toBytes(encoding)`, `Bytes.toText(data, encoding)`
   - `text.leftBytes(8)`, `text.charsThatFit(8)` - whole characters only, never a stray byte

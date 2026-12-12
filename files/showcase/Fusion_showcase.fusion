@@ -219,7 +219,7 @@ void function strings() {
     // [built] A string's own limit, in bytes - a property on the string (71.1b, D.285-D.294)
     string title = "Captain" { maxLength = 255 }
     title.maxLength = 8KB
-    // [designed] Its encoding - a default enum, never null (71.2, D.295)
+    // [built] Its encoding - Encoding a default enum, never null (71.2, D.295); text ASCII can't hold an EncodingError
     string tag = "" { maxLength = 16, encoding = Encoding.ASCII }
     // [idea] Raw strings: no escapes, backslashes stay as written
     string path = r"C:\Fusion\examples"

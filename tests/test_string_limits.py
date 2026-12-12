@@ -140,7 +140,6 @@ def test_under_the_ceiling():
     ('string s = "" { maxLength = "big" }', 'maxLength is a size in bytes - a whole number (50, 8KB), not a string'),
     ('string s = "" { maxLength = 4GB }', 'past what a string holds (2,147,483,647 bytes)'),
     ('string s = ""\ns.maxLength += 2', "maxLength is set with '='"),
-    ('string s = "" { encoding = 1 }', "A string's encoding comes with 71.2"),
 ])
 def test_bad_limits(body, message):
     assert message in errors_of(main(body))

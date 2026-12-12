@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A string&#x27;s own encoding: name.encoding - Fusion</title>
+  <link rel="stylesheet" href="../../../site.css">
+  <link rel="stylesheet" href="../../../fusion-code.css">
+</head>
+<body>
+
+  <!-- Written by tools/site_lessons.py from tutorial.json and examples/ - not by hand (Task 65.2) -->
+  <header class="topbar">
+    <a class="brand" href="../../../index.html">&#127959;&#65039; Fusion</a>
+    <nav class="tabs">
+      <a class="tab" href="../../../index.html">Home</a>
+      <a class="tab active" href="../../../learn/learn.html">Learn</a>
+      <a class="tab" href="../../../special/reference.html">Reference Sheets</a>
+      <a class="tab" href="https://github.com/EmileAvatar/fusion-lang" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Fusion Tutorial</div>
+      <a href="../../learn.html">Fusion HOME</a>
+      <a href="../../intro.html">Fusion Intro</a>
+      <a href="../../get-started.html">Fusion Get Started</a>
+      <a href="../../syntax.html">Fusion Syntax</a>
+      <a href="../../output.html">Fusion Output</a>
+      <a href="../../comments.html">Fusion Comments</a>
+      <details>
+        <summary><a href="../../variables.html">Fusion Variables</a></summary>
+        <a href="../../variables-declaring.html">Declaring</a>
+        <a href="../../variables-let-and-var.html">let and var</a>
+        <a href="../../variables-const.html">const</a>
+        <a href="../../variables-constants-and-assert.html">Constants and assert</a>
+      </details>
+      <a href="../../data-types.html">Fusion Data Types</a>
+      <a href="../../type-casting.html">Fusion Type Casting</a>
+      <a href="../../user-input.html">Fusion User Input</a>
+      <details>
+        <summary><a href="../../operators.html">Fusion Operators</a></summary>
+        <a href="../../operators-arithmetic.html">Arithmetic</a>
+        <a href="../../operators-and-power.html">+=, ++ and ** power</a>
+        <a href="../../operators-comparison.html">Comparison</a>
+        <a href="../../operators-and-or-not.html">and, or, not</a>
+        <a href="../../operators-the-conditional.html">The conditional (? :)</a>
+      </details>
+      <details>
+        <summary><a href="../../strings.html">Fusion Strings</a></summary>
+        <a href="../../strings-strings.html">Strings</a>
+        <a href="../../strings-interpolation.html">Interpolation</a>
+        <a href="../../strings-the-string-library.html">The string library</a>
+        <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+      </details>
+      <details>
+        <summary><a href="../../if-else.html">Fusion If...Else</a></summary>
+        <a href="../../if-else-if-else-if-else.html">if, else if, else</a>
+        <a href="../../if-else-elif.html">elif</a>
+      </details>
+      <details>
+        <summary><a href="../../match.html">Fusion match</a></summary>
+        <a href="../../match-match.html">match</a>
+        <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
+        <a href="../../match-switch-default-and-guards.html">switch, default and guards</a>
+        <a href="../../match-fall-match.html">fall match</a>
+      </details>
+      <a href="../../while-loop.html">Fusion While Loop</a>
+      <details>
+        <summary><a href="../../for-loop.html">Fusion For Loop</a></summary>
+        <a href="../../for-loop-for.html">for</a>
+        <a href="../../for-loop-ranges-and-step.html">Ranges and step</a>
+        <a href="../../for-loop-foreach.html">foreach</a>
+      </details>
+      <a href="../../do-while.html">Fusion do-while</a>
+      <a href="../../loop.html">Fusion loop</a>
+      <details>
+        <summary><a href="../../loop-checks.html">Fusion Loop Checks</a></summary>
+        <a href="../../loop-checks-checks-and-labels.html">Checks and labels</a>
+        <a href="../../loop-checks-loopcounter.html">loopCounter</a>
+      </details>
+      <details>
+        <summary><a href="../../arrays.html">Fusion Arrays</a></summary>
+        <a href="../../arrays-arrays.html">Arrays</a>
+        <a href="../../arrays-growable-arrays.html">Growable arrays</a>
+        <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+      </details>
+      <div class="sidebar-group">Fusion Functions</div>
+      <a href="../../functions.html">Fusion Functions</a>
+      <a href="../../parameters.html">Fusion Parameters</a>
+      <a href="../../lambdas.html">Fusion Lambdas</a>
+      <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
+      <a href="../../doc-comments.html">Fusion Doc Comments</a>
+      <div class="sidebar-group">Fusion Classes</div>
+      <a href="../../structs.html">Fusion Structs</a>
+      <a href="../../classes.html">Fusion Classes</a>
+      <a href="../../interfaces.html">Fusion Interfaces</a>
+      <a href="../../inheritance.html">Fusion Inheritance</a>
+      <a href="../../properties.html">Fusion Properties</a>
+      <a href="../../events.html">Fusion Events</a>
+      <a href="../../annotations.html">Fusion Annotations</a>
+      <a href="../../enums.html">Fusion Enums</a>
+      <div class="sidebar-group">Fusion Collections</div>
+      <a href="../../lists.html">Fusion Lists</a>
+      <a href="../../maps.html">Fusion Maps</a>
+      <a href="../../generics.html">Fusion Generics</a>
+      <div class="sidebar-group">Fusion Errors</div>
+      <a href="../../errors.html">Fusion Errors</a>
+      <a href="../../try-catch.html">Fusion try / catch</a>
+      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <div class="sidebar-group">Fusion Programs</div>
+      <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
+      <a href="../../namespaces.html">Fusion Namespaces</a>
+      <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <div class="sidebar-group">Fusion Examples</div>
+      <a href="../../examples-basics.html">Basics</a>
+      <a href="../../examples-functions.html">Functions</a>
+      <a class="active" href="../../examples-strings.html">Strings</a>
+      <a href="../../examples-arrays.html">Arrays</a>
+      <a href="../../examples-collections.html">Collections</a>
+      <a href="../../examples-match-and-enums.html">Match and enums</a>
+      <a href="../../examples-structs.html">Structs</a>
+      <a href="../../examples-classes.html">Classes</a>
+      <a href="../../examples-generics.html">Generics</a>
+      <a href="../../examples-errors-and-null.html">Errors and null</a>
+      <a href="../../examples-ownership.html">Ownership</a>
+      <a href="../../examples-files-and-programs.html">Files and programs</a>
+      <a href="../../examples-projects.html">Projects</a>
+    </aside>
+
+    <main class="content">
+      <h1>A string&#x27;s own encoding: name.encoding</h1>
+      <div class="pager"><a class="button" href="syntax_interpolation.html">&#8249; Interpolation and {@N} placeholders</a><a class="button next" href="syntax_string_library.html">String library: inspect, search, extract, change, pad, number bases, formatting, compare, mask &#8250;</a></div>
+      <p>A string&#x27;s encoding is a property on it, as maxLength is (D.291): in its set-up block or later, read back by the same name. <code>Encoding</code> is a built-in <code>default enum</code> - <code>ASCII</code>, <code>UTF8</code> (its default), <code>UTF16</code> (reserved). A string with no encoding of its own has the project&#x27;s (<code>[strings] encoding</code>); text it can&#x27;t hold, stored or set, is an EncodingError (a TextEncodingError) - never changed; written in the source, a compile error. An ascii project&#x27;s strings stay ASCII (D.294). For now on a local string; a field, module variable or parameter is 71.1c.</p>
+      <div class="example">
+        <div class="example-title">examples/03_strings/syntax_string_encoding.fusion</div>
+<pre class="fusion"><code><span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+    <span class="type">string</span> code = <span class="str">&quot;ABC&quot;</span> { maxLength = <span class="num">8</span>, encoding = <span class="type">Encoding</span>.<span class="type">ASCII</span> }
+    <span class="type">string</span> name = <span class="str">&quot;Zo\u00eb&quot;</span>
+    <span class="fn">print</span>(<span class="str">&quot;{code.encoding} {name.encoding}&quot;</span>)     <span class="com">// ASCII UTF8 - name has the project&#x27;s</span>
+    <span class="kw">try</span>
+        code = name                             <span class="com">// \u00eb has no ASCII form: an EncodingError</span>
+    <span class="kw">catch</span> <span class="type">EncodingError</span> e
+        <span class="fn">print</span>(<span class="str">&quot;{e}&quot;</span>)
+    <span class="fn">print</span>(code)                                 <span class="com">// ABC - the text before stays</span>
+    <span class="type">string</span> note = <span class="str">&quot;plain&quot;</span>
+    note.encoding = <span class="type">Encoding</span>.<span class="type">ASCII</span>              <span class="com">// set later - its text is checked</span>
+    <span class="fn">print</span>(<span class="str">&quot;{note.encoding}&quot;</span>)</code></pre>
+      </div>
+      <div class="example-output">ASCII UTF8
+the text has a character ASCII can&#x27;t hold - this string&#x27;s encoding is ASCII
+ABC
+ASCII</div>
+      <h2>Lessons it uses</h2>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../try-catch.html">Fusion try / catch</a></p>
+      <div class="pager"><a class="button" href="syntax_interpolation.html">&#8249; Interpolation and {@N} placeholders</a><a class="button next" href="syntax_string_library.html">String library: inspect, search, extract, change, pad, number bases, formatting, compare, mask &#8250;</a></div>
+    </main>
+
+  </div>
+
+  <footer class="footer">Fusion - the tutorial (written from tutorial.json and examples/ by tools/site_lessons.py)</footer>
+
+</body>
+</html>

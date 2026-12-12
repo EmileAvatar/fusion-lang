@@ -114,6 +114,7 @@ TYP.016 [PARTIAL] A cast written in front: `(Shape)aCircle` built - a compile er
 TYP.017 [DESIGN] Value types have built-in methods through internal interfaces - `Length` with `length()` on strings, arrays, Lists and Maps, working on null and "" alike (52.4, D.055)
 TYP.018 [BUILT] An enum value is written with its enum - `Status.OK`; `case OK` or `case Status.OK` in a match on the enum (47.11, D.199)
 TYP.019 [BUILT] Wide whole numbers `int128`, `int256` - signed, used like any number; never mixed with a float (47.7, D.179)
+TYP.020 [BUILT] `default enum` - never null, one value marked `default` given when none is; `null` written a compile error (71.2, D.295)
 
 #### STR - strings
 STR.001 [BUILT] Strings are values, freed automatically; changed in place (`s[i] = c`)
@@ -127,7 +128,7 @@ STR.008 [DESIGN] Raw strings `r"..."`; multi-line strings; a format inside `{val
 STR.009 [POSTPONED] Full expressions inside `{...}`; full Unicode case and normalization; Base64 / URL / JSON escaping; regex
 STR.010 [POSTPONED] Paged / memory-mapped strings
 STR.011 [BUILT] `string b = a` copies; `[strings] assignment = "copy" | "move"` - a string owned as a List is, for restricted memory or strict ownership; move needs strict ownership (D.244, Task 70.2)
-STR.012 [PARTIAL] A string's settings on the string itself - properties `name.maxLength = 50` (bytes everywhere), `name.encoding = Encoding.ASCII`; one struct for every string, never past settings.toml's maxLength; sizes with units; narrowing checked; a `default enum` Encoding, enums extended; byteSize, leftBytes / charsThatFit, toEncoding with replacements, fitsIn (D.285-D.302, Task 71) - built: the struct, bytes, name.maxLength on a local (71.1a, 71.1b)
+STR.012 [PARTIAL] A string's settings on the string itself - properties `name.maxLength = 50` (bytes everywhere), `name.encoding = Encoding.ASCII`; one struct for every string, never past settings.toml's maxLength; sizes with units; narrowing checked; a `default enum` Encoding, enums extended; byteSize, leftBytes / charsThatFit, toEncoding with replacements, fitsIn (D.285-D.302, Task 71) - built: the struct, bytes, name.maxLength and name.encoding on a local, default enum Encoding (71.1a, 71.1b, 71.2)
 
 #### COL - arrays, Lists, Maps
 COL.001 [BUILT] Fixed-size arrays, bounds always checked

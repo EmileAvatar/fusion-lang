@@ -236,6 +236,19 @@ end loop
 
 ---
 
+### A default enum: never null (Task 71.2, D.295)
+
+```
+default enum Speed { SLOW, default NORMAL, FAST }
+Speed s                     // NORMAL - not null
+s = null                    // a compile error: 'Speed' is a default enum - never null
+```
+- One value is marked `default`: the value when none is given - a variable, a class field, an array slot
+- `null` written where one is stored, passed or returned: a compile error; in an array literal too
+- `s == null` / `s is null`: always false - a warning
+- A value marked `default` in an ordinary enum, none marked or two marked: errors
+- Fusion's own: `default enum Encoding { ASCII, default UTF8, UTF16 }` (71.2)
+
 ### Enum Properties
 
 Description: Built-in methods and properties.

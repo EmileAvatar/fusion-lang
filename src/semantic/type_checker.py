@@ -33,6 +33,7 @@ from .struct_parents import StructParentRulesMixin, flat_field_names
 from .inferred import InferredRulesMixin, set_later, not_yet_set
 from .properties import EventRulesMixin, PropertyRulesMixin
 from .string_limits import StringLimitsMixin
+from .enums import is_default_enum
 from .name_resolver import (BUILTIN_DEFAULTS, FLEXIBLE_FIRST_ARG, MUTATING_BUILTINS,
                             TYPE_CLASSES, CLASS_STATICS, NOT_METHODS, ARRAY_CLASS,
                             ARRAY_METHODS, builtin_defaults)
@@ -484,6 +485,11 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             # null (Task 30.11): an enum can hold it (class objects later, Task 32)
             if isinstance(expected, (ListType, MapType, ArrayType)):
                 self.errors.append(SemanticError(self.null_collection(expected), value.location))
+            elif is_default_enum(expected):
+                decl = expected.declaration                      # never null (71.2, D.295)
+                self.errors.append(SemanticError(
+                    f"'{decl.name}' is a default enum - never null; given nothing it is "
+                    f"{decl.name}.{decl.default_variant} (D.295)", value.location))
             elif isinstance(expected, PrimitiveType) and expected.name == 'string' \
                     and self.strings_config.null_becomes_empty:
                 value.type_hint, value.value = 'string', ''     # [strings] nullBecomesEmpty (52.12)
@@ -1520,7 +1526,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if isinstance(node.operand, LiteralExpr) and node.operand.type_hint == 'null':
             node.both_null = True                 # `null == null` - true (Task 32.2g)
             return PrimitiveType(location=node.location, name='bool')
-        node.can_be_null = isinstance(operand_type, EnumType) or (
+        node.can_be_null = (isinstance(operand_type, EnumType) and not is_default_enum(operand_type)) or (
             self.is_class(operand_type) and not self.is_default_type(operand_type)) or (   # 32.5b
             # a string, List or Map from an Iterator's next() past the end (D.094)
             isinstance(operand_type, (ListType, MapType))
@@ -3055,7 +3061,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                                  element_type=PrimitiveType(location=node.location, name='void'),
                                  size=len(node.elements))
             first = element_types[given[0]]
-            if not (self.is_class(first) or isinstance(first, EnumType)
+            if not (self.is_class(first) or (isinstance(first, EnumType) and not is_default_enum(first))
                     or getattr(self.struct_declaration(first), 'is_interface', False)):
                 self.errors.append(SemanticError(
                     f"A {self.type_to_string(first)} array slot can't be null - only an array of "
@@ -3381,7 +3387,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                        for el in node.initializer.elements) and node.initializer.elements
         if all_null:
             held = array_type.element_type
-            if self.is_class(held) or isinstance(held, EnumType) \
+            if self.is_class(held) or (isinstance(held, EnumType) and not is_default_enum(held)) \
                     or getattr(self.struct_declaration(held), 'is_interface', False):
                 init_type.element_type = held
                 node.initializer.inferred_type = ArrayType(location=init_type.location,

@@ -491,9 +491,12 @@ static inline int fusion_enum_toInt(int v, const char* where) {
 
 // s[i] = c - edits the string in place (Task 29.1). Text from the source is copied first, so
 // the literal itself never changes; a character of another byte width moves the rest
-// limit: the variable's own maxLength or fixed(n) in bytes, 0 none - a longer text a CapacityError (71.1b)
-static inline void fusion_str_put(fusion_string* s, int i, fusion_char c, int limit, const char* where) {
+#define FUSION_ENC_BYTE_ASCII 1      /* a string's encoding byte for ASCII - Encoding value 0, + 1 (71.2, D.298) */
+// limit: the variable's own maxLength or fixed(n) in bytes, 0 none - a longer text a CapacityError (71.1b);
+// encoding: its own (the struct's byte, 0 the project's) - a character ASCII can't hold an EncodingError (71.2)
+static inline void fusion_str_put(fusion_string* s, int i, fusion_char c, int limit, int encoding, const char* where) {
     if (i < 0 || i >= s->chars) { fusion_fail(FUSION_KIND_IndexError, where, "index %d is outside the string (length %d)", i, s->chars); return; }
+    if (encoding == FUSION_ENC_BYTE_ASCII && c > 0x7F) { fusion_fail(FUSION_KIND_EncodingError, where, "a character ASCII can't hold - this string's encoding is ASCII"); return; }
     char buf[4];
     int n = fusion_utf8_encode(c, buf);
     int from = fusion_utf8_offset(*s, i);
@@ -574,14 +577,31 @@ static inline fusion_string fusion_fixed_str(fusion_string s, int n, const char*
     if (s.len > n) fusion_fail(FUSION_KIND_CapacityError, where, "the text takes %d bytes - it holds at most %d bytes (fixed(%d))", s.len, n, n);
     return s;
 }
-// A string's own limit (71.1b, D.288, D.292, D.294): name.maxLength, in bytes - the variable's; the text is
-// checked where it lands, never cut; 0 no limit of its own; never past [strings] maxLength
-static inline fusion_string fusion_limited_str(fusion_string s, int limit, const char* where) {
+// A string's own settings (71.1b, 71.2 - D.288, D.292, D.294, D.295): name.maxLength in bytes, name.encoding - the
+// variable's; the text is checked where it lands, never cut or changed. maxBytes 0: no limit of its own; encoding 0:
+// the project's [strings] encoding, else an Encoding value + 1 (D.298) - ASCII 0, UTF8 1, UTF16 2
+#ifdef FUSION_ASCII
+#define FUSION_DEFAULT_ENCODING 0
+#else
+#define FUSION_DEFAULT_ENCODING 1
+#endif
+static inline fusion_string fusion_limited_str(fusion_string s, int limit, int encoding, const char* where) {
     if (limit > 0 && s.len > limit) fusion_fail(FUSION_KIND_CapacityError, where, "the text takes %d bytes - this string holds at most %d bytes (maxLength)", s.len, limit);
+    else if (encoding == FUSION_ENC_BYTE_ASCII && s.chars != s.len) fusion_fail(FUSION_KIND_EncodingError, where, "the text has a character ASCII can't hold - this string's encoding is ASCII");
     s.maxBytes = limit;
+    s.encoding = (uint8_t)encoding;
     return s;
 }
-static inline fusion_string fusion_unlimited_str(fusion_string s) { s.maxBytes = 0; return s; }
+static inline fusion_string fusion_unlimited_str(fusion_string s) { s.maxBytes = 0; s.encoding = 0; return s; }
+static inline int fusion_str_encoding(fusion_string s) { return s.encoding ? s.encoding - 1 : FUSION_DEFAULT_ENCODING; }
+static inline void fusion_str_set_encoding(fusion_string* s, int e, const char* where) {
+    if (e == 2) { fusion_fail(FUSION_KIND_EncodingError, where, "UTF16 is reserved - a string is UTF8 or ASCII for now"); return; }
+#ifdef FUSION_ASCII
+    if (e != 0) { fusion_fail(FUSION_KIND_EncodingError, where, "the project's [strings] encoding is ascii - a string can't be UTF8 (settings.toml)"); return; }
+#endif
+    if (e == 0 && s->chars != s->len) { fusion_fail(FUSION_KIND_EncodingError, where, "the text has a character ASCII can't hold - it can't be ASCII"); return; }
+    s->encoding = (uint8_t)(e + 1);
+}
 static inline void fusion_str_set_limit(fusion_string* s, int limit, const char* where) {
     if (limit < 0) { fusion_fail(FUSION_KIND_RangeError, where, "maxLength %d - a size is 0 (no limit of its own) or more bytes", limit); return; }
 #ifdef FUSION_MAX_LENGTH

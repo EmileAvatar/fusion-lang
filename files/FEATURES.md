@@ -522,8 +522,12 @@ then each point is decided and solved completely. One line per section and per l
 		files/Strings.md truth tables, tests/test_string_limits.py
 	[ ] 71.1c `name.maxLength` on a class or struct field, a module variable and a parameter - the field's limit kept
 		by its object (on local string variables only in 71.1b)
-	[ ] 71.2 `default enum Encoding { ASCII, default UTF8, UTF16 }` (D.295 - never null) and `name.encoding`; UTF-8 text
-		into an ASCII string checked; UTF16 reserved
+	[DONE] 71.2 `default enum` (D.295): one value marked default - the value when none is given (a variable, a field, an
+		array slot); null written a compile error, a null test a warning. The built-in `default enum Encoding { ASCII,
+		default UTF8, UTF16 }` (added when used) and `name.encoding` - in the set-up block or later, read back (the
+		project's when none of its own); text it can't hold - stored, set, a character changed - an EncodingError (a
+		TextEncodingError), written a compile error; UTF16 reserved; an ascii project's strings stay ASCII (D.294);
+		tests/test_string_encoding.py, files/Strings.md truth table
 	[ ] 71.2b A character's size (D.299): `byteSize(encoding)` on a char and a string (an EncodingError when it can't be
 		held); `toBytes(encoding)`, `Bytes.toText(data, encoding)`
 	[ ] 71.2c Whole characters only (D.300): `leftBytes(n)`, `charsThatFit(n)` - never half a character

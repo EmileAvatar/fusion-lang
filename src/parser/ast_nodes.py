@@ -955,6 +955,8 @@ class EnumDecl(ASTNode):
     fields: List[StructField] = field(default_factory=list)
     methods: List[ASTNode] = field(default_factory=list)
     constructor: Optional[tuple] = None
+    is_default: bool = False                 # `default enum` - never null (71.2, D.295)
+    default_variant: Optional[str] = None    # the value marked `default` - when none is given
     to_string: Optional[ASTNode] = None
 
     def variant(self, name: str) -> Optional[EnumVariant]:

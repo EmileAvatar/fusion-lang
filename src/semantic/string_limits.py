@@ -49,6 +49,52 @@ def _constant(value):
     return None
 
 
+ENCODINGS = ('ASCII', 'UTF8', 'UTF16')            # the built-in default enum Encoding (71.2, D.295), in order
+
+
+def _written_encoding(value):
+    """`Encoding.ASCII` written - its name, else None."""
+    if isinstance(value, MemberExpr) and isinstance(value.object, IdentifierExpr) \
+            and value.object.name == 'Encoding' and value.member in ENCODINGS:
+        return value.member
+    return None
+
+
+def _uses_encoding(program) -> bool:
+    """The program names Encoding, or reads / sets a string's encoding."""
+    from dataclasses import fields as dataclass_fields, is_dataclass
+    seen, todo = set(), [program.declarations]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, list):
+            todo.extend(node)
+            continue
+        if not is_dataclass(node) or isinstance(node, type) or id(node) in seen:
+            continue
+        seen.add(id(node))
+        if getattr(node, 'name', None) == 'Encoding' or (isinstance(node, MemberExpr) and node.member == 'encoding'):
+            return True
+        for f in dataclass_fields(node):
+            if f.name != 'location':
+                todo.append(getattr(node, f.name))
+    return False
+
+
+def add_encoding_enum(program) -> None:
+    """`default enum Encoding { ASCII, default UTF8, UTF16 }` (71.2, D.295) - added to a program that uses it,
+    before the enums are normalised; a program's own Encoding stays its own."""
+    from src.parser.ast_nodes import EnumDecl, EnumVariant
+    if any(isinstance(d, EnumDecl) and d.name == 'Encoding' for d in program.declarations) \
+            or not _uses_encoding(program):
+        return
+    where = program.location
+    decl = EnumDecl(location=where, name='Encoding',
+                    variants=[EnumVariant(location=where, name=n, value=i) for i, n in enumerate(ENCODINGS)])
+    decl.is_default, decl.default_variant = True, 'UTF8'
+    decl.added_by_compiler = True
+    program.declarations.insert(0, decl)
+
+
 def find_string_limits(program) -> None:
     """Each function's `string_limits`: name -> {'sets': n, 'known': the limit when it is set once, in the
     set-up block, to a written number}."""
@@ -70,12 +116,17 @@ def find_string_limits(program) -> None:
         if isinstance(node, BlockStmt) and getattr(node, 'sets_up', None):
             setting_up = node.sets_up
         if isinstance(node, AssignmentStmt) and isinstance(node.target, MemberExpr) \
-                and node.target.member == 'maxLength' and isinstance(node.target.object, IdentifierExpr):
+                and node.target.member in STRING_SETTINGS and isinstance(node.target.object, IdentifierExpr):
             name = node.target.object.name
-            info = found.setdefault(name, {'sets': 0, 'known': None})
-            info['sets'] += 1
-            value = _constant(node.value)
-            info['known'] = value if info['sets'] == 1 and setting_up == name and value and value > 0 else None
+            info = found.setdefault(name, {'sets': 0, 'known': None, 'enc_sets': 0, 'known_enc': None})
+            if node.target.member == 'maxLength':
+                info['sets'] += 1
+                value = _constant(node.value)
+                info['known'] = value if info['sets'] == 1 and setting_up == name and value and value > 0 else None
+            else:                                   # encoding = Encoding.ASCII written (71.2)
+                info['enc_sets'] += 1
+                written = _written_encoding(node.value)
+                info['known_enc'] = written if info['enc_sets'] == 1 and setting_up == name else None
         for f in dataclass_fields(node):
             if f.name not in ('location', 'inferred_type', 'declaration', 'scope', 'callee_declaration'):
                 walk(getattr(node, f.name), found, setting_up)
@@ -91,7 +142,7 @@ def find_string_limits(program) -> None:
 
 
 class StringLimitsMixin:
-    """The type rules of a string's own limit (a mixin of the type checker)."""
+    """The type rules of a string's own settings - maxLength and encoding (a mixin of the type checker)."""
 
     def _text_bytes(self, value):
         """A written text's size in bytes (D.287) - else None."""
@@ -100,19 +151,21 @@ class StringLimitsMixin:
         return None
 
     def string_limit_declared(self, node: VarDeclStmt) -> None:
-        """A string variable whose maxLength is set somewhere in its function: its value is stored without
-        another variable's limit (D.292); a written text past a known limit an error."""
+        """A string variable whose maxLength or encoding is set somewhere in its function: its value is stored
+        without another variable's settings (D.292); a written text past a known limit, or not ASCII in a string
+        known to be ASCII, an error."""
         info = getattr(self, 'string_limits', {}).get(node.name)
         if info is None or not _is_string(node.var_type):
             return
         node.string_limited = True
         node.known_limit = info['known']
+        node.known_ascii = info.get('known_enc') == 'ASCII'
         if node.initializer is not None:
             node.initializer.string_limit = 'reset'
             self._check_known_limit(node, node.initializer)
 
     def string_limit_assigned(self, node: AssignmentStmt, symbol) -> None:
-        """`name = value` on a string with its own limit: checked where it lands (D.288)."""
+        """`name = value` on a string with its own settings: checked where it lands (D.288)."""
         decl = getattr(symbol, 'declaration', None)
         if not getattr(decl, 'string_limited', False):
             return
@@ -125,46 +178,56 @@ class StringLimitsMixin:
             self.errors.append(SemanticError(
                 f"\"{value.value}\" takes {size} bytes - '{decl.name}' holds at most {limit} bytes (maxLength)",
                 value.location))
+        if getattr(decl, 'known_ascii', False) and size is not None and size != len(str(value.value)):
+            self.errors.append(SemanticError(
+                f"\"{value.value}\" has a character ASCII can't hold - '{decl.name}' is ASCII (encoding)",
+                value.location))
+
+    def _encoding_type(self, where):
+        symbol = self.symbol_table.lookup('Encoding')
+        decl = getattr(symbol, 'declaration', None)
+        from src.parser.ast_nodes import EnumType
+        return EnumType(location=where, name='Encoding', declaration=decl)
 
     def string_setting_read(self, node: MemberExpr, object_type):
-        """`name.maxLength` - the variable's limit in bytes, 0 when it has none of its own."""
+        """`name.maxLength` - the variable's limit in bytes, 0 when it has none of its own; `name.encoding` - its
+        Encoding, the project's when it has none of its own."""
         if not (_is_string(object_type) and node.member in STRING_SETTINGS):
             return None
-        if node.member == 'encoding':
-            self.errors.append(SemanticError("A string's encoding comes with 71.2 (FEATURES) - not built yet",
-                                             node.location))
-        elif isinstance(node.object, IdentifierExpr):
+        own = False
+        if isinstance(node.object, IdentifierExpr):
             symbol = self.symbol_table.lookup(node.object.name)
-            node.string_max = 'own' if getattr(getattr(symbol, 'declaration', None), 'string_limited', False) \
-                else 'none'
-        else:
-            node.string_max = 'none'
+            own = getattr(getattr(symbol, 'declaration', None), 'string_limited', False)
+        if node.member == 'encoding':
+            node.string_encoding = 'own' if own else 'none'
+            return self._encoding_type(node.location)
+        node.string_max = 'own' if own else 'none'
         return PrimitiveType(location=node.location, name='int')
 
     def string_setting_write(self, node: AssignmentStmt) -> bool:
-        """`name.maxLength = 50` (D.291) - True when this is one. Only on a local string variable for now (a
-        field, module variable or parameter: 71.1c); a written size checked here, any other while running."""
+        """`name.maxLength = 50`, `name.encoding = Encoding.ASCII` (D.291) - True when this is one. Only on a
+        local string variable for now (a field, module variable or parameter: 71.1c); a written value checked
+        here, any other while running."""
         target = node.target
         if not (isinstance(target, MemberExpr) and target.member in STRING_SETTINGS):
             return False
         object_type = self.visit(target.object)
         if not _is_string(object_type):
             return False
-        if target.member == 'encoding':
-            self.errors.append(SemanticError("A string's encoding comes with 71.2 (FEATURES) - not built yet",
-                                             node.location))
-            return True
+        setting = target.member
         symbol = self.symbol_table.lookup(target.object.name) if isinstance(target.object, IdentifierExpr) else None
         decl = getattr(symbol, 'declaration', None)
         if not getattr(decl, 'string_limited', False) or getattr(symbol, 'symbol_type', None) == 'parameter':
             self.errors.append(SemanticError(
-                "maxLength is set on a local string variable for now - on a field, a module variable or a "
-                "parameter it comes later (FEATURES 71.1c)", node.location))
+                f"{setting} is set on a local string variable for now - on a field, a module variable or a "
+                f"parameter it comes later (FEATURES 71.1c)", node.location))
             return True
         if node.compound:
-            self.errors.append(SemanticError(f"maxLength is set with '=' - {target.object.name}.maxLength = 50",
+            self.errors.append(SemanticError(f"{setting} is set with '=' - {target.object.name}.{setting} = ...",
                                              node.location))
             return True
+        if setting == 'encoding':
+            return self._encoding_write(node)
         value_type = self.visit(node.value)
         size = _constant(node.value)
         if size is None and getattr(value_type, 'name', None) not in ('int', 'short', 'byte'):
@@ -184,4 +247,30 @@ class StringLimitsMixin:
             self.errors.append(SemanticError(
                 f"maxLength {size} bytes is past what a string holds (2,147,483,647 bytes)", node.value.location))
         node.string_limit_set = True
+        return True
+
+    def _encoding_write(self, node: AssignmentStmt) -> bool:
+        """`name.encoding = Encoding.ASCII` (71.2): an Encoding; UTF16 reserved; never past the project's
+        [strings] encoding - an ascii project's strings stay ASCII (D.294)."""
+        from src.parser.ast_nodes import EnumValueExpr
+        if isinstance(node.value, LiteralExpr) and node.value.type_hint == 'null':
+            self.errors.append(SemanticError("A string's encoding is never null - Encoding is a default enum; "
+                                             "given nothing it is the project's (D.295)", node.value.location))
+            return True
+        value_type = self.visit(node.value)
+        if getattr(value_type, 'name', None) != 'Encoding':
+            given = self.type_to_string(value_type)
+            self.errors.append(SemanticError(
+                f"encoding is an Encoding - Encoding.ASCII or Encoding.UTF8, not "
+                f"{'an' if given[:1].lower() in 'aeiou' else 'a'} {given}", node.value.location))
+            return True
+        written = node.value.member if isinstance(node.value, EnumValueExpr) else None
+        if written == 'UTF16':
+            self.errors.append(SemanticError("UTF16 is reserved - a string is UTF8 or ASCII for now (71.2)",
+                                             node.value.location))
+        elif written == 'UTF8' and self.strings_config.encoding == 'ascii':
+            self.errors.append(SemanticError(
+                "The project's [strings] encoding is ascii - a string can't be UTF8 (settings.toml says what code "
+                "can do - D.294)", node.value.location))
+        node.string_encoding_set = True
         return True

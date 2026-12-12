@@ -156,7 +156,11 @@ class EnumsMixin:
         return f'({value})' if value < 0 else str(value)
 
     def enum_default_value(self, type_node: EnumType) -> int:
-        """A value nobody gave: null (Task 30.11 - it was the first value)."""
+        """A value nobody gave: null (Task 30.11 - it was the first value); a default enum's default value (71.2,
+        D.295 - never null)."""
+        decl = getattr(type_node, 'declaration', None)
+        if getattr(decl, 'is_default', False):
+            return decl.variant(decl.default_variant).value
         return ENUM_NULL
 
     def enum_section_lines(self, enums) -> list:

@@ -162,7 +162,7 @@ void function main(<(nothing) | string... args>)
 // 8. Enums and error types [built]
 // =============================================================================================
 
-<visibility> enum <Name>
+<visibility> [default] enum <Name>                   // default: never null - one value marked default (71.2)
     <Value> [(<Type> <Name>{, <Type> <Name>})]       // a value, with data or without
 // on one line: enum <Name> : <Value>, <Value>, <Value>
 
@@ -178,7 +178,7 @@ void function main(<(nothing) | string... args>)
 
 <Type> <Name> [= <value>] [{ <set-up statements> }]   // explicit type; may be set later
 string <Name> = <value> { maxLength = <bytes | 8KB>[, encoding = <Encoding>] }   // a string's settings
-                                                     // (71.1b built; encoding [designed 71.2])
+                                                     // (71.1b, 71.2 built)
 <let | var> <Name> [= <value>]                       // the type from the value; let: set once
 const <Type> <Name> = <value> [{ <set-up statements> }]   // never changes - deep for List,
                                                      // Map, struct; an object [designed 50.2]

@@ -1,0 +1,12 @@
+void function main()
+    string code = "ABC" { maxLength = 8, encoding = Encoding.ASCII }
+    string name = "Zo\u00eb"
+    print("{code.encoding} {name.encoding}")     // ASCII UTF8 - name has the project's
+    try
+        code = name                             // \u00eb has no ASCII form: an EncodingError
+    catch EncodingError e
+        print("{e}")
+    print(code)                                 // ABC - the text before stays
+    string note = "plain"
+    note.encoding = Encoding.ASCII              // set later - its text is checked
+    print("{note.encoding}")
