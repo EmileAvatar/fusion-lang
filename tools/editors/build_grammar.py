@@ -72,14 +72,22 @@ def grammar() -> dict:
         'scopeName': 'source.fusion',
         'fileTypes': ['fusion'],
         'comment': 'Written by tools/editors/build_grammar.py from src/lexer/keywords.py - do not edit by hand',
-        'patterns': [{'include': '#comments'}, {'include': '#strings'}, {'include': '#chars'},
+        'patterns': [{'include': '#comments'}, {'include': '#chars'}, {'include': '#strings'},
                      {'include': '#numbers'}, {'include': '#declarations'}, {'include': '#keywords'},
                      {'include': '#types'}, {'include': '#calls'}, {'include': '#operators'}],
         'repository': {
             'comments': {'patterns': [
                 {'name': 'comment.block.fusion', 'begin': r'/\*', 'end': r'\*/'},
                 {'name': 'comment.line.double-slash.fusion', 'match': r'//.*$'}]},
+            # A string in either quotes (71.2f, D.305): '...' after the one-character char rule
             'strings': {'patterns': [{
+                'name': 'string.quoted.single.fusion', 'begin': "'", 'end': "'",
+                'patterns': [
+                    {'name': 'constant.character.escape.fusion', 'match': r'\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)'},
+                    {'name': 'meta.interpolation.fusion', 'match': r"(\{)(@\d+|[^{}']+)(\})",
+                     'captures': {'1': {'name': 'punctuation.section.interpolation.begin.fusion'},
+                                  '2': {'name': 'variable.other.interpolated.fusion'},
+                                  '3': {'name': 'punctuation.section.interpolation.end.fusion'}}}]}, {
                 'name': 'string.quoted.double.fusion', 'begin': '"', 'end': '"',
                 'patterns': [
                     {'name': 'constant.character.escape.fusion', 'match': r'\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)'},
@@ -277,6 +285,7 @@ const RULES = [
   [/^\/\/[^\n]*/, 'comment'],
   [/^"(\\.|[^"\\\n])*"?/, 'string'],
   [/^'(\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)|[^'\\\n])'/, 'char'],
+  [/^'(\\.|[^'\\\n])*'?/, 'string'],
   [/^(0[xX][0-9A-Fa-f_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(\.\d[\d_]*([eE][+-]?\d[\d_]*)?|[eE][+-]?\d[\d_]*)(dec|[mfFdD])?(?![A-Za-z0-9_])|\d[\d_]*(dec|m)(?![A-Za-z0-9_])|\d[\d_]*[Ll]?)/, 'number'],
   [/^[A-Za-z_][A-Za-z0-9_]*/, 'word'],
   [/^(\.\.\.|\?\.|\?\?|===|!==|==|!=|<=|>=|->|=>|::|[-+*\/%=<>!&|^~?:])/, 'operator'],

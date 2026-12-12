@@ -482,6 +482,18 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             return self._check_bytes_literal(value)
         if isinstance(expected, ListType) and isinstance(value, ArrayLiteralExpr):
             return self._check_list_literal(value, expected)
+        if isinstance(value, LiteralExpr) and isinstance(expected, PrimitiveType) \
+                and not getattr(self, 'comparing', False):
+            # A string in either quotes (71.2f, D.305): 'x' where a string is expected is a string; written text of
+            # two or more characters given to a char an error
+            if expected.name == 'string' and value.type_hint == 'char':
+                value.type_hint = 'string'
+            elif expected.name == 'char' and value.type_hint == 'string' and len(str(value.value)) != 1:
+                self.errors.append(SemanticError(
+                    f"'{value.value}' is {len(str(value.value))} characters - a char holds one; "
+                    "declare it a string", value.location))
+                value.inferred_type = expected
+                return expected
         if isinstance(value, LiteralExpr) and value.type_hint == 'null':
             # null (Task 30.11): an enum can hold it (class objects later, Task 32)
             if isinstance(expected, (ListType, MapType, ArrayType)):
@@ -1098,7 +1110,11 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             left_type = self._visit_value_for(right_type, node.left)
         elif node.operator in ('==', '!=', '===', '!=='):
             left_type = self.visit(node.left)
-            right_type = self._visit_value_for(left_type, node.right)
+            self.comparing = True                          # 'a' == "ab" stays a char and a string (71.2f)
+            try:
+                right_type = self._visit_value_for(left_type, node.right)
+            finally:
+                self.comparing = False
         elif node.operator == '+' and isinstance(node.right, ArrayLiteralExpr) \
                 and not isinstance(node.left, ArrayLiteralExpr):
             left_type = self.visit(node.left)              # xs + [3]: the literal a List too (45.4)
@@ -2506,8 +2522,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         # {@N} placeholders only mean something in print's or format's own text
         if isinstance(text, InterpolatedStringExpr):
             self.placeholder_texts.add(id(text))
-        text_type = self.visit(text)
         string_type = func_type.parameter_types[0]
+        text_type = self._visit_value_for_type(string_type, text)       # print('x') - a string (71.2f)
         if not self.types_compatible(string_type, text_type):
             self.errors.append(SemanticError(
                 f"Argument 1 to '{name}': expected {self.type_to_string(string_type)}, got "

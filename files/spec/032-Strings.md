@@ -106,6 +106,13 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
   whole; `data.isText()` stays UTF-8
 - the Encoding is always written; both answer true or false - never an error; no guessing an encoding
 
+**A string in either quotes (Task 71.2f, D.305):**
+- `'...'` holds text as `"..."` does - the same `{name}` / `{@N}` interpolation and escapes; each escapes its own quote
+- one character in `'...'` (or one escape) is a char - any Unicode character, an emoji too; two or more, or `''`, a
+  string
+- where a string is expected (a declaration, an assignment, an argument, a return, print's text) `'x'` is a string
+- written text of two or more characters given to a char a compile error; an unclosed `'` an error naming both
+
 #### Encoding
 
 **Encoding (Task 18.3.2b, user decision 2026-10-09):**

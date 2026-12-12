@@ -86,6 +86,7 @@ Strings
    - Whole characters only    name.leftBytes(8), name.charsThatFit(8) - never half a character
    - A converter              s.toEncoding(Encoding.ASCII, 'ë':'e', 'æ':"ae") - CharacterReplace pairs; asciiOnly takes them
    - Checking an encoding     s.fitsIn(Encoding.ASCII), data.isText(Encoding.UTF16) - true or false
+   - Either quotes            'some text' as "some text"; one character a char, 'x' a string where one is expected
 
 Collections
    - Arrays                   fixed size, bounds always checked; acts as an Array object (a.length)

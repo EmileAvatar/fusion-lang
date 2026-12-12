@@ -538,7 +538,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 71.2d2 A replacement pair held in a variable or a List and passed to toEncoding / asciiOnly - checked while
 		running (written in the call in 71.2d)
 	[DONE] 71.2e Checking (D.302): `fitsIn(encoding)` on a char and a string, `isText(encoding)` on bytes
-	[ ] 71.2f A string in single quotes too (D.305): `'some text'` as `"some text"`; one character a char, two or more a
+	[DONE] 71.2f A string in single quotes too (D.305): `'some text'` as `"some text"`; one character a char, two or more a
 		string, `'x'` a string where one is expected; more than one character into a char an error
 	[ ] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`
 	[ ] 71.4 Enums for a few allowed values (D.289): an example - outside data checked with `values()` / `fromString`

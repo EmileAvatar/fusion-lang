@@ -157,11 +157,21 @@ Each row a test in `tests/test_string_encoding.py`.
 | 6 | bytes `3d d8 00 de` (an emoji) | false | false | true |
 | 7 | bytes `00 d8` / `00 dc 41 00` | false | false | false - half a pair |
 
+## Single quotes - the truth table
+
+| # | Written | Is | Notes |
+|---|---|---|---|
+| 1 | `'x'`, `'\n'`, an emoji in `'...'` | a char | one character or one escape |
+| 2 | `'ab'`, `''`, `'hi {name}'` | a string | interpolation and escapes as in `"..."` |
+| 3 | `string s = 'x'`, `print('x')`, `f('x')`, `return 'x'` | a string | where a string is expected |
+| 4 | `char c = 'ab'` / `char c = "ab"` | a compile error | a char holds one character |
+| 5 | `'it\'s'`, `"a \"word\""` | each escapes its own quote | `'say "hi"'` needs none |
+| 6 | `'abc` with no closing quote | a compile error | names both, a char or text |
+
 ## Not built yet
 
 - 71.1c - maxLength on a field, a module variable, a parameter
 - 71.2d2 - a replacement pair held in a variable or a List, passed to toEncoding / asciiOnly
-- 71.2f - a string in single quotes (D.305)
 - A text longer than an int holds, kept as pieces (D.293 - STR.010, FSMA)
 
 ## Ideas - not for implementation

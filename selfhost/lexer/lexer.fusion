@@ -491,9 +491,10 @@ StrScan, Error function scanString(bytes data, int pos) {
     int n = len(data)
     List<StrPart> parts = []
     string current = ""
+    int quote = data[pos]              // " or ' - a string in either quotes (71.2f, D.305)
     int i = pos + 1
     int run = i
-    while i < n and data[i] != 34 {
+    while i < n and data[i] != quote {
         int c = data[i]
         if c == 92 {
             current = current + textOf(data, run, i)
@@ -809,11 +810,21 @@ public List<Token>, Error function tokenize(bytes data, string file) {
         } else if c == 39 {
             Scan s, Error err = scanChar(data, pos)
             if err {
-                return Error(at(file, line, col, err.message))
+                // Not one character: two or more in '...', or '', is a string (71.2f, D.305)
+                StrScan t, Error terr = scanString(data, pos)
+                if terr {
+                    if err.message == "Unterminated character literal" {
+                        return Error(at(file, line, col, "Unterminated character literal or text in single quotes - close it with '"))
+                    }
+                    return Error(at(file, line, col, err.message))
+                }
+                tokens.add(Token(Tok.STRING_LIT, textOf(data, pos, t.stop), t.parts, line, col))
+                pos = t.stop
+            } else {
+                // The raw text, quotes included, as the Python lexer keeps it - charValue decodes it
+                tokens.add(Token(Tok.CHAR_LIT, textOf(data, pos, s.stop), [], line, col))
+                pos = s.stop
             }
-            // The raw text, quotes included, as the Python lexer keeps it - charValue decodes it
-            tokens.add(Token(Tok.CHAR_LIT, textOf(data, pos, s.stop), [], line, col))
-            pos = s.stop
         } else if isDigitByte(c) {
             NumScan s, Error err = scanNumber(data, pos)
             if err {

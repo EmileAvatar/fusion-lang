@@ -410,7 +410,10 @@ exponent = ( "e" | "E" ) [ "+" | "-" ] digits ;
 
 (* "Hello {name}" - interpolation; "{@1}" - print's / format's own arguments (18.2.2b);
    \{ and \} - a brace itself (28.1.5) *)
-string_literal = '"' { string_character | escape_sequence | interpolation } '"' ;
+(* Either quotes (71.2f, D.305): each escapes its own; one character in '...' is a char_literal, two or more (or '')
+   a string - where a string is expected, 'x' is a string *)
+string_literal = '"' { string_character | escape_sequence | interpolation } '"'
+               | "'" { string_character | escape_sequence | interpolation } "'" ;
 interpolation  = "{" ( "@" digits | expression ) "}" ;
 
 char_literal = "'" ( character | escape_sequence ) "'" ;     (* any Unicode character (18.3.2b) *)

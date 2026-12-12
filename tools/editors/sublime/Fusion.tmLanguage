@@ -18,11 +18,11 @@
 		</dict>
 		<dict>
 			<key>include</key>
-			<string>#strings</string>
+			<string>#chars</string>
 		</dict>
 		<dict>
 			<key>include</key>
-			<string>#chars</string>
+			<string>#strings</string>
 		</dict>
 		<dict>
 			<key>include</key>
@@ -271,6 +271,47 @@
 		<dict>
 			<key>patterns</key>
 			<array>
+				<dict>
+					<key>begin</key>
+					<string>'</string>
+					<key>end</key>
+					<string>'</string>
+					<key>name</key>
+					<string>string.quoted.single.fusion</string>
+					<key>patterns</key>
+					<array>
+						<dict>
+							<key>match</key>
+							<string>\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|.)</string>
+							<key>name</key>
+							<string>constant.character.escape.fusion</string>
+						</dict>
+						<dict>
+							<key>captures</key>
+							<dict>
+								<key>1</key>
+								<dict>
+									<key>name</key>
+									<string>punctuation.section.interpolation.begin.fusion</string>
+								</dict>
+								<key>2</key>
+								<dict>
+									<key>name</key>
+									<string>variable.other.interpolated.fusion</string>
+								</dict>
+								<key>3</key>
+								<dict>
+									<key>name</key>
+									<string>punctuation.section.interpolation.end.fusion</string>
+								</dict>
+							</dict>
+							<key>match</key>
+							<string>(\{)(@\d+|[^{}']+)(\})</string>
+							<key>name</key>
+							<string>meta.interpolation.fusion</string>
+						</dict>
+					</array>
+				</dict>
 				<dict>
 					<key>begin</key>
 					<string>"</string>

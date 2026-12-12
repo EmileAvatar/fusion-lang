@@ -1,0 +1,13 @@
+string function shout(string word)
+    return word.toUpper() + '!'
+End function
+
+void function main()
+    string name = 'Ada'                      // text in single quotes
+    string said = 'she said "hi" to {name}'  // a " needs no escape inside '...'
+    string its = 'it\'s'                     // each quote escapes its own
+    char first = 'A'                         // one character: a char
+    string one = 'x'                         // a string is expected: 'x' is a string
+    print(said)
+    print(its + ' ' + one + ' ' + shout('go'))
+    print('{@1} is {@2}', first, 'fine')

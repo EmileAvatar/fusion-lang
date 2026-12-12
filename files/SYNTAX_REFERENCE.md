@@ -1795,6 +1795,29 @@ A question before a conversion (D.302): `fitsIn(encoding)` on a char or a string
 stays); `isText(encoding)` on bytes - are they text in it (`isText()` alone is UTF-8, as before). Both answer true or
 false - never an error. No guessing an encoding from bytes for now.
 
+#### A string in either quotes: `'...'` and `"..."`
+
+<!-- example: syntax_single_quotes | task: 71.2f | folder: 03_strings -->
+```fusion
+string function shout(string word)
+    return word.toUpper() + '!'
+End function
+
+void function main()
+    string name = 'Ada'                      // text in single quotes
+    string said = 'she said "hi" to {name}'  // a " needs no escape inside '...'
+    string its = 'it\'s'                     // each quote escapes its own
+    char first = 'A'                         // one character: a char
+    string one = 'x'                         // a string is expected: 'x' is a string
+    print(said)
+    print(its + ' ' + one + ' ' + shout('go'))
+    print('{@1} is {@2}', first, 'fine')
+```
+Text goes in either quotes (D.305) - `"..."` or `'...'`, with the same interpolation and escapes; each escapes its own
+quote (`'it\'s'`, `"a \"word\""`). One character in `'...'` - a letter, any Unicode character, an emoji - is a char;
+two or more, or `''`, a string. Where a string is expected, `'x'` is a string. Text of two or more characters given
+to a char is an error.
+
 #### A string's own limit: `name.maxLength`
 
 <!-- example: syntax_string_limit | task: 71.1b | folder: 03_strings -->

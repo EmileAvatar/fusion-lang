@@ -270,7 +270,7 @@ def parse_float(text: str, position: int) -> Optional[Tuple[str, int]]:
 StringPart = Union[Tuple[str, str], Tuple[str, str, str]]  # ('STRING_PART', text) or ('INTERP_VAR', name) or ('INTERP_POS', index)
 
 
-def parse_string_interpolation(text: str, position: int) -> Tuple[List[StringPart], int]:
+def parse_string_interpolation(text: str, position: int, quote: str = '"') -> Tuple[List[StringPart], int]:
     """Parse string contents with interpolation support.
 
     Supports:
@@ -293,7 +293,7 @@ def parse_string_interpolation(text: str, position: int) -> Tuple[List[StringPar
     current_str = ""
     pos = position
 
-    while pos < len(text) and text[pos] != '"':
+    while pos < len(text) and text[pos] != quote:
         if text[pos] == '\\':
             # Escape sequence
             try:
@@ -364,7 +364,7 @@ def parse_string_interpolation(text: str, position: int) -> Tuple[List[StringPar
     parts.append(('STRING_PART', current_str))
 
     # Check for closing quote
-    if pos >= len(text) or text[pos] != '"':
+    if pos >= len(text) or text[pos] != quote:
         raise ValueError("Unterminated string literal")
 
     pos += 1  # Skip closing "
@@ -386,13 +386,13 @@ def parse_string(text: str, position: int) -> Optional[Tuple[str, int]]:
     Raises:
         ValueError: If string is malformed
     """
-    if position >= len(text) or text[position] != '"':
+    if position >= len(text) or text[position] not in ('"', "'"):
         return None
 
-    pos = position + 1  # Skip opening "
+    pos = position + 1  # Skip opening quote - "..." or '...' (71.2f, D.305), each escaping its own
 
     try:
-        parts, pos = parse_string_interpolation(text, pos)
+        parts, pos = parse_string_interpolation(text, pos, text[position])
         # Return JSON-encoded parts for storage in token value
         return json.dumps(parts), pos
     except ValueError:

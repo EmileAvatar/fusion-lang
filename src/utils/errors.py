@@ -164,7 +164,7 @@ class LexerErrorMessages:
     @staticmethod
     def unterminated_char() -> str:
         """Error message for unterminated character literal."""
-        return "Unterminated character literal"
+        return "Unterminated character literal or text in single quotes - close it with '"
 
     @staticmethod
     def unterminated_comment() -> str:

@@ -914,10 +914,13 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <a class="task" href="../../../task/featuresArchive.md">18.2</a>
 <span class="status built">built</span>
 <div class="comment">&quot;Hello {name}&quot; - interpolation; &quot;{@1}&quot; - print&#x27;s / format&#x27;s own arguments (18.2.2b);
-   \{ and \} - a brace itself (28.1.5)</div>
+   \{ and \} - a brace itself (28.1.5)
+Either quotes (71.2f, D.305): each escapes its own; one character in &#x27;...&#x27; is a char_literal, two or more (or &#x27;&#x27;)
+   a string - where a string is expected, &#x27;x&#x27; is a string</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">string_literal</span> <span class="o">=</span> <span class="s">&#x27;&quot;&#x27;</span> <span class="o">{</span> <span class="nt">string_character</span> <span class="o">|</span> <span class="nt">escape_sequence</span> <span class="o">|</span> <span class="nt">interpolation</span> <span class="o">}</span> <span class="s">&#x27;&quot;&#x27;</span> <span class="o">;</span>
+<pre><span class="rule">string_literal</span> <span class="o">=</span> <span class="s">&#x27;&quot;&#x27;</span> <span class="o">{</span> <span class="nt">string_character</span> <span class="o">|</span> <span class="nt">escape_sequence</span> <span class="o">|</span> <span class="nt">interpolation</span> <span class="o">}</span> <span class="s">&#x27;&quot;&#x27;</span>
+               <span class="o">|</span> <span class="s">&quot;&#x27;&quot;</span> <span class="o">{</span> <span class="nt">string_character</span> <span class="o">|</span> <span class="nt">escape_sequence</span> <span class="o">|</span> <span class="nt">interpolation</span> <span class="o">}</span> <span class="s">&quot;&#x27;&quot;</span> <span class="o">;</span>
 <span class="rule">interpolation</span>  <span class="o">=</span> <span class="s">&quot;{&quot;</span> <span class="o">(</span> <span class="s">&quot;@&quot;</span> <span class="nt">digits</span> <span class="o">|</span> <span class="nt">expression</span> <span class="o">)</span> <span class="s">&quot;}&quot;</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="literals-char-literal">

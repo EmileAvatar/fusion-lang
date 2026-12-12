@@ -234,6 +234,8 @@ void function strings() {
     // [built] Checking - a question, never an error (71.2e, D.302)
     bool plain = title.fitsIn(Encoding.ASCII)
     bool isUtf16 = wire.isText(Encoding.UTF16)
+    // [built] A string in either quotes - one character in '...' a char, two or more a string (71.2f, D.305)
+    string greeting = 'say "hi" to {title}'
     // [idea] Raw strings: no escapes, backslashes stay as written
     string path = r"C:\Fusion\examples"
     // [idea] Multi-line strings, indentation removed up to the closing quotes

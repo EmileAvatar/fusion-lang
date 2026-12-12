@@ -486,7 +486,7 @@ class Lexer:
     # ============================================================
 
     def tokenize_char(self) -> Token:
-        """Tokenize character literal.
+        """Tokenize a character literal - or, two or more characters in '...', a string (71.2f, D.305).
 
         Returns:
             Token (CHAR_LIT)
@@ -505,7 +505,11 @@ class Lexer:
 
             return Token(TokenType.CHAR_LIT, value, loc)
         except ValueError as e:
-            # Convert ValueError to LexerError
+            # Not one character: '...' is a string too (71.2f, D.305) - two or more characters, or '' (empty)
+            try:
+                return self.tokenize_string()
+            except LexerError:
+                pass
             if "Unterminated" in str(e):
                 self.error(LexerErrorMessages.unterminated_char())
             else:

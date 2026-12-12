@@ -11,10 +11,10 @@
       "include": "#comments"
     },
     {
-      "include": "#strings"
+      "include": "#chars"
     },
     {
-      "include": "#chars"
+      "include": "#strings"
     },
     {
       "include": "#numbers"
@@ -51,6 +51,32 @@
     },
     "strings": {
       "patterns": [
+        {
+          "name": "string.quoted.single.fusion",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "name": "constant.character.escape.fusion",
+              "match": "\\\\(u\\{[0-9A-Fa-f]+\\}|u[0-9A-Fa-f]{4}|.)"
+            },
+            {
+              "name": "meta.interpolation.fusion",
+              "match": "(\\{)(@\\d+|[^{}']+)(\\})",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.interpolation.begin.fusion"
+                },
+                "2": {
+                  "name": "variable.other.interpolated.fusion"
+                },
+                "3": {
+                  "name": "punctuation.section.interpolation.end.fusion"
+                }
+              }
+            }
+          ]
+        },
         {
           "name": "string.quoted.double.fusion",
           "begin": "\"",
