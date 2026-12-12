@@ -290,3 +290,74 @@ def test_a_negative_size_is_a_range_error(call):
 ])
 def test_bad_whole_character_calls(body, message):
     assert message in errors_of(main(body))
+
+
+# ---- toEncoding and replacement pairs (71.2d, D.301, D.303, D.304) ----
+
+CREME = 'string s = "Cr\\u00e8me br\\u00fbl\\u00e9e \\u00e6on\\u2122"\n'
+ALL_PAIRS = "'\\u00e8':'e', '\\u00fb':'u', '\\u00e9':'e', '\\u00e6':\"ae\", '\\u2122':\"\""
+
+
+def test_to_encoding_with_every_pair():
+    assert run(CREME + f'string a = s.toEncoding(Encoding.ASCII, {ALL_PAIRS})\nprint(a)') == ['Creme brulee aeon']
+
+
+def test_a_pair_written_as_the_struct():
+    assert run('string s = "\\u00e6"\nstring a = s.toEncoding(Encoding.ASCII, CharacterReplace(\'\\u00e6\', "ae"))\n'
+               'print(a)') == ['ae']
+
+
+def test_a_character_left_without_a_pair_is_an_encoding_error():
+    out = run(CREME + catching("string a = s.toEncoding(Encoding.ASCII, '\\u00e6':\"ae\")"))
+    assert out == ["character U+00E8 has no ASCII form - give it a replacement ('x':'y')"]
+
+
+def test_to_encoding_without_pairs():
+    assert run('string s = "plain"\nstring a = s.toEncoding(Encoding.ASCII)\nprint(a)') == ['plain']
+    assert run(CREME + catching('string a = s.toEncoding(Encoding.ASCII)'))[0].startswith('character U+00E8')
+
+
+def test_to_utf8_keeps_the_text_and_still_applies_pairs():
+    assert run(CREME + "string a = s.toEncoding(Encoding.UTF8)\nstring b = s.toEncoding(Encoding.UTF8, "
+               "'\\u2122':\"(tm)\")\nprint(\"{@1} {@2}\", a == s, b.endsWith(\"(tm)\"))") == ['true true']
+
+
+def test_the_encoding_from_a_variable():
+    assert run('string s = "\\u00e6"\nEncoding e = Encoding.ASCII\nstring a = s.toEncoding(e, \'\\u00e6\':"ae")\n'
+               'print(a)') == ['ae']
+
+
+@pytest.mark.parametrize('call, out', [
+    ("asciiOnly(s, '\\u00e6':\"ae\")", 'Cr?me br?l?e aeon?'),
+    ("asciiOnly(s, '_', '\\u00e6':\"ae\")", 'Cr_me br_l_e aeon_'),
+    ("asciiOnly(s, '?')", 'Cr?me br?l?e ?on?'),            # without pairs, as before
+    (f"asciiOnly(s, {ALL_PAIRS})", 'Creme brulee aeon'),
+])
+def test_ascii_only_takes_the_pairs(call, out):
+    assert run(CREME + f'string a = {call}\nprint(a)') == [out]
+
+
+@pytest.mark.parametrize('body, message', [
+    ("string a = \"x\".toEncoding(Encoding.ASCII, '\\u00e6':\"\\u00e6\")",
+     "'\\u00e6' is replaced with \"\\u00e6\" - ASCII can't hold it"),
+    ("string a = \"x\".toEncoding(Encoding.ASCII, 'a':\"b\", 'a':\"c\")", "'a' is listed twice"),
+    ('string a = "x".toEncoding(Encoding.UTF16)', 'UTF16 is reserved'),
+    ("string a = asciiOnly(\"x\", '\\u00e9', 'a':\"b\")", "asciiOnly's character for the rest must be ASCII"),
+    ("string t = \"q\"\nstring a = \"x\".toEncoding(Encoding.ASCII, CharacterReplace('a', t))",
+     'A replacement pair is written in the call'),
+    ("string a = \"x\".toEncoding('a':\"b\")", 'toEncoding takes the Encoding first'),
+    ('string a = "x".toEncoding(5)', "Argument 2 to 'toEncoding': an Encoding"),
+])
+def test_bad_pairs(body, message):
+    assert message in errors_of(main(body))
+
+
+@pytest.mark.parametrize('body', ["string a = \"x\".toEncoding(Encoding.ASCII, 'a':5)",
+                                  "string a = \"x\".toEncoding(Encoding.ASCII, 'a':\"{s}\")"])
+def test_a_pair_that_does_not_parse(body):
+    with pytest.raises(ParserError):
+        parse(main(body))
+
+
+def test_character_replace_is_a_struct_like_any_other():
+    assert run('CharacterReplace p = CharacterReplace(\'\\u00e6\', "ae")\nprint("{p.charReplacing}")') == ['ae']

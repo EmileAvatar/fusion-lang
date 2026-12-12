@@ -1,0 +1,11 @@
+void function main()
+    string dish = "Cr\u00e8me br\u00fbl\u00e9e"
+    string plain = dish.toEncoding(Encoding.ASCII, '\u00e8':'e', '\u00fb':'u', '\u00e9':'e')
+    print(plain)                                             // Creme brulee
+    string word = "\u00e6on\u2122"
+    print(asciiOnly(word, '\u00e6':"ae", '\u2122':""))       // aeon - "" removes it
+    print(asciiOnly(dish, '\u00e8':'e'))                     // Creme br?l?e - the rest '?'
+    try
+        string half = dish.toEncoding(Encoding.ASCII, '\u00e8':'e')
+    catch EncodingError err
+        print("{err}")                                       // U+00FB has no ASCII form

@@ -379,7 +379,12 @@ argument_list = argument { "," argument } [ "," ] ;
 
 (* Named arguments (18.2.2) in any order, after the unnamed ones - declared functions and
    constructors only; evaluated left to right as written *)
-argument = identifier "=" expression | expression ;
+argument = identifier "=" expression | replace_pair | expression ;
+
+(* A replacement pair (71.2d, D.301, D.303): the character, then what replaces it - a character, a text, or "" to
+   remove it; plain text, no interpolation. Made as the built-in struct CharacterReplace('x', "yz"); taken by
+   toEncoding and asciiOnly *)
+replace_pair = char_literal ":" ( char_literal | string_literal ) ;
 
 (* ========== Literals ========== *)
 

@@ -29,7 +29,7 @@ TOPICS = [
     ('Text - extract and change', ['substring', 'left', 'right', 'leftBytes', 'insert', 'remove', 'replace',
                                    'replaceFirst', 'repeat', 'reverse', 'truncate', 'trim',
                                    'trimStart', 'trimEnd', 'toUpper', 'toLower', 'capitalize',
-                                   'toTitle', 'padLeft', 'padRight', 'center', 'asciiOnly',
+                                   'toTitle', 'padLeft', 'padRight', 'center', 'asciiOnly', 'toEncoding',
                                    'digitsOnly']),
     ('Text - split and join', ['split', 'join', 'lines', 'words']),
     ('Text - masks', ['mask', 'maskEmail', 'formatMask']),

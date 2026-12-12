@@ -1752,6 +1752,29 @@ A text cut to a size in bytes - a fixed column, a packet - never ends in half a 
 the most whole characters that fit in n bytes, `charsThatFit(n)` how many that is. The bytes are the string's own,
 UTF-8 - the bytes `maxLength` counts. A negative n is a RangeError.
 
+#### A converter: `toEncoding` and replacement pairs
+
+<!-- example: syntax_to_encoding | task: 71.2d | folder: 03_strings -->
+```fusion
+void function main()
+    string dish = "Cr\u00e8me br\u00fbl\u00e9e"
+    string plain = dish.toEncoding(Encoding.ASCII, '\u00e8':'e', '\u00fb':'u', '\u00e9':'e')
+    print(plain)                                             // Creme brulee
+    string word = "\u00e6on\u2122"
+    print(asciiOnly(word, '\u00e6':"ae", '\u2122':""))       // aeon - "" removes it
+    print(asciiOnly(dish, '\u00e8':'e'))                     // Creme br?l?e - the rest '?'
+    try
+        string half = dish.toEncoding(Encoding.ASCII, '\u00e8':'e')
+    catch EncodingError err
+        print("{err}")                                       // U+00FB has no ASCII form
+```
+`s.toEncoding(encoding)` gives the text in that encoding: a character it can't hold is an EncodingError - never changed
+silently (D.301). The replacements are written as pairs, `'x':'y'` - a character, then a character, a text (`"ae"`) or
+nothing (`""` removes it); each pair is the built-in struct `CharacterReplace` (D.303), also written
+`CharacterReplace('x', "y")`. A replacement the target can't hold, or a character listed twice, is a compile error.
+`asciiOnly(s, pairs...)` takes them too - any character not listed becomes `'?'`, or the character given first:
+`asciiOnly(s, '_', 'x':'y')` (D.307). For now the pairs are written in the call; a pair held in a variable comes later.
+
 #### A string's own limit: `name.maxLength`
 
 <!-- example: syntax_string_limit | task: 71.1b | folder: 03_strings -->

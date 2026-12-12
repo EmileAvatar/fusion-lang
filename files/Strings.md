@@ -117,13 +117,28 @@ Each row a test in `tests/test_string_encoding.py`.
 | 5 | 13 or more | the whole text | 12 |
 | 6 | -1 | RangeError | RangeError |
 
+## toEncoding, asciiOnly with pairs - the truth table
+
+`s = "Crème æon™"` - the target ASCII.
+
+| # | Call | Result |
+|---|---|---|
+| 1 | `s.toEncoding(Encoding.ASCII)` | EncodingError - U+00E8 has no ASCII form |
+| 2 | `s.toEncoding(Encoding.ASCII, 'è':'e', 'æ':"ae", '™':"")` | `"Creme aeon"` |
+| 3 | `s.toEncoding(Encoding.ASCII, 'æ':"ae")` | EncodingError - U+00E8 left without a pair |
+| 4 | `s.toEncoding(Encoding.UTF8)` | the same text |
+| 5 | `s.toEncoding(Encoding.UTF16)` | a compile error (reserved); from a variable an EncodingError |
+| 6 | `asciiOnly(s, 'æ':"ae")` | `"Cr?me aeon?"` - the rest `'?'` (D.307) |
+| 7 | `asciiOnly(s, '_', 'æ':"ae")` | `"Cr_me aeon_"` |
+| 8 | `'æ':"æ"` with ASCII | a compile error - the replacement must be ASCII |
+| 9 | `'a':"b", 'a':"c"` | a compile error - listed twice |
+| 10 | a pair in a variable | a compile error for now (71.2d2) |
+
 ## Not built yet
 
 - 71.1c - maxLength on a field, a module variable, a parameter
-- 71.2d-f - encoding helpers (D.301, D.302, D.305):
-  - `s.toEncoding(Encoding.ASCII)` - an EncodingError; `s.toEncoding(Encoding.ASCII, 'ë':'e', 'ö':'o')` - the replacements
-    written (one that isn't ASCII a compile error); `asciiOnly(s, '?')` or `asciiOnly(s, 'ë':'e', ...)`
-  - `'é'.fitsIn(Encoding.ASCII)`, `data.isText(Encoding.UTF8)`
+- 71.2d2 - a replacement pair held in a variable or a List, passed to toEncoding / asciiOnly
+- 71.2e-f - `'é'.fitsIn(Encoding.ASCII)`, `data.isText(Encoding.UTF8)`; a string in single quotes (D.302, D.305)
 - A text longer than an int holds, kept as pieces (D.293 - STR.010, FSMA)
 
 ## Ideas - not for implementation

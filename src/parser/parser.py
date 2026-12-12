@@ -605,7 +605,28 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 name=name_token.value,
                 value=self.parse_expression()
             )
+        if self.check(TokenType.CHAR_LIT) and self.peek(1).type == TokenType.COLON:
+            return self._replace_pair()
         return self.parse_expression()
+
+    def _replace_pair(self) -> ASTNode:
+        """`'x':'y'`, `'x':"yz"` or `'x':""` - a replacement pair (71.2d, D.301, D.303): made as
+        `CharacterReplace('x', "y")`, the built-in struct; the replacement always a string (D.304)."""
+        left = self.parse_primary()
+        self.advance()                                    # :
+        token = self.peek()
+        if token.type not in (TokenType.CHAR_LIT, TokenType.STRING_LIT):
+            raise ParserError(token, "A replacement pair is 'x':'y' - a character, then what replaces it: "
+                                     "a character or a text in quotes ('x':\"yz\", 'x':\"\" removes it)")
+        right = self.parse_primary()
+        if not isinstance(right, LiteralExpr):
+            raise ParserError(token, "A replacement in a pair is plain text - no {...} in it")
+        if right.type_hint == 'char':
+            right = LiteralExpr(location=right.location, value=right.value, type_hint='string')
+        pair = CallExpr(location=left.location, callee=IdentifierExpr(location=left.location, name='CharacterReplace'),
+                        arguments=[left, right])
+        pair.replace_pair = True
+        return pair
 
     def parse_primary(self) -> ASTNode:
         """Parse primary expressions: literals, identifiers, parentheses, lambdas.

@@ -226,6 +226,37 @@ static inline fusion_string fusion_str_trimEnd(fusion_string s) {
     return fusion_str_make(s.data, end);
 }
 
+// toEncoding / asciiOnly with replacement pairs (71.2d, D.301): each listed character replaced by its text, then a
+// character the target can't hold - the `rest` character (asciiOnly), else an EncodingError; nothing dropped silently
+typedef struct { fusion_char from; fusion_string to; } fusion_char_replace;
+static inline fusion_string fusion_str_recode(fusion_string s, int e, const fusion_char_replace* pairs, int n,
+                                             int rest, const char* where) {
+    if (e == 2) { fusion_fail(FUSION_KIND_EncodingError, where, "UTF16 is reserved - a string is UTF8 or ASCII for now"); return FUSION_STR(""); }
+    int cap = s.len * 4 + 1;
+    for (int k = 0; k < n; k++) cap += pairs[k].to.len * s.chars;
+    char* out = (char*)fusion_alloc((size_t)cap);
+    int len = 0;
+    for (int i = 0; i < s.len; i += fusion_utf8_size((unsigned char)s.data[i])) {
+        uint32_t c = fusion_utf8_decode(s.data + i);
+        int k = 0;
+        while (k < n && (uint32_t)pairs[k].from != c) k++;
+        if (k < n) { memcpy(out + len, pairs[k].to.data, (size_t)pairs[k].to.len); len += pairs[k].to.len; continue; }
+        if (e == 0 && c > 0x7F) {
+            if (rest < 0) {
+                fusion_dealloc(out);
+                fusion_fail(FUSION_KIND_EncodingError, where, "character U+%04X has no ASCII form - give it a replacement ('x':'y')", (unsigned)c);
+                return FUSION_STR("");
+            }
+            out[len++] = (char)rest;
+            continue;
+        }
+        int step = fusion_utf8_size((unsigned char)s.data[i]);
+        memcpy(out + len, s.data + i, (size_t)step); len += step;
+    }
+    return fusion_str_take(out, len);
+}
+
+
 // ---- Padding & alignment (18.3.6c) - widths count characters; a string already that wide
 // or wider comes back unchanged
 // mode 0: fill on the left (padLeft), 1: on the right (padRight), 2: both sides (center -

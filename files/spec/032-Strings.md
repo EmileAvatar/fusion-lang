@@ -88,6 +88,18 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
   a character; `text.charsThatFit(n)`: how many that is
 - n past the text: the whole text; a negative n a RangeError
 
+**A converter (Task 71.2d, D.301, D.303, D.304, D.307):**
+- `s.toEncoding(e)`: the text in encoding e - a character e can't hold an EncodingError; UTF16 reserved (a compile
+  error written, an EncodingError from a variable)
+- pairs after it: `s.toEncoding(Encoding.ASCII, 'x':'y', 'x':"yz", 'x':"")` - each listed character replaced (by a
+  character, a text, or removed), then the rest checked; the pair is the built-in `struct CharacterReplace { char
+  charToReplace, string charReplacing }`, added when used; `CharacterReplace('x', "y")` written is the same
+- checked when compiling: a replacement e can't hold, a character listed twice, a pair not written in the call
+  (held in a variable: later, 71.2d2), interpolation in a replacement (a parse error)
+- `asciiOnly(s, pairs...)`: the pairs, then any other non-ASCII character `'?'` - or the ASCII character given before
+  the pairs, `asciiOnly(s, '_', 'x':'y')`; `asciiOnly(s, '?')` as before
+- the result's own encoding stays the variable's - `toEncoding` makes the text fit, it sets nothing
+
 #### Encoding
 
 **Encoding (Task 18.3.2b, user decision 2026-10-09):**

@@ -1545,6 +1545,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         'asciiOnly': ('fusion_str_asciiOnly', False), 'charCode': ('fusion_charCode', False),
         'fromCharCode': ('fusion_fromCharCode', True), 'byteAt': ('fusion_str_byteAt', True),
         'byteSize': ('fusion_str_byteSize', True), 'toText': ('fusion_bytes_toText', True),   # 71.2b
+        'toEncoding': ('fusion_str_recode', True),   # 71.2d
         # Versatile string functions (Task 18.3.6, c_strings.py)
         'isEmpty': ('fusion_str_isEmpty', False), 'isBlank': ('fusion_str_isBlank', False),
         'isDigits': ('fusion_str_isDigits', False), 'isLetters': ('fusion_str_isLetters', False),
@@ -1632,6 +1633,16 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             if len(codes) == (2 if name == 'round' else 3):
                 codes.append(self.decimal_mode())
             return self.checked_code(f'{c_function}({", ".join(codes)}, {self._where(node)})', 'fusion_decimal')
+        if getattr(node, 'recode_call', None):
+            # toEncoding / asciiOnly with replacement pairs (71.2d): the pairs as a C array, written literals only
+            func_name, target, fallback, pairs = node.recode_call
+            text = self.visit(node.arguments[0])
+            encoding = self.visit(target) if target is not None else '0'
+            rest = self.visit(fallback) if fallback is not None else ("'?'" if func_name == 'asciiOnly' else '-1')
+            items = ', '.join(f'{{{self.visit(p.arguments[0])}, {self.visit(p.arguments[1])}}}' for p in pairs)
+            table = f'(const fusion_char_replace[]){{{items}}}' if pairs else 'NULL'
+            return self.checked_code(f'fusion_str_recode({text}, {encoding}, {table}, {len(pairs)}, {rest}, '
+                                     f'{self._where(node)})', 'fusion_string')
         if getattr(node, 'encoding_call', None):
             # byteSize / toText / toBytes in an encoding (71.2b): the Encoding's number - given, the string's
             # own, or the project's

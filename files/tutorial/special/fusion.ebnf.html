@@ -57,7 +57,7 @@ pre { margin: 0; padding: 10px 14px; background: var(--code-bg); border-top: 1px
 <!-- /fusion-sheet-bar -->
 <header id="top"><h1>Fusion grammar</h1>
 <p class="sub">files/fusion.ebnf, one card per entry - written by tools/ebnf_html.py; do not edit by hand. A task links to files/FEATURES.md (a finished one to the archive), a decision to Decisions.md.</p>
-<div class="legend"><span><i class="dot built"></i>built (95)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
+<div class="legend"><span><i class="dot built"></i>built (96)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
 <div class="intro">Fusion Programming Language - EBNF Grammar
 
 No version number until the compiler hosts itself (FEATURES 35.7).
@@ -87,7 +87,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#control-flow">Control flow</a>
 <div class="rules"><a href="#control-flow-if-statement">if_statement</a>, <a href="#control-flow-for-statement">for_statement</a>, <a href="#control-flow-for-statement">loop_label</a>, <a href="#control-flow-foreach-statement">foreach_statement</a>, <a href="#control-flow-iterable">iterable</a>, <a href="#control-flow-while-statement">while_statement</a>, <a href="#control-flow-loop-statement">loop_statement</a>, <a href="#control-flow-do-while-statement">do_while_statement</a>, <a href="#control-flow-with-part">with_part</a>, <a href="#control-flow-with-part">check_line</a>, <a href="#control-flow-match-statement">match_statement</a>, <a href="#control-flow-match-case">match_case</a>, <a href="#control-flow-match-case">match_else</a>, <a href="#control-flow-match-case">case_body</a>, <a href="#control-flow-match-expression">match_expression</a>, <a href="#control-flow-match-expression">value_case</a>, <a href="#control-flow-pattern">pattern</a>, <a href="#control-flow-try-statement">try_statement</a></div>
 <a class="sec" href="#expressions-lowest-precedence-first">Expressions (lowest precedence first)</a>
-<div class="rules"><a href="#expressions-lowest-precedence-first-expression">expression</a>, <a href="#expressions-lowest-precedence-first-conditional">conditional</a>, <a href="#expressions-lowest-precedence-first-coalesce">coalesce</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_or</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_and</a>, <a href="#expressions-lowest-precedence-first-equality">equality</a>, <a href="#expressions-lowest-precedence-first-comparison">comparison</a>, <a href="#expressions-lowest-precedence-first-comparison">additive</a>, <a href="#expressions-lowest-precedence-first-comparison">multiplicative</a>, <a href="#expressions-lowest-precedence-first-unary">unary</a>, <a href="#expressions-lowest-precedence-first-power">power</a>, <a href="#expressions-lowest-precedence-first-postfix">postfix</a>, <a href="#expressions-lowest-precedence-first-member-name">member_name</a>, <a href="#expressions-lowest-precedence-first-primary">primary</a>, <a href="#expressions-lowest-precedence-first-lambda">lambda</a>, <a href="#expressions-lowest-precedence-first-argument-list">argument_list</a>, <a href="#expressions-lowest-precedence-first-argument">argument</a></div>
+<div class="rules"><a href="#expressions-lowest-precedence-first-expression">expression</a>, <a href="#expressions-lowest-precedence-first-conditional">conditional</a>, <a href="#expressions-lowest-precedence-first-coalesce">coalesce</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_or</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_and</a>, <a href="#expressions-lowest-precedence-first-equality">equality</a>, <a href="#expressions-lowest-precedence-first-comparison">comparison</a>, <a href="#expressions-lowest-precedence-first-comparison">additive</a>, <a href="#expressions-lowest-precedence-first-comparison">multiplicative</a>, <a href="#expressions-lowest-precedence-first-unary">unary</a>, <a href="#expressions-lowest-precedence-first-power">power</a>, <a href="#expressions-lowest-precedence-first-postfix">postfix</a>, <a href="#expressions-lowest-precedence-first-member-name">member_name</a>, <a href="#expressions-lowest-precedence-first-primary">primary</a>, <a href="#expressions-lowest-precedence-first-lambda">lambda</a>, <a href="#expressions-lowest-precedence-first-argument-list">argument_list</a>, <a href="#expressions-lowest-precedence-first-argument">argument</a>, <a href="#expressions-lowest-precedence-first-replace-pair">replace_pair</a></div>
 <a class="sec" href="#literals">Literals</a>
 <div class="rules"><a href="#literals-literal">literal</a>, <a href="#literals-integer-literal">integer_literal</a>, <a href="#literals-size-unit">size_unit</a>, <a href="#literals-float-literal">float_literal</a>, <a href="#literals-float-literal">exponent</a>, <a href="#literals-string-literal">string_literal</a>, <a href="#literals-string-literal">interpolation</a>, <a href="#literals-char-literal">char_literal</a>, <a href="#literals-boolean-literal">boolean_literal</a>, <a href="#literals-array-literal">array_literal</a>, <a href="#literals-escape-sequence">escape_sequence</a>, <a href="#literals-digits">digits</a>, <a href="#literals-digits">digit</a>, <a href="#literals-digits">hex_digit</a>, <a href="#literals-digits">binary_digit</a>, <a href="#literals-digits">octal_digit</a></div>
 <a class="sec" href="#classes">Classes</a>
@@ -849,7 +849,18 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
    constructors only; evaluated left to right as written</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">argument</span> <span class="o">=</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">|</span> <span class="nt">expression</span> <span class="o">;</span></pre>
+<pre><span class="rule">argument</span> <span class="o">=</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">|</span> <span class="nt">replace_pair</span> <span class="o">|</span> <span class="nt">expression</span> <span class="o">;</span></pre>
+</div>
+<div class="card" id="expressions-lowest-precedence-first-replace-pair">
+<div class="head">
+<a class="task" href="../../FEATURES.md#task-71">71.2d</a>
+<span class="status built">built</span>
+<div class="comment">A replacement pair (71.2d, D.301, D.303): the character, then what replaces it - a character, a text, or &quot;&quot; to
+   remove it; plain text, no interpolation. Made as the built-in struct CharacterReplace(&#x27;x&#x27;, &quot;yz&quot;); taken by
+   toEncoding and asciiOnly</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">replace_pair</span> <span class="o">=</span> <span class="nt">char_literal</span> <span class="s">&quot;:&quot;</span> <span class="o">(</span> <span class="nt">char_literal</span> <span class="o">|</span> <span class="nt">string_literal</span> <span class="o">)</span> <span class="o">;</span></pre>
 </div>
 <h2 id="literals">Literals</h2>
 <div class="card" id="literals-literal">

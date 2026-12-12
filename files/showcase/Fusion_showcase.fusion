@@ -228,6 +228,9 @@ void function strings() {
     // [built] Whole characters only - never half a character (71.2c, D.300)
     string column = title.leftBytes(8)
     int fits = title.charsThatFit(8)
+    // [built] A converter - replacement pairs, each the built-in struct CharacterReplace (71.2d, D.301, D.303)
+    string plain = title.toEncoding(Encoding.ASCII, '\u00e8':'e', '\u00e6':"ae", '\u2122':"")
+    string marked = asciiOnly(title, '_', '\u00e6':"ae")
     // [idea] Raw strings: no escapes, backslashes stay as written
     string path = r"C:\Fusion\examples"
     // [idea] Multi-line strings, indentation removed up to the closing quotes

@@ -9,17 +9,60 @@ going up like any error. Given no encoding: a string's own (`name.encoding`, 71.
 `EncodingHelpersMixin` is a mixin of the type checker; the C is in c_bytes.py (fusion_*_byteSize, _toBytesIn, toText).
 """
 
-from src.parser.ast_nodes import IdentifierExpr, LiteralExpr, PrimitiveType
+from src.parser.ast_nodes import CallExpr, IdentifierExpr, LiteralExpr, PrimitiveType
 from .errors import SemanticError
 
-ENCODING_CALLS = ('byteSize', 'toText', 'toBytes')
+ENCODING_CALLS = ('byteSize', 'toText', 'toBytes', 'toEncoding', 'asciiOnly')
+PAIR_STRUCT = 'CharacterReplace'          # the built-in struct of a replacement pair (D.303, D.304)
+LATER = "a pair held in a variable comes later (71.2d2)"
+
+
+def _is_pair(node) -> bool:
+    """`'x':'y'` or `CharacterReplace('x', "y")` written in a call."""
+    return isinstance(node, CallExpr) and isinstance(node.callee, IdentifierExpr) and node.callee.name == PAIR_STRUCT
+
+
+def _uses_pairs(program) -> bool:
+    from dataclasses import fields as dataclass_fields, is_dataclass
+    seen, todo = set(), [program.declarations]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, list):
+            todo.extend(node)
+            continue
+        if not is_dataclass(node) or isinstance(node, type) or id(node) in seen:
+            continue
+        seen.add(id(node))
+        if getattr(node, 'name', None) == PAIR_STRUCT:
+            return True
+        for f in dataclass_fields(node):
+            if f.name != 'location':
+                todo.append(getattr(node, f.name))
+    return False
+
+
+def add_character_replace_struct(program) -> None:
+    """`struct CharacterReplace { char charToReplace, string charReplacing }` (71.2d, D.303, D.304) - added to a
+    program that uses a replacement pair; a program's own CharacterReplace stays its own."""
+    from src.parser.ast_nodes import StructDecl, StructField
+    if any(isinstance(d, StructDecl) and d.name == PAIR_STRUCT for d in program.declarations) \
+            or not _uses_pairs(program):
+        return
+    where = program.location
+    decl = StructDecl(location=where, name=PAIR_STRUCT, fields=[
+        StructField(location=where, field_type=PrimitiveType(location=where, name='char'), name='charToReplace'),
+        StructField(location=where, field_type=PrimitiveType(location=where, name='string'), name='charReplacing')])
+    decl.added_by_compiler = True
+    program.declarations.insert(0, decl)
 
 
 class EncodingHelpersMixin:
     """The type rules of byteSize, toText and toBytes(encoding)."""
 
     def is_encoding_call(self, node, func_name: str) -> bool:
-        """toBytes(x, Encoding.UTF16) - not toBytes(x, bigEndian)."""
+        """toBytes(x, Encoding.UTF16) - not toBytes(x, bigEndian); asciiOnly only with pairs."""
+        if func_name == 'asciiOnly':
+            return any(_is_pair(arg) for arg in node.arguments)
         if func_name != 'toBytes':
             return True
         if len(node.arguments) != 2:
@@ -30,6 +73,8 @@ class EncodingHelpersMixin:
         return getattr(self._typed_once(second), 'name', None) == 'Encoding'
 
     def check_encoding_call(self, node, func_name: str):
+        if func_name in ('toEncoding', 'asciiOnly'):
+            return self.check_recode_call(node, func_name)
         args = node.arguments
         first = {'byteSize': ('char', 'string'), 'toText': ('bytes',), 'toBytes': ('char', 'string')}[func_name]
         result = {'byteSize': 'int', 'toText': 'string', 'toBytes': 'bytes'}[func_name]
@@ -63,3 +108,83 @@ class EncodingHelpersMixin:
         node.resolved_arguments = list(args)
         node.inferred_type = PrimitiveType(location=node.location, name=result)
         return node.inferred_type
+
+    def check_recode_call(self, node, func_name: str):
+        """`s.toEncoding(e, 'x':'y', ...)` and `asciiOnly(s, ['?',] 'x':'y', ...)` (71.2d, D.301): the pairs written in
+        the call, checked here - each replacement the target can hold, a character listed once."""
+        from src.parser.ast_nodes import EnumValueExpr
+        args = list(node.arguments)
+        if not args:
+            self.errors.append(SemanticError(f"{func_name} takes a string", node.location))
+            return PrimitiveType(location=node.location, name='string')
+        kind = self.visit(args[0])
+        if getattr(kind, 'name', None) != 'string':
+            self.errors.append(SemanticError(
+                f"Argument 1 to '{func_name}': expected string, got {self.type_to_string(kind)}", args[0].location))
+        rest, target, written, fallback = args[1:], None, 'ASCII', None
+        if func_name == 'toEncoding':
+            if not rest or _is_pair(rest[0]):
+                self.errors.append(SemanticError(
+                    "toEncoding takes the Encoding first - s.toEncoding(Encoding.ASCII, 'x':'y', ...)", node.location))
+                written = None
+            else:
+                target, rest = rest[0], rest[1:]
+                symbol = self.symbol_table.lookup('Encoding')
+                decl = getattr(symbol, 'declaration', None)
+                given = self._visit_value_for(self.enum_type(decl, target.location), target) if decl is not None \
+                    else self.visit(target)
+                if getattr(given, 'name', None) != 'Encoding':
+                    self.errors.append(SemanticError(
+                        "Argument 2 to 'toEncoding': an Encoding - Encoding.ASCII or Encoding.UTF8", target.location))
+                written = target.member if isinstance(target, EnumValueExpr) else None
+                if written == 'UTF16':
+                    self.errors.append(SemanticError("UTF16 is reserved - a string is UTF8 or ASCII for now (71.2)",
+                                                     target.location))
+        elif rest and not _is_pair(rest[0]):
+            fallback, rest = rest[0], rest[1:]
+            if getattr(self.visit(fallback), 'name', None) != 'char':
+                self.errors.append(SemanticError(
+                    "asciiOnly's second argument is the character for any not listed ('?'), then the pairs",
+                    fallback.location))
+            elif isinstance(fallback, LiteralExpr) and ord(str(fallback.value)[:1] or 'a') > 0x7F:
+                self.errors.append(SemanticError("asciiOnly's character for the rest must be ASCII",
+                                                 fallback.location))
+        pairs, seen = [], {}
+        for arg in rest:
+            pair = self._written_pair(arg)
+            if pair is None:
+                continue
+            char, text = pair
+            if char in seen:
+                self.errors.append(SemanticError(f"'{_shown(char)}' is listed twice - one replacement for each "
+                                                 "character", arg.location))
+            seen[char] = True
+            if written == 'ASCII' and any(ord(c) > 0x7F for c in text):
+                self.errors.append(SemanticError(
+                    f"'{_shown(char)}' is replaced with \"{_shown(text)}\" - ASCII can't hold it; the replacement must "
+                    "be ASCII", arg.location))
+            pairs.append(arg)
+        node.recode_call = (func_name, target, fallback, pairs)
+        node.resolved_arguments = list(node.arguments)
+        node.inferred_type = PrimitiveType(location=node.location, name='string')
+        return node.inferred_type
+
+    def _written_pair(self, arg):
+        """A pair written in the call - its character and its replacement - else an error and None."""
+        if not _is_pair(arg) or len(arg.arguments) != 2 \
+                or not all(isinstance(a, LiteralExpr) for a in arg.arguments) \
+                or arg.arguments[0].type_hint != 'char' or arg.arguments[1].type_hint not in ('char', 'string'):
+            self.errors.append(SemanticError(
+                f"A replacement pair is written in the call - 'x':'y', 'x':\"yz\" or 'x':\"\" - {LATER}", arg.location))
+            return None
+        right = arg.arguments[1]
+        if right.type_hint == 'char':
+            arg.arguments[1] = LiteralExpr(location=right.location, value=right.value, type_hint='string')
+        for a in arg.arguments:
+            a.inferred_type = PrimitiveType(location=a.location, name=a.type_hint)
+        return str(arg.arguments[0].value), str(arg.arguments[1].value)
+
+
+def _shown(text: str) -> str:
+    """Text for a message: a character past ASCII as \\uXXXX, so a message prints the same everywhere."""
+    return ''.join(c if ord(c) < 0x80 else f'\\u{ord(c):04x}' for c in text)

@@ -264,6 +264,7 @@ class NameResolver:
             # Encodings (71.2b, D.299) - the type checker's own rule: a char or string, an optional Encoding
             'byteSize': ([string_type], int_type),
             'toText': ([bytes_type], string_type),
+            'toEncoding': ([string_type], string_type),   # its Encoding and pairs checked by the type checker (71.2d)
             # Versatile string functions (Task 18.3.6) - optional arguments: BUILTIN_DEFAULTS
             'isEmpty': ([string_type], bool_type),
             'isBlank': ([string_type], bool_type),
