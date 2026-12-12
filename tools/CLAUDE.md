@@ -11,6 +11,10 @@
 - `example_subset.py` - lists every construct, type, operator and builtin the examples use (28.1)
 - `builtins_doc.py` - makes files/Builtins.md from the compiler's built-ins (28.1.4); used by
   `check.py --builtins` and the "builtins" check
+- `core_types.py` - the "Core types" section of files/Builtins.md (71.7a): the structure behind each core type - a
+  sample program compiled by the compiler, each struct read from its C (fields, size, a note per field, why); the
+  built-in enums, interfaces and the error tree from the compiler's tables; tests/test_core_types.py checks the sizes
+  against GCC's sizeof
 - `doc_nav.py` - writes the navigation line at the top and bottom of the root documents and of
   files/spec/ and files/future/ (order: each folder's index.md); the "nav" check in check.py (51.5)
 - `doc_links.py` - checks every relative link in the .md documents leads to a file and a heading

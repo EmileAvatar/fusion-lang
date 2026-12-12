@@ -6,7 +6,8 @@
 Signatures, defaults, layers and "can fail" come from the compiler itself. Only the topic
 of each function (TOPICS) and the method descriptions (LIST_METHODS / MAP_METHODS) are
 written here by hand; a function with no topic is listed under "Other", and a method the
-compiler has but this file doesn't describe makes the check fail.
+compiler has but this file doesn't describe makes the check fail. The "Core types" section at the end - the
+structure behind each core type - is written by tools/core_types.py (71.7a).
 """
 
 import re
@@ -204,6 +205,10 @@ def render() -> tuple:
     missing = compiler_methods(ROOT / 'src' / 'semantic' / 'collection_rules.py') - described
     problems = [f'method .{m} is in the compiler but not described in tools/builtins_doc.py'
                 for m in sorted(missing)]
+    from tools.core_types import render as core_types       # how each core type is built (71.7a)
+    core_lines, core_problems = core_types()
+    lines += core_lines
+    problems += core_problems
     return '\n'.join(lines).rstrip() + '\n', problems
 
 

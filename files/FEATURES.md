@@ -546,7 +546,7 @@ then each point is decided and solved completely. One line per section and per l
 		(`String`, `Money` ...); this section shows the structure behind each core type - its fields, size and why it
 		is built that way - so future developers know how and why; written from the compiler, so a new core struct,
 		enum or error shows up by itself
-		[ ] 71.7a A section "Core types" in files/Builtins.md (written by tools/builtins_doc.py), each row its fields or
+		[DONE] 71.7a A section "Core types" in files/Builtins.md (written by tools/builtins_doc.py), each row its fields or
 			values, size, why, and the task that built it:
 			- structs behind a type: string (len, chars, maxBytes, owned, encoding, data - 24 bytes), bytes (the same
 			  struct), decimal (an int128 and its scale), money (value, scale, currency, symbol - 16 bytes),

@@ -11,11 +11,9 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 ## Next
 
 - **71.7 Core types (user, 2026-12-12)** - **Settings:** none
-  - Builtins.md gets a "Core types" section: the structure behind each core type (string, bytes, decimal, money,
-    char, int128 / int256, List / Map / arrays), the enums, the interfaces and the errors - fields, size, why
-  - written by tools/builtins_doc.py from the compiler's own tables, so it can't drift; the builtins check covers it
-  - FusionTypes.html shows the same section; classes and library modules go to Library.md / Library.html (71.7c)
-- **Next Action:** 71.7 (Core types); then 71.3,
+  - 71.7b: FusionTypes.html shows the same section, from tools/core_types.py (`render`), below the types table
+  - 71.7c: classes and library modules in Library.md / Library.html; the builtins check keeps the three in step
+- **Next Action:** 71.7b, 71.7c; then 71.3,
   71.4 (71.1c - maxLength / encoding on a field, module variable, parameter - after them or when asked)
 
 ---

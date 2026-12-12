@@ -240,3 +240,210 @@ Each built-in type has a class holding its functions as methods (Task 18.3.7):
 | `.clear()` | `void` |  | remove every key |
 | `.noNull()` | `void` |  | in its set-up block only: m[k] = null written in the code is a compile error (32.14) |
 | `.readOnly()` | `void` |  | in its set-up block only: after the block, a change is a ReadOnlyError (32.14) |
+
+## Core types - how each type is built
+
+Developers use the type classes above (`String`, `Money` ...); this is what is underneath - the structure behind each core type, its size and why it is built that way (Task 71.7, D.308). These structs are Fusion's own: the compiler and run-time use them to represent the type, a developer never edits them. Read from the C the compiler writes; sizes on x86-64.
+
+#### Structs behind a type
+
+**string** - `fusion_string`, 24 bytes (Task 71.1a)
+
+One struct for every string (D.293, D.308): the size in bytes and characters kept, so nothing scans for an end; the limit and encoding a string may carry (71.1b, 71.2); `owned` says who frees the text; the text last. Never null - an empty string still has the struct. Internal: a developer uses the string, never the struct
+
+```c
+typedef struct {
+    int      len;       // the text's size in bytes
+    int      chars;     // how many characters
+    int      maxBytes;  // the limit on the text, 0 none (71.1b)
+    uint8_t  owned;     // 1 when this string frees its text
+    uint8_t  encoding;  // 0 the project's, else an Encoding value + 1 (71.2)
+    char*    data;      // the text itself - always last
+} fusion_string;
+```
+
+**bytes** - `fusion_bytes`, 24 bytes (Task 18.3.8)
+
+Raw bytes are the string struct above (`typedef fusion_string fusion_bytes`): the same fields, size and copying rules, any byte value allowed
+
+**decimal** - `fusion_decimal`, 32 bytes (Task 47.8)
+
+An exact number: a whole number in an int128 and how many of its digits are after the point - no rounding from binary fractions, every step worked in int256
+
+```c
+typedef struct {
+    fusion_int128  value;  // every digit, as a whole number
+    int            scale;  // how many of them are after the point
+} fusion_decimal;
+```
+
+**money** - `fusion_money`, 16 bytes (Task 47.2)
+
+An amount in cents (or the currency's smallest unit) in 64 bits, its scale, the 3-letter currency and its symbol - 16 bytes, passed by value, adding two currencies an error
+
+```c
+typedef struct {
+    int64_t  value;        // the amount in the currency's smallest unit
+    uint8_t  scale;        // digits after the point
+    char     currency[3];  // the ISO code, ZAR
+    char     symbol[4];    // what it prints with, R
+} fusion_money;
+```
+
+**CharacterReplace** - `fusion_char_replace`, 32 bytes (Task 71.2d)
+
+A replacement pair, `'x':"y"` (D.303, D.304): the character and the text that replaces it - a text, so one character can become two or none
+
+```c
+typedef struct {
+    fusion_char    from;  // charToReplace - the character
+    fusion_string  to;    // charReplacing - its replacement
+} fusion_char_replace;
+```
+
+**Error** - `fusion_error`, 104 bytes (Task 26)
+
+The error travelling up while `fusion_failed` is set: its code, message, where it happened, the trace of functions it passed, its kind (a custom error type's number) and that type's own fields
+
+```c
+typedef struct {
+    int            active;   // 1 while it is raised
+    int            code;     // a built-in error's number
+    fusion_string  message;  // what went wrong
+    fusion_string  where;    // file:line
+    int            runtime;  // 1 when the run-time raised it
+    fusion_string  trace;    // the functions it passed, innermost first (67.1)
+    int            kind;     // 0 Error, else a custom error type's number (26.9)
+    void*          extra;    // a custom error type's own fields, on the heap - or NULL
+} fusion_error;
+```
+
+#### Types made from a C type
+
+| Fusion | C | Size | Why | Task |
+|---|---|---|---|---|
+| `char` | `fusion_char` | 4 | `uint32_t` - any Unicode character, an emoji too; `unsigned char` (1 byte) in a project whose [strings] encoding is ascii | 18.3.2b |
+| `int128` | `fusion_int128` | 16 | GCC's `__int128`, checked + - * / | 47.7 |
+| `int256` | `fusion_int256` | 32 | C23's `_BitInt(256)` | 47.7 |
+| `bool` | `bool` | 1 |  |  |
+| `byte` | `uint8_t` | 1 | one raw byte, 0-255 | 18.3.8 |
+| `short` | `short` | 2 |  | 47.1 |
+| `int` | `int` | 4 |  |  |
+| `long` | `long long` | 8 | 64 bits | 47.1 |
+| `float` | `float` | 4 |  |  |
+| `double` | `double` | 8 |  |  |
+
+#### Collections
+
+A List or Map variable is one pointer (8 bytes) to its block; a plain array is a C array with its length kept beside it; an array that gets a new size (a heap array, 45.10) is a List block marked `array_form`.
+
+**List<T>** - the block `fusion_list_int_s`, 96 bytes (Task 18.5.1)
+
+A pointer to a counted block (32.10a): `count` how many places hold it, `fusion_class` first so a List is a Collection<T> value; the elements, length and room; `changes` checked by a loop going over it; `ext` / `ops` a List of your own behind it (33.3d2). Shown for List<int> - one is made for each element type
+
+```c
+typedef struct {
+    int                         count;         // how many places hold it - freed at 0 (32.10a)
+    const void*                 fusion_class;  // first, laid out like an object: a List is a Collection<T> (32.6)
+    int*                        data;          // the elements
+    int                         len;           // how many
+    int                         cap;           // room for how many
+    int                         changes;       // elements added / removed - a loop going over it checks it (27.2e)
+    int                         flags;         // 1 noDuplicates, 2 noNull, 4 readOnly, 8 a shallow copy
+    int                         max;           // fixed(n) - the most it holds, 0 none (47.5)
+    void*                       ext;           // a List of your own behind it (33.3d2)
+    const fusion_list_int_ops*  ops;           // that List's core five
+    int*                        held;          // what get gave - a borrowed read
+    int                         heldAt;        // its place
+    int                         pending;       // an element changed in place, set back by flush
+    int                         pendingSlot;   // its place
+    struct fusion_list_int_s*   snap;          // a copy for reading many at once
+} fusion_list_int_s;
+```
+
+**Map<K, V>** - the block `fusion_map_string__int_s`, 64 bytes (Task 18.5.2)
+
+A pointer to a counted block: the keys and values side by side, the hash slots, `changes` as a List. Shown for Map<string, int> - one is made for each key and value type
+
+```c
+typedef struct {
+    int             count;         // how many places hold it - freed at 0
+    const void*     fusion_class;  // as a List
+    fusion_string*  keys;          // the keys, in the order added
+    int*            vals;          // their values, side by side
+    int             len;           // how many
+    int             cap;           // room for how many
+    int*            slots;         // the hash table - a key's place in keys
+    int             nslots;        // its size
+    int             changes;       // as a List
+    int             flags;         // as a List
+    int             max;           // as a List
+} fusion_map_string__int_s;
+```
+
+#### Enums
+
+An enum is an `int` (its value's number, 4 bytes); one with fields (47.3) also has a const struct for each value, worked out while compiling. A `default enum` is never null - the value marked default when none is given (D.295). The built-in ones, each added to a program that uses it:
+
+| Enum | Values | For | Task |
+|---|---|---|---|
+| `default enum Encoding` | ASCII, **default UTF8**, UTF16 | a string's encoding, byteSize, toBytes, toEncoding | 71.2 |
+| `Rounding` | halfEven, halfUp, down, up, exact | round / divide of a decimal | 47.8 |
+| `Dimension` | ROWS, COLUMNS, DEPTH | expand on a growable array | 45.12 |
+| `Storage` | FLAT, RECT, JAGG | setStorage - how an array's dimensions are kept | 45.15 |
+| `FusionType` | INT, BYTE, SHORT, LONG, INT128, INT256, FLOAT, DOUBLE, DECIMAL, MONEY, BOOL, CHAR, STRING, BYTES, LIST, MAP, STRUCT, CLASS, ENUM, ERROR | every type's kind, size, min, max, default | 47.4 |
+
+#### Interfaces
+
+| Interface | Asks for | Task |
+|---|---|---|
+| `ToString` | `string toString()` | 32.5b |
+| `Cloneable` | its own `clone()` | 32.5b |
+| `Default` | a value when none is given - never null | 32.5b |
+| `Iterator<T>` | `hasNext()`, `next()` | 32.4 |
+| `Collection<T>` | `iterator()`, `add()`, `remove()`, `length()`, `isEmpty()`, `contains()`, `addAll()`, `removeAll()`, `keepOnly()`, `clear()` | 32.4 |
+| `List<T>` | the core five - `len(), get(int i), set(int i, E value), insert(int i, E value), removeAt(int i)`; Fusion adds the rest | 33.3d1 |
+
+#### Errors
+
+Every error is the `Error` struct above; a type below adds only its name and place in the tree (a custom one also its fields). The built-in tree:
+
+- `Error`
+  - `ArithmeticError`
+    - `DivideByZeroError`
+    - `OverflowError`
+    - `PrecisionError`
+    - `RoundingError`
+  - `FormatError`
+    - `NumberFormatError`
+    - `PatternError`
+    - `HexFormatError`
+    - `TextEncodingError`
+      - `EncodingError`
+  - `ValueError`
+    - `RangeError`
+    - `UnknownValueError`
+    - `ModifiedWhileLoopingError`
+    - `CastError`
+    - `DuplicateError`
+    - `ReadOnlyError`
+    - `CurrencyError`
+  - `LookupError`
+    - `IndexError`
+    - `KeyError`
+  - `FileError`
+    - `FileNotFoundError`
+    - `PermissionError`
+    - `FileReadError`
+    - `FileWriteError`
+    - `FileTooLargeError`
+    - `DeleteError`
+  - `LimitError`
+    - `StringTooLongError`
+    - `ResultTooLargeError`
+    - `StackOverflowError`
+    - `CapacityError`
+    - `LoopLimitError`
+  - `ProcessError`
+  - `NullError`
+  - `AssertionError`
