@@ -23,13 +23,24 @@ rules of strings in general are in `files/spec/032-Strings.md`; the decisions D.
 - A size may have its unit, right after the number: `8KB`, `64MB`, `1GB` - 1024 based (D.286, D.297)
 - Widening free, narrowing checked (D.288); the limit is the variable's (D.292); never cut
 - settings.toml's `[strings] maxLength` is the ceiling - code never goes past it (D.294)
+- A string is never null (D.138, D.308): an empty string `""` still holds the struct's fields - its size (0), its
+  settings - plus the text itself, however long
+- The struct is Fusion's own (D.308): it represents the string inside the compiler and run-time - a developer uses
+  the string, never edits the struct; the compiler checks the size matches the text, so nothing overflows
 
 ## The struct
 
 One struct for every string (D.293, D.294 - built in 71.1a), 24 bytes:
 
 ```c
-typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+typedef struct {
+    int      len;        // the text's size in bytes
+    int      chars;      // how many characters
+    int      maxBytes;   // the limit on the text, 0 none
+    uint8_t  owned;      // 1 when this string frees its text
+    uint8_t  encoding;   // 0 the project's, else an Encoding value + 1
+    char*    data;       // the text itself - always last
+} fusion_string;
 ```
 
 - `maxBytes` - the limit on the text, 0 none; trusted only in a variable the compiler marked (one whose maxLength is set)
