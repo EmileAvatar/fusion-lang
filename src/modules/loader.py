@@ -701,6 +701,11 @@ def type_text(type_node, own_module: str = '') -> str:
     if isinstance(type_node, FunctionType):
         params = ', '.join(type_text(p, own_module) for p in type_node.parameter_types)
         return f'({params}) : {type_text(type_node.return_type, own_module)}'
+    from src.parser.ast_nodes import ListType, MapType
+    if isinstance(type_node, ListType):                  # List<money> (71.7c - it was '?')
+        return f'List<{type_text(type_node.element_type, own_module)}>'
+    if isinstance(type_node, MapType):
+        return f'Map<{type_text(type_node.key_type, own_module)}, {type_text(type_node.value_type, own_module)}>'
     return '?'
 
 

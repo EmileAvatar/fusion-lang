@@ -267,6 +267,8 @@ def check_builtins():
     from tools.core_types import PAGE, page_text, render as core_types     # the same section on the site (71.7b)
     if PAGE.read_text(encoding='utf-8') != page_text(core_types()[0]):
         problems.append('files/tutorial/special/FusionTypes.html\'s Core types are out of date - fix: python check.py --builtins')
+    from tools.library_doc import problems as library_problems         # the library's modules and classes (71.7c)
+    problems += library_problems()
     return not problems, 'up to date' if not problems else 'out of date', '\n'.join(problems)
 
 
@@ -278,6 +280,9 @@ def write_builtins():
     from tools.core_types import PAGE, page_text, render as core_types     # the same section on the site (71.7b)
     PAGE.write_text(page_text(core_types()[0]), encoding='utf-8', newline='\n')
     print('wrote files/tutorial/special/FusionTypes.html (Core types)')
+    from tools.library_doc import write as write_library                  # the library's modules and classes (71.7c)
+    write_library()
+    print('wrote files/Library.md and files/tutorial/special/Library.html')
     for problem in problems:
         print(problem)
     return 1 if problems else 0

@@ -46,7 +46,7 @@ Top bar
 |   +-- [Events]                 What an event is / A complete example / Step by step / Without events (designed - 68.4)
 |   +-- [HIDL]                   What HIDL will be / Ideas                             (an idea - Task 41)
 |   +-- [Cross Compiler]         Other languages through Fusion / How it is named      (an idea - Task 49)
-|   +-- [Reference sheets]       Array Cube / Data Structures / Fusion grammar / Fusion Types   special/
+|   +-- [Reference sheets]       Array Cube / Data Structures / Fusion grammar / Fusion Types / Fusion Library   special/
 |
 +-- GitHub                the project's repository - opens in a new tab
 ```

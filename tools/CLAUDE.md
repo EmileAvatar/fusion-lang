@@ -16,6 +16,9 @@
   built-in enums, interfaces and the error tree from the compiler's tables; tests/test_core_types.py checks the sizes
   against GCC's sizeof; the same section on files/tutorial/special/FusionTypes.html between its `core-types` markers
   (71.7b) - both written by `check.py --builtins`, held by the builtins check
+- `library_doc.py` - files/Library.md and files/tutorial/special/Library.html (71.7c): Fusion's own library modules
+  (src/stdlib/), each public class with its statics and methods, from the module's source (its // comments too);
+  written by `check.py --builtins`, held by the builtins check
 - `doc_nav.py` - writes the navigation line at the top and bottom of the root documents and of
   files/spec/ and files/future/ (order: each folder's index.md); the "nav" check in check.py (51.5)
 - `doc_links.py` - checks every relative link in the .md documents leads to a file and a heading

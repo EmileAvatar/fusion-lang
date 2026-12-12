@@ -492,6 +492,10 @@
             {
               "title": "Fusion Types",
               "page": "special/FusionTypes.html"
+            },
+            {
+              "title": "Fusion Library",
+              "page": "special/Library.html"
             }
           ]
         }

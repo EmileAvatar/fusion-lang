@@ -45,7 +45,8 @@ GROUPS = [
         ('other-languages-through-fusion', 'Other languages through Fusion'), ('how-it-is-named', 'How it is named')]),
 ]
 SHEETS = [('ArrayCube.html', 'Array Cube'), ('DataStructures.html', 'Data Structures'),
-          ('fusion.ebnf.html', 'Fusion grammar (EBNF)'), ('FusionTypes.html', 'Fusion Types')]
+          ('fusion.ebnf.html', 'Fusion grammar (EBNF)'), ('FusionTypes.html', 'Fusion Types'),
+          ('Library.html', 'Fusion Library')]                      # Library.html: tools/library_doc.py (71.7c)
 HAND_SHEETS = ('ArrayCube.html', 'DataStructures.html', 'FusionTypes.html')     # the grammar's: tools/ebnf_html.py
 
 SHEET_BAR = ('<!-- fusion-sheet-bar: tools/site_reference.py -->\n'
@@ -123,7 +124,11 @@ REFERENCE_BODY = '''
           <p>The whole grammar, one card per rule - its task, its status in colour, its comment. Written from
             <code>files/fusion.ebnf</code> by <code>tools/ebnf_html.py</code>.</p></div>
         <div class="feature"><h3><a href="#sheet=FusionTypes.html">Fusion Types</a></h3>
-          <p>Every type: its default value, range, size and status, as the compiler stores it.</p></div>
+          <p>Every type: its default value, range, size and status, as the compiler stores it - and the core types:
+            how each is built under the hood.</p></div>
+        <div class="feature"><h3><a href="#sheet=Library.html">Fusion Library</a></h3>
+          <p>Fusion's own library modules and their classes - <code>Fusion.Currency</code> and the ones to come.
+            Written from <code>src/stdlib/</code> by <code>tools/library_doc.py</code>.</p></div>
       </div>
 
       <div class="note">More reference cards are coming (FEATURES L15.4) - each one a page in this folder, listed

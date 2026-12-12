@@ -10,9 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **71.7 Core types (user, 2026-12-12)** - **Settings:** none
-  - 71.7c: classes and library modules in Library.md / Library.html; the builtins check keeps the three in step
-- **Next Action:** 71.7c; then 71.3,
+- **Next Action:** 71.3 (extending an enum),
   71.4 (71.1c - maxLength / encoding on a field, module variable, parameter - after them or when asked)
 
 ---

@@ -50,7 +50,8 @@ what is being worked on -> [files/FEATURES.md](files/FEATURES.md) and [files/tas
 | [files/tutorial/special/fusion.ebnf.html](files/tutorial/special/fusion.ebnf.html) | The grammar as a page to read (open in a browser): each entry's task, its status in colour, its comment and its rules, with an index - written by tools/ebnf_html.py |
 | [files/Compiler_and_Commands.md](files/Compiler_and_Commands.md) | A draft map: every job of the compiler, the `console` app's commands, the IDE and other apps - from 35 languages' tools (to plan what to add) |
 | [files/Symbols.md](files/Symbols.md) | Every symbol (`.` `<>` `=` `==` `:` `;` arrows ...) - its job in Fusion and in other languages, the Rust call-chain example explained, the symbols with more than one job (to review - keep syntax consistent) |
-| [files/Builtins.md](files/Builtins.md) | Every built-in function and method (generated) |
+| [files/Builtins.md](files/Builtins.md) | Every built-in function and method, and the core types - how each is built (generated) |
+| [files/Library.md](files/Library.md) | Fusion's own library modules and their classes, from src/stdlib/ (generated - 71.7c) |
 | [files/tutorial/special/FusionTypes.html](files/tutorial/special/FusionTypes.html) | Every type: default, range, size, status (open in a browser) |
 | [files/tutorial/special/ArrayCube.html](files/tutorial/special/ArrayCube.html) | An array of 3 dimensions as a cube: which slots `cube[1]`, `cube[][2][1]`, `foreach` and `expand` reach, the flat block (open in a browser, Task 45.16) |
 | [files/tutorial/special/DataStructures.html](files/tutorial/special/DataStructures.html) | Reference card: every data structure - which Fusion has, which are coming, how other languages offer them (open in a browser, L15.4) |

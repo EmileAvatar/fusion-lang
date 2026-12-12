@@ -31,3 +31,11 @@ def test_the_sizes_are_what_gcc_says():
         subprocess.run(['gcc', str(source), '-o', str(exe), '-lm'], check=True, capture_output=True)
         out = subprocess.run([str(exe)], capture_output=True, text=True).stdout.split()
     assert [int(x) for x in out] == [core_types.struct_size(structs[n], structs)[0] for n in names]
+
+
+def test_the_library_lists_each_module_and_its_statics():
+    from tools import library_doc
+    text = '\n'.join(library_doc.render())
+    assert '## Module Fusion.Currency' in text
+    assert '#### static money function split' in text or '#### static List<money> function split' in text
+    assert 'Its places (minor units)' in text            # the // comment above a function is its description
