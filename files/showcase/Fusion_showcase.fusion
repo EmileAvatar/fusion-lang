@@ -236,6 +236,9 @@ void function strings() {
     // [built] A converter - replacement pairs, each the built-in struct CharacterReplace (71.2d, D.301, D.303)
     string plain = title.toEncoding(Encoding.ASCII, '\u00e8':'e', '\u00e6':"ae", '\u2122':"")
     string marked = asciiOnly(title, '_', '\u00e6':"ae")
+    // [built] Pairs held in a variable or a List - checked while running (71.2d2, D.315)
+    List<CharacterReplace> french = ['\u00e8':'e', '\u00e9':'e']
+    string plainer = title.toEncoding(Encoding.ASCII, french)
     // [built] Checking - a question, never an error (71.2e, D.302)
     bool plain = title.fitsIn(Encoding.ASCII)
     bool isUtf16 = wire.isText(Encoding.UTF16)

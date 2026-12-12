@@ -971,6 +971,11 @@ typedef struct { fusion_char from; fusion_string to; } fusion_char_replace;
 static inline fusion_string fusion_str_recode(fusion_string s, int e, const fusion_char_replace* pairs, int n,
                                              int rest, const char* where) {
     if (e == 2) { fusion_fail(FUSION_KIND_EncodingError, where, "UTF16 is reserved - a string is UTF8 or ASCII for now"); return FUSION_STR(""); }
+    for (int k = 0; k < n; k++) {      // pairs held in a variable or a List are checked here (71.2d2)
+        if (e == 0 && pairs[k].to.chars != pairs[k].to.len) { fusion_fail(FUSION_KIND_EncodingError, where, "U+%04X is replaced with text ASCII can't hold - the replacement must be ASCII", (unsigned)pairs[k].from); return FUSION_STR(""); }
+        for (int j = 0; j < k; j++)
+            if (pairs[j].from == pairs[k].from) { fusion_fail(FUSION_KIND_EncodingError, where, "U+%04X is listed twice - one replacement for each character", (unsigned)pairs[k].from); return FUSION_STR(""); }
+    }
     int cap = s.len * 4 + 1;
     for (int k = 0; k < n; k++) cap += pairs[k].to.len * s.chars;
     char* out = (char*)fusion_alloc((size_t)cap);

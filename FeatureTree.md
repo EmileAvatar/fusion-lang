@@ -241,7 +241,6 @@ Strings
    - String pooling, secure strings, StringBuilder [postponed]
    - Full expressions in {...}, Unicode case / normalization, Base64 / JSON escaping, regex [postponed]
    - Paged / memory-mapped strings [postponed]
-   - A replacement pair held in a variable or a List, for toEncoding [design]
    - [strings] assignment         string b = a copies (default) or moves - for restricted memory / strict ownership [built]
 
 Collections

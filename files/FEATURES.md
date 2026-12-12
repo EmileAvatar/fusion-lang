@@ -547,8 +547,8 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] 71.2d A converter (D.301): `toEncoding(Encoding.ASCII)` (an EncodingError), with replacements written
 		`toEncoding(Encoding.ASCII, 'ë':'e', 'æ':"ae", '™':"")` (one the target can't hold a compile error);
 		`asciiOnly` takes the pairs; each pair the built-in struct CharacterReplace (D.303, D.304)
-	[ ] 71.2d2 A replacement pair held in a variable or a List and passed to toEncoding / asciiOnly - checked while
-		running (written in the call in 71.2d)
+	[DONE] 71.2d2 A replacement pair held in a variable or a List and passed to toEncoding / asciiOnly - checked while
+		running, an EncodingError (D.315); a List of pairs alone; a pair from a call held first
 	[DONE] 71.2e Checking (D.302): `fitsIn(encoding)` on a char and a string, `isText(encoding)` on bytes
 	[DONE] 71.2f A string in single quotes too (D.305): `'some text'` as `"some text"`; one character a char, two or more a
 		string, `'x'` a string where one is expected; more than one character into a char an error

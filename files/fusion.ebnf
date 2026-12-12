@@ -197,10 +197,11 @@ statement =
    a set-up block right after the value sets the variable up and changes nothing else (32.2d);
    a string's settings listed in it - `string name = "" { maxLength = 50 }` (71.1b, D.291) *)
 variable_declaration =
-      [ "fixed" ] type identifier [ array_brackets ] [ "=" expression [ block | string_settings ] ]
+      [ "fixed" ] type identifier [ array_brackets ] [ "=" value [ block | string_settings ] ]
     | type identifier "," [ "Error" ] identifier "=" expression
-    | "const" type identifier "=" expression [ block ]
-    | ( "let" | "var" ) identifier [ "=" expression [ block ] ] ;
+    | "const" type identifier "=" value [ block ]
+    | ( "let" | "var" ) identifier [ "=" value [ block ] ] ;
+value = replace_pair | expression ;          (* CharacterReplace p = 'x':'y' (71.2d2) *)
     (* let: set once, never changed; var: may change - the type from the value (46.1).
        Without a value: set before it is read on every path, a let exactly once *)
 
@@ -385,7 +386,7 @@ argument = identifier "=" expression | replace_pair | expression ;
 
 (* A replacement pair (71.2d, D.301, D.303): the character, then what replaces it - a character, a text, or "" to
    remove it; plain text, no interpolation. Made as the built-in struct CharacterReplace('x', "yz"); taken by
-   toEncoding and asciiOnly *)
+   toEncoding and asciiOnly - written in the call, or held: a variable's value, a List's element (71.2d2) *)
 replace_pair = char_literal ":" ( char_literal | string_literal ) ;
 
 (* ========== Literals ========== *)
@@ -422,7 +423,7 @@ char_literal = "'" ( character | escape_sequence ) "'" ;     (* any Unicode char
 
 boolean_literal = "true" | "false" ;
 
-array_literal = "[" [ expression { "," expression } [ "," ] ] "]" ;   (* also a List's or bytes' values *)
+array_literal = "[" [ value { "," value } [ "," ] ] "]" ;   (* also a List's or bytes' values; a pair 71.2d2 *)
 
 escape_sequence =
       "\" ( "n" | "t" | "r" | "\" | '"' | "'" | "0" | "{" | "}" )

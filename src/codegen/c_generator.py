@@ -1640,14 +1640,24 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
                 codes.append(self.decimal_mode())
             return self.checked_code(f'{c_function}({", ".join(codes)}, {self._where(node)})', 'fusion_decimal')
         if getattr(node, 'recode_call', None):
-            # toEncoding / asciiOnly with replacement pairs (71.2d): the pairs as a C array, written literals only
+            # toEncoding / asciiOnly with replacement pairs (71.2d): the pairs as a C array - written ones, and held
+            # ones (71.2d2): a CharacterReplace, or a List<CharacterReplace> (alone) whose own items are the array
             func_name, target, fallback, pairs = node.recode_call
             text = self.visit(node.arguments[0])
             encoding = self.known_encoding(self.visit(target), node) if target is not None else '0'
             rest = self.visit(fallback) if fallback is not None else ("'?'" if func_name == 'asciiOnly' else '-1')
-            items = ', '.join(f'{{{self.visit(p.arguments[0])}, {self.visit(p.arguments[1])}}}' for p in pairs)
-            table = f'(const fusion_char_replace[]){{{items}}}' if pairs else 'NULL'
-            return self.checked_code(f'fusion_str_recode({text}, {encoding}, {table}, {len(pairs)}, {rest}, '
+            held = [p for p in pairs if not isinstance(p, CallExpr)]      # a written pair is a CharacterReplace(...)
+            listed = [p for p in held if type(p.inferred_type).__name__ == 'ListType']
+            if listed:
+                kind, code = self.map_type(listed[0].inferred_type), self.visit(listed[0])
+                table, count = f'(const fusion_char_replace*){kind}_data({code})', f'{kind}_len({code})'
+            else:
+                items = ', '.join(self.visit(p) if p in held else
+                                  f'{{{self.visit(p.arguments[0])}, {self.visit(p.arguments[1])}}}' for p in pairs)
+                kind = self.map_type(held[0].inferred_type) if held else 'fusion_char_replace'
+                table = f'(const fusion_char_replace*)(const {kind}[]){{{items}}}' if pairs else 'NULL'
+                count = str(len(pairs))
+            return self.checked_code(f'fusion_str_recode({text}, {encoding}, {table}, {count}, {rest}, '
                                      f'{self._where(node)})', 'fusion_string')
         if getattr(node, 'encoding_call', None):
             # byteSize / toText / toBytes in an encoding (71.2b): the Encoding's number - given, the string's

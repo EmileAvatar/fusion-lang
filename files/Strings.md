@@ -172,7 +172,13 @@ Each row a test in `tests/test_string_encoding.py`.
 | 7 | `asciiOnly(s, '_', 'æ':"ae")` | `"Cr_me aeon_"` |
 | 8 | `'æ':"æ"` with ASCII | a compile error - the replacement must be ASCII |
 | 9 | `'a':"b", 'a':"c"` | a compile error - listed twice |
-| 10 | a pair in a variable | a compile error for now (71.2d2) |
+| 10 | `CharacterReplace p = 'è':'e'`, `asciiOnly(s, p)` | `"Creme ?on?"` - held pairs too (71.2d2) |
+| 11 | `List<CharacterReplace> l = ['è':'e', 'æ':"ae", '™':""]`, `s.toEncoding(Encoding.ASCII, l)` | `"Creme aeon"` |
+| 12 | a held pair `'æ':"æ"` with ASCII | an EncodingError while running - the replacement must be ASCII |
+| 13 | a held pair and another for the same character | an EncodingError while running - listed twice |
+| 14 | a List of pairs and another pair in the same call | a compile error - a List of pairs goes alone |
+| 15 | a pair from a call, `asciiOnly(s, rule())` | a compile error - hold it in a variable first |
+| 16 | a List held in an object that is null, no check | a NullError, caught as usual |
 
 ## fitsIn, isText - the truth table
 
@@ -252,7 +258,6 @@ Each row a test in `tests/test_string_encoding.py`.
 
 ## Not built yet
 
-- 71.2d2 - a replacement pair held in a variable or a List, passed to toEncoding / asciiOnly
 - A text longer than an int holds, kept as pieces (D.293 - STR.010, FSMA)
 
 ## Ideas - not for implementation

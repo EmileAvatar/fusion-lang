@@ -1,0 +1,13 @@
+void function main()
+    string dish = "Cr\u00e8me br\u00fbl\u00e9e"
+    List<CharacterReplace> french = ['\u00e8':'e', '\u00fb':'u', '\u00e9':'e']
+    print(dish.toEncoding(Encoding.ASCII, french))           // Creme brulee
+    CharacterReplace grave = '\u00e8':'e'
+    print(asciiOnly(dish, '_', grave))                       // Creme br_l_e
+    french.add('\u00e6':"ae")                                // a List grows as any List
+    print(asciiOnly("\u00e6on", french))                     // aeon
+    List<CharacterReplace> wrong = ['\u00e8':"\u00e9"]
+    try
+        string s = dish.toEncoding(Encoding.ASCII, wrong)
+    catch EncodingError err
+        print("{err}")                                       // U+00E8 ... the replacement must be ASCII

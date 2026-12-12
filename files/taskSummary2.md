@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 71.2d2 (a pair held in a variable); then Task 71 closed - the full check, the archive
+- **Next Action:** Task 71 closed - the full check, the archive
 
 ---
 

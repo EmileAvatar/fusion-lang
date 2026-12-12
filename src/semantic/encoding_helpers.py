@@ -14,7 +14,7 @@ from .errors import SemanticError
 
 ENCODING_CALLS = ('byteSize', 'toText', 'toBytes', 'toEncoding', 'asciiOnly', 'fitsIn', 'isText')
 PAIR_STRUCT = 'CharacterReplace'          # the built-in struct of a replacement pair (D.303, D.304)
-LATER = "a pair held in a variable comes later (71.2d2)"
+HELD = ('IdentifierExpr', 'MemberExpr', 'IndexExpr')   # a pair held: a name, a field, an element (71.2d2)
 
 
 def _is_pair(node) -> bool:
@@ -62,7 +62,7 @@ class EncodingHelpersMixin:
     def is_encoding_call(self, node, func_name: str) -> bool:
         """toBytes(x, Encoding.UTF16) - not toBytes(x, bigEndian); asciiOnly only with pairs."""
         if func_name == 'asciiOnly':
-            return any(_is_pair(arg) for arg in node.arguments)
+            return any(self._pair_kind(arg) for arg in node.arguments[1:])
         if func_name == 'isText':                       # isText(bytes) - UTF-8, as before; isText(bytes, e) (71.2e)
             return len(node.arguments) == 2
         if func_name != 'toBytes':
@@ -129,7 +129,7 @@ class EncodingHelpersMixin:
                 f"Argument 1 to '{func_name}': expected string, got {self.type_to_string(kind)}", args[0].location))
         rest, target, written, fallback = args[1:], None, 'ASCII', None
         if func_name == 'toEncoding':
-            if not rest or _is_pair(rest[0]):
+            if not rest or _is_pair(rest[0]) or (not isinstance(rest[0], EnumValueExpr) and self._pair_kind(rest[0])):
                 self.errors.append(SemanticError(
                     "toEncoding takes the Encoding first - s.toEncoding(Encoding.ASCII, 'x':'y', ...)", node.location))
                 written = None
@@ -146,9 +146,9 @@ class EncodingHelpersMixin:
                 if written in ('UTF16', 'UTF32'):
                     self.errors.append(SemanticError(f"{written} is reserved - a string is UTF8 or ASCII for now "
                                                      f"(71.2, D.313)", target.location))
-        elif rest and not _is_pair(rest[0]):
+        elif rest and not self._pair_kind(rest[0]):
             fallback, rest = rest[0], rest[1:]
-            if getattr(self.visit(fallback), 'name', None) != 'char':
+            if getattr(self.checked_receivers.get(id(fallback)) or self.visit(fallback), 'name', None) != 'char':
                 self.errors.append(SemanticError(
                     "asciiOnly's second argument is the character for any not listed ('?'), then the pairs",
                     fallback.location))
@@ -156,7 +156,19 @@ class EncodingHelpersMixin:
                 self.errors.append(SemanticError("asciiOnly's character for the rest must be ASCII",
                                                  fallback.location))
         pairs, seen = [], {}
+        lists = [arg for arg in rest if self._pair_kind(arg) == 'list']
+        if lists and len(rest) > 1:
+            self.errors.append(SemanticError(
+                "A List of pairs goes alone - put every pair in it (pairs.add('x':'y'))", lists[0].location))
         for arg in rest:
+            kind = self._pair_kind(arg)
+            if kind in ('held', 'list'):                 # checked while running (71.2d2): an EncodingError
+                if type(arg).__name__ not in HELD:
+                    self.errors.append(SemanticError(
+                        "Hold the pair in a variable first - a pair given here is a name, a field or an element",
+                        arg.location))
+                pairs.append(arg)
+                continue
             pair = self._written_pair(arg)
             if pair is None:
                 continue
@@ -175,13 +187,27 @@ class EncodingHelpersMixin:
         node.inferred_type = PrimitiveType(location=node.location, name='string')
         return node.inferred_type
 
+    def _pair_kind(self, arg):
+        """'written' - `'x':'y'` in the call; 'held' - a CharacterReplace; 'list' - a List<CharacterReplace> (71.2d2)."""
+        if _is_pair(arg):
+            return 'written'
+        if id(arg) not in self.checked_receivers:
+            self._typed_once(arg)
+        kind = self.checked_receivers.get(id(arg))
+        if getattr(kind, 'name', None) == PAIR_STRUCT:
+            return 'held'
+        if type(kind).__name__ == 'ListType' and getattr(kind.element_type, 'name', None) == PAIR_STRUCT:
+            return 'list'
+        return None
+
     def _written_pair(self, arg):
         """A pair written in the call - its character and its replacement - else an error and None."""
         if not _is_pair(arg) or len(arg.arguments) != 2 \
                 or not all(isinstance(a, LiteralExpr) for a in arg.arguments) \
                 or arg.arguments[0].type_hint != 'char' or arg.arguments[1].type_hint not in ('char', 'string'):
             self.errors.append(SemanticError(
-                f"A replacement pair is written in the call - 'x':'y', 'x':\"yz\" or 'x':\"\" - {LATER}", arg.location))
+                "A replacement pair is 'x':'y', 'x':\"yz\" or 'x':\"\" - or a CharacterReplace, or a "
+                "List<CharacterReplace>, held in a variable", arg.location))
             return None
         right = arg.arguments[1]
         if right.type_hint == 'char':

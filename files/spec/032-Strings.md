@@ -104,8 +104,11 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
 - pairs after it: `s.toEncoding(Encoding.ASCII, 'x':'y', 'x':"yz", 'x':"")` - each listed character replaced (by a
   character, a text, or removed), then the rest checked; the pair is the built-in `struct CharacterReplace { char
   charToReplace, string charReplacing }`, added when used; `CharacterReplace('x', "y")` written is the same
-- checked when compiling: a replacement e can't hold, a character listed twice, a pair not written in the call
-  (held in a variable: later, 71.2d2), interpolation in a replacement (a parse error)
+- checked when compiling: a replacement e can't hold, a character listed twice, interpolation in a replacement (a
+  parse error)
+- held pairs (71.2d2, D.315): `CharacterReplace p = 'x':'y'`, `List<CharacterReplace> l = ['x':'y', ...]` - given as
+  a name, a field or an element (a pair from a call held first); a List alone, its own items read as they are; checked
+  while running - a replacement e can't hold, a character listed twice: an EncodingError
 - `asciiOnly(s, pairs...)`: the pairs, then any other non-ASCII character `'?'` - or the ASCII character given before
   the pairs, `asciiOnly(s, '_', 'x':'y')`; `asciiOnly(s, '?')` as before
 - the result's own encoding stays the variable's - `toEncoding` makes the text fit, it sets nothing

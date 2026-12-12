@@ -609,6 +609,12 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             return self._replace_pair()
         return self.parse_expression()
 
+    def _value_or_pair(self) -> ASTNode:
+        """A value - or a replacement pair `'x':'y'` (71.2d2): a variable's value, a List's element."""
+        if self.check(TokenType.CHAR_LIT) and self.peek(1).type == TokenType.COLON:
+            return self._replace_pair()
+        return self.parse_expression()
+
     def _replace_pair(self) -> ASTNode:
         """`'x':'y'`, `'x':"yz"` or `'x':""` - a replacement pair (71.2d, D.301, D.303): made as
         `CharacterReplace('x', "y")`, the built-in struct; the replacement always a string (D.304)."""
@@ -804,11 +810,11 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             elements = []
 
             if not self.check(TokenType.RBRACKET):
-                elements.append(self.parse_expression())
+                elements.append(self._value_or_pair())
                 while self.match(TokenType.COMMA):
                     if self.check(TokenType.RBRACKET):
                         break  # Trailing comma
-                    elements.append(self.parse_expression())
+                    elements.append(self._value_or_pair())
 
             self.consume(TokenType.RBRACKET, "Expected ']' after array literal")
 
@@ -1687,7 +1693,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         # Optional initializer
         initializer = None
         if self.match(TokenType.ASSIGN):
-            initializer = self.parse_expression()
+            initializer = self._value_or_pair()
             self.reject_compare_with_single_equals()   # Task 27.2
 
         if initializer is not None and error_name is None and self._string_settings_next(var_type):
@@ -1722,7 +1728,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                                            f"write {keyword.value} {name_token.value} = [1, 2, 3]")
         initializer = None
         if self.match(TokenType.ASSIGN):
-            initializer = self.parse_expression()
+            initializer = self._value_or_pair()
             self.reject_compare_with_single_equals()   # Task 27.2
         setup = self._setup_block(initializer is not None)
         return VarDeclStmt(location=name_token.location, var_type=None, name=name_token.value,
@@ -3057,7 +3063,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                                            "inside a function")
         initializer = None
         if self.match(TokenType.ASSIGN):
-            initializer = self.parse_expression()
+            initializer = self._value_or_pair()
             self.reject_compare_with_single_equals()
         elif is_const:
             raise ParserError(name_token, "const declaration must have an initializer")

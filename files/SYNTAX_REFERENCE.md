@@ -1805,7 +1805,27 @@ silently (D.301). The replacements are written as pairs, `'x':'y'` - a character
 nothing (`""` removes it); each pair is the built-in struct `CharacterReplace` (D.303), also written
 `CharacterReplace('x', "y")`. A replacement the target can't hold, or a character listed twice, is a compile error.
 `asciiOnly(s, pairs...)` takes them too - any character not listed becomes `'?'`, or the character given first:
-`asciiOnly(s, '_', 'x':'y')` (D.307). For now the pairs are written in the call; a pair held in a variable comes later.
+`asciiOnly(s, '_', 'x':'y')` (D.307).
+
+<!-- example: syntax_replace_pairs_held | task: 71.2d2 | folder: 03_strings -->
+```fusion
+void function main()
+    string dish = "Cr\u00e8me br\u00fbl\u00e9e"
+    List<CharacterReplace> french = ['\u00e8':'e', '\u00fb':'u', '\u00e9':'e']
+    print(dish.toEncoding(Encoding.ASCII, french))           // Creme brulee
+    CharacterReplace grave = '\u00e8':'e'
+    print(asciiOnly(dish, '_', grave))                       // Creme br_l_e
+    french.add('\u00e6':"ae")                                // a List grows as any List
+    print(asciiOnly("\u00e6on", french))                     // aeon
+    List<CharacterReplace> wrong = ['\u00e8':"\u00e9"]
+    try
+        string s = dish.toEncoding(Encoding.ASCII, wrong)
+    catch EncodingError err
+        print("{err}")                                       // U+00E8 ... the replacement must be ASCII
+```
+Pairs can be held: a `CharacterReplace` variable, or a `List<CharacterReplace>` built once and used many times
+(71.2d2, D.315). Held pairs are checked as the call runs - a replacement the target can't hold, or a character listed
+twice, is an EncodingError. A List of pairs goes alone in the call.
 
 #### Checking an encoding: `fitsIn`, `isText(encoding)`
 

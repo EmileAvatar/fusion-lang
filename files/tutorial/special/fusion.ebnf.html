@@ -83,7 +83,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#types">Types</a>
 <div class="rules"><a href="#types-type">type</a>, <a href="#types-primitive-type">primitive_type</a>, <a href="#types-named-type">named_type</a>, <a href="#types-named-type">qualified_name</a>, <a href="#types-function-type">function_type</a>, <a href="#types-array-suffix">array_suffix</a>, <a href="#types-array-brackets">array_brackets</a></div>
 <a class="sec" href="#statements">Statements</a>
-<div class="rules"><a href="#statements-statement">statement</a>, <a href="#statements-variable-declaration">variable_declaration</a>, <a href="#statements-string-settings">string_settings</a>, <a href="#statements-string-settings">string_setting</a>, <a href="#statements-template-declaration">template_declaration</a>, <a href="#statements-assignment">assignment</a>, <a href="#statements-return-statement">return_statement</a>, <a href="#statements-throw-statement">throw_statement</a>, <a href="#statements-unchecked-statement">unchecked_statement</a></div>
+<div class="rules"><a href="#statements-statement">statement</a>, <a href="#statements-variable-declaration">variable_declaration</a>, <a href="#statements-variable-declaration">value</a>, <a href="#statements-string-settings">string_settings</a>, <a href="#statements-string-settings">string_setting</a>, <a href="#statements-template-declaration">template_declaration</a>, <a href="#statements-assignment">assignment</a>, <a href="#statements-return-statement">return_statement</a>, <a href="#statements-throw-statement">throw_statement</a>, <a href="#statements-unchecked-statement">unchecked_statement</a></div>
 <a class="sec" href="#control-flow">Control flow</a>
 <div class="rules"><a href="#control-flow-if-statement">if_statement</a>, <a href="#control-flow-for-statement">for_statement</a>, <a href="#control-flow-for-statement">loop_label</a>, <a href="#control-flow-foreach-statement">foreach_statement</a>, <a href="#control-flow-iterable">iterable</a>, <a href="#control-flow-while-statement">while_statement</a>, <a href="#control-flow-loop-statement">loop_statement</a>, <a href="#control-flow-do-while-statement">do_while_statement</a>, <a href="#control-flow-with-part">with_part</a>, <a href="#control-flow-with-part">check_line</a>, <a href="#control-flow-match-statement">match_statement</a>, <a href="#control-flow-match-case">match_case</a>, <a href="#control-flow-match-case">match_else</a>, <a href="#control-flow-match-case">case_body</a>, <a href="#control-flow-match-expression">match_expression</a>, <a href="#control-flow-match-expression">value_case</a>, <a href="#control-flow-pattern">pattern</a>, <a href="#control-flow-try-statement">try_statement</a></div>
 <a class="sec" href="#expressions-lowest-precedence-first">Expressions (lowest precedence first)</a>
@@ -458,10 +458,11 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">variable_declaration</span> <span class="o">=</span>
-      <span class="o">[</span> <span class="s">&quot;fixed&quot;</span> <span class="o">]</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="nt">array_brackets</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">|</span> <span class="nt">string_settings</span> <span class="o">]</span> <span class="o">]</span>
+      <span class="o">[</span> <span class="s">&quot;fixed&quot;</span> <span class="o">]</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="nt">array_brackets</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">value</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">|</span> <span class="nt">string_settings</span> <span class="o">]</span> <span class="o">]</span>
     <span class="o">|</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="s">&quot;,&quot;</span> <span class="o">[</span> <span class="s">&quot;Error&quot;</span> <span class="o">]</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span>
-    <span class="o">|</span> <span class="s">&quot;const&quot;</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span>
-    <span class="o">|</span> <span class="o">(</span> <span class="s">&quot;let&quot;</span> <span class="o">|</span> <span class="s">&quot;var&quot;</span> <span class="o">)</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span> <span class="o">]</span> <span class="o">;</span>
+    <span class="o">|</span> <span class="s">&quot;const&quot;</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">value</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span>
+    <span class="o">|</span> <span class="o">(</span> <span class="s">&quot;let&quot;</span> <span class="o">|</span> <span class="s">&quot;var&quot;</span> <span class="o">)</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;=&quot;</span> <span class="nt">value</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span> <span class="o">]</span> <span class="o">;</span>
+<span class="rule">value</span> <span class="o">=</span> <span class="nt">replace_pair</span> <span class="o">|</span> <span class="nt">expression</span> <span class="o">;</span>          <span class="c">(* CharacterReplace p = &#x27;x&#x27;:&#x27;y&#x27; (71.2d2) *)</span>
     <span class="c">(* let: set once, never changed; var: may change - the type from the value (46.1).
        Without a value: set before it is read on every path, a let exactly once *)</span></pre>
 </div>
@@ -859,7 +860,7 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <span class="status built">built</span>
 <div class="comment">A replacement pair (71.2d, D.301, D.303): the character, then what replaces it - a character, a text, or &quot;&quot; to
    remove it; plain text, no interpolation. Made as the built-in struct CharacterReplace(&#x27;x&#x27;, &quot;yz&quot;); taken by
-   toEncoding and asciiOnly</div>
+   toEncoding and asciiOnly - written in the call, or held: a variable&#x27;s value, a List&#x27;s element (71.2d2)</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">replace_pair</span> <span class="o">=</span> <span class="nt">char_literal</span> <span class="s">&quot;:&quot;</span> <span class="o">(</span> <span class="nt">char_literal</span> <span class="o">|</span> <span class="nt">string_literal</span> <span class="o">)</span> <span class="o">;</span></pre>
@@ -947,10 +948,10 @@ Either quotes (71.2f, D.305): each escapes its own; one character in &#x27;...&#
 <div class="head">
 <span class="task">-</span>
 <span class="status built">built</span>
-<div class="comment">also a List&#x27;s or bytes&#x27; values</div>
+<div class="comment">also a List&#x27;s or bytes&#x27; values; a pair 71.2d2</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">array_literal</span> <span class="o">=</span> <span class="s">&quot;[&quot;</span> <span class="o">[</span> <span class="nt">expression</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">expression</span> <span class="o">}</span> <span class="o">[</span> <span class="s">&quot;,&quot;</span> <span class="o">]</span> <span class="o">]</span> <span class="s">&quot;]&quot;</span> <span class="o">;</span>   <span class="c">(* also a List&#x27;s or bytes&#x27; values *)</span></pre>
+<pre><span class="rule">array_literal</span> <span class="o">=</span> <span class="s">&quot;[&quot;</span> <span class="o">[</span> <span class="nt">value</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">value</span> <span class="o">}</span> <span class="o">[</span> <span class="s">&quot;,&quot;</span> <span class="o">]</span> <span class="o">]</span> <span class="s">&quot;]&quot;</span> <span class="o">;</span>   <span class="c">(* also a List&#x27;s or bytes&#x27; values; a pair 71.2d2 *)</span></pre>
 </div>
 <div class="card" id="literals-escape-sequence">
 <div class="head">
