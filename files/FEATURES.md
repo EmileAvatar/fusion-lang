@@ -540,7 +540,7 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] 71.2e Checking (D.302): `fitsIn(encoding)` on a char and a string, `isText(encoding)` on bytes
 	[DONE] 71.2f A string in single quotes too (D.305): `'some text'` as `"some text"`; one character a char, two or more a
 		string, `'x'` a string where one is expected; more than one character into a char an error
-	[ ] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`
+	[DONE] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`
 	[ ] 71.4 Enums for a few allowed values (D.289): an example - outside data checked with `values()` / `fromString`
 	[DONE] 71.7 Core types - how each type is built under the hood (user, 2026-12-12): developers see the type classes
 		(`String`, `Money` ...); this section shows the structure behind each core type - its fields, size and why it
@@ -1274,7 +1274,7 @@ Each time a task or section is finished, this list is checked for items the curr
 			and index from tutorial.json), then a page per lesson - each example a real program from examples/
 			[ ] To review (user, 2026-11-23): Goose's tutorial https://aardappel.github.io/goose/docs/tutorial.html -
 				the other option for the tutorial's style: simple and clean (compare with the w3schools layout)
-		[ ] L15.4 HTML reference cards (user, 2026-11-27) - listed on files/tutorial/special/reference.html (Task 64) - started: files/tutorial/special/DataStructures.html (the first) - one page per topic, as files/tutorial/special/FusionTypes.html: 1. what the
+		[ ] L15.4 HTML reference cards (user, 2026-11-27) - listed on files/tutorial/special/reference.html (Task 64) - started: files/tutorial/special/DataStructures.html (the first), Library.html (written by tools/library_doc.py, 71.7c), FusionTypes.html's Core types (71.7b) - one page per topic, as files/tutorial/special/FusionTypes.html: 1. what the
 			sheet explains, 2. an index table with a description and columns that tell the kinds apart, 3. each
 			item; for what is built and what is coming - first the data structures (R11.9)
 		[POSTPONED - after self-hosting (Task 35)] L15.5 Run the examples on the site (user, 2026-12-11): a "Run" button

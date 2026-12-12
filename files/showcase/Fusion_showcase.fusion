@@ -642,6 +642,11 @@ enum Shape {
     EMPTY
 }
 
+// [built] Extending an enum - Color's values, then its own; a Shade goes where a Color is expected (71.3, D.296)
+enum Shade extends Color { DARK LIGHT }
+// [built] A sealed enum can't be extended
+sealed enum Light { ON OFF }
+
 // [built] An enum that holds itself (stored on the heap automatically)
 enum Expr {
     NUM(int value)

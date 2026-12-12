@@ -1151,8 +1151,11 @@ Either quotes (71.2f, D.305): each escapes its own; one character in &#x27;...&#
 <div class="comment">`const static enum Planet` - accepted, changing nothing: an enum is const and static (47.3)</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">enum_declaration</span> <span class="o">=</span> <span class="o">{</span> <span class="s">&quot;const&quot;</span> <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="o">}</span> <span class="o">[</span> <span class="s">&quot;default&quot;</span> <span class="o">]</span> <span class="o">(</span> <span class="s">&quot;enum&quot;</span> <span class="o">|</span> <span class="s">&quot;Enum&quot;</span> <span class="o">)</span> <span class="nt">identifier</span> <span class="nt">enum_body</span> <span class="o">;</span>
-    <span class="c">(* default enum: never null - one value marked default, the value when none is given (71.2, D.295) *)</span></pre>
+<pre><span class="rule">enum_declaration</span> <span class="o">=</span> <span class="o">{</span> <span class="s">&quot;const&quot;</span> <span class="o">|</span> <span class="s">&quot;static&quot;</span> <span class="o">}</span> <span class="o">[</span> <span class="s">&quot;sealed&quot;</span> <span class="o">]</span> <span class="o">[</span> <span class="s">&quot;default&quot;</span> <span class="o">]</span> <span class="o">(</span> <span class="s">&quot;enum&quot;</span> <span class="o">|</span> <span class="s">&quot;Enum&quot;</span> <span class="o">)</span> <span class="nt">identifier</span>
+                   <span class="o">[</span> <span class="s">&quot;extends&quot;</span> <span class="nt">identifier</span> <span class="o">]</span> <span class="nt">enum_body</span> <span class="o">;</span>
+    <span class="c">(* default enum: never null - one value marked default, the value when none is given (71.2, D.295);
+       extends: the parent&#x27;s values, then its own - a value of it goes where the parent&#x27;s is expected; sealed: it
+       can&#x27;t be extended (71.3, D.296) *)</span></pre>
 </div>
 <div class="card" id="enums-task-25-enum-body">
 <div class="head">

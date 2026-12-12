@@ -234,6 +234,11 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             from src.parser.parser import type_text
             if expected.name == f'Collection<Entry<{type_text(actual.key_type)}, {type_text(actual.value_type)}>>':
                 return True
+        # A child enum's value where its parent's is expected (71.3, D.296)
+        if isinstance(expected, EnumType) and isinstance(actual, EnumType):
+            from .enum_parents import enum_extends
+            if enum_extends(getattr(actual, 'declaration', None), getattr(expected, 'declaration', None)):
+                return True
         # A child class where its parent (or the parent's parent ...) is expected (32.7)
         if self.is_descendant(actual, expected):
             return True
@@ -1514,6 +1519,12 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             return None
         if isinstance(left, EnumType) or isinstance(right, EnumType):
             # Enums: only values of the same enum (Task 25.2) - toInt() for the number
+            if isinstance(left, EnumType) and isinstance(right, EnumType) and left.name != right.name:
+                from .enum_parents import enum_extends          # a parent and its child compare (71.3)
+                l_decl, r_decl = getattr(left, 'declaration', None), getattr(right, 'declaration', None)
+                if l_decl is not None and r_decl is not None and \
+                        (enum_extends(l_decl, r_decl) or enum_extends(r_decl, l_decl)):
+                    return None
             if isinstance(left, EnumType) and isinstance(right, EnumType) and left.name == right.name:
                 # The data too (Task 25.4) - an enum inside itself (25.5) is checked once
                 checking = self.__dict__.setdefault('_enums_being_compared', set())

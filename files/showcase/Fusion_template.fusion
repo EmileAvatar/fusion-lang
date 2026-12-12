@@ -162,7 +162,7 @@ void function main(<(nothing) | string... args>)
 // 8. Enums and error types [built]
 // =============================================================================================
 
-<visibility> [default] enum <Name>                   // default: never null - one value marked default (71.2)
+<visibility> [sealed] [default] enum <Name> [extends <Enum>]   // default: never null (71.2); extends: its values, then these; sealed: not extended (71.3)
     <Value> [(<Type> <Name>{, <Type> <Name>})]       // a value, with data or without
 // on one line: enum <Name> : <Value>, <Value>, <Value>
 

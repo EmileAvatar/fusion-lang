@@ -1442,6 +1442,38 @@ void function main()
 is never null: `null` written where one is stored, passed or returned is a compile error; `s == null` is always false (a
 warning). Fusion's own `Encoding` is one: `default enum Encoding { ASCII, default UTF8, UTF16 }`.
 
+#### Extending an enum: `extends`, `ownValues()`, `sealed enum`
+
+<!-- example: syntax_enum_extends | task: 71.3 | folder: 06_match_and_enums -->
+```fusion
+enum Color { RED, GREEN }
+enum Shade extends Color { DARK, LIGHT }       // RED, GREEN, then its own
+sealed enum Light { ON, OFF }                  // can't be extended
+
+void function paint(Color c)                   // takes a Shade too
+    if Color.ownValues().contains(c)
+        print("a plain {c}")
+    else
+        print("a shade: {c}")
+
+void function main()
+    paint(Color.RED)
+    paint(Shade.DARK)
+    foreach s in Shade.values()
+        print("{s}")
+    match Shade.LIGHT
+        case DARK
+            print("dark")
+        else
+            print("not dark")
+```
+`enum B extends A` has A's values first, then its own (D.296). A value of B goes where an A is expected - a variable,
+a parameter, a comparison - never the other way. `values()` gives them all, `ownValues()` only the enum's own; code
+that wants only A's own checks `A.ownValues().contains(x)`. A match on an enum that is extended needs an else. A child
+of a default enum is one too, with the same default; a child of `Encoding` may add values, but a string is only held
+in Fusion's own (an EncodingError otherwise). `sealed enum` can't be extended. Its values are numbered after the
+parent's - write the names only; an enum whose values carry data can't be extended yet.
+
 #### Enums with data
 
 <!-- example: syntax_enum_data | task: 25.4 | folder: 06_match_and_enums -->

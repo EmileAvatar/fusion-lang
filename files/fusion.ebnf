@@ -511,8 +511,11 @@ error_line = ( "message" | "code" ) "=" literal      (* that error type's defaul
 (* ========== Enums (Task 25) ========== *)
 
 (* `const static enum Planet` - accepted, changing nothing: an enum is const and static (47.3) *)
-enum_declaration = { "const" | "static" } [ "default" ] ( "enum" | "Enum" ) identifier enum_body ;
-    (* default enum: never null - one value marked default, the value when none is given (71.2, D.295) *)
+enum_declaration = { "const" | "static" } [ "sealed" ] [ "default" ] ( "enum" | "Enum" ) identifier
+                   [ "extends" identifier ] enum_body ;
+    (* default enum: never null - one value marked default, the value when none is given (71.2, D.295);
+       extends: the parent's values, then its own - a value of it goes where the parent's is expected; sealed: it
+       can't be extended (71.3, D.296) *)
 
 enum_body =
       ":" enum_values NEWLINE                                   (* one line *)

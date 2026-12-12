@@ -249,6 +249,26 @@ s = null                    // a compile error: 'Speed' is a default enum - neve
 - A value marked `default` in an ordinary enum, none marked or two marked: errors
 - Fusion's own: `default enum Encoding { ASCII, default UTF8, UTF16 }` (71.2)
 
+### Extending an enum (Task 71.3, D.296, D.309)
+
+```
+enum Shade extends Color { DARK, LIGHT }     // Color's values, then its own
+sealed enum Light { ON, OFF }                // can't be extended - also sealed default enum
+```
+- The child has the parent's values first (a grandparent's too), then its own - numbered after every value of the
+  family, so two children never share a number; `= n` in a child is an error; a value the parent has already, an error
+- A child's value goes where the parent's (or an ancestor's) is expected - a variable, a parameter, `==`; a parent's
+  type never where a child's is expected (`Shade s = Color.RED` is an error - write `Shade.RED`)
+- `values()` all of them; `ownValues()` the enum's own (a root: all of its values); fromString / fromValue the
+  enum's own values
+- Printing a parent's variable holding a child's value gives its name - one name table for the family
+- A match on an enum that has children in the program needs an else
+- A child of a default enum is a default enum with the parent's default; writing `default` on it is an error
+- A child of `Encoding`: its own values are not Fusion's encodings - written as a string's encoding a compile error,
+  given to a string helper or `name.encoding` while running an EncodingError (checked only when Encoding is extended)
+- Errors: a sealed parent, a parent that isn't an enum or doesn't exist, a circle; an enum whose values carry data,
+  fields or functions can't be extended yet (either side)
+
 ### Enum Properties
 
 Description: Built-in methods and properties.

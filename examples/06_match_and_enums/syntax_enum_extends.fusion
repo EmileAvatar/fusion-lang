@@ -1,0 +1,20 @@
+enum Color { RED, GREEN }
+enum Shade extends Color { DARK, LIGHT }       // RED, GREEN, then its own
+sealed enum Light { ON, OFF }                  // can't be extended
+
+void function paint(Color c)                   // takes a Shade too
+    if Color.ownValues().contains(c)
+        print("a plain {c}")
+    else
+        print("a shade: {c}")
+
+void function main()
+    paint(Color.RED)
+    paint(Shade.DARK)
+    foreach s in Shade.values()
+        print("{s}")
+    match Shade.LIGHT
+        case DARK
+            print("dark")
+        else
+            print("not dark")

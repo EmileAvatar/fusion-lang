@@ -68,6 +68,7 @@ Types
    - Conversions              toInt, toFloat, toString, toByte, parseInt
    - Enums                    plain and with data (tagged unions); values(), fromString(); written Status.OK, case OK in a match
    - default enum             never null - one value marked default: default enum Speed { SLOW, default NORMAL }
+   - Extending an enum        enum Shade extends Color { DARK }; ownValues(); sealed enum - can't be extended
    - Enums as value structs   fields (EARTH.mass), ids (200, OK), constructor, methods, toString, fromValue - static, never on the heap
    - FusionType               every type described: FusionType.INT.max, .size, .kind, .canBeNull
    - Generics                 functions, structs, classes; conditions (extends / : / Number / int / implements);

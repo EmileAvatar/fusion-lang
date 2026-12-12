@@ -133,7 +133,7 @@
 
     <main class="content">
       <h1>An enum with fields: each value a fixed struct</h1>
-      <div class="pager"><a class="button" href="syntax_enum_data.html">&#8249; Enums with data</a><a class="button next" href="syntax_enums.html">Enums &#8250;</a></div>
+      <div class="pager"><a class="button" href="syntax_enum_extends.html">&#8249; Extending an enum: extends, ownValues(), sealed enum</a><a class="button next" href="syntax_enums.html">Enums &#8250;</a></div>
       <p>An enum is a built-in value struct (files/Value_Structs.md, D.188-D.194): the compiler makes each value once - its <code>id</code> (counted from 0, or written <code>200, OK</code> / <code>EARTH(...), 200</code>), <code>enumTypeName</code>, its fields, <code>toString()</code> and <code>value()</code> - in one static table, never on the heap; a variable only borrows it. A field is bool, char, byte, short, int, long, int128, int256, float, double or string (never null); <code>public const</code> reads it from anywhere, without <code>public</code> only the enum&#x27;s own functions read it, and nothing sets it. A value&#x27;s data is worked out when compiling: written values, constants and arithmetic on them - by position, by name (<code>VENUS(radius = 6051.8, mass = 4.869)</code>) or a field&#x27;s default. An optional <code>private Enum(double m, ...)</code> constructor may calculate (<code>this.mass = m * 1000.0</code>); <code>toString()</code> gives its text in one line from the fields. An enum without fields whose values are given data holds a const array per value - <code>SMALL(2, 3, 5)</code> then <code>Primes.SMALL[1]</code>. <code>[enums] upperCaseNames = true</code> warns on a value name not in capitals (<code>strict</code> an error) - capitals show a reader the name is a fixed value.</p>
       <div class="example">
         <div class="example-title">examples/06_match_and_enums/syntax_enum_planets.fusion</div>
@@ -178,7 +178,7 @@ Mars: 201
 FORBIDDEN 200</div>
       <h2>Lessons it uses</h2>
       <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../variables-const.html">const</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../enums.html">Fusion Enums</a></p>
-      <div class="pager"><a class="button" href="syntax_enum_data.html">&#8249; Enums with data</a><a class="button next" href="syntax_enums.html">Enums &#8250;</a></div>
+      <div class="pager"><a class="button" href="syntax_enum_extends.html">&#8249; Extending an enum: extends, ownValues(), sealed enum</a><a class="button next" href="syntax_enums.html">Enums &#8250;</a></div>
     </main>
 
   </div>

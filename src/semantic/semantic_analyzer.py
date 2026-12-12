@@ -27,6 +27,7 @@ from .statics import expand_statics, static_setup_order
 from .setup_blocks import expand_setup_blocks
 from .string_limits import add_encoding_enum, find_string_limits
 from .encoding_helpers import add_character_replace_struct
+from .enum_parents import expand_enum_parents
 from .readonly import check_readonly, check_readonly_calls, check_readonly_values
 from .null_guards import check_surely_null, expand_null_guards
 from .heap_arrays import mark_heap_arrays
@@ -290,6 +291,7 @@ class SemanticAnalyzer:
         add_fusion_type_enum(ast)                # FusionType.INT.max ..., when used (47.4)
         add_encoding_enum(ast)                   # default enum Encoding - name.encoding, when used (71.2)
         add_character_replace_struct(ast)        # struct CharacterReplace - 'x':'y' pairs, when used (71.2d)
+        self.errors.extend(expand_enum_parents(ast))  # enum B extends A - A's values, then B's own (71.3)
         self.errors.extend(normalize_enums(ast))
         self.errors.extend(check_holding_loops(ast))
         # An enum as a built-in value struct (47.3): each value's data worked out when compiling

@@ -72,7 +72,8 @@ def _uses_encoding(program) -> bool:
         if not is_dataclass(node) or isinstance(node, type) or id(node) in seen:
             continue
         seen.add(id(node))
-        if getattr(node, 'name', None) == 'Encoding' or (isinstance(node, MemberExpr) and node.member == 'encoding'):
+        if getattr(node, 'name', None) == 'Encoding' or getattr(node, 'parent', None) == 'Encoding' \
+                or (isinstance(node, MemberExpr) and node.member == 'encoding'):
             return True
         for f in dataclass_fields(node):
             if f.name != 'location':
@@ -258,6 +259,17 @@ class StringLimitsMixin:
                                              "given nothing it is the project's (D.295)", node.value.location))
             return True
         value_type = self.visit(node.value)
+        from .enum_parents import enum_extends
+        decl = getattr(value_type, 'declaration', None)
+        while getattr(decl, 'parent_decl', None) is not None:       # an enum extending Encoding (71.3)
+            decl = decl.parent_decl
+        if decl is not None and decl.name == 'Encoding' and enum_extends(getattr(value_type, 'declaration', None), decl):
+            value_type = self.enum_type(decl, node.value.location)
+        if isinstance(node.value, EnumValueExpr) and node.value.member not in ENCODINGS:
+            self.errors.append(SemanticError(
+                f"{node.value.enum_name}.{node.value.member} is not one of Fusion's encodings (ASCII, UTF8) - a "
+                f"string can't be held in it (D.309)", node.value.location))
+            return True
         if getattr(value_type, 'name', None) != 'Encoding':
             given = self.type_to_string(value_type)
             self.errors.append(SemanticError(

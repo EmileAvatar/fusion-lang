@@ -257,6 +257,9 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         # Enums (Task 25) - plain ints with name helpers, before anything that holds one
         self.output.extend(self.enum_section_lines(
             [d for d in program.declarations if isinstance(d, EnumDecl)]))
+        # A program extending Encoding (71.3): every Encoding given to a string helper is checked to be Fusion's own
+        self.encoding_extended = any(isinstance(d, EnumDecl) and d.name == 'Encoding' and getattr(d, 'children', None)
+                                     for d in program.declarations)
 
         # Lists' types and prototypes go here, before the structs (they may hold each
         # other) - inserted at the end, once every list type is known (Task 18.5.1)
@@ -1638,7 +1641,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             # toEncoding / asciiOnly with replacement pairs (71.2d): the pairs as a C array, written literals only
             func_name, target, fallback, pairs = node.recode_call
             text = self.visit(node.arguments[0])
-            encoding = self.visit(target) if target is not None else '0'
+            encoding = self.known_encoding(self.visit(target), node) if target is not None else '0'
             rest = self.visit(fallback) if fallback is not None else ("'?'" if func_name == 'asciiOnly' else '-1')
             items = ', '.join(f'{{{self.visit(p.arguments[0])}, {self.visit(p.arguments[1])}}}' for p in pairs)
             table = f'(const fusion_char_replace[]){{{items}}}' if pairs else 'NULL'
@@ -1649,6 +1652,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             # own, or the project's
             c_function, own, result = node.encoding_call
             codes = [self.visit(arg) for arg in node.arguments]
+            if len(codes) == 2:
+                codes[1] = self.known_encoding(codes[1], node)
             if len(codes) == 1:
                 codes.append(f'fusion_str_encoding({self.visit(own)})' if own is not None
                              else 'FUSION_DEFAULT_ENCODING')
@@ -2284,6 +2289,12 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             self.emit_line(f'{const_keyword}{c_type} {name}')
 
         return ''
+
+    def known_encoding(self, code: str, node) -> str:
+        """An Encoding given to a string helper - checked to be Fusion's own when the program extends Encoding (71.3)."""
+        if not getattr(self, 'encoding_extended', False):
+            return code
+        return f'fusion_encoding_known({code}, {self._where(node)})'
 
     def visit_AssignmentStmt(self, node: AssignmentStmt) -> str:
         """Generate C code for assignment statement.

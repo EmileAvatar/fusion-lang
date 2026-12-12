@@ -173,7 +173,7 @@ class EnumsMixin:
             lines += [f'// enum {enum.name} (Task 25)'] + ([] if data else [f'typedef int {c};'])
             lines += [f'static inline fusion_string {c}__text(int v) {{', '    switch (v) {',
                       '        case FUSION_ENUM_NULL: return FUSION_STR("null");']   # 30.11
-            for variant in enum.variants:
+            for variant in getattr(enum, 'name_variants', None) or enum.variants:   # a family's every value (71.3)
                 shown = getattr(variant, 'text', None)            # the enum's own toString() (47.3)
                 shown = variant.name if shown is None else shown
                 text = escape_c_text(shown, '"')
@@ -202,7 +202,7 @@ class EnumsMixin:
         heap, nothing freed) with `__at` to reach a value's entry; without fields but given data, a const array
         per value with `__item`."""
         lines = [f'static inline fusion_string {c}__name(int v) {{', '    switch (v) {']
-        for variant in enum.variants:
+        for variant in getattr(enum, 'name_variants', None) or enum.variants:     # a family's every value (71.3)
             lines.append(f'        case {self.enum_number(variant.value)}: '
                          f'return FUSION_STRU("{escape_c_text(variant.name, chr(34))}", {len(variant.name)});')
         lines += ['    }', '    return FUSION_STR("null");', '}',
@@ -355,10 +355,14 @@ class EnumsMixin:
     def visit_EnumStaticCall(self, node: EnumStaticCall) -> str:
         decl = node.declaration
         c = mangle_function_name(decl.name)
-        if node.method == 'values':
+        if node.method in ('values', 'ownValues'):
             list_name = self.list_c_name(node.inferred_type)
-            numbers = ', '.join(self.enum_number(v.value) for v in decl.variants)
-            code = f'{list_name}_from(({c}[]){{{numbers}}}, {len(decl.variants)})'
+            chosen = getattr(decl, 'own_variants', decl.variants) if node.method == 'ownValues' else decl.variants
+            numbers = ', '.join(self.enum_number(v.value) for v in chosen)
+            if not chosen:                                      # a child adding no values of its own (71.3)
+                code = f'{list_name}_from(NULL, 0)'
+            else:
+                code = f'{list_name}_from(({c}[]){{{numbers}}}, {len(chosen)})'
             if id(node) in getattr(self, 'consumed', set()):
                 return code
             return self.fresh_temporary(code, node.inferred_type)   # freed unless stored

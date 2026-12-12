@@ -10,8 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 71.3 (extending an enum),
-  71.4 (71.1c - maxLength / encoding on a field, module variable, parameter - after them or when asked)
+- **Next Action:** 71.4 (an enum example) (71.1c - maxLength / encoding on a field, module variable, parameter - after them or when asked)
 
 ---
 

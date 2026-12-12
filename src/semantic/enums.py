@@ -33,7 +33,7 @@ def is_default_enum(type_node) -> bool:
     return type(type_node).__name__ == 'EnumType' and getattr(getattr(type_node, 'declaration', None), 'is_default', False)
 
 # Calls on the enum itself, Color.values() - a value can't have one of these names
-ENUM_STATICS = ('values', 'fromString', 'fromValue')
+ENUM_STATICS = ('values', 'ownValues', 'fromString', 'fromValue')
 
 # Methods on an enum value, c.toString() - rewritten to the built-in call toString(c); value() is its id
 # (47.3, D.189) - the same as toInt()
@@ -325,7 +325,7 @@ class EnumRulesMixin:
                 f"{decl.name}.{node.method}() only works on an enum whose values carry no data",
                 node.location))
             return self.enum_type(decl, node.location)
-        if node.method == 'values':
+        if node.method in ('values', 'ownValues'):        # ownValues: the ones it declares itself (71.3)
             self._expect_enum_arguments(node, [])
             return ListType(location=node.location, element_type=self.enum_type(decl, node.location))
         if node.method == 'fromString':
@@ -505,6 +505,16 @@ class EnumRulesMixin:
                 elif pattern.bindings:
                     self._type_bindings(case, pattern, variant)
         missing = [v.name for v in decl.variants if v.name not in handled]
+        from .enum_parents import enum_children
+        children = enum_children(decl)
+        if children:                                  # it may hold a child's value: an else is needed (71.3, D.296)
+            if node.else_body is None:
+                self.errors.append(SemanticError(
+                    f"This match on {decl.name} needs an else (or _) - {decl.name} is extended by "
+                    f"{', '.join(c.name for c in children)}, so it may hold one of their values (D.296)",
+                    node.location))
+            node.exhaustive = node.else_body is not None
+            return
         if node.else_body is None and missing:
             self.errors.append(SemanticError(
                 f"This match on {decl.name} doesn't handle {', '.join(missing)} - add a case "

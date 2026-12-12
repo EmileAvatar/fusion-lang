@@ -585,6 +585,12 @@ static inline fusion_string fusion_fixed_str(fusion_string s, int n, const char*
 #else
 #define FUSION_DEFAULT_ENCODING 1
 #endif
+// An Encoding that may come from an enum extending it (71.3, D.309): only ASCII, UTF8, UTF16 are Fusion's own
+static inline int fusion_encoding_known(int e, const char* where) {
+    if (e >= 0 && e <= 2) return e;
+    fusion_fail(FUSION_KIND_EncodingError, where, "encoding value %d is not one of Fusion's (ASCII, UTF8, UTF16) - it comes from an enum extending Encoding", e);
+    return 1;
+}
 static inline fusion_string fusion_limited_str(fusion_string s, int limit, int encoding, const char* where) {
     if (limit > 0 && s.len > limit) fusion_fail(FUSION_KIND_CapacityError, where, "the text takes %d bytes - this string holds at most %d bytes (maxLength)", s.len, limit);
     else if (encoding == FUSION_ENC_BYTE_ASCII && s.chars != s.len) fusion_fail(FUSION_KIND_EncodingError, where, "the text has a character ASCII can't hold - this string's encoding is ASCII");
@@ -595,6 +601,7 @@ static inline fusion_string fusion_limited_str(fusion_string s, int limit, int e
 static inline fusion_string fusion_unlimited_str(fusion_string s) { s.maxBytes = 0; s.encoding = 0; return s; }
 static inline int fusion_str_encoding(fusion_string s) { return s.encoding ? s.encoding - 1 : FUSION_DEFAULT_ENCODING; }
 static inline void fusion_str_set_encoding(fusion_string* s, int e, const char* where) {
+    if (e < 0 || e > 2) { fusion_fail(FUSION_KIND_EncodingError, where, "encoding value %d is not one of Fusion's (ASCII, UTF8, UTF16) - it comes from an enum extending Encoding", e); return; }
     if (e == 2) { fusion_fail(FUSION_KIND_EncodingError, where, "UTF16 is reserved - a string is UTF8 or ASCII for now"); return; }
 #ifdef FUSION_ASCII
     if (e != 0) { fusion_fail(FUSION_KIND_EncodingError, where, "the project's [strings] encoding is ascii - a string can't be UTF8 (settings.toml)"); return; }

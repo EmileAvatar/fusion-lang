@@ -2970,6 +2970,15 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         # Class declaration (Task 32.10b)
         if self.match(TokenType.INTERFACE):
             return self.parse_interface_declaration()
+        if self.check(TokenType.SEALED) and self.peek(1).type == TokenType.ENUM:
+            self.advance()                       # sealed enum - can't be extended (71.3, D.296)
+            self.advance()
+            return self.parse_enum_declaration(sealed=True)
+        if self.check(TokenType.SEALED) and self.peek(1).type == TokenType.DEFAULT \
+                and self.peek(2).type == TokenType.ENUM:
+            for _ in range(3):
+                self.advance()
+            return self.parse_enum_declaration(default_enum=True, sealed=True)
         if self.check(TokenType.ABSTRACT) or self.check(TokenType.SEALED):
             word = self.advance()                      # Task 32.7 (D.084)
             self.consume(TokenType.CLASS, f"'{word.value}' goes before 'class' (or before a "
@@ -3910,7 +3919,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             self.advance()
         return decl
 
-    def parse_enum_declaration(self, default_enum: bool = False) -> EnumDecl:
+    def parse_enum_declaration(self, default_enum: bool = False, sealed: bool = False) -> EnumDecl:
         """Parse an enum (Task 25), on one line or in any of the three block styles:
 
             enum Color: Red Green Blue      enum Status          enum Token {
@@ -3926,6 +3935,10 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         enum_token = self.previous()
         name_token = self.consume(TokenType.IDENTIFIER, "Expected the enum's name after 'enum'")
         name = name_token.value
+        parent = None
+        if self.check(TokenType.IDENTIFIER) and self.peek().value == 'extends':
+            self.advance()                       # enum MyEncoding extends Encoding (71.3, D.296)
+            parent = self.consume(TokenType.IDENTIFIER, f"Expected the enum '{name}' extends after 'extends'").value
 
         if self.match(TokenType.COLON):
             closing = TokenType.NEWLINE          # one line: enum Color: Red Green Blue
@@ -3944,6 +3957,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
 
         variants = []
         decl = EnumDecl(location=enum_token.location, name=name, variants=variants)
+        decl.parent, decl.is_sealed = parent, sealed
         while True:
             if closing != TokenType.NEWLINE:
                 while self.match(TokenType.NEWLINE):
@@ -3979,7 +3993,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 and self.peek(1).type == TokenType.ENUM:
             self.advance()
             self.advance()
-        if not variants:
+        if not variants and parent is None:      # a child may add none of its own
             raise ParserError(name_token, f"Enum '{name}' has no values - it needs at least one")
         decl.is_default = default_enum
         if default_enum and decl.default_variant is None:
