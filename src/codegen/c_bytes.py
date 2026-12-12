@@ -171,6 +171,35 @@ static inline fusion_bytes fusion_char_toBytesIn(fusion_char c, int e, const cha
     one.data = buf; one.len = fusion_utf8_encode(c, buf); one.chars = 1;
     return fusion_str_toBytesIn(one, e, where);
 }
+// Checking (71.2e, D.302): does it fit in e, are these bytes text in e - a question, never an error
+static inline bool fusion_char_fitsIn(fusion_char c, int e, const char* where) {
+    (void)where;
+    return e != 0 || (uint32_t)c <= 0x7F;
+}
+static inline bool fusion_str_fitsIn(fusion_string s, int e, const char* where) {
+    (void)where;
+    return e != 0 || s.chars == s.len;
+}
+static inline bool fusion_bytes_isTextIn(fusion_bytes b, int e, const char* where) {
+    (void)where;
+    if (e == 0) {
+        for (int i = 0; i < b.len; i++) if ((uint8_t)b.data[i] >= 0x80) return false;
+        return true;
+    }
+    if (e == 1) return fusion_utf8_valid(b.data, b.len);
+    if (b.len % 2 != 0) return false;
+    for (int i = 0; i < b.len; i += 2) {
+        uint32_t u = fusion_get_uint(b.data + i, 2, false);
+        if (u >= 0xDC00 && u <= 0xDFFF) return false;                 // a low half with no high one before it
+        if (u >= 0xD800 && u <= 0xDBFF) {
+            if (i + 3 >= b.len) return false;
+            uint32_t low = fusion_get_uint(b.data + i + 2, 2, false);
+            if (low < 0xDC00 || low > 0xDFFF) return false;
+            i += 2;
+        }
+    }
+    return true;
+}
 static inline fusion_string fusion_bytes_toText(fusion_bytes b, int e, const char* where) {
     if (e == 0) {
         for (int i = 0; i < b.len; i++)

@@ -361,3 +361,48 @@ def test_a_pair_that_does_not_parse(body):
 
 def test_character_replace_is_a_struct_like_any_other():
     assert run('CharacterReplace p = CharacterReplace(\'\\u00e6\', "ae")\nprint("{p.charReplacing}")') == ['ae']
+
+
+# ---- checking: fitsIn / isText(encoding) (71.2e, D.302) ----
+
+@pytest.mark.parametrize('value, ascii, utf8', [
+    ("'a'", 'true', 'true'),
+    ("'\\u00e9'", 'false', 'true'),
+    ('"plain"', 'true', 'true'),
+    ('"caf\\u00e9"', 'false', 'true'),
+    ('""', 'true', 'true'),
+])
+def test_fits_in(value, ascii, utf8):
+    assert run(f'bool a = {value}.fitsIn(Encoding.ASCII)\nbool b = {value}.fitsIn(Encoding.UTF8)\n'
+               'bool c = ' + value + '.fitsIn(Encoding.UTF16)\nprint("{a} {b} {c}")') == [f'{ascii} {utf8} true']
+
+
+@pytest.mark.parametrize('make, ascii, utf8, utf16', [
+    ('hexToRaw("414243")', 'true', 'true', 'false'),        # 3 bytes: not UTF-16
+    ('hexToRaw("41c3a9")', 'false', 'true', 'false'),
+    ('hexToRaw("41c3")', 'false', 'false', 'true'),         # half a UTF-8 character; as UTF-16 one unit
+    ('hexToRaw("3dd800de")', 'false', 'false', 'true'),     # a UTF-16 pair: an emoji
+    ('hexToRaw("00d8")', 'false', 'false', 'false'),        # half a UTF-16 pair
+    ('hexToRaw("00dc4100")', 'false', 'false', 'false'),    # a low half first
+])
+def test_is_text_in_an_encoding(make, ascii, utf8, utf16):
+    assert run(f'bytes raw = {make}\nbool a = raw.isText(Encoding.ASCII)\nbool b = raw.isText(Encoding.UTF8)\n'
+               'bool c = raw.isText(Encoding.UTF16)\nprint("{a} {b} {c}")') == [f'{ascii} {utf8} {utf16}']
+
+
+def test_is_text_alone_is_still_utf8():
+    assert run('bytes raw = hexToRaw("41c3")\nbool a = raw.isText()\nprint("{a}")') == ['false']
+
+
+def test_fits_in_before_a_conversion():
+    assert run('string s = "caf\\u00e9"\nif s.fitsIn(Encoding.ASCII)\n    print("as it is")\nelse\n'
+               '    print(s.toEncoding(Encoding.ASCII, \'\\u00e9\':\'e\'))') == ['cafe']
+
+
+@pytest.mark.parametrize('body, message', [
+    ('bool a = "x".fitsIn()', 'fitsIn takes char or string and an Encoding, got 1 argument(s)'),
+    ('bool a = fitsIn(5, Encoding.ASCII)', "Argument 1 to 'fitsIn': expected char or string, got int"),
+    ('bool a = "x".fitsIn(3)', "Argument 2 to 'fitsIn': an Encoding"),
+])
+def test_bad_checks(body, message):
+    assert message in errors_of(main(body))

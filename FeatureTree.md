@@ -85,6 +85,7 @@ Strings
    - Bytes in an encoding     'é'.byteSize(Encoding.UTF8) 2; toBytes(Encoding.UTF16), toText
    - Whole characters only    name.leftBytes(8), name.charsThatFit(8) - never half a character
    - A converter              s.toEncoding(Encoding.ASCII, 'ë':'e', 'æ':"ae") - CharacterReplace pairs; asciiOnly takes them
+   - Checking an encoding     s.fitsIn(Encoding.ASCII), data.isText(Encoding.UTF16) - true or false
 
 Collections
    - Arrays                   fixed size, bounds always checked; acts as an Array object (a.length)

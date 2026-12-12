@@ -231,6 +231,9 @@ void function strings() {
     // [built] A converter - replacement pairs, each the built-in struct CharacterReplace (71.2d, D.301, D.303)
     string plain = title.toEncoding(Encoding.ASCII, '\u00e8':'e', '\u00e6':"ae", '\u2122':"")
     string marked = asciiOnly(title, '_', '\u00e6':"ae")
+    // [built] Checking - a question, never an error (71.2e, D.302)
+    bool plain = title.fitsIn(Encoding.ASCII)
+    bool isUtf16 = wire.isText(Encoding.UTF16)
     // [idea] Raw strings: no escapes, backslashes stay as written
     string path = r"C:\Fusion\examples"
     // [idea] Multi-line strings, indentation removed up to the closing quotes

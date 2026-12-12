@@ -24,7 +24,7 @@ TOPICS = [
               'wrapMul']),
     ('Text - inspect and search', ['isEmpty', 'isBlank', 'isDigits', 'isLetters', 'isAscii',
                                    'isInt', 'isFloat', 'contains', 'containsAny', 'startsWith',
-                                   'endsWith', 'indexOf', 'lastIndexOf', 'countOf', 'lenb', 'byteSize', 'charsThatFit']),
+                                   'endsWith', 'indexOf', 'lastIndexOf', 'countOf', 'lenb', 'byteSize', 'charsThatFit', 'fitsIn']),
     ('Text - compare', ['equalsIgnoreCase', 'compareIgnoreCase', 'compareNatural']),
     ('Text - extract and change', ['substring', 'left', 'right', 'leftBytes', 'insert', 'remove', 'replace',
                                    'replaceFirst', 'repeat', 'reverse', 'truncate', 'trim',

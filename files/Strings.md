@@ -134,11 +134,23 @@ Each row a test in `tests/test_string_encoding.py`.
 | 9 | `'a':"b", 'a':"c"` | a compile error - listed twice |
 | 10 | a pair in a variable | a compile error for now (71.2d2) |
 
+## fitsIn, isText - the truth table
+
+| # | Value | ASCII | UTF8 | UTF16 |
+|---|---|---|---|---|
+| 1 | `'a'.fitsIn(e)`, `"plain".fitsIn(e)` | true | true | true |
+| 2 | `'\u00e9'.fitsIn(e)`, `"caf\u00e9".fitsIn(e)` | false | true | true |
+| 3 | bytes `41 42 43` `.isText(e)` | true | true | false - an odd count |
+| 4 | bytes `41 c3 a9` | false | true | false |
+| 5 | bytes `41 c3` | false | false - half a character | true - one unit |
+| 6 | bytes `3d d8 00 de` (an emoji) | false | false | true |
+| 7 | bytes `00 d8` / `00 dc 41 00` | false | false | false - half a pair |
+
 ## Not built yet
 
 - 71.1c - maxLength on a field, a module variable, a parameter
 - 71.2d2 - a replacement pair held in a variable or a List, passed to toEncoding / asciiOnly
-- 71.2e-f - `'é'.fitsIn(Encoding.ASCII)`, `data.isText(Encoding.UTF8)`; a string in single quotes (D.302, D.305)
+- 71.2f - a string in single quotes (D.305)
 - A text longer than an int holds, kept as pieces (D.293 - STR.010, FSMA)
 
 ## Ideas - not for implementation

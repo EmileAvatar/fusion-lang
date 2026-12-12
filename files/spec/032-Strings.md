@@ -100,6 +100,12 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
   the pairs, `asciiOnly(s, '_', 'x':'y')`; `asciiOnly(s, '?')` as before
 - the result's own encoding stays the variable's - `toEncoding` makes the text fit, it sets nothing
 
+**Checking (Task 71.2e, D.302):**
+- `x.fitsIn(e)` on a char or a string: true when e can hold every character (ASCII: each below 0x80; UTF8, UTF16: any)
+- `data.isText(e)` on bytes: ASCII - every byte below 0x80; UTF8 - valid UTF-8; UTF16 - an even count, every pair
+  whole; `data.isText()` stays UTF-8
+- the Encoding is always written; both answer true or false - never an error; no guessing an encoding
+
 #### Encoding
 
 **Encoding (Task 18.3.2b, user decision 2026-10-09):**

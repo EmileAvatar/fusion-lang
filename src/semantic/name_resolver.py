@@ -56,7 +56,8 @@ BUILTIN_DEFAULTS = {
 FLEXIBLE_FIRST_ARG = {
     'toHex': ('int', 'string'), 'toBinary': ('int', 'string'), 'toOctal': ('int', 'string'),
     'toBase': ('int', 'string'), 'toBytes': ('string', 'char', 'int', 'byte'),
-    'byteSize': ('string', 'char'),                    # 'e'.byteSize(Encoding.UTF8) (71.2b)
+    'byteSize': ('string', 'char'),
+    'fitsIn': ('string', 'char'),                      # 'x'.fitsIn(Encoding.ASCII) (71.2e)                    # 'e'.byteSize(Encoding.UTF8) (71.2b)
     # long and short (47.1): toInt(text) or toInt(aLong); toLong(text or a whole number); toShort
     'toInt': ('string', 'long', 'int128', 'int256'), 'toLong': ('string', 'int', 'long', 'int128', 'int256'),
     'toShort': ('int', 'long', 'string', 'int128', 'int256'),
@@ -264,7 +265,8 @@ class NameResolver:
             # Encodings (71.2b, D.299) - the type checker's own rule: a char or string, an optional Encoding
             'byteSize': ([string_type], int_type),
             'toText': ([bytes_type], string_type),
-            'toEncoding': ([string_type], string_type),   # its Encoding and pairs checked by the type checker (71.2d)
+            'toEncoding': ([string_type], string_type),
+            'fitsIn': ([string_type], bool_type),         # its Encoding checked by the type checker (71.2e)   # its Encoding and pairs checked by the type checker (71.2d)
             # Versatile string functions (Task 18.3.6) - optional arguments: BUILTIN_DEFAULTS
             'isEmpty': ([string_type], bool_type),
             'isBlank': ([string_type], bool_type),

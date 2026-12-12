@@ -12,7 +12,7 @@ going up like any error. Given no encoding: a string's own (`name.encoding`, 71.
 from src.parser.ast_nodes import CallExpr, IdentifierExpr, LiteralExpr, PrimitiveType
 from .errors import SemanticError
 
-ENCODING_CALLS = ('byteSize', 'toText', 'toBytes', 'toEncoding', 'asciiOnly')
+ENCODING_CALLS = ('byteSize', 'toText', 'toBytes', 'toEncoding', 'asciiOnly', 'fitsIn', 'isText')
 PAIR_STRUCT = 'CharacterReplace'          # the built-in struct of a replacement pair (D.303, D.304)
 LATER = "a pair held in a variable comes later (71.2d2)"
 
@@ -63,6 +63,8 @@ class EncodingHelpersMixin:
         """toBytes(x, Encoding.UTF16) - not toBytes(x, bigEndian); asciiOnly only with pairs."""
         if func_name == 'asciiOnly':
             return any(_is_pair(arg) for arg in node.arguments)
+        if func_name == 'isText':                       # isText(bytes) - UTF-8, as before; isText(bytes, e) (71.2e)
+            return len(node.arguments) == 2
         if func_name != 'toBytes':
             return True
         if len(node.arguments) != 2:
@@ -76,12 +78,14 @@ class EncodingHelpersMixin:
         if func_name in ('toEncoding', 'asciiOnly'):
             return self.check_recode_call(node, func_name)
         args = node.arguments
-        first = {'byteSize': ('char', 'string'), 'toText': ('bytes',), 'toBytes': ('char', 'string')}[func_name]
-        result = {'byteSize': 'int', 'toText': 'string', 'toBytes': 'bytes'}[func_name]
-        if not 1 <= len(args) <= 2 or (func_name == 'toBytes' and len(args) != 2):
+        first = {'byteSize': ('char', 'string'), 'toText': ('bytes',), 'toBytes': ('char', 'string'),
+                 'fitsIn': ('char', 'string'), 'isText': ('bytes',)}[func_name]
+        result = {'byteSize': 'int', 'toText': 'string', 'toBytes': 'bytes', 'fitsIn': 'bool', 'isText': 'bool'}[func_name]
+        needed = func_name in ('toBytes', 'fitsIn', 'isText')       # the Encoding is the question - always written
+        if not 1 <= len(args) <= 2 or (needed and len(args) != 2):
             self.errors.append(SemanticError(
-                f"{func_name} takes {' or '.join(first)} and an optional Encoding, got {len(args)} argument(s)",
-                node.location))
+                f"{func_name} takes {' or '.join(first)} and {'an' if needed else 'an optional'} Encoding, "
+                f"got {len(args)} argument(s)", node.location))
         kind = self.visit(args[0]) if args else None
         if args and getattr(kind, 'name', None) not in first:
             self.errors.append(SemanticError(
@@ -98,7 +102,8 @@ class EncodingHelpersMixin:
                     args[1].location))
         prefix = 'char' if getattr(kind, 'name', None) == 'char' else 'bytes' if func_name == 'toText' else 'str'
         c_function = {'byteSize': f'fusion_{prefix}_byteSize', 'toText': 'fusion_bytes_toText',
-                      'toBytes': f'fusion_{prefix}_toBytesIn'}[func_name]
+                      'toBytes': f'fusion_{prefix}_toBytesIn', 'fitsIn': f'fusion_{prefix}_fitsIn',
+                      'isText': 'fusion_bytes_isTextIn'}[func_name]
         own = None                                          # the string's own encoding, when it has one
         if len(args) == 1 and isinstance(args[0], IdentifierExpr):
             held = self.symbol_table.lookup(args[0].name)

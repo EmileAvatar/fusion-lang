@@ -1,0 +1,11 @@
+void function main()
+    string city = "Z\u00fcrich"
+    if city.fitsIn(Encoding.ASCII)
+        print(city)
+    else
+        print(city.toEncoding(Encoding.ASCII, '\u00fc':"ue"))   // Zuerich
+    bool plain = 'A'.fitsIn(Encoding.ASCII)                     // true
+    bytes raw = hexToRaw("41c3")                                 // half a UTF-8 character
+    bool text8 = raw.isText(Encoding.UTF8)                      // false
+    bool text16 = raw.isText(Encoding.UTF16)                    // true - one UTF-16 unit
+    print("{plain} {text8} {text16}")

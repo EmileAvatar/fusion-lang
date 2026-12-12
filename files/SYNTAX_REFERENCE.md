@@ -1775,6 +1775,26 @@ nothing (`""` removes it); each pair is the built-in struct `CharacterReplace` (
 `asciiOnly(s, pairs...)` takes them too - any character not listed becomes `'?'`, or the character given first:
 `asciiOnly(s, '_', 'x':'y')` (D.307). For now the pairs are written in the call; a pair held in a variable comes later.
 
+#### Checking an encoding: `fitsIn`, `isText(encoding)`
+
+<!-- example: syntax_fits_in | task: 71.2e | folder: 03_strings -->
+```fusion
+void function main()
+    string city = "Z\u00fcrich"
+    if city.fitsIn(Encoding.ASCII)
+        print(city)
+    else
+        print(city.toEncoding(Encoding.ASCII, '\u00fc':"ue"))   // Zuerich
+    bool plain = 'A'.fitsIn(Encoding.ASCII)                     // true
+    bytes raw = hexToRaw("41c3")                                 // half a UTF-8 character
+    bool text8 = raw.isText(Encoding.UTF8)                      // false
+    bool text16 = raw.isText(Encoding.UTF16)                    // true - one UTF-16 unit
+    print("{plain} {text8} {text16}")
+```
+A question before a conversion (D.302): `fitsIn(encoding)` on a char or a string - can that encoding hold it (`isAscii`
+stays); `isText(encoding)` on bytes - are they text in it (`isText()` alone is UTF-8, as before). Both answer true or
+false - never an error. No guessing an encoding from bytes for now.
+
 #### A string's own limit: `name.maxLength`
 
 <!-- example: syntax_string_limit | task: 71.1b | folder: 03_strings -->

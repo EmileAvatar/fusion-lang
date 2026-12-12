@@ -1546,6 +1546,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         'fromCharCode': ('fusion_fromCharCode', True), 'byteAt': ('fusion_str_byteAt', True),
         'byteSize': ('fusion_str_byteSize', True), 'toText': ('fusion_bytes_toText', True),   # 71.2b
         'toEncoding': ('fusion_str_recode', True),   # 71.2d
+        'fitsIn': ('fusion_str_fitsIn', True),       # 71.2e
         # Versatile string functions (Task 18.3.6, c_strings.py)
         'isEmpty': ('fusion_str_isEmpty', False), 'isBlank': ('fusion_str_isBlank', False),
         'isDigits': ('fusion_str_isDigits', False), 'isLetters': ('fusion_str_isLetters', False),
@@ -1651,7 +1652,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             if len(codes) == 1:
                 codes.append(f'fusion_str_encoding({self.visit(own)})' if own is not None
                              else 'FUSION_DEFAULT_ENCODING')
-            c_type = {'int': 'int', 'string': 'fusion_string', 'bytes': 'fusion_bytes'}[result]
+            c_type = {'int': 'int', 'string': 'fusion_string', 'bytes': 'fusion_bytes', 'bool': 'bool'}[result]
             return self.checked_code(f'{c_function}({", ".join(codes)}, {self._where(node)})', c_type)
         if name in ('split', 'join', 'lines', 'words', 'readLines'):
             self.text_list_helpers()   # made on demand, after List<string> (Task 18.5.3)
