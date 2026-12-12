@@ -322,3 +322,7 @@ When a language feature or spec changes, update every affected file without aski
   fast, a million tasks easily; study Tokio; a stripped-down program for performance-critical hot-path code, when
   the whole language isn't needed - R16 (R16.5)
   (`files/Research/Services/Million_tasks_memory.md`)
+- **Notes of 2026-12-12 (user)**: The 5 Levels of C++ (a video) - why Fusion must be simple to use - R9.7
+  (`files/Research/Languages/Five_levels_of_Cpp.md`); Learn C before it's too late (a video) - close to the hardware, a
+  string a struct that knows its size, never a terminator to scan for - R9.8 (`files/Research/Strings/Learn_C_before_too_late.md`);
+  strings by the size of their length (byte / int / long) - ideas only, `files/Strings.md` Ideas (D.286)

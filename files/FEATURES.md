@@ -272,6 +272,14 @@ then each point is decided and solved completely. One line per section and per l
 		JavaScript, Go, Rust; Java, Python, C++ stay. Go's easy cloud services and Rust's safe systems are what Fusion's
 		services and ownership combine - an argument for README. A viewer's comment: AI may write code humans don't read
 		- Fusion's answer: code stays readable for review ("never trust code"), and good for AI agents (L2.1's errors)
+	[ ] R9.7 The 5 Levels of C++ (user, 2026-12-12 - files/Research/Languages/Five_levels_of_Cpp.md): why Fusion must be
+		simple to use - C++ grew features on old ones (templates, SFINAE, forwarding references, remove_if that removes
+		nothing until erase); even experts can't be sure a vector is right. For each: Fusion's simpler way (comptime as
+		plain code - D.237; method names that say what they do; List / Map built in and checked) - for README and courses
+	[ ] R9.8 Learn C before it's too late (user, 2026-12-12 - files/Research/Strings/Learn_C_before_too_late.md): memory
+		as numbered boxes, pointers, the OS and system calls; a C string ends at a zero and knows no length - Heartbleed.
+		Fusion: close to the hardware, a string a struct knowing its size and encoding (D.293, D.294), every index
+		checked; a huge text split into pieces (71.5); C the meeting point of languages (L-interop) - for the courses
 
 #### R10 Money and decimals: COBOL and other languages - for Task 47 (47.2, 47.6) (user, 2026-11-23) [ ] [index](#index)
 	Findings: [files/Research/Money/Money.md](Research/Money/Money.md) (2026-11-24) - the preference holds; new: the steps

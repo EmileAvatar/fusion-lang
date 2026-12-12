@@ -10,6 +10,7 @@ rules of strings in general are in `files/spec/032-Strings.md`; the decisions D.
 - [maxLength - the truth table](#maxlength---the-truth-table)
 - [Setting maxLength - the truth table](#setting-maxlength---the-truth-table)
 - [Not built yet](#not-built-yet)
+- [Ideas - not for implementation](#ideas---not-for-implementation)
 
 ## The idea
 
@@ -78,3 +79,16 @@ Each row a test in `tests/test_string_limits.py`.
     written (one that isn't ASCII a compile error); `asciiOnly(s, '?')` or `asciiOnly(s, 'ë':'e', ...)`
   - `'é'.fitsIn(Encoding.ASCII)`, `data.isText(Encoding.UTF8)`
 - A text longer than an int holds, kept as pieces (D.293 - STR.010, FSMA)
+
+## Ideas - not for implementation
+
+The user's notes (2026-12-12) - ideas only, kept for later:
+- A string by the size of its length - the smallest header that holds it:
+  - `stringbyte { byte size, char[] }` - for memory-constrained devices (up to 255 bytes)
+  - `stringint { int size, char[] }` - the string as it is now (up to 2 GB)
+  - `stringlong { long size, char[] }` - for ultra-large text
+  - Today's rule already points there: the compiler picks the length header that holds a size (D.286 - with FSMA, R11)
+- A smaller string keeps the struct and only its size; its encoding set elsewhere - another variable or the project's
+  `[strings] encoding`
+- A text too large for one string split as an array, each piece its own section (71.5)
+- Never a terminator to scan for: the size is in the struct (D.293) - the C video's Heartbleed (R9.8)

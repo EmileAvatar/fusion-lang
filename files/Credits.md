@@ -54,6 +54,8 @@ to their creators.
 | [Everything You Need to Know About Goose Programming](https://www.youtube.com/watch?v=up495zjcH7k) | `files/Research/Memory/FSMA/Goose_explained.md` |
 | [Four less common programming languages](https://www.youtube.com/shorts/Dp2Vi0X7rc0) | `files/Research/Languages/Four_uncommon_languages.md` |
 | [3 Programming Languages That Will Shape the Future by 2030](https://www.youtube.com/watch?v=ctcxwVno0Gs) | `files/Research/Languages/Three_languages_2030.md` |
+| [The 5 Levels Of C++](https://www.youtube.com/watch?v=WMr3eFHMTeQ) | `files/Research/Languages/Five_levels_of_Cpp.md` |
+| [Learn C before it's too late](https://www.youtube.com/watch?v=pFgkh59Pk28) | `files/Research/Strings/Learn_C_before_too_late.md` |
 | [7 Free Open-Source Tools Every Beginner Programmer Should Know](https://www.youtube.com/shorts/lqOyX_l8ex0) | `files/Research/Tools/Seven_free_tools.md` |
 | [I Spent 18 Months Using Rust And Regret It](https://www.youtube.com/watch?v=7ySVWcFHz98) | `files/Research/RustZig/RustPitfalls.md` |
 | [Why I Don't Like Rust](https://www.youtube.com/watch?v=gKKZvnRYzFI) | `files/Research/RustZig/WhyYoutuberdontlikeRust.md` |
