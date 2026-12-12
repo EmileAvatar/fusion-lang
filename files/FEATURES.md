@@ -540,6 +540,25 @@ then each point is decided and solved completely. One line per section and per l
 		string, `'x'` a string where one is expected; more than one character into a char an error
 	[ ] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`
 	[ ] 71.4 Enums for a few allowed values (D.289): an example - outside data checked with `values()` / `fromString`
+	[ ] 71.7 Core types - how each type is built under the hood (user, 2026-12-12): developers see the type classes
+		(`String`, `Money` ...); this section shows the structure behind each core type - its fields, size and why it
+		is built that way - so future developers know how and why; written from the compiler, so a new core struct,
+		enum or error shows up by itself
+		[ ] 71.7a A section "Core types" in files/Builtins.md (written by tools/builtins_doc.py), each row its fields or
+			values, size, why, and the task that built it:
+			- structs behind a type: string (len, chars, maxBytes, owned, encoding, data - 24 bytes), bytes (the same
+			  struct), decimal (an int128 and its scale), money (value, scale, currency, symbol - 16 bytes),
+			  CharacterReplace (71.2d - planned until built)
+			- types made from C ones: char (4 bytes, 1 in an ascii project), int128 / int256, bool, byte
+			- collections: List<T>, Map<K, V> and a heap array - a pointer to a counted block; a plain array
+			- enums: how an enum is kept (an int; one with fields a const struct per value), and the built-in ones -
+			  Encoding, FusionType, Rounding, Dimension, Storage - each value, the default one marked
+			- interfaces: the built-in ones (Collection, Number ...)
+			- errors: how an error is kept (its kind, message, trace) and the built-in Error tree
+		[ ] 71.7b The same section in files/tutorial/special/FusionTypes.html, below the types table
+		[ ] 71.7c Classes and libraries in their own document: files/Library.md and a Library.html page - Fusion's own
+			modules (Fusion.Currency now; later Fusion.Lang and the string library, L3.12) and their classes; the
+			builtins check keeps the three in step
 	[POSTPONED to STR.010 + FSMA (R11)] 71.5 A text longer than an int holds (2 GB) kept as pieces - one string to the
 		developer (D.293)
 	[POSTPONED - after 71.1-71.4] 71.6 Extending string itself - a string as a struct a developer builds on (D.293)
