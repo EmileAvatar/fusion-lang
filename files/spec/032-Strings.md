@@ -75,6 +75,14 @@ Description: Strings are **values**, like structs (decided 2026-10-09, Task 18.3
 - An ascii project's strings stay ASCII: `Encoding.UTF8` written a compile error (D.294)
 - The struct's byte: 0 the project's, else the Encoding value + 1 (D.298)
 
+**Bytes in an encoding (Task 71.2b, D.299):**
+- `byteSize(e)` on a char or a string: ASCII 1 a character (another an EncodingError), UTF-8 1-4, UTF-16 2 or 4 - the
+  encoding optional: the string's own, else the project's
+- `toBytes(e)` on a char or a string: the bytes - UTF-16 little-endian, no byte-order mark (D.306); `toBytes(x, true)`
+  is still big-endian for an int
+- `toText(bytes, e)` / `Bytes.toText`: bytes back to text - not text in that encoding (a byte past 0x7F in ASCII,
+  invalid UTF-8, an odd count or half a pair in UTF-16) an EncodingError
+
 #### Encoding
 
 **Encoding (Task 18.3.2b, user decision 2026-10-09):**

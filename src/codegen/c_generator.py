@@ -1544,6 +1544,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         'lenb': (None, False), 'isAscii': ('fusion_str_isAscii', False),
         'asciiOnly': ('fusion_str_asciiOnly', False), 'charCode': ('fusion_charCode', False),
         'fromCharCode': ('fusion_fromCharCode', True), 'byteAt': ('fusion_str_byteAt', True),
+        'byteSize': ('fusion_str_byteSize', True), 'toText': ('fusion_bytes_toText', True),   # 71.2b
         # Versatile string functions (Task 18.3.6, c_strings.py)
         'isEmpty': ('fusion_str_isEmpty', False), 'isBlank': ('fusion_str_isBlank', False),
         'isDigits': ('fusion_str_isDigits', False), 'isLetters': ('fusion_str_isLetters', False),
@@ -1630,6 +1631,16 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             if len(codes) == (2 if name == 'round' else 3):
                 codes.append(self.decimal_mode())
             return self.checked_code(f'{c_function}({", ".join(codes)}, {self._where(node)})', 'fusion_decimal')
+        if getattr(node, 'encoding_call', None):
+            # byteSize / toText / toBytes in an encoding (71.2b): the Encoding's number - given, the string's
+            # own, or the project's
+            c_function, own, result = node.encoding_call
+            codes = [self.visit(arg) for arg in node.arguments]
+            if len(codes) == 1:
+                codes.append(f'fusion_str_encoding({self.visit(own)})' if own is not None
+                             else 'FUSION_DEFAULT_ENCODING')
+            c_type = {'int': 'int', 'string': 'fusion_string', 'bytes': 'fusion_bytes'}[result]
+            return self.checked_code(f'{c_function}({", ".join(codes)}, {self._where(node)})', c_type)
         if name in ('split', 'join', 'lines', 'words', 'readLines'):
             self.text_list_helpers()   # made on demand, after List<string> (Task 18.5.3)
         # With any optional arguments filled in by their defaults (Task 18.3.6)

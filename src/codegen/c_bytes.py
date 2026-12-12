@@ -121,6 +121,86 @@ static inline fusion_string fusion_bytes_toString(fusion_bytes b, const char* wh
     if (!fusion_utf8_valid(b.data, b.len)) { fusion_fail(FUSION_KIND_TextEncodingError, where, "these %d bytes are not valid text (check with isText first)", b.len); return FUSION_STR(""); }
     return fusion_str_make(b.data, b.len);
 }
+// Encodings (71.2b, D.299): e is an Encoding value - ASCII 0, UTF8 1, UTF16 2 (little-endian, no byte-order mark).
+// A character the encoding can't hold is an EncodingError - never changed or dropped
+static inline int fusion_utf8_step(const char* p) {
+    uint8_t b = (uint8_t)*p;
+    return b < 0x80 ? 1 : b < 0xE0 ? 2 : b < 0xF0 ? 3 : 4;
+}
+static inline int fusion_char_byteSize(fusion_char c, int e, const char* where) {
+    uint32_t u = (uint32_t)c;
+    if (e == 0) {
+        if (u > 0x7F) { fusion_fail(FUSION_KIND_EncodingError, where, "character %u has no ASCII form", (unsigned)u); return 0; }
+        return 1;
+    }
+    if (e == 2) return u > 0xFFFF ? 4 : 2;
+    return u < 0x80 ? 1 : u < 0x800 ? 2 : u < 0x10000 ? 3 : 4;
+}
+static inline int fusion_str_byteSize(fusion_string s, int e, const char* where) {
+    if (e == 0 && s.chars != s.len) { fusion_fail(FUSION_KIND_EncodingError, where, "the text has a character ASCII can't hold"); return 0; }
+    if (e != 2) return s.len;
+    int n = 0;
+    for (int i = 0; i < s.len; i += fusion_utf8_step(s.data + i)) {
+        uint32_t u = fusion_utf8_decode(s.data + i);   // a wide variable: fusion_char is one byte in an ascii project
+        n += u > 0xFFFF ? 4 : 2;
+    }
+    return n;
+}
+static inline fusion_bytes fusion_str_toBytesIn(fusion_string s, int e, const char* where) {
+    if (e == 0 && s.chars != s.len) { fusion_fail(FUSION_KIND_EncodingError, where, "the text has a character ASCII can't hold"); return FUSION_STR(""); }
+    if (e != 2) return fusion_bytes_make(s.data, s.len);
+    int n = fusion_str_byteSize(s, 2, where), k = 0;
+    char* out = (char*)fusion_alloc((size_t)n + 1);
+    for (int i = 0; i < s.len; i += fusion_utf8_step(s.data + i)) {
+        uint32_t c = fusion_utf8_decode(s.data + i);
+        if (c > 0xFFFF) {                       // a surrogate pair
+            c -= 0x10000;
+            fusion_put_uint(out + k, 0xD800 + (c >> 10), 2, false);
+            fusion_put_uint(out + k + 2, 0xDC00 + (c & 0x3FF), 2, false);
+            k += 4;
+        } else {
+            fusion_put_uint(out + k, c, 2, false);
+            k += 2;
+        }
+    }
+    return fusion_bytes_take(out, n);
+}
+static inline fusion_bytes fusion_char_toBytesIn(fusion_char c, int e, const char* where) {
+    char buf[4];
+    fusion_string one = {0};
+    one.data = buf; one.len = fusion_utf8_encode(c, buf); one.chars = 1;
+    return fusion_str_toBytesIn(one, e, where);
+}
+static inline fusion_string fusion_bytes_toText(fusion_bytes b, int e, const char* where) {
+    if (e == 0) {
+        for (int i = 0; i < b.len; i++)
+            if ((uint8_t)b.data[i] >= 0x80) { fusion_fail(FUSION_KIND_EncodingError, where, "byte %d (0x%02x) is not ASCII", i, (unsigned)(uint8_t)b.data[i]); return FUSION_STR(""); }
+        return fusion_str_make(b.data, b.len);
+    }
+    if (e == 1) {
+        if (!fusion_utf8_valid(b.data, b.len)) { fusion_fail(FUSION_KIND_EncodingError, where, "these %d bytes are not valid UTF-8", b.len); return FUSION_STR(""); }
+        return fusion_str_make(b.data, b.len);
+    }
+    if (b.len % 2 != 0) { fusion_fail(FUSION_KIND_EncodingError, where, "%d bytes - UTF-16 takes 2 bytes a unit", b.len); return FUSION_STR(""); }
+    char* out = (char*)fusion_alloc((size_t)b.len / 2 * 3 + 1);
+    int k = 0;
+    for (int i = 0; i < b.len; i += 2) {
+        uint32_t u = fusion_get_uint(b.data + i, 2, false);
+        if (u >= 0xD800 && u <= 0xDBFF && i + 3 < b.len) {
+            uint32_t low = fusion_get_uint(b.data + i + 2, 2, false);
+            if (low >= 0xDC00 && low <= 0xDFFF) { u = 0x10000 + ((u - 0xD800) << 10) + (low - 0xDC00); i += 2; }
+        }
+        if (u >= 0xD800 && u <= 0xDFFF) {
+            fusion_dealloc(out);
+            fusion_fail(FUSION_KIND_EncodingError, where, "bytes %d-%d are half a UTF-16 pair", i, i + 1);
+            return FUSION_STR("");
+        }
+        k += fusion_utf8_encode((fusion_char)u, out + k);
+    }
+    fusion_string r = fusion_str_make(out, k);
+    fusion_dealloc(out);
+    return r;
+}
 // Hex: rawToHex(b) -> "6b6b69" (lowercase, nothing added); hexToRaw("6b6b69") -> bytes
 static inline fusion_string fusion_bytes_rawToHex(fusion_bytes b, const char* where) { return fusion_str_bytesToHex(b, where); }
 static inline fusion_bytes fusion_str_hexToRaw(fusion_string s, const char* where) {

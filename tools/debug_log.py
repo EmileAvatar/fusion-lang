@@ -176,6 +176,6 @@ def resolve(name: str, how: str) -> str:
     path = matches[0]
     text = path.read_text(encoding='utf-8', errors='replace')
     stamp = f'{datetime.datetime.now():%Y-%m-%d}'
-    text = re.sub(r'^status:.*$', f'status:  resolved {stamp} - {how}', text, count=1, flags=re.M)
+    text = re.sub(r'^status:.*$', lambda _: f'status:  resolved {stamp} - {how}', text, count=1, flags=re.M)  # a note may hold a backslash
     path.write_text(text, encoding='utf-8')
     return f'[OK] {path.name} resolved - {how}'

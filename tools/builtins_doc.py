@@ -24,7 +24,7 @@ TOPICS = [
               'wrapMul']),
     ('Text - inspect and search', ['isEmpty', 'isBlank', 'isDigits', 'isLetters', 'isAscii',
                                    'isInt', 'isFloat', 'contains', 'containsAny', 'startsWith',
-                                   'endsWith', 'indexOf', 'lastIndexOf', 'countOf', 'lenb']),
+                                   'endsWith', 'indexOf', 'lastIndexOf', 'countOf', 'lenb', 'byteSize']),
     ('Text - compare', ['equalsIgnoreCase', 'compareIgnoreCase', 'compareNatural']),
     ('Text - extract and change', ['substring', 'left', 'right', 'insert', 'remove', 'replace',
                                    'replaceFirst', 'repeat', 'reverse', 'truncate', 'trim',
@@ -40,7 +40,7 @@ TOPICS = [
                       'fromOctal']),
     ('Raw bytes', ['toBytes', 'newBytes', 'byteAt', 'getInt', 'getInt16', 'getUInt16', 'setInt',
                    'setInt16', 'slice', 'isText', 'rawToHex', 'hexToRaw', 'bytesToHex',
-                   'hexToBytes']),
+                   'hexToBytes', 'toText']),
 ]
 
 # Built-ins the type checker handles specially (their registered type is only a placeholder):

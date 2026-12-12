@@ -56,6 +56,7 @@ BUILTIN_DEFAULTS = {
 FLEXIBLE_FIRST_ARG = {
     'toHex': ('int', 'string'), 'toBinary': ('int', 'string'), 'toOctal': ('int', 'string'),
     'toBase': ('int', 'string'), 'toBytes': ('string', 'char', 'int', 'byte'),
+    'byteSize': ('string', 'char'),                    # 'e'.byteSize(Encoding.UTF8) (71.2b)
     # long and short (47.1): toInt(text) or toInt(aLong); toLong(text or a whole number); toShort
     'toInt': ('string', 'long', 'int128', 'int256'), 'toLong': ('string', 'int', 'long', 'int128', 'int256'),
     'toShort': ('int', 'long', 'string', 'int128', 'int256'),
@@ -260,6 +261,9 @@ class NameResolver:
             'charCode': ([char_type], int_type),
             'fromCharCode': ([int_type], char_type),
             'byteAt': ([string_type, int_type], int_type),
+            # Encodings (71.2b, D.299) - the type checker's own rule: a char or string, an optional Encoding
+            'byteSize': ([string_type], int_type),
+            'toText': ([bytes_type], string_type),
             # Versatile string functions (Task 18.3.6) - optional arguments: BUILTIN_DEFAULTS
             'isEmpty': ([string_type], bool_type),
             'isBlank': ([string_type], bool_type),

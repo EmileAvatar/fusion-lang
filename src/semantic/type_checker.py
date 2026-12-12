@@ -33,6 +33,7 @@ from .struct_parents import StructParentRulesMixin, flat_field_names
 from .inferred import InferredRulesMixin, set_later, not_yet_set
 from .properties import EventRulesMixin, PropertyRulesMixin
 from .string_limits import StringLimitsMixin
+from .encoding_helpers import ENCODING_CALLS, EncodingHelpersMixin
 from .enums import is_default_enum
 from .name_resolver import (BUILTIN_DEFAULTS, FLEXIBLE_FIRST_ARG, MUTATING_BUILTINS,
                             TYPE_CLASSES, CLASS_STATICS, NOT_METHODS, ARRAY_CLASS,
@@ -59,7 +60,7 @@ def field_default(field: StructField):
 
 class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructParentRulesMixin,
                   InferredRulesMixin, ManyDimsMixin, GenericsMixin, RangesMixin, PropertyRulesMixin,
-                  EventRulesMixin, StringLimitsMixin):
+                  EventRulesMixin, StringLimitsMixin, EncodingHelpersMixin):
     """Type checks the AST using visitor pattern.
 
     Validates type compatibility in expressions, assignments, function calls,
@@ -2267,6 +2268,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
 
         if declaration is None and func_name in ('round', 'divide'):
             return self._check_rounding_call(node, func_name)      # decimals (47.8)
+        if declaration is None and func_name in ENCODING_CALLS and self.is_encoding_call(node, func_name):
+            return self.check_encoding_call(node, func_name)       # byteSize, toText, toBytes(e) (71.2b)
         if declaration is None and func_name == 'money':
             return self._check_money_call(node)                    # money(123.45, "ZAR", "R") (47.2)
 

@@ -1713,6 +1713,30 @@ encoding of its own has the project's (`[strings] encoding`); text it can't hold
 (a TextEncodingError) - never changed; written in the source, a compile error. An ascii project's strings stay ASCII
 (D.294). For now on a local string; a field, module variable or parameter is 71.1c.
 
+#### Bytes in an encoding: `byteSize`, `toBytes(encoding)`, `toText`
+
+<!-- example: syntax_byte_size | task: 71.2b | folder: 03_strings -->
+```fusion
+void function main()
+    char e = '\u00e9'
+    print("{@1} {@2}", e.byteSize(Encoding.UTF8), e.byteSize(Encoding.UTF16))   // 2 2
+    char smile = fromCharCode(0x1F600)
+    string room = "" { maxLength = 20 * smile.byteSize() }   // 20 emoji: 80 bytes
+    print("{room.maxLength}")
+    string word = "h\u00e9llo"
+    bytes raw = word.toBytes(Encoding.UTF16)                  // 10 bytes
+    print("{@1} {@2}", raw.len(), Bytes.toText(raw, Encoding.UTF16) == word)  // 10 true
+    try
+        int n = word.byteSize(Encoding.ASCII)                 // \u00e9 has no ASCII form
+    catch EncodingError err
+        print("{err}")
+```
+`byteSize(encoding)` on a char or a string - how many bytes it takes in that encoding (D.299): ASCII 1 a character,
+UTF-8 1 to 4, UTF-16 2 or 4. Given no encoding: the string's own (`name.encoding`), else the project's. `toBytes(e)`
+gives the bytes themselves - UTF-16 little-endian, no byte-order mark (D.306) - and `toText(bytes, e)` (also
+`Bytes.toText`) turns bytes back into text, checked. A character the encoding can't hold, or bytes that aren't text in
+it, are an EncodingError (a TextEncodingError) - never changed or dropped; not caught, it goes up as any error.
+
 #### A string's own limit: `name.maxLength`
 
 <!-- example: syntax_string_limit | task: 71.1b | folder: 03_strings -->

@@ -1,0 +1,13 @@
+void function main()
+    char e = '\u00e9'
+    print("{@1} {@2}", e.byteSize(Encoding.UTF8), e.byteSize(Encoding.UTF16))   // 2 2
+    char smile = fromCharCode(0x1F600)
+    string room = "" { maxLength = 20 * smile.byteSize() }   // 20 emoji: 80 bytes
+    print("{room.maxLength}")
+    string word = "h\u00e9llo"
+    bytes raw = word.toBytes(Encoding.UTF16)                  // 10 bytes
+    print("{@1} {@2}", raw.len(), Bytes.toText(raw, Encoding.UTF16) == word)  // 10 true
+    try
+        int n = word.byteSize(Encoding.ASCII)                 // \u00e9 has no ASCII form
+    catch EncodingError err
+        print("{err}")

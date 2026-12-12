@@ -167,3 +167,84 @@ def test_an_ascii_project_keeps_strings_ascii():
     assert not analyzer.analyze(parse(main('string s = "" { encoding = Encoding.UTF8 }')))
     assert any("The project's [strings] encoding is ascii - a string can't be UTF8" in str(e)
                for e in analyzer.get_errors())
+
+
+# ---- 71.2b: byteSize, toBytes(encoding), toText (D.299) ----
+
+@pytest.mark.parametrize('expression, size', [
+    ("'a'.byteSize(Encoding.ASCII)", '1'),
+    ("'\\u00e9'.byteSize(Encoding.UTF8)", '2'),
+    ("'\\u00e9'.byteSize(Encoding.UTF16)", '2'),
+    ("'\\u20ac'.byteSize(Encoding.UTF8)", '3'),
+    ("fromCharCode(0x1F600).byteSize(Encoding.UTF8)", '4'),
+    ("fromCharCode(0x1F600).byteSize(Encoding.UTF16)", '4'),
+    ("'\\u00e9'.byteSize()", '2'),
+    ('"h\\u00e9llo".byteSize()', '6'),
+    ('"h\\u00e9llo".byteSize(Encoding.UTF16)', '10'),
+    ('byteSize("abc", Encoding.ASCII)', '3'),
+    ('String.byteSize("abc")', '3'),
+])
+def test_byte_size(expression, size):
+    assert run(f'print("{{@1}}", {expression})') == [size]
+
+
+def test_byte_size_a_character_ascii_cant_hold():
+    assert run(catching("int n = '\\u00e9'.byteSize(Encoding.ASCII)")) == ['character 233 has no ASCII form']
+
+
+def test_byte_size_uncaught_goes_up():
+    code, out, err = compile_and_run(main('string s = "Zo\\u00eb"\nint n = s.byteSize(Encoding.ASCII)\nprint("never")'))
+    assert code != 0 and 'never' not in out
+    assert "ASCII can't hold" in out + err
+
+
+def test_byte_size_of_a_string_with_its_own_encoding():
+    assert run('string s = "abc" { encoding = Encoding.ASCII }\nprint("{@1}", s.byteSize())') == ['3']
+
+
+def test_room_for_whole_characters():
+    assert run("string s = \"\" { maxLength = 20 * fromCharCode(0x1F600).byteSize() }\nprint(\"{s.maxLength}\")") == ['80']
+
+
+def test_to_bytes_and_back_in_utf16():
+    assert run('string word = "h\\u00e9llo"\nbytes raw = word.toBytes(Encoding.UTF16)\n'
+               'string back = Bytes.toText(raw, Encoding.UTF16)\n'
+               'print("{@1} {@2} {@3}", raw.len(), raw.rawToHex(), back == word)') == [
+        '10 6800e9006c006c006f00 true']
+
+
+def test_an_emoji_in_utf16_is_a_pair():
+    assert run('string s = toString(fromCharCode(0x1F600))\nbytes raw = s.toBytes(Encoding.UTF16)\n'
+               'print("{@1} {@2}", raw.rawToHex(), raw.toText(Encoding.UTF16) == s)') == ['3dd800de true']
+
+
+def test_a_char_to_bytes():
+    assert run("bytes raw = '\\u00e9'.toBytes(Encoding.UTF8)\nprint(raw.rawToHex())") == ['c3a9']
+
+
+def test_to_bytes_still_takes_big_endian():
+    assert run('bytes raw = toBytes(258, true)\nprint(raw.rawToHex())') == ['00000102']
+
+
+@pytest.mark.parametrize('make, encoding, message', [
+    ('newBytes(3)', 'UTF16', '3 bytes - UTF-16 takes 2 bytes a unit'),
+    ('hexToRaw("41c3")', 'UTF8', 'these 2 bytes are not valid UTF-8'),
+    ('hexToRaw("41e9")', 'ASCII', 'byte 1 (0xe9) is not ASCII'),
+    ('hexToRaw("00d8")', 'UTF16', 'bytes 0-1 are half a UTF-16 pair'),
+])
+def test_bytes_that_are_not_text(make, encoding, message):
+    assert run(f'bytes raw = {make}\n' + catching(f'string s = raw.toText(Encoding.{encoding})',
+                                                  error='TextEncodingError')) == [message]
+
+
+def test_to_text_in_the_projects_encoding():
+    assert run('bytes raw = "ok".toBytes()\nprint(toText(raw))') == ['ok']
+
+
+@pytest.mark.parametrize('body, message', [
+    ('int n = byteSize(5)', "Argument 1 to 'byteSize': expected char or string, got int"),
+    ('int n = "a".byteSize(3)', "Argument 2 to 'byteSize': an Encoding"),
+    ('string s = toText("abc")', "Argument 1 to 'toText': expected bytes, got string"),
+])
+def test_bad_encoding_calls(body, message):
+    assert message in errors_of(main(body))

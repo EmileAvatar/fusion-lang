@@ -221,6 +221,10 @@ void function strings() {
     title.maxLength = 8KB
     // [built] Its encoding - Encoding a default enum, never null (71.2, D.295); text ASCII can't hold an EncodingError
     string tag = "" { maxLength = 16, encoding = Encoding.ASCII }
+    // [built] How many bytes in an encoding, and the bytes themselves (71.2b, D.299)
+    int size = 'A'.byteSize(Encoding.UTF16)
+    bytes wire = title.toBytes(Encoding.UTF16)
+    string back = Bytes.toText(wire, Encoding.UTF16)
     // [idea] Raw strings: no escapes, backslashes stay as written
     string path = r"C:\Fusion\examples"
     // [idea] Multi-line strings, indentation removed up to the closing quotes

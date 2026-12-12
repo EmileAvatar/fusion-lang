@@ -82,6 +82,7 @@ Strings
    - const string             an unchangeable string
    - A string's own limit     name.maxLength in bytes - in its set-up block or later; 8KB / 64MB sizes
    - A string's own encoding  name.encoding = Encoding.ASCII - text it can't hold an EncodingError
+   - Bytes in an encoding     'é'.byteSize(Encoding.UTF8) 2; toBytes(Encoding.UTF16), toText
 
 Collections
    - Arrays                   fixed size, bounds always checked; acts as an Array object (a.length)
@@ -234,7 +235,7 @@ Strings
    - Full expressions in {...}, Unicode case / normalization, Base64 / JSON escaping, regex [postponed]
    - Paged / memory-mapped strings [postponed]
    - maxLength on a field, module variable, parameter [design]
-   - Encoding helpers: byteSize, leftBytes, toEncoding with replacements 'ë':'e', fitsIn [design]
+   - Encoding helpers: leftBytes, toEncoding with replacements 'ë':'e', fitsIn [design]
    - [strings] assignment         string b = a copies (default) or moves - for restricted memory / strict ownership [built]
 
 Collections
