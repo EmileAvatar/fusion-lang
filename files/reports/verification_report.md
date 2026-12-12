@@ -1,13 +1,13 @@
 # Fusion Compiler Verification Report
 
-**Date:** Fri Dec 11 16:40:30 2026
-**Total Examples:** 23
+**Date:** Sat Dec 12 16:26:19 2026
+**Total Examples:** 24
 
 ## Summary
 
-- **Compilation Success:** 23/23
-- **Execution Success:** 23/23
-- **Output Matches:** 23/23
+- **Compilation Success:** 24/24
+- **Execution Success:** 24/24
+- **Output Matches:** 24/24
 
 ## Detailed Results
 
@@ -1048,6 +1048,91 @@ Sum of 1 to 10: 55
 **Expected:**
 ```
 Sum of 1 to 10: 55```
+
+**Generated C Code (first 50 lines):**
+```c
+#include <math.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+// ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
+// A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxBytes - the limit on the text its variable holds, in bytes (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; the text always last - 24 bytes on a 64-bit machine
+typedef struct { int len; int chars; int maxBytes; uint8_t owned; uint8_t encoding; char* data; } fusion_string;
+// One character: any Unicode code point - or one byte when the project uses ascii encoding
+#ifdef FUSION_ASCII
+typedef unsigned char fusion_char;
+#else
+typedef uint32_t fusion_char;
+#endif
+// Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
+// ASCII text; FUSION_STRU gives the character count of non-ASCII text
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
+// A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
+#define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
+#define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
+
+#ifdef FUSION_LEAK_CHECK
+static void** fusion_live = NULL;
+static int fusion_live_count = 0, fusion_live_cap = 0, fusion_leak_ready = 0, fusion_leak_skip = 0;
+static int fusion_objects_live = 0;   // class objects made and not yet freed (Task 32.10b)
+#define FUSION_OBJECT_MADE() (fusion_objects_live++)
+#define FUSION_OBJECT_FREED() (fusion_objects_live--)
+static inline void fusion_leak_report(void) {
+    if (fusion_objects_live > 0 && !fusion_leak_skip) {
+        fflush(stdout);
+        fprintf(stderr, "FUSION LEAK CHECK: %d object(s) were never freed\n", fusion_objects_live);
+        _Exit(5);
+    }
+    if (fusion_live_count > 0 && !fusion_leak_skip) {
+        fflush(stdout);
+        fprintf(stderr, "FUSION LEAK CHECK: %d string(s) were never freed\n", fusion_live_count);
+        _Exit(3);
+    }
+}
+#else
+#define FUSION_OBJECT_MADE() ((void)0)
+#define FUSION_OBJECT_FREED() ((void)0)
+#endif
+... (truncated)
+```
+
+### order_status
+
+**Status:** [OK] All Checks Passed
+
+**Output:**
+```
+Allowed: PAID PACKED SHIPPED DELIVERED
+order 1001: PAID
+order 1002: SHIPPED
+order 1003: 'LOST' is not a status - skipped
+order 1004: DELIVERED
+order 1005: PACKED
+order 1006: SHIPPED
+fromString: "shipped" is not a value of enum Status
+PAID: 1
+PACKED: 1
+SHIPPED: 2
+DELIVERED: 1
+```
+
+**Expected:**
+```
+Allowed: PAID PACKED SHIPPED DELIVERED
+order 1002: SHIPPED
+order 1003: 'LOST' is not a status - skipped
+order 1005: PACKED
+fromString: "shipped" is not a value of enum Status
+SHIPPED: 2
+DELIVERED: 1```
 
 **Generated C Code (first 50 lines):**
 ```c

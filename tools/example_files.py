@@ -26,6 +26,7 @@ DEMO_FOLDERS = {
     'classes_demo': '08_classes',
     'errors_demo': '10_errors_and_null',
     'generics_demo': '09_generics',
+    'order_status': '06_match_and_enums',
 }
 
 

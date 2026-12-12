@@ -541,7 +541,7 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] 71.2f A string in single quotes too (D.305): `'some text'` as `"some text"`; one character a char, two or more a
 		string, `'x'` a string where one is expected; more than one character into a char an error
 	[DONE] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`
-	[ ] 71.4 Enums for a few allowed values (D.289): an example - outside data checked with `values()` / `fromString`
+	[DONE] 71.4 Enums for a few allowed values (D.289): an example - outside data checked with `values()` / `fromString`
 	[DONE] 71.7 Core types - how each type is built under the hood (user, 2026-12-12): developers see the type classes
 		(`String`, `Money` ...); this section shows the structure behind each core type - its fields, size and why it
 		is built that way - so future developers know how and why; written from the compiler, so a new core struct,

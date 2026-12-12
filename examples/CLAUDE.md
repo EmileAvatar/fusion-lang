@@ -33,7 +33,7 @@ name alone. `tools/example_files.py` knows the layout; check.py, verify_examples
   ` ```fusion multi-file ` (one file of a several-file project) is documentation only - it
   isn't built or checked as an example
 - **Hand-written demos** (`hello_world`, `fizzbuzz`, `structs_demo`, `strings_demo`,
-  `control_flow`, `errors_demo` - run it with the argument `uncaught` to see an error nobody
+  `control_flow`, `order_status` - outside data checked against an enum with values() / fromString (71.4), `errors_demo` - run it with the argument `uncaught` to see an error nobody
   catches, `style_indent` / `style_braces` / `style_end` - one program in the three block
   styles; a test checks they compile to the same C (Task 27.4), ...) -
   fuller programs; each has its expected output in `tests/verify_examples.py` and its topic

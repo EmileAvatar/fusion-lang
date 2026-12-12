@@ -1,0 +1,43 @@
+// Enums for a few allowed values (Task 71.4, D.289): a string that may hold only a few values is an enum.
+// Data from outside - a file, a database, a network - arrives as text: the program checks it against the enum,
+// with values() to loop through and fromString to turn the text into a value, and handles what doesn't match.
+
+enum Status { PAID, PACKED, SHIPPED, DELIVERED }
+
+// The value whose name matches, ignoring case - checked by looping through values()
+Status function findStatus(string text)
+    foreach s in Status.values()
+        if equalsIgnoreCase(s.toString(), text)
+            return s
+    return null
+
+void function main()
+    // As read from an orders file: an order number and its status
+    List<string> lines = ["1001 PAID", "1002 shipped", "1003 LOST", "1004 DELIVERED", "1005 Packed", "1006 SHIPPED"]
+
+    string allowed = ""
+    foreach s in Status.values()
+        allowed = allowed + " " + s.toString()
+    print("Allowed:{allowed}")
+
+    int[4] counts
+    foreach line in lines
+        List<string> parts = line.split(" ")
+        string order = parts[0]
+        Status found = findStatus(parts[1])
+        if found is null
+            print("order {order}: '{@1}' is not a status - skipped", parts[1])
+        else
+            int at = found.toInt()
+            counts[at] += 1
+            print("order {order}: {found}")
+
+    // fromString takes the exact name - anything else is an UnknownValueError to handle
+    try
+        Status exact = Status.fromString("shipped")
+        print("{exact}")
+    catch UnknownValueError err
+        print("fromString: {err}")
+
+    foreach s in Status.values()
+        print("{s}: {@1}", counts[s.toInt()])
