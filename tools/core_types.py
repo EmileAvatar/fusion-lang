@@ -207,7 +207,7 @@ def render() -> tuple:
     known = {t[0]: t[2] for t in TYPES.values()}
     problems = []
     lines = ['## Core types - how each type is built', '',
-             'Developers use the type classes above (`String`, `Money` ...); this is what is underneath - the structure '
+             'Developers use the types and their type classes (`String`, `Money` ...); this is what is underneath - the structure '
              'behind each core type, its size and why it is built that way (Task 71.7, D.308). These structs are '
              "Fusion's own: the compiler and run-time use them to represent the type, a developer never edits them. "
              'Read from the C the compiler writes; sizes on x86-64.', '',
@@ -273,6 +273,68 @@ def render() -> tuple:
     tree('Error', 0)
     lines.append('')
     return lines, problems
+
+
+PAGE = ROOT / 'files' / 'tutorial' / 'special' / 'FusionTypes.html'
+START, END = '<!-- core-types: tools/core_types.py -->', '<!-- /core-types -->'
+
+
+def _inline(text: str) -> str:
+    """`code` and **bold** in one line of the section, made HTML."""
+    text = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+    text = re.sub(r'`([^`]+)`', r'<code>\1</code>', text)
+    return re.sub(r'\*\*([^*]+)\*\*', r'<b>\1</b>', text)
+
+
+def to_html(lines: list) -> str:
+    """The section's Markdown as the page's HTML (71.7b) - headings, paragraphs, C blocks, tables, the error tree."""
+    out, i = ['<div class="core">'], 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith('## '):
+            out.append(f'  <h2>{_inline(line[3:])}</h2>')
+        elif line.startswith('#### '):
+            out.append(f'  <h3>{_inline(line[5:])}</h3>')
+        elif line.startswith('```'):
+            i += 1
+            block = []
+            while not lines[i].startswith('```'):
+                block.append(lines[i].replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'))
+                i += 1
+            out.append('  <pre class="c">' + '\n'.join(block) + '</pre>')
+        elif line.startswith('|'):
+            rows = []
+            while i < len(lines) and lines[i].startswith('|'):
+                rows.append([cell.strip() for cell in lines[i].strip('|').split(' | ')])
+                i += 1
+            out.append('  <div class="table-wrap"><table>')
+            out.append('    <tr>' + ''.join(f'<th>{_inline(c)}</th>' for c in rows[0]) + '</tr>')
+            for row in rows[2:]:
+                out.append('    <tr>' + ''.join(f'<td>{_inline(c)}</td>' for c in row) + '</tr>')
+            out.append('  </table></div>')
+            continue
+        elif line.lstrip().startswith('- '):
+            out.append('  <ul class="tree">')
+            while i < len(lines) and lines[i].lstrip().startswith('- '):
+                depth = (len(lines[i]) - len(lines[i].lstrip())) // 2
+                out.append(f'    <li style="margin-left: {depth * 22}px">{_inline(lines[i].lstrip()[2:])}</li>')
+                i += 1
+            out.append('  </ul>')
+            continue
+        elif line:
+            out.append(f'  <p>{_inline(line)}</p>')
+        i += 1
+    return '\n'.join(out + ['</div>'])
+
+
+def page_text(lines: list) -> str:
+    """FusionTypes.html with the section between its markers - right after "What the columns mean"."""
+    page = PAGE.read_text(encoding='utf-8')
+    block = f'{START}\n{to_html(lines)}\n{END}'
+    if START in page:
+        return page[:page.index(START)] + block + page[page.index(END) + len(END):]
+    anchor = '  <h2>Open points this table brought up</h2>'
+    return page.replace(anchor, block + '\n\n' + anchor, 1)
 
 
 if __name__ == '__main__':

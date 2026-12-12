@@ -243,7 +243,7 @@ Each built-in type has a class holding its functions as methods (Task 18.3.7):
 
 ## Core types - how each type is built
 
-Developers use the type classes above (`String`, `Money` ...); this is what is underneath - the structure behind each core type, its size and why it is built that way (Task 71.7, D.308). These structs are Fusion's own: the compiler and run-time use them to represent the type, a developer never edits them. Read from the C the compiler writes; sizes on x86-64.
+Developers use the types and their type classes (`String`, `Money` ...); this is what is underneath - the structure behind each core type, its size and why it is built that way (Task 71.7, D.308). These structs are Fusion's own: the compiler and run-time use them to represent the type, a developer never edits them. Read from the C the compiler writes; sizes on x86-64.
 
 #### Structs behind a type
 

@@ -109,6 +109,13 @@
   ol { margin: 0; padding-left: 20px; }
   ol li { margin: 4px 0; }
   footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+  /* Core types (71.7b) - written by tools/core_types.py */
+  .core h3 { font-size: 16px; margin: 28px 0 8px; }
+  .core p { max-width: 1000px; }
+  .core table { min-width: 0; }
+  .core pre.c { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+                font: 13px/1.45 ui-monospace, "Cascadia Code", Consolas, monospace; overflow-x: auto; max-width: 1000px; }
+  .core ul.tree { list-style: none; padding-left: 4px; font-size: 14px; }
   @media (max-width: 600px) {
     h1 { font-size: 22px; }
     dl { grid-template-columns: 1fr; }
@@ -309,6 +316,171 @@
     </dl>
   </div>
 
+<!-- core-types: tools/core_types.py -->
+<div class="core">
+  <h2>Core types - how each type is built</h2>
+  <p>Developers use the types and their type classes (<code>String</code>, <code>Money</code> ...); this is what is underneath - the structure behind each core type, its size and why it is built that way (Task 71.7, D.308). These structs are Fusion's own: the compiler and run-time use them to represent the type, a developer never edits them. Read from the C the compiler writes; sizes on x86-64.</p>
+  <h3>Structs behind a type</h3>
+  <p><b>string</b> - <code>fusion_string</code>, 24 bytes (Task 71.1a)</p>
+  <p>One struct for every string (D.293, D.308): the size in bytes and characters kept, so nothing scans for an end; the limit and encoding a string may carry (71.1b, 71.2); <code>owned</code> says who frees the text; the text last. Never null - an empty string still has the struct. Internal: a developer uses the string, never the struct</p>
+  <pre class="c">typedef struct {
+    int      len;       // the text's size in bytes
+    int      chars;     // how many characters
+    int      maxBytes;  // the limit on the text, 0 none (71.1b)
+    uint8_t  owned;     // 1 when this string frees its text
+    uint8_t  encoding;  // 0 the project's, else an Encoding value + 1 (71.2)
+    char*    data;      // the text itself - always last
+} fusion_string;</pre>
+  <p><b>bytes</b> - <code>fusion_bytes</code>, 24 bytes (Task 18.3.8)</p>
+  <p>Raw bytes are the string struct above (<code>typedef fusion_string fusion_bytes</code>): the same fields, size and copying rules, any byte value allowed</p>
+  <p><b>decimal</b> - <code>fusion_decimal</code>, 32 bytes (Task 47.8)</p>
+  <p>An exact number: a whole number in an int128 and how many of its digits are after the point - no rounding from binary fractions, every step worked in int256</p>
+  <pre class="c">typedef struct {
+    fusion_int128  value;  // every digit, as a whole number
+    int            scale;  // how many of them are after the point
+} fusion_decimal;</pre>
+  <p><b>money</b> - <code>fusion_money</code>, 16 bytes (Task 47.2)</p>
+  <p>An amount in cents (or the currency's smallest unit) in 64 bits, its scale, the 3-letter currency and its symbol - 16 bytes, passed by value, adding two currencies an error</p>
+  <pre class="c">typedef struct {
+    int64_t  value;        // the amount in the currency's smallest unit
+    uint8_t  scale;        // digits after the point
+    char     currency[3];  // the ISO code, ZAR
+    char     symbol[4];    // what it prints with, R
+} fusion_money;</pre>
+  <p><b>CharacterReplace</b> - <code>fusion_char_replace</code>, 32 bytes (Task 71.2d)</p>
+  <p>A replacement pair, <code>'x':"y"</code> (D.303, D.304): the character and the text that replaces it - a text, so one character can become two or none</p>
+  <pre class="c">typedef struct {
+    fusion_char    from;  // charToReplace - the character
+    fusion_string  to;    // charReplacing - its replacement
+} fusion_char_replace;</pre>
+  <p><b>Error</b> - <code>fusion_error</code>, 104 bytes (Task 26)</p>
+  <p>The error travelling up while <code>fusion_failed</code> is set: its code, message, where it happened, the trace of functions it passed, its kind (a custom error type's number) and that type's own fields</p>
+  <pre class="c">typedef struct {
+    int            active;   // 1 while it is raised
+    int            code;     // a built-in error's number
+    fusion_string  message;  // what went wrong
+    fusion_string  where;    // file:line
+    int            runtime;  // 1 when the run-time raised it
+    fusion_string  trace;    // the functions it passed, innermost first (67.1)
+    int            kind;     // 0 Error, else a custom error type's number (26.9)
+    void*          extra;    // a custom error type's own fields, on the heap - or NULL
+} fusion_error;</pre>
+  <h3>Types made from a C type</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Fusion</th><th>C</th><th>Size</th><th>Why</th><th>Task</th></tr>
+    <tr><td><code>char</code></td><td><code>fusion_char</code></td><td>4</td><td><code>uint32_t</code> - any Unicode character, an emoji too; <code>unsigned char</code> (1 byte) in a project whose [strings] encoding is ascii</td><td>18.3.2b</td></tr>
+    <tr><td><code>int128</code></td><td><code>fusion_int128</code></td><td>16</td><td>GCC's <code>__int128</code>, checked + - * /</td><td>47.7</td></tr>
+    <tr><td><code>int256</code></td><td><code>fusion_int256</code></td><td>32</td><td>C23's <code>_BitInt(256)</code></td><td>47.7</td></tr>
+    <tr><td><code>bool</code></td><td><code>bool</code></td><td>1</td><td></td><td></td></tr>
+    <tr><td><code>byte</code></td><td><code>uint8_t</code></td><td>1</td><td>one raw byte, 0-255</td><td>18.3.8</td></tr>
+    <tr><td><code>short</code></td><td><code>short</code></td><td>2</td><td></td><td>47.1</td></tr>
+    <tr><td><code>int</code></td><td><code>int</code></td><td>4</td><td></td><td></td></tr>
+    <tr><td><code>long</code></td><td><code>long long</code></td><td>8</td><td>64 bits</td><td>47.1</td></tr>
+    <tr><td><code>float</code></td><td><code>float</code></td><td>4</td><td></td><td></td></tr>
+    <tr><td><code>double</code></td><td><code>double</code></td><td>8</td><td></td><td></td></tr>
+  </table></div>
+  <h3>Collections</h3>
+  <p>A List or Map variable is one pointer (8 bytes) to its block; a plain array is a C array with its length kept beside it; an array that gets a new size (a heap array, 45.10) is a List block marked <code>array_form</code>.</p>
+  <p><b>List&lt;T&gt;</b> - the block <code>fusion_list_int_s</code>, 96 bytes (Task 18.5.1)</p>
+  <p>A pointer to a counted block (32.10a): <code>count</code> how many places hold it, <code>fusion_class</code> first so a List is a Collection&lt;T&gt; value; the elements, length and room; <code>changes</code> checked by a loop going over it; <code>ext</code> / <code>ops</code> a List of your own behind it (33.3d2). Shown for List&lt;int&gt; - one is made for each element type</p>
+  <pre class="c">typedef struct {
+    int                         count;         // how many places hold it - freed at 0 (32.10a)
+    const void*                 fusion_class;  // first, laid out like an object: a List is a Collection&lt;T&gt; (32.6)
+    int*                        data;          // the elements
+    int                         len;           // how many
+    int                         cap;           // room for how many
+    int                         changes;       // elements added / removed - a loop going over it checks it (27.2e)
+    int                         flags;         // 1 noDuplicates, 2 noNull, 4 readOnly, 8 a shallow copy
+    int                         max;           // fixed(n) - the most it holds, 0 none (47.5)
+    void*                       ext;           // a List of your own behind it (33.3d2)
+    const fusion_list_int_ops*  ops;           // that List's core five
+    int*                        held;          // what get gave - a borrowed read
+    int                         heldAt;        // its place
+    int                         pending;       // an element changed in place, set back by flush
+    int                         pendingSlot;   // its place
+    struct fusion_list_int_s*   snap;          // a copy for reading many at once
+} fusion_list_int_s;</pre>
+  <p><b>Map&lt;K, V&gt;</b> - the block <code>fusion_map_string__int_s</code>, 64 bytes (Task 18.5.2)</p>
+  <p>A pointer to a counted block: the keys and values side by side, the hash slots, <code>changes</code> as a List. Shown for Map&lt;string, int&gt; - one is made for each key and value type</p>
+  <pre class="c">typedef struct {
+    int             count;         // how many places hold it - freed at 0
+    const void*     fusion_class;  // as a List
+    fusion_string*  keys;          // the keys, in the order added
+    int*            vals;          // their values, side by side
+    int             len;           // how many
+    int             cap;           // room for how many
+    int*            slots;         // the hash table - a key's place in keys
+    int             nslots;        // its size
+    int             changes;       // as a List
+    int             flags;         // as a List
+    int             max;           // as a List
+} fusion_map_string__int_s;</pre>
+  <h3>Enums</h3>
+  <p>An enum is an <code>int</code> (its value's number, 4 bytes); one with fields (47.3) also has a const struct for each value, worked out while compiling. A <code>default enum</code> is never null - the value marked default when none is given (D.295). The built-in ones, each added to a program that uses it:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Enum</th><th>Values</th><th>For</th><th>Task</th></tr>
+    <tr><td><code>default enum Encoding</code></td><td>ASCII, <b>default UTF8</b>, UTF16</td><td>a string's encoding, byteSize, toBytes, toEncoding</td><td>71.2</td></tr>
+    <tr><td><code>Rounding</code></td><td>halfEven, halfUp, down, up, exact</td><td>round / divide of a decimal</td><td>47.8</td></tr>
+    <tr><td><code>Dimension</code></td><td>ROWS, COLUMNS, DEPTH</td><td>expand on a growable array</td><td>45.12</td></tr>
+    <tr><td><code>Storage</code></td><td>FLAT, RECT, JAGG</td><td>setStorage - how an array's dimensions are kept</td><td>45.15</td></tr>
+    <tr><td><code>FusionType</code></td><td>INT, BYTE, SHORT, LONG, INT128, INT256, FLOAT, DOUBLE, DECIMAL, MONEY, BOOL, CHAR, STRING, BYTES, LIST, MAP, STRUCT, CLASS, ENUM, ERROR</td><td>every type's kind, size, min, max, default</td><td>47.4</td></tr>
+  </table></div>
+  <h3>Interfaces</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Interface</th><th>Asks for</th><th>Task</th></tr>
+    <tr><td><code>ToString</code></td><td><code>string toString()</code></td><td>32.5b</td></tr>
+    <tr><td><code>Cloneable</code></td><td>its own <code>clone()</code></td><td>32.5b</td></tr>
+    <tr><td><code>Default</code></td><td>a value when none is given - never null</td><td>32.5b</td></tr>
+    <tr><td><code>Iterator&lt;T&gt;</code></td><td><code>hasNext()</code>, <code>next()</code></td><td>32.4</td></tr>
+    <tr><td><code>Collection&lt;T&gt;</code></td><td><code>iterator()</code>, <code>add()</code>, <code>remove()</code>, <code>length()</code>, <code>isEmpty()</code>, <code>contains()</code>, <code>addAll()</code>, <code>removeAll()</code>, <code>keepOnly()</code>, <code>clear()</code></td><td>32.4</td></tr>
+    <tr><td><code>List&lt;T&gt;</code></td><td>the core five - <code>len(), get(int i), set(int i, E value), insert(int i, E value), removeAt(int i)</code>; Fusion adds the rest</td><td>33.3d1</td></tr>
+  </table></div>
+  <h3>Errors</h3>
+  <p>Every error is the <code>Error</code> struct above; a type below adds only its name and place in the tree (a custom one also its fields). The built-in tree:</p>
+  <ul class="tree">
+    <li style="margin-left: 0px"><code>Error</code></li>
+    <li style="margin-left: 22px"><code>ArithmeticError</code></li>
+    <li style="margin-left: 44px"><code>DivideByZeroError</code></li>
+    <li style="margin-left: 44px"><code>OverflowError</code></li>
+    <li style="margin-left: 44px"><code>PrecisionError</code></li>
+    <li style="margin-left: 44px"><code>RoundingError</code></li>
+    <li style="margin-left: 22px"><code>FormatError</code></li>
+    <li style="margin-left: 44px"><code>NumberFormatError</code></li>
+    <li style="margin-left: 44px"><code>PatternError</code></li>
+    <li style="margin-left: 44px"><code>HexFormatError</code></li>
+    <li style="margin-left: 44px"><code>TextEncodingError</code></li>
+    <li style="margin-left: 66px"><code>EncodingError</code></li>
+    <li style="margin-left: 22px"><code>ValueError</code></li>
+    <li style="margin-left: 44px"><code>RangeError</code></li>
+    <li style="margin-left: 44px"><code>UnknownValueError</code></li>
+    <li style="margin-left: 44px"><code>ModifiedWhileLoopingError</code></li>
+    <li style="margin-left: 44px"><code>CastError</code></li>
+    <li style="margin-left: 44px"><code>DuplicateError</code></li>
+    <li style="margin-left: 44px"><code>ReadOnlyError</code></li>
+    <li style="margin-left: 44px"><code>CurrencyError</code></li>
+    <li style="margin-left: 22px"><code>LookupError</code></li>
+    <li style="margin-left: 44px"><code>IndexError</code></li>
+    <li style="margin-left: 44px"><code>KeyError</code></li>
+    <li style="margin-left: 22px"><code>FileError</code></li>
+    <li style="margin-left: 44px"><code>FileNotFoundError</code></li>
+    <li style="margin-left: 44px"><code>PermissionError</code></li>
+    <li style="margin-left: 44px"><code>FileReadError</code></li>
+    <li style="margin-left: 44px"><code>FileWriteError</code></li>
+    <li style="margin-left: 44px"><code>FileTooLargeError</code></li>
+    <li style="margin-left: 44px"><code>DeleteError</code></li>
+    <li style="margin-left: 22px"><code>LimitError</code></li>
+    <li style="margin-left: 44px"><code>StringTooLongError</code></li>
+    <li style="margin-left: 44px"><code>ResultTooLargeError</code></li>
+    <li style="margin-left: 44px"><code>StackOverflowError</code></li>
+    <li style="margin-left: 44px"><code>CapacityError</code></li>
+    <li style="margin-left: 44px"><code>LoopLimitError</code></li>
+    <li style="margin-left: 22px"><code>ProcessError</code></li>
+    <li style="margin-left: 22px"><code>NullError</code></li>
+    <li style="margin-left: 22px"><code>AssertionError</code></li>
+  </ul>
+</div>
+<!-- /core-types -->
+
   <h2>Open points this table brought up</h2>
   <div class="card">
     <ol>
@@ -317,7 +489,7 @@
     </ol>
   </div>
 
-  <footer>Fusion compiler - type reference, 2026-10-29. Generated by hand from src/codegen/c_types.py and the C run-time; update it when a type changes.</footer>
+  <footer>Fusion compiler - type reference, 2026-10-29. The table is written by hand from src/codegen/c_types.py and the C run-time - update it when a type changes; the Core types section is written by tools/core_types.py (python check.py --builtins).</footer>
 </main>
 </body>
 </html>

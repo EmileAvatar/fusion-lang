@@ -264,6 +264,9 @@ def check_builtins():
     path = ROOT / 'files' / 'Builtins.md'
     if not path.exists() or path.read_text(encoding='utf-8') != text:
         problems.append('files/Builtins.md is missing or out of date - fix: python check.py --builtins')
+    from tools.core_types import PAGE, page_text, render as core_types     # the same section on the site (71.7b)
+    if PAGE.read_text(encoding='utf-8') != page_text(core_types()[0]):
+        problems.append('files/tutorial/special/FusionTypes.html\'s Core types are out of date - fix: python check.py --builtins')
     return not problems, 'up to date' if not problems else 'out of date', '\n'.join(problems)
 
 
@@ -272,6 +275,9 @@ def write_builtins():
     text, problems = render()
     (ROOT / 'files' / 'Builtins.md').write_text(text, encoding='utf-8', newline='\n')
     print('wrote files/Builtins.md')
+    from tools.core_types import PAGE, page_text, render as core_types     # the same section on the site (71.7b)
+    PAGE.write_text(page_text(core_types()[0]), encoding='utf-8', newline='\n')
+    print('wrote files/tutorial/special/FusionTypes.html (Core types)')
     for problem in problems:
         print(problem)
     return 1 if problems else 0

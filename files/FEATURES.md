@@ -557,7 +557,7 @@ then each point is decided and solved completely. One line per section and per l
 			  Encoding, FusionType, Rounding, Dimension, Storage - each value, the default one marked
 			- interfaces: the built-in ones (Collection, Number ...)
 			- errors: how an error is kept (its kind, message, trace) and the built-in Error tree
-		[ ] 71.7b The same section in files/tutorial/special/FusionTypes.html, below the types table
+		[DONE] 71.7b The same section in files/tutorial/special/FusionTypes.html, below the types table
 		[ ] 71.7c Classes and libraries in their own document: files/Library.md and a Library.html page - Fusion's own
 			modules (Fusion.Currency now; later Fusion.Lang and the string library, L3.12) and their classes; the
 			builtins check keeps the three in step
