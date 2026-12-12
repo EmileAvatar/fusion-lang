@@ -1801,9 +1801,11 @@ void function main()
         print("{err}")                                       // U+00FB has no ASCII form
 ```
 `s.toEncoding(encoding)` gives the text in that encoding: a character it can't hold is an EncodingError - never changed
-silently (D.301). The replacements are written as pairs, `'x':'y'` - a character, then a character, a text (`"ae"`) or
-nothing (`""` removes it); each pair is the built-in struct `CharacterReplace` (D.303), also written
-`CharacterReplace('x', "y")`. A replacement the target can't hold, or a character listed twice, is a compile error.
+silently (D.301). The replacements are written as pairs, `'x':'y'` - a character or a text (`"--":"-"`), then what
+replaces it: a character, a text (`"ae"`) or nothing (`""` removes it); each pair is the built-in struct
+`CharacterReplace { string textToReplace, string textReplacing }` (D.303, D.315), also written `CharacterReplace('x',
+"y")`. Where several pairs could match, the first listed wins. A replacement the target can't hold, or a text listed
+twice, is a compile error; a pair hidden by an earlier one (`"a"` before `"ae"`) a warning.
 `asciiOnly(s, pairs...)` takes them too - any character not listed becomes `'?'`, or the character given first:
 `asciiOnly(s, '_', 'x':'y')` (D.307).
 
@@ -1824,8 +1826,27 @@ void function main()
         print("{err}")                                       // U+00E8 ... the replacement must be ASCII
 ```
 Pairs can be held: a `CharacterReplace` variable, or a `List<CharacterReplace>` built once and used many times
-(71.2d2, D.315). Held pairs are checked as the call runs - a replacement the target can't hold, or a character listed
-twice, is an EncodingError. A List of pairs goes alone in the call.
+(71.2d2, D.315). Held pairs are checked as the call runs - a replacement the target can't hold, or a text listed
+twice, is an EncodingError.
+
+<!-- example: syntax_replace_pairs_text | task: 71.2d3 | folder: 03_strings -->
+```fusion
+string function clean(string s, CharacterReplace... rules)
+    return asciiOnly(s, rules)
+
+CharacterReplace function dash()
+    return "--":"-"
+
+void function main()
+    print("a--b---c".toEncoding(Encoding.ASCII, "--":"-"))  // a-b--c - any text, not only a character
+    print(asciiOnly("aeon ae", "ae":"E", "a":"A"))         // Eon E - the first listed wins
+    print(asciiOnly("aeon ae", "a":"A", "ae":"E"))         // Aeon Ae - a warning: "ae" never replaced
+    print(clean("caf\u00e9 cr\u00e8me", '\u00e9':'e', '\u00e8':'e'))   // cafe creme
+    print(asciiOnly("x--y", dash()))                        // x-y - a pair from a call
+```
+Where pairs are taken the parameter is `CharacterReplace... pairs` - the variadic rule (D.315): pairs one by one
+(written, a variable, a call) or one List or array alone. A function of your own takes them the same way. The order
+matters - the first pair that matches at a place wins, so the result is always predictable.
 
 #### Checking an encoding: `fitsIn`, `isText(encoding)`
 

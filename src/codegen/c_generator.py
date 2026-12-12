@@ -1640,25 +1640,35 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
                 codes.append(self.decimal_mode())
             return self.checked_code(f'{c_function}({", ".join(codes)}, {self._where(node)})', 'fusion_decimal')
         if getattr(node, 'recode_call', None):
-            # toEncoding / asciiOnly with replacement pairs (71.2d): the pairs as a C array - written ones, and held
-            # ones (71.2d2): a CharacterReplace, or a List<CharacterReplace> (alone) whose own items are the array
-            func_name, target, fallback, pairs = node.recode_call
+            # toEncoding / asciiOnly with replacement pairs (71.2d, 71.2d2, 71.2d3 - D.315): `CharacterReplace...
+            # pairs` as a C array, the first listed wins - 'table': read in place (written, or a name / field /
+            # element); 'list': a List held - its own items; 'temp': a List made for the call (read once)
+            func_name, target, fallback, pairs, mode, made = node.recode_call
             text = self.visit(node.arguments[0])
             encoding = self.known_encoding(self.visit(target), node) if target is not None else '0'
             rest = self.visit(fallback) if fallback is not None else ("'?'" if func_name == 'asciiOnly' else '-1')
-            held = [p for p in pairs if not isinstance(p, CallExpr)]      # a written pair is a CharacterReplace(...)
-            listed = [p for p in held if type(p.inferred_type).__name__ == 'ListType']
-            if listed:
-                kind, code = self.map_type(listed[0].inferred_type), self.visit(listed[0])
-                table, count = f'(const fusion_char_replace*){kind}_data({code})', f'{kind}_len({code})'
-            else:
-                items = ', '.join(self.visit(p) if p in held else
-                                  f'{{{self.visit(p.arguments[0])}, {self.visit(p.arguments[1])}}}' for p in pairs)
-                kind = self.map_type(held[0].inferred_type) if held else 'fusion_char_replace'
-                table = f'(const fusion_char_replace*)(const {kind}[]){{{items}}}' if pairs else 'NULL'
-                count = str(len(pairs))
-            return self.checked_code(f'fusion_str_recode({text}, {encoding}, {table}, {count}, {rest}, '
-                                     f'{self._where(node)})', 'fusion_string')
+            where = self._where(node)
+            if mode in ('list', 'temp'):
+                kind, code = self.map_type(made.inferred_type), self.visit(made)
+                if mode == 'list':
+                    return self.checked_code(
+                        f'fusion_str_recode({text}, {encoding}, (const fusion_char_replace*){kind}_data({code}), '
+                        f'{kind}_len({code}), {rest}, {where})', 'fusion_string')
+                # a List made for the call: the generator keeps it in a statement temporary and frees it after -
+                # here it is only read once, into a local
+                self.temp_count = getattr(self, 'temp_count', 0) + 1
+                own = f'fusion_pairs_{self.temp_count}'
+                return self.checked_code(
+                    f'({{ {kind} {own} = {code}; fusion_str_recode({text}, {encoding}, '
+                    f'(const fusion_char_replace*){kind}_data({own}), {kind}_len({own}), {rest}, {where}); }})',
+                    'fusion_string')
+            held = [p for p in pairs if not getattr(p, 'written_pair', False)]
+            items = ', '.join(self.visit(p) if p in held else
+                              f'{{{self.visit(p.arguments[0])}, {self.visit(p.arguments[1])}}}' for p in pairs)
+            kind = self.map_type(held[0].inferred_type) if held else 'fusion_char_replace'
+            table = f'(const fusion_char_replace*)(const {kind}[]){{{items}}}' if pairs else 'NULL'
+            return self.checked_code(f'fusion_str_recode({text}, {encoding}, {table}, {len(pairs)}, {rest}, '
+                                     f'{where})', 'fusion_string')
         if getattr(node, 'encoding_call', None):
             # byteSize / toText / toBytes in an encoding (71.2b): the Encoding's number - given, the string's
             # own, or the project's

@@ -98,9 +98,9 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
-| [53](#task-53) | Check the Core language | 2 | open |
+| [53](#task-53) | Check the Core language - the rest: every symbol's roles in one table | 2 | open |
 | [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
-| [71](#task-71) | String settings - on the string itself: maxLength (bytes), encoding | 2 | open |
+| [71](#task-71) | String settings - the postponed parts: text past 2 GB in pieces, extending string | 2 | postponed |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
 | [31](#task-31) | Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) | 2 | postponed |
 | [35](#task-35) | Self-hosting phase 2 - fully independent | 2 | open |
@@ -282,6 +282,8 @@ then each point is decided and solved completely. One line per section and per l
 		checked; a huge text split into pieces (71.5); C the meeting point of languages (L-interop) - for the courses
 	[DONE] R9.9 A string's size and limits in other languages (user, 2026-12-12 - for Q.167, 71.1d -
 		files/Research/Strings/String_size_and_limits.md): bytes / code points / graphemes; name the unit (Swift, Oracle)
+	[DONE] R9.10 The Core language (Task 53 - files/Research/Languages/Core_lang.md): its principles beside Fusion's -
+		every symbol's roles in a table (D.318, 53.3), versions after full self-hosting (D.319), a library's version (39.7); the name (D.317)
 
 #### R10 Money and decimals: COBOL and other languages - for Task 47 (47.2, 47.6) (user, 2026-11-23) [ ] [index](#index)
 	Findings: [files/Research/Money/Money.md](Research/Money/Money.md) (2026-11-24) - the preference holds; new: the steps
@@ -491,12 +493,10 @@ then each point is decided and solved completely. One line per section and per l
 ## Phase 2 - growing the language, then a fully independent compiler [index](#index)
 
 <a id="task-53"></a>
-#### 53 Check the Core language (user, 2026-11-07) [ ] [index](#index)
-	https://core-lang.dev - its design (https://core-lang.dev/design.html - simplicity, which we share) and
-	code (https://codeberg.org/core-lang/core): ideas worth taking, and whether "CoreFusion" / "FusionCore"
-	clash with it (the rename - GOL.009, after self-hosting)
-	[ ] 53.1 Read its design principles - compare with Fusion's (Decisions.md GOL)
-	[ ] 53.2 The name: CoreFusion / FusionCore next to Core - a clash or not
+#### 53 Check the Core language - the rest (53.1, 53.2 done 2026-12-12: task/featuresArchive.md) [ ] [index](#index)
+	[ ] 53.3 Every symbol's roles in one table (D.318, Q.168 A): each symbol - `:` `.` `=` `?` `@` `#` brackets, the
+		operators - with every role it has (the `:` list in files/Research/Languages/Core_lang.md the start), in the spec;
+		kept current - a new role shown to the user before it is built; `:` preferred to `=>` / `->`
 
 <a id="task-55"></a>
 #### 55 Review the ChatGPT notes: features, domains, DSLs (user, 2026-11-09) [ ] [index](#index)
@@ -511,68 +511,9 @@ then each point is decided and solved completely. One line per section and per l
 		internal DSLs (modules) or external ones (HIDL, Task 41)
 
 <a id="task-71"></a>
-#### 71 String settings - a string's settings on the string itself (user, 2026-12-05; designed 2026-12-11) [ ] [index](#index)
+#### 71 String settings - the postponed parts (71.1-71.4, 71.7 done 2026-12-12: task/featuresArchive.md) [POSTPONED] [index](#index)
 	No new words: a string's settings are properties on it (D.285-D.296, Q.149-Q.161 answered). Input:
 	files/Research/Strings/Google_string_types.md (Google AI - input, not decisions)
-	[DONE] 71.1a One struct for every string (D.293, D.294): `fusion_string` - len, chars, maxBytes, owned and encoding a
-		byte each, the text last - 24 bytes, as before; every string the run-time makes fully set. `[strings] maxLength`
-		and `fixed(n) string` count bytes (D.290) - the messages say bytes; a written text past either a compile error
-	[DONE] 71.1b `name.maxLength` (D.291, D.292): a property in bytes - in the set-up block (`{ maxLength = 50 }`, a
-		list) or later, read back (0 none, 0 takes it away); checked where text lands (written: a compile error;
-		running: a CapacityError, the old text stays) - `s[i] = c` too (and for fixed(n)); never above settings.toml's
-		maxLength (D.294); only a marked local pays; sizes with KB / MB / GB, 1024 based (D.286, D.297);
-		files/Strings.md truth tables, tests/test_string_limits.py
-	[DONE] 71.1c Settings where text is held (D.310, D.311): a class field - its set-up block gives every new object the
-		limit, `c.name.maxLength = 20` one object's, a copy keeps them; a module variable - its set-up block (applied as
-		main starts) or later; a parameter - in its signature `string tag { maxLength = 4 }` (written values; a written
-		argument too long a compile error, else checked as it arrives; --interface / --docs show it); a struct's field has
-		none; a function with a string limit can fail (its callers check); tests/test_string_limits_held.py
-	[DONE] 71.1d A string's size in characters by default (Q.167, D.312-D.314): `default enum SizeUnit { default
-		Characters, Bytes }`, a `unit` byte in the struct (still 24 bytes; `maxBytes` now `maxSize`); `maxLength = 10`
-		10 characters, `unit = SizeUnit.Bytes` for strict sizes (written beside it, applied first; set later, the text
-		rechecked); `name.maxChars` / `name.maxBytes` read only - the most bytes a character takes ASCII 1, UTF-8 4
-		(D.313); `[strings] sizeUnit = "characters"` - its maxLength and `fixed(n) string` count in it, a string's own
-		limit compared with it as bytes; Encoding.UTF32 reserved; a class field's set-up takes `,` as a local's;
-		tests/test_string_size_unit.py
-	[DONE] 71.2 `default enum` (D.295): one value marked default - the value when none is given (a variable, a field, an
-		array slot); null written a compile error, a null test a warning. The built-in `default enum Encoding { ASCII,
-		default UTF8, UTF16 }` (added when used) and `name.encoding` - in the set-up block or later, read back (the
-		project's when none of its own); text it can't hold - stored, set, a character changed - an EncodingError (a
-		TextEncodingError), written a compile error; UTF16 reserved; an ascii project's strings stay ASCII (D.294);
-		tests/test_string_encoding.py, files/Strings.md truth table
-	[DONE] 71.2b A character's size (D.299): `byteSize(encoding)` on a char and a string (the encoding optional - the
-		string's own, else the project's); `toBytes(encoding)` (UTF-16 little-endian, D.306), `toText(bytes, encoding)` /
-		`Bytes.toText`; what an encoding can't hold an EncodingError, going up when not caught
-	[DONE] 71.2c Whole characters only (D.300): `leftBytes(n)`, `charsThatFit(n)` - never half a character
-	[DONE] 71.2d A converter (D.301): `toEncoding(Encoding.ASCII)` (an EncodingError), with replacements written
-		`toEncoding(Encoding.ASCII, 'ë':'e', 'æ':"ae", '™':"")` (one the target can't hold a compile error);
-		`asciiOnly` takes the pairs; each pair the built-in struct CharacterReplace (D.303, D.304)
-	[DONE] 71.2d2 A replacement pair held in a variable or a List and passed to toEncoding / asciiOnly - checked while
-		running, an EncodingError (D.315); a List of pairs alone; a pair from a call held first
-	[DONE] 71.2e Checking (D.302): `fitsIn(encoding)` on a char and a string, `isText(encoding)` on bytes
-	[DONE] 71.2f A string in single quotes too (D.305): `'some text'` as `"some text"`; one character a char, two or more a
-		string, `'x'` a string where one is expected; more than one character into a char an error
-	[DONE] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`
-	[DONE] 71.4 Enums for a few allowed values (D.289): an example - outside data checked with `values()` / `fromString`
-	[DONE] 71.7 Core types - how each type is built under the hood (user, 2026-12-12): developers see the type classes
-		(`String`, `Money` ...); this section shows the structure behind each core type - its fields, size and why it
-		is built that way - so future developers know how and why; written from the compiler, so a new core struct,
-		enum or error shows up by itself
-		[DONE] 71.7a A section "Core types" in files/Builtins.md (written by tools/builtins_doc.py), each row its fields or
-			values, size, why, and the task that built it:
-			- structs behind a type: string (len, chars, maxBytes, owned, encoding, data - 24 bytes), bytes (the same
-			  struct), decimal (an int128 and its scale), money (value, scale, currency, symbol - 16 bytes),
-			  CharacterReplace (71.2d - planned until built)
-			- types made from C ones: char (4 bytes, 1 in an ascii project), int128 / int256, bool, byte
-			- collections: List<T>, Map<K, V> and a heap array - a pointer to a counted block; a plain array
-			- enums: how an enum is kept (an int; one with fields a const struct per value), and the built-in ones -
-			  Encoding, FusionType, Rounding, Dimension, Storage - each value, the default one marked
-			- interfaces: the built-in ones (Collection, Number ...)
-			- errors: how an error is kept (its kind, message, trace) and the built-in Error tree
-		[DONE] 71.7b The same section in files/tutorial/special/FusionTypes.html, below the types table
-		[DONE] 71.7c Classes and libraries in their own document: files/Library.md and a Library.html page - Fusion's own
-			modules (Fusion.Currency now; later Fusion.Lang and the string library, L3.12) and their classes; the
-			builtins check keeps the three in step
 	[POSTPONED to STR.010 + FSMA (R11)] 71.5 A text longer than an int holds (2 GB) kept as pieces - one string to the
 		developer (D.293)
 	[POSTPONED - after 71.1-71.4] 71.6 Extending string itself - a string as a struct a developer builds on (D.293)
@@ -653,6 +594,8 @@ then each point is decided and solved completely. One line per section and per l
 		lacks it - the compiler's warning (D.212, Task 57; user, 2026-11-27)
 	[ ] 36.12 Each step of a call chain's value shown in the editor / debugger (D.250, Task 59)
 	[ ] 36.11 `--asm`: keep GCC's assembly (gcc -S) next to the .c - Fusion, C and assembly side by side (R12.6)
+	[ ] 36.13 A hint on replacement pairs (D.315, user 2026-12-12): where `CharacterReplace... pairs` is taken
+		(toEncoding, asciiOnly, a developer's function), the IDE shows that the order matters - the first listed wins
 
 <a id="task-37"></a>
 #### 37 Deferred decisions (rest of 15 - user: after self-hosting, some become own sub-tasks) [ ] [index](#index)
@@ -685,6 +628,8 @@ then each point is decided and solved completely. One line per section and per l
 		may still forbid files / network
 	[ ] 39.5 Supply-chain security (was 19.5)
 	[POSTPONED - needs fusionlib.AI] 39.6 AI module input guard (was 19.7)
+	[ ] 39.7 A library's version (Task 53, files/Research/Languages/Core_lang.md - Core's module manifest): a library
+		states its version, a program the versions it accepts; checked as a library's signature is (GOL.008)
 
 <a id="task-40"></a>
 #### 40 IR layer and LLVM backend (was 11, 15.1) [ ] [index](#index)
@@ -1140,6 +1085,8 @@ Each time a task or section is finished, this list is checked for items the curr
 		[POSTPONED - after MVP] L3.11 Paged / memory-mapped strings: load only the part of a huge string in use
 		[POSTPONED to the string library] L3.12 Every non-ASCII character replaced by itself (é -> e, ß -> ss) - a class of
 			the string library; until then each replacement is written (D.301, user 2026-12-11)
+		[POSTPONED to 35] L3.13 UTF-16 bytes with a byte-order mark, or big-endian - rechecked after self-hosting (D.306,
+			user 2026-12-12); little-endian, no mark until then
 	L4 Memory
 		[POSTPONED to 38] L4.1 Garbage collection as a project-selectable memory strategy
 		[POSTPONED to 38] L4.2 Shared<T> / Weak<T> (decided in 12.7, not built); Unique<T> and `.move()` dropped - every object moves by default (D.080)

@@ -8623,3 +8623,72 @@ Settings: adds `[strings] sizeUnit = "characters" | "bytes"` (default characters
 - Encoding gets UTF32 (reserved, as UTF16 - value 3, after UTF16)
 - Replaces: D.287 (bytes only), D.290 (bytes everywhere) - the developer's unit becomes characters; built 71.1a-c follow (tests, messages, Strings.md truth tables, spec 032)
 - Tests both ways, truth table in Strings.md (with the sizes table), SYNTAX_REFERENCE example, fusionSettings.xml + project_config, spec 001 / 032, ebnf, showcase, FeatureTree, Decisions
+
+## Tasks 70, 68, 69, 71 - the plan (Task 71 done 2026-12-12) (2026-12-07, the user: "then task 67-71"; 67 done 2026-12-10, 70, 68 and 69 done 2026-12-11)
+
+Order: 70 (copying and settings - mostly small, settings already decided) -> 68 (classes) -> 69 (annotations,
+comments) -> 71 (string kinds - design first). Each task shipped on its own (Rule 7, `--full` at the end
+of each). Open details are asked when that sub-task starts (D.161), as Q.137 on.
+
+- **71 String settings:** designed with the user (D.285-D.296); now built. Settings: `[strings] maxLength` in bytes -
+  the ceiling; a string's own settings written on it
+
+#### Task 71 String settings - the plan (2026-12-11, approved - the user's answers D.285-D.296)
+
+A string stays a string - no new words (D.285); one struct for every string (D.293). Settings: `[strings]
+maxLength` counts bytes (D.290 - fusionSettings.xml's description) and is the ceiling: a string's own maxLength
+above it is an error - code never overrides settings.toml (D.294); `[strings] encoding` stays the project's default:
+- **71.1 The string struct and its limit:** the run-time's `fusion_string` in the new order - len, chars, maxBytes,
+  owned, encoding, data last (D.294 - still 24 bytes; every literal macro and the self-hosted compiler's C
+  follow); `name.maxLength` a property (D.291), in bytes, set in the set-up block or later; checked where text
+  lands - written, a compile error; while running, a CapacityError (D.288); never above settings.toml's
+  maxLength (D.294); the variable's limit (D.292);
+  `[strings] maxLength` and `fixed(n) string` in bytes (D.290); sizes with KB / MB / GB (D.286)
+- **71.2 Encoding:** the built-in `default enum Encoding { ASCII, default UTF8, UTF16 }` (D.295 - never null, `= null` an
+  error; UTF8 unless set; UTF16 reserved until a need); `name.encoding = Encoding.ASCII` - UTF-8 text into an ASCII string
+  checked; the project's `[strings] encoding` the default
+- **71.2b-e Encoding helpers (D.299-D.302):** `byteSize(encoding)` and `toBytes(encoding)` / `Bytes.toText`;
+  `leftBytes` / `charsThatFit`; `toEncoding` - an EncodingError, or replacements written `'ë':'e'` (asciiOnly too);
+  `fitsIn`, `isText(encoding)`
+- **71.3 Extending an enum:** `enum MyEncoding extends Encoding { ... }` for any enum (D.296) - a parameter of the
+  parent takes the child's values, `ownValues()` for the parent's own; `sealed enum`
+- **71.4 Enums for a few allowed values:** an example - outside data checked with `values()` / `fromString` (D.289)
+- **Later:** a text longer than an int holds, kept as pieces (D.293 - with STR.010 and FSMA); extending string
+  itself (form C by the developer - D.293)
+- Each: tests both ways (Rule 4b), a truth table (Rule 4c) in a new files/Strings.md, SYNTAX_REFERENCE example,
+  spec 032-Strings, fusion.ebnf, showcase, FeatureTree, Decisions STR.012
+
+## Task 53 Check the Core language - the plan (2026-12-12, done 2026-12-12)
+
+Settings: none. Research only - no compiler code. Versions and the name: D.316 (FusionCore likely at 1.0; fully
+self-hosted = 0.25).
+- **53.1 Its design principles:** read https://core-lang.dev/design.html and the repo's README / docs
+  (codeberg.org/core-lang/core) - not its whole source; write files/Research/Languages/Core_lang.md: each principle in
+  one line, set beside Fusion's (GOL rows, D.002, D.003, D.259 ...) - the same, different (why), or an idea to take
+- **Ideas worth taking:** each one scheduled - a FEATURES line under the task it fits or "Later" (L...), a PROPOSED
+  row, or a Q.NNN in OpenQuestions.md when it needs the user's choice; none built in this task
+- **53.2 The name:** does Core use "FusionCore" / "CoreFusion" or anything near (its packages, file extension,
+  tools); a quick search for other projects called FusionCore / CoreFusion (languages, well-known software); the
+  finding in the same file, one line in Decisions (PROPOSED) beside D.316
+- **Tracking:** Credits.md (Core - its authors, link, licence), Main.md (the new file), FEATURES R9 research line,
+  FeatureTree only if an idea is scheduled; Markdown only - left uncommitted for review (Rule 7)
+
+## 71.2d3 Replacement pairs reworked - the plan (2026-12-12, done 2026-12-12; D.315 - Q.170, Q.171)
+
+Settings: none.
+- **The struct:** `CharacterReplace { string textToReplace, string textReplacing }` - the first any text now (was a
+  char `charToReplace`); the field names mine - to approve with this plan; the name CharacterReplace kept
+- **Written:** `'x':'y'`, `"ae":"\u00e6"`, `"--":"-"`, `'x':""` - a char or a string either side; an empty first text a
+  compile error; written in a call, a variable's value or a List's element (as 71.2d2)
+- **First listed wins:** at each place in the text the pairs are tried in the order written; the first that matches
+  is used, the text after it goes on; a text listed twice a compile error (written) or an EncodingError (held); a pair
+  that can never match because an earlier one always does (`"a"` before `"ae"`) a compile warning when both written
+- **The parameter:** toEncoding / asciiOnly take `CharacterReplace... pairs` as the variadic rule (33.2e): pairs one
+  by one - written, a variable, a field, an element, a call (evaluated once, freed after) - or one List / array alone;
+  a developer's own `string function clean(string s, CharacterReplace... rules)` takes them the same way and passes
+  them on; mixing a List with single pairs stays an error (the variadic rule)
+- **The C:** `fusion_str_recode` matches texts (`memcmp` at each place, pairs in order); the checks while running as
+  now (a replacement ASCII can't hold, a text listed twice)
+- **Tests both ways** (Rule 4b), Strings.md truth table reworked (first wins, text pairs, calls, own function),
+  SYNTAX_REFERENCE examples (syntax_to_encoding, syntax_replace_pairs_held), spec 032, fusion.ebnf (`replace_pair`
+  a char or string either side), showcase, FeatureTree, Builtins core types (CharacterReplace's fields)

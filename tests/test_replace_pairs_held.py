@@ -85,13 +85,13 @@ def test_a_replacement_ascii_cant_hold_is_an_encoding_error():
 def test_a_character_listed_twice_is_an_encoding_error():
     out = run(DISH + "List<CharacterReplace> twice = ['\\u00e8':'e', '\\u00e8':'x']\n"
               + encoding_catch('string s = asciiOnly(dish, twice)'))
-    assert out == ['U+00E8 is listed twice - one replacement for each character']
+    assert out == ['U+00E8 is listed twice - one replacement for each text']
 
 
 def test_a_held_pair_and_a_written_one_for_the_same_character():
     out = run(DISH + "CharacterReplace grave = '\\u00e8':'e'\n"
               + encoding_catch("string s = asciiOnly(dish, grave, '\\u00e8':'x')"))
-    assert out == ['U+00E8 is listed twice - one replacement for each character']
+    assert out == ['U+00E8 is listed twice - one replacement for each text']
 
 
 def test_utf8_takes_any_replacement():
@@ -141,10 +141,9 @@ def test_compile_errors(body, message):
     assert message in errors_of(main(body))
 
 
-def test_a_pair_from_a_call_is_held_first():
-    top = "CharacterReplace function grave()\n    return CharacterReplace('\\u00e8', \"e\")\n\n"
-    source = top + main("string s = asciiOnly(\"x\", grave())")
-    assert 'Hold the pair in a variable first' in errors_of(source)
+def test_a_pair_from_a_call():
+    top = "CharacterReplace function grave()\n    return '\\u00e8':'e'\n\n"
+    assert run(DISH + "print(asciiOnly(dish, grave(), '\\u00e9':'e'))", top) == ['Creme br?lee']
 
 
 def test_a_written_pair_is_still_checked_while_compiling():

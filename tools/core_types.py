@@ -46,8 +46,8 @@ STRUCTS = [
      'An amount in cents (or the currency\'s smallest unit) in 64 bits, its scale, the 3-letter currency and its '
      'symbol - 16 bytes, passed by value, adding two currencies an error', '47.2'),
     ('CharacterReplace', 'fusion_char_replace',
-     'A replacement pair, `\'x\':"y"` (D.303, D.304): the character and the text that replaces it - a text, so one '
-     'character can become two or none', '71.2d'),
+     'A replacement pair, `\'x\':"y"` or `"ab":"c"` (D.303, D.304, D.315): the text to replace and the text that '
+     'replaces it - any text either side; where several match, the first listed wins', '71.2d3'),
     ('Error', 'fusion_error',
      'The error travelling up while `fusion_failed` is set: its code, message, where it happened, the trace of '
      'functions it passed, its kind (a custom error type\'s number) and that type\'s own fields', '26'),
@@ -84,7 +84,7 @@ NOTES = {
     'fusion_decimal': {'value': 'every digit, as a whole number', 'scale': 'how many of them are after the point'},
     'fusion_money': {'value': "the amount in the currency's smallest unit", 'scale': 'digits after the point',
                      'currency': 'the ISO code, ZAR', 'symbol': 'what it prints with, R'},
-    'fusion_char_replace': {'from': 'charToReplace - the character', 'to': 'charReplacing - its replacement'},
+    'fusion_char_replace': {'from': 'textToReplace - the text', 'to': 'textReplacing - its replacement'},
     'fusion_error': {'active': '1 while it is raised', 'code': 'a built-in error\'s number',
                      'message': 'what went wrong', 'where': 'file:line', 'runtime': '1 when the run-time raised it',
                      'trace': 'the functions it passed, innermost first (67.1)',

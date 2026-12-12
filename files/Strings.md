@@ -177,8 +177,14 @@ Each row a test in `tests/test_string_encoding.py`.
 | 12 | a held pair `'æ':"æ"` with ASCII | an EncodingError while running - the replacement must be ASCII |
 | 13 | a held pair and another for the same character | an EncodingError while running - listed twice |
 | 14 | a List of pairs and another pair in the same call | a compile error - a List of pairs goes alone |
-| 15 | a pair from a call, `asciiOnly(s, rule())` | a compile error - hold it in a variable first |
+| 15 | a pair from a call, `asciiOnly(s, rule())` | as a written one, checked while running (71.2d3) |
 | 16 | a List held in an object that is null, no check | a NullError, caught as usual |
+| 17 | `"Crème".toEncoding(Encoding.ASCII, "Crè":"Cre")` | `"Creme"` - any text replaced (71.2d3, D.315) |
+| 18 | `asciiOnly("aeon", "ae":"E", "a":"A")` | `"Eon"` - the first listed wins |
+| 19 | `asciiOnly("aeon", "a":"A", "ae":"E")` | `"Aeon"` - and a warning: `"ae"` never replaced |
+| 20 | `"":"y"` | a compile error written; held, an EncodingError - nothing to replace |
+| 21 | `CharacterReplace[] a`, `s.toEncoding(Encoding.ASCII, a)` | an array as a List - alone in the call |
+| 22 | `clean(s, 'x':'y', p)` - `string function clean(string s, CharacterReplace... rules)` | a function of your own takes them the variadic way |
 
 ## fitsIn, isText - the truth table
 

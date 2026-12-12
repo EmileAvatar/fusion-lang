@@ -1169,3 +1169,73 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE] 69.3 Comment levels (SYN.036, D.284): `--todo` lists level 4 (`// TODO`, a `/* */` line starting TODO,
 		`@todo`) and 5 (`@deprecated`) with file and line, the program and its modules; level 3 (`WHY:`) the Why part
 		of --docs. `'''` stays a block of text (D.283). tests/test_todo.py (5), spec 130 truth table. Coding hints: 43.11
+
+#### 71 String settings - a string's settings on the string itself (user, 2026-12-05; designed 2026-12-11) [DONE 2026-12-12]
+	[DONE] 71.1a One struct for every string (D.293, D.294): `fusion_string` - len, chars, maxBytes, owned and encoding a
+		byte each, the text last - 24 bytes, as before; every string the run-time makes fully set. `[strings] maxLength`
+		and `fixed(n) string` count bytes (D.290) - the messages say bytes; a written text past either a compile error
+	[DONE] 71.1b `name.maxLength` (D.291, D.292): a property in bytes - in the set-up block (`{ maxLength = 50 }`, a
+		list) or later, read back (0 none, 0 takes it away); checked where text lands (written: a compile error;
+		running: a CapacityError, the old text stays) - `s[i] = c` too (and for fixed(n)); never above settings.toml's
+		maxLength (D.294); only a marked local pays; sizes with KB / MB / GB, 1024 based (D.286, D.297);
+		files/Strings.md truth tables, tests/test_string_limits.py
+	[DONE] 71.1c Settings where text is held (D.310, D.311): a class field - its set-up block gives every new object the
+		limit, `c.name.maxLength = 20` one object's, a copy keeps them; a module variable - its set-up block (applied as
+		main starts) or later; a parameter - in its signature `string tag { maxLength = 4 }` (written values; a written
+		argument too long a compile error, else checked as it arrives; --interface / --docs show it); a struct's field has
+		none; a function with a string limit can fail (its callers check); tests/test_string_limits_held.py
+	[DONE] 71.1d A string's size in characters by default (Q.167, D.312-D.314): `default enum SizeUnit { default
+		Characters, Bytes }`, a `unit` byte in the struct (still 24 bytes; `maxBytes` now `maxSize`); `maxLength = 10`
+		10 characters, `unit = SizeUnit.Bytes` for strict sizes (written beside it, applied first; set later, the text
+		rechecked); `name.maxChars` / `name.maxBytes` read only - the most bytes a character takes ASCII 1, UTF-8 4
+		(D.313); `[strings] sizeUnit = "characters"` - its maxLength and `fixed(n) string` count in it, a string's own
+		limit compared with it as bytes; Encoding.UTF32 reserved; a class field's set-up takes `,` as a local's;
+		tests/test_string_size_unit.py
+	[DONE] 71.2 `default enum` (D.295): one value marked default - the value when none is given (a variable, a field, an
+		array slot); null written a compile error, a null test a warning. The built-in `default enum Encoding { ASCII,
+		default UTF8, UTF16 }` (added when used) and `name.encoding` - in the set-up block or later, read back (the
+		project's when none of its own); text it can't hold - stored, set, a character changed - an EncodingError (a
+		TextEncodingError), written a compile error; UTF16 reserved; an ascii project's strings stay ASCII (D.294);
+		tests/test_string_encoding.py, files/Strings.md truth table
+	[DONE] 71.2b A character's size (D.299): `byteSize(encoding)` on a char and a string (the encoding optional - the
+		string's own, else the project's); `toBytes(encoding)` (UTF-16 little-endian, D.306), `toText(bytes, encoding)` /
+		`Bytes.toText`; what an encoding can't hold an EncodingError, going up when not caught
+	[DONE] 71.2c Whole characters only (D.300): `leftBytes(n)`, `charsThatFit(n)` - never half a character
+	[DONE] 71.2d A converter (D.301): `toEncoding(Encoding.ASCII)` (an EncodingError), with replacements written
+		`toEncoding(Encoding.ASCII, 'ë':'e', 'æ':"ae", '™':"")` (one the target can't hold a compile error);
+		`asciiOnly` takes the pairs; each pair the built-in struct CharacterReplace (D.303, D.304)
+	[DONE] 71.2d2 A replacement pair held in a variable or a List and passed to toEncoding / asciiOnly - checked while
+		running, an EncodingError (D.315); a List of pairs alone; a pair from a call held first
+	[DONE] 71.2d3 Replacement pairs reworked (D.315 - Q.170, Q.171): any text replaced (`"--":"-"`), the first listed
+		wins; the parameter `CharacterReplace... pairs` - the variadic rule (one by one, a call too, or one List /
+		array alone); a developer's own function takes them the same way
+	[DONE] 71.2e Checking (D.302): `fitsIn(encoding)` on a char and a string, `isText(encoding)` on bytes
+	[DONE] 71.2f A string in single quotes too (D.305): `'some text'` as `"some text"`; one character a char, two or more a
+		string, `'x'` a string where one is expected; more than one character into a char an error
+	[DONE] 71.3 Extending an enum (D.296): `enum B extends A`, `ownValues()`, `sealed enum`
+	[DONE] 71.4 Enums for a few allowed values (D.289): an example - outside data checked with `values()` / `fromString`
+	[DONE] 71.7 Core types - how each type is built under the hood (user, 2026-12-12): developers see the type classes
+		(`String`, `Money` ...); this section shows the structure behind each core type - its fields, size and why it
+		is built that way - so future developers know how and why; written from the compiler, so a new core struct,
+		enum or error shows up by itself
+		[DONE] 71.7a A section "Core types" in files/Builtins.md (written by tools/builtins_doc.py), each row its fields or
+			values, size, why, and the task that built it:
+			- structs behind a type: string (len, chars, maxBytes, owned, encoding, data - 24 bytes), bytes (the same
+			  struct), decimal (an int128 and its scale), money (value, scale, currency, symbol - 16 bytes),
+			  CharacterReplace (71.2d - planned until built)
+			- types made from C ones: char (4 bytes, 1 in an ascii project), int128 / int256, bool, byte
+			- collections: List<T>, Map<K, V> and a heap array - a pointer to a counted block; a plain array
+			- enums: how an enum is kept (an int; one with fields a const struct per value), and the built-in ones -
+			  Encoding, FusionType, Rounding, Dimension, Storage - each value, the default one marked
+			- interfaces: the built-in ones (Collection, Number ...)
+			- errors: how an error is kept (its kind, message, trace) and the built-in Error tree
+		[DONE] 71.7b The same section in files/tutorial/special/FusionTypes.html, below the types table
+		[DONE] 71.7c Classes and libraries in their own document: files/Library.md and a Library.html page - Fusion's own
+			modules (Fusion.Currency now; later Fusion.Lang and the string library, L3.12) and their classes; the
+			builtins check keeps the three in step
+
+#### 53 Check the Core language (user, 2026-11-07) [DONE 2026-12-12]
+	[DONE] 53.1 Read its design principles - compare with Fusion's (Decisions.md GOL) - files/Research/Languages/Core_lang.md;
+		ideas scheduled: Q.168 (few roles per symbol), Q.169 (breaking changes after 1.0), 39.7 (a library's version)
+	[DONE] 53.2 The name: CoreFusion / FusionCore next to Core - no clash with Core; FusionCore used by other software
+		(Photon's Fusion Core SDK the closest), no language; CoreFusion unused (D.317)

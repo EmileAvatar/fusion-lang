@@ -70,7 +70,8 @@ to their creators.
 
 - **Goose** (Wouter van Oortmerssen) - data stacks, compiling through C; and his earlier **Lobster** - FSMA (R11)
 - **Maia** ([maia-eda.net](https://maia-eda.net/)) - testbench ideas for HIDL (Task 41)
-- **Core** ([core-lang.dev](https://core-lang.dev)) - a language to compare with (Task 53)
+- **Core** ([core-lang.dev](https://core-lang.dev), [code](https://codeberg.org/core-lang/core) - EUPL-1.2, from
+  Dora by dinfuehr, MIT) - its principles compared with Fusion's (Task 53, files/Research/Languages/Core_lang.md)
 - **Rust, Zig, Go, Python, C, C#, Java, VB.NET** - the ideas README's "What Fusion takes from each" lists
 - **w3schools** - the tutorial site's layout; **Compiler Explorer** (godbolt.org) - the idea in R12.6
 

@@ -53,6 +53,8 @@ From 2026-10-31 (user): `Decisions.md` lists every Fusion language feature in on
 (`AREA.NNN [STATUS] ...`) and the latest decision on each subject in one table row.
 - Before designing anything: grep it for the subject; if a proposal goes against an
   ACTIVE decision, tell the user before going further
+- Anything needing the user's approval is asked in `OpenQuestions.md` as a Q.NNN (user, 2026-12-12) - not left as a
+  PROPOSED row waiting
 - Each decision row has a short "why"; Claude may add a row as `PROPOSED` - only the user
   makes it `ACTIVE` (user, 2026-11-07)
 - A question not decided yet goes into `OpenQuestions.md` (`Q.NNN`, with an example code
@@ -281,8 +283,10 @@ When a language feature or spec changes, update every affected file without aski
   personal email on 2026-08-04
 - **Name conflict:** another language is called Fusion (fusion-lang.org). Keep the name
   during development; rename once the language works reliably, before 1.0. Naming candidates
-  (user, 2026-11-01 / 11-07): **CoreFusion**, **FusionCore**, **MaiaFusion** ("Fuse" is taken) -
-  decide only once the self-hosted compiler works 100% with all major features. Check first:
+  (user, 2026-11-01 / 11-07): **CoreFusion**, **FusionCore**, **MaiaFusion** ("Fuse" is taken) - decided at the
+  1.0 release, FusionCore the likely one - the logo a crane lifting C (samples in `Notes/icons examples`, professional
+  ones later), another name if there are legal issues (D.317); no versions until fully self-hosted - that is 0.25, not
+  1.0 (user, 2026-12-12 - D.316, D.319). Check first:
   "Maia" is the maia-eda.net verification language (below); "Core" is core-lang.dev (Task 53)
 - **To check for HIDL (Task 41):** https://maia-eda.net/ - Maia, a small C-like language for
   self-checking HDL testbenches (compiles to a Verilog testbench). Its ideas we could use:

@@ -88,6 +88,7 @@ Strings
    - Bytes in an encoding     'é'.byteSize(Encoding.UTF8) 2; toBytes(Encoding.UTF16), toText
    - Whole characters only    name.leftBytes(8), name.charsThatFit(8) - never half a character
    - A converter              s.toEncoding(Encoding.ASCII, 'ë':'e', 'æ':"ae") - CharacterReplace pairs; asciiOnly takes them
+   - Replacement pairs, any text [built]  "--":"-", the first listed wins; CharacterReplace... pairs (D.315, 71.2d3)
    - Checking an encoding     s.fitsIn(Encoding.ASCII), data.isText(Encoding.UTF16) - true or false
    - Either quotes            'some text' as "some text"; one character a char, 'x' a string where one is expected
 
@@ -223,6 +224,7 @@ Syntax
    - #Region, doc comments [built]   /** */ with @param / @return, --docs; #Region any case (69.2, D.281, D.282)
    - Comment levels [built]          --docs and --todo sort them (69.3, D.284); ''' a text block, not a comment (D.283)
    - Coding hints [planned]          an editor suggests simpler structure - fusionlib.IDE (SYN.051)
+   - Symbol roles [planned]          every symbol's roles in one table, a new role approved first (SYN.052, 53.3)
    - Semicolons, other languages' syntax [design]
    - Minimum name length [built]     in strict mode ([source] minNameLength)
    - Null checks forced [built]      in strict mode: `.` on a maybe-null object unchecked an error (70.5)

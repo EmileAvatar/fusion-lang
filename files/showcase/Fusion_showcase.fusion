@@ -239,6 +239,8 @@ void function strings() {
     // [built] Pairs held in a variable or a List - checked while running (71.2d2, D.315)
     List<CharacterReplace> french = ['\u00e8':'e', '\u00e9':'e']
     string plainer = title.toEncoding(Encoding.ASCII, french)
+    // [built] Any text replaced, the first listed wins; CharacterReplace... pairs (71.2d3, D.315)
+    string dashes = "a--b".toEncoding(Encoding.ASCII, "--":"-")
     // [built] Checking - a question, never an error (71.2e, D.302)
     bool plain = title.fitsIn(Encoding.ASCII)
     bool isUtf16 = wire.isText(Encoding.UTF16)

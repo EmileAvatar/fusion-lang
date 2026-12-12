@@ -1,0 +1,12 @@
+string function clean(string s, CharacterReplace... rules)
+    return asciiOnly(s, rules)
+
+CharacterReplace function dash()
+    return "--":"-"
+
+void function main()
+    print("a--b---c".toEncoding(Encoding.ASCII, "--":"-"))  // a-b--c - any text, not only a character
+    print(asciiOnly("aeon ae", "ae":"E", "a":"A"))         // Eon E - the first listed wins
+    print(asciiOnly("aeon ae", "a":"A", "ae":"E"))         // Aeon Ae - a warning: "ae" never replaced
+    print(clean("caf\u00e9 cr\u00e8me", '\u00e9':'e', '\u00e8':'e'))   // cafe creme
+    print(asciiOnly("x--y", dash()))                        // x-y - a pair from a call

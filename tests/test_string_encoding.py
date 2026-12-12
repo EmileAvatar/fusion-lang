@@ -343,8 +343,6 @@ def test_ascii_only_takes_the_pairs(call, out):
     ("string a = \"x\".toEncoding(Encoding.ASCII, 'a':\"b\", 'a':\"c\")", "'a' is listed twice"),
     ('string a = "x".toEncoding(Encoding.UTF16)', 'UTF16 is reserved'),
     ("string a = asciiOnly(\"x\", '\\u00e9', 'a':\"b\")", "asciiOnly's character for the rest must be ASCII"),
-    ("string t = \"q\"\nstring a = \"x\".toEncoding(Encoding.ASCII, CharacterReplace('a', t))",
-     "A replacement pair is 'x':'y'"),
     ("string a = \"x\".toEncoding('a':\"b\")", 'toEncoding takes the Encoding first'),
     ('string a = "x".toEncoding(5)', "Argument 2 to 'toEncoding': an Encoding"),
 ])
@@ -360,7 +358,8 @@ def test_a_pair_that_does_not_parse(body):
 
 
 def test_character_replace_is_a_struct_like_any_other():
-    assert run('CharacterReplace p = CharacterReplace(\'\\u00e6\', "ae")\nprint("{p.charReplacing}")') == ['ae']
+    assert run('CharacterReplace p = CharacterReplace(\'\\u00e6\', "ae")\nprint("{p.textToReplace}{p.textReplacing}")') \
+        == ['\u00e6ae']
 
 
 # ---- checking: fitsIn / isText(encoding) (71.2e, D.302) ----

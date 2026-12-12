@@ -965,26 +965,35 @@ static inline fusion_string fusion_str_trimEnd(fusion_string s) {
     return fusion_str_make(s.data, end);
 }
 
-// toEncoding / asciiOnly with replacement pairs (71.2d, D.301): each listed character replaced by its text, then a
-// character the target can't hold - the `rest` character (asciiOnly), else an EncodingError; nothing dropped silently
-typedef struct { fusion_char from; fusion_string to; } fusion_char_replace;
+// toEncoding / asciiOnly with replacement pairs (71.2d, D.301; 71.2d3, D.315): at each place the pairs are tried in
+// the order given - the first whose text is there wins; then a character the target can't hold - the `rest`
+// character (asciiOnly), else an EncodingError; nothing dropped silently
+typedef struct { fusion_string from; fusion_string to; } fusion_char_replace;
+static inline void fusion_pair_fail(const char* where, const char* what, fusion_string t) {
+    if (t.chars == 1) fusion_fail(FUSION_KIND_EncodingError, where, "U+%04X %s", (unsigned)fusion_utf8_decode(t.data), what);
+    else fusion_fail(FUSION_KIND_EncodingError, where, "\"%.*s\" %s", t.len, t.data, what);
+}
 static inline fusion_string fusion_str_recode(fusion_string s, int e, const fusion_char_replace* pairs, int n,
                                              int rest, const char* where) {
     if (e == 2) { fusion_fail(FUSION_KIND_EncodingError, where, "UTF16 is reserved - a string is UTF8 or ASCII for now"); return FUSION_STR(""); }
     for (int k = 0; k < n; k++) {      // pairs held in a variable or a List are checked here (71.2d2)
-        if (e == 0 && pairs[k].to.chars != pairs[k].to.len) { fusion_fail(FUSION_KIND_EncodingError, where, "U+%04X is replaced with text ASCII can't hold - the replacement must be ASCII", (unsigned)pairs[k].from); return FUSION_STR(""); }
+        if (pairs[k].from.len == 0) { fusion_fail(FUSION_KIND_EncodingError, where, "a replacement pair's first text is empty - nothing to replace"); return FUSION_STR(""); }
+        if (e == 0 && pairs[k].to.chars != pairs[k].to.len) { fusion_pair_fail(where, "is replaced with text ASCII can't hold - the replacement must be ASCII", pairs[k].from); return FUSION_STR(""); }
         for (int j = 0; j < k; j++)
-            if (pairs[j].from == pairs[k].from) { fusion_fail(FUSION_KIND_EncodingError, where, "U+%04X is listed twice - one replacement for each character", (unsigned)pairs[k].from); return FUSION_STR(""); }
+            if (pairs[j].from.len == pairs[k].from.len && memcmp(pairs[j].from.data, pairs[k].from.data, (size_t)pairs[k].from.len) == 0) { fusion_pair_fail(where, "is listed twice - one replacement for each text", pairs[k].from); return FUSION_STR(""); }
     }
-    int cap = s.len * 4 + 1;
-    for (int k = 0; k < n; k++) cap += pairs[k].to.len * s.chars;
+    long long most = 4;                 // the most bytes one place gives: a character, or the longest replacement
+    for (int k = 0; k < n; k++) if (pairs[k].to.len > most) most = pairs[k].to.len;
+    int cap = fusion_checked_size(most * s.chars + 1, "toEncoding", where);
+    if (cap < 0) return FUSION_STR("");
     char* out = (char*)fusion_alloc((size_t)cap);
     int len = 0;
-    for (int i = 0; i < s.len; i += fusion_utf8_size((unsigned char)s.data[i])) {
-        uint32_t c = fusion_utf8_decode(s.data + i);
+    for (int i = 0; i < s.len; ) {
         int k = 0;
-        while (k < n && (uint32_t)pairs[k].from != c) k++;
-        if (k < n) { memcpy(out + len, pairs[k].to.data, (size_t)pairs[k].to.len); len += pairs[k].to.len; continue; }
+        while (k < n && !(pairs[k].from.len <= s.len - i && memcmp(s.data + i, pairs[k].from.data, (size_t)pairs[k].from.len) == 0)) k++;
+        if (k < n) { memcpy(out + len, pairs[k].to.data, (size_t)pairs[k].to.len); len += pairs[k].to.len; i += pairs[k].from.len; continue; }
+        uint32_t c = fusion_utf8_decode(s.data + i);
+        int step = fusion_utf8_size((unsigned char)s.data[i]);
         if (e == 0 && c > 0x7F) {
             if (rest < 0) {
                 fusion_dealloc(out);
@@ -992,10 +1001,10 @@ static inline fusion_string fusion_str_recode(fusion_string s, int e, const fusi
                 return FUSION_STR("");
             }
             out[len++] = (char)rest;
+            i += step;
             continue;
         }
-        int step = fusion_utf8_size((unsigned char)s.data[i]);
-        memcpy(out + len, s.data + i, (size_t)step); len += step;
+        memcpy(out + len, s.data + i, (size_t)step); len += step; i += step;
     }
     return fusion_str_take(out, len);
 }

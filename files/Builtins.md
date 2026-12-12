@@ -291,14 +291,14 @@ typedef struct {
 } fusion_money;
 ```
 
-**CharacterReplace** - `fusion_char_replace`, 32 bytes (Task 71.2d)
+**CharacterReplace** - `fusion_char_replace`, 48 bytes (Task 71.2d3)
 
-A replacement pair, `'x':"y"` (D.303, D.304): the character and the text that replaces it - a text, so one character can become two or none
+A replacement pair, `'x':"y"` or `"ab":"c"` (D.303, D.304, D.315): the text to replace and the text that replaces it - any text either side; where several match, the first listed wins
 
 ```c
 typedef struct {
-    fusion_char    from;  // charToReplace - the character
-    fusion_string  to;    // charReplacing - its replacement
+    fusion_string  from;  // textToReplace - the text
+    fusion_string  to;    // textReplacing - its replacement
 } fusion_char_replace;
 ```
 

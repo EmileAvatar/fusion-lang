@@ -605,20 +605,28 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 name=name_token.value,
                 value=self.parse_expression()
             )
-        if self.check(TokenType.CHAR_LIT) and self.peek(1).type == TokenType.COLON:
+        if self._pair_next():
             return self._replace_pair()
         return self.parse_expression()
 
+    def _pair_next(self) -> bool:
+        """`'x':` or `"ab":` - a replacement pair starts here (71.2d, 71.2d3)."""
+        return self.peek().type in (TokenType.CHAR_LIT, TokenType.STRING_LIT) and self.peek(1).type == TokenType.COLON
+
     def _value_or_pair(self) -> ASTNode:
         """A value - or a replacement pair `'x':'y'` (71.2d2): a variable's value, a List's element."""
-        if self.check(TokenType.CHAR_LIT) and self.peek(1).type == TokenType.COLON:
+        if self._pair_next():
             return self._replace_pair()
         return self.parse_expression()
 
     def _replace_pair(self) -> ASTNode:
-        """`'x':'y'`, `'x':"yz"` or `'x':""` - a replacement pair (71.2d, D.301, D.303): made as
-        `CharacterReplace('x', "y")`, the built-in struct; the replacement always a string (D.304)."""
+        """`'x':'y'`, `'x':"yz"`, `'x':""` or `"ab":"c"` - a replacement pair (71.2d, D.301, D.303; any text 71.2d3,
+        D.315): made as `CharacterReplace("x", "y")`, the built-in struct; both sides strings."""
         left = self.parse_primary()
+        if not isinstance(left, LiteralExpr):
+            raise ParserError(self.previous(), "A text to replace in a pair is plain text - no {...} in it")
+        if left.type_hint == 'char':
+            left = LiteralExpr(location=left.location, value=left.value, type_hint='string')
         self.advance()                                    # :
         token = self.peek()
         if token.type not in (TokenType.CHAR_LIT, TokenType.STRING_LIT):
@@ -1458,7 +1466,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
 
         # Check for assignment: expr = value
         if self.match(TokenType.ASSIGN):
-            value = self.parse_expression()
+            value = self._value_or_pair()              # `g = 'x':'y'` (71.2d3)
             self.reject_compare_with_single_equals()   # Task 27.2
             self._reject_step_inside()
             self.consume_statement_terminator()
@@ -1839,7 +1847,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             raise ParserError(self.peek(), "readonly goes in the signature, not the return - "
                                            "`readonly Engine function getEngine()` (D.110)")
         if not self.check(TokenType.NEWLINE) and not self.is_block_end():
-            value = self.parse_expression()
+            value = self._value_or_pair()              # `return 'x':'y'` - a CharacterReplace (71.2d3)
             self.reject_compare_with_single_equals()   # Task 27.2
 
         self.consume_statement_terminator()

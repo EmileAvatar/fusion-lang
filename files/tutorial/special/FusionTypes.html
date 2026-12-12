@@ -348,11 +348,11 @@
     char     currency[3];  // the ISO code, ZAR
     char     symbol[4];    // what it prints with, R
 } fusion_money;</pre>
-  <p><b>CharacterReplace</b> - <code>fusion_char_replace</code>, 32 bytes (Task 71.2d)</p>
-  <p>A replacement pair, <code>'x':"y"</code> (D.303, D.304): the character and the text that replaces it - a text, so one character can become two or none</p>
+  <p><b>CharacterReplace</b> - <code>fusion_char_replace</code>, 48 bytes (Task 71.2d3)</p>
+  <p>A replacement pair, <code>'x':"y"</code> or <code>"ab":"c"</code> (D.303, D.304, D.315): the text to replace and the text that replaces it - any text either side; where several match, the first listed wins</p>
   <pre class="c">typedef struct {
-    fusion_char    from;  // charToReplace - the character
-    fusion_string  to;    // charReplacing - its replacement
+    fusion_string  from;  // textToReplace - the text
+    fusion_string  to;    // textReplacing - its replacement
 } fusion_char_replace;</pre>
   <p><b>Error</b> - <code>fusion_error</code>, 104 bytes (Task 26)</p>
   <p>The error travelling up while <code>fusion_failed</code> is set: its code, message, where it happened, the trace of functions it passed, its kind (a custom error type's number) and that type's own fields</p>
