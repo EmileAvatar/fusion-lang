@@ -210,7 +210,7 @@ it in the same session when a file is added, moved or removed (user, 2026-11-08)
 `files/SYNTAX_REFERENCE.md`, `files/fusion-language-spec.md` (grep it).
 
 Folders (user, 2026-11-07): the root keeps only `CLAUDE.md`, `README.md`, `Main.md`, `Decisions.md`,
-`OpenQuestions.md`, `FeatureTree.md`, `LICENSE` and `NOTICE` (Apache-2.0, user 2026-12-13), `main.py`, `check.py`, `pytest.ini` (pytest finds it only there) and `.gitignore`; every other
+`OpenQuestions.md`, `FeatureTree.md`, `LICENSE`, `NOTICE` (Apache-2.0) and `Credits.md` (user 2026-12-13), `main.py`, `check.py`, `pytest.ini` (pytest finds it only there) and `.gitignore`; every other
 document and file goes in `files/` (old debug scripts: `debug/`); tests in `tests/`; no
 `docs/` folder until the compiler goes live. `Notes/` is for
 our internal discussion (reviews, sources); `files/` is for developers who need to understand
@@ -242,7 +242,7 @@ When a language feature or spec changes, update every affected file without aski
 | A project setting added or changed (`settings.toml` / `.yaml` / `.json` / `.ini`) | **Once the feature is built** (not before): `files/fusionSettings.xml` (the master template - its type, values, default, description, task), `src/config/project_config.py`, spec "Project Configuration", `files/SYNTAX_REFERENCE.md` settings section - `tests/test_settings_formats.py` checks template and compiler agree |
 | A task done (any new, changed or newly decided setting) | `files/showcase/fusion.toml` - a sample showing every setting a finished Fusion will have (the full list: `files/fusionSettings.xml`), tagged [built] / [designed] / [idea] / [rejected] (user, 2026-10-28) |
 | A source file added, renamed or given a new job | that folder's `CLAUDE.md` (one line per file) |
-| Someone else's work added or used - a paper, article, video transcript, picture, library (user, 2026-12-06) | `files/Credits.md` - its authors, link and licence; a paper kept in full only when its licence allows |
+| Someone else's work added or used - a paper, article, video transcript, picture, library (user, 2026-12-06) | `Credits.md` (root, user 2026-12-13) - its authors, link and licence; a paper kept in full only when its licence allows |
 
 ---
 

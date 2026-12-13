@@ -23,6 +23,7 @@ what is being worked on -> [files/FEATURES.md](files/FEATURES.md) and [files/tas
 | [README.md](README.md) | Fusion's goals - never its status |
 | [LICENSE](LICENSE) | The licence: Apache License 2.0 (the user, 2026-12-13) |
 | [NOTICE](NOTICE) | The copyright notice that goes with the Apache licence |
+| [Credits.md](Credits.md) | Credits: the papers kept in full and their licences, articles and videos used, inspirations, tools and libraries, AI assistance |
 | [CLAUDE.md](CLAUDE.md) | Rules and how to run things (loaded every session) |
 | [Main.md](Main.md) | This map |
 | [Decisions.md](Decisions.md) | Every feature in one line (`AREA.NNN [STATUS]`) and every decision with its why (`D.NNN`) |
@@ -85,7 +86,6 @@ what is being worked on -> [files/FEATURES.md](files/FEATURES.md) and [files/tas
 | [files/Research/Memory/FSMA/FSMA.md](files/Research/Memory/FSMA/FSMA.md) | FSMA, the Fusion Structured Memory Architecture: the abstract of every rule and setting, all proposals (Research R11) |
 | [files/Research/Memory/FSMA/Papers/Reading_List.md](files/Research/Memory/FSMA/Papers/Reading_List.md) | FSMA's research papers: a reading list of ten (arenas, regions, Verona, OCaml modes, GPU memory) with a reading order; two in full - When_Lifetimes_Liberate_OOPSLA2026.pdf, Spegion_ECOOP2025.pdf (Research R11.14) |
 | [files/Research/Strings/Google_string_types.md](files/Research/Strings/Google_string_types.md) | A configurable string type (Google AI): encodings, header widths, presets, pooling, syntax options, edge cases - for Task 71 |
-| [files/Credits.md](files/Credits.md) | Credits: the papers kept in full and their licences, articles and videos used, inspirations, tools and libraries, AI assistance |
 | [files/Research/Memory/FSMA/MemoryAllocation.md](files/Research/Memory/FSMA/MemoryAllocation.md) / [MemoryAllocationNew.md](files/Research/Memory/FSMA/MemoryAllocationNew.md) | A primer on memory models (stack, heap, GC, counting, ownership, arenas, pools) / the first FSMA sketch: Data Stacks A, B, C (Research R11) |
 | [files/Research/Memory/FSMA/MemoryTiers_Gemini.md](files/Research/Memory/FSMA/MemoryTiers_Gemini.md) | Gemini: memory management across languages (one heap, arenas, managed runtimes, game-engine storage) and by machine size - low / standard / high memory settings (Research R11.8) |
 | [files/Research/Memory/FSMA/Gemini_FSMA_Review.md](files/Research/Memory/FSMA/Gemini_FSMA_Review.md) | Gemini's FSMA review: rules R1-R3, service-owned stacks, a C bump allocator - what is taken in FSMA.md section 6 (Research R11) |

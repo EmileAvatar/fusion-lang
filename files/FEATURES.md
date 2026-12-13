@@ -321,7 +321,7 @@ then each point is decided and solved completely. One line per section and per l
 		offsets (10), benchmarks (11), 35 questions (12), an order to research in (14 - arrays first, concurrent
 		allocation last), a machine-readable catalogue (13.1). Its main point agrees with R11.9: the Data Stack kinds
 		are examples - settings decide what a Data Stack does, not one fixed kind per structure. Also: B-Tree slides
-		for the user (DataStructures/B-Trees_slides.pdf - git-ignored, the link in files/Credits.md)
+		for the user (DataStructures/B-Trees_slides.pdf - git-ignored, the link in Credits.md)
 	[ ] R11.17 Footprint (R4.7, G1): Goose reserves about 24.5 GiB of virtual memory, its resident memory isn't given back
 		after a stack is reset, and it scales less well across workers - FSMA's Data Stacks keep each in check (measured)
 	[ ] R11.18 Compact layouts (R4.7, G7): each enum variant stored at its own size; 1- to 4-byte relative references;

@@ -2,6 +2,9 @@
 
 # Fusion Programming Language 🏗️
 
+Fusion builds on the work of many people - papers, articles, videos, languages and tools: see
+[Credits](Credits.md). Licensed under the Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+
 **Contents**
 
 - [1. Introduction](#1-introduction)
@@ -569,7 +572,7 @@ Want to contribute? See [Contributing](#contributing) above!
 - **Development methodology**: Test-Driven Development (TDD), PLAN FIRST approach
 - **Community**: open-source contributors and the broader programming language community
 - **Everyone whose work Fusion builds on** - papers, articles, videos, tools - with their licences:
-  [files/Credits.md](files/Credits.md)
+  [Credits.md](Credits.md)
 
 ### Links
 
