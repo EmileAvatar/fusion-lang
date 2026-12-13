@@ -128,6 +128,29 @@ Built (32.2d): a class field's value may be any expression - each constructor se
 and runs its block first, in field order, before its own body (once, also when it hands over
 with `this(...)`). Changing another variable in the block is a compile error.
 
+**Builder blocks (72.2, D.329 - built):** inside a form B block, or `with obj { }` on an object that exists, the
+object's own fields and methods are used without its name. Each row is a test (tests/test_builder_blocks.py):
+
+| # | Name in the block | Found on the object | Found outside | Result |
+|---|---|---|---|---|
+| 1 | `title("x")` | a method | no | `p.title("x")` |
+| 2 | `speed = 4` | a field | no | `p.speed = 4` |
+| 3 | `print("x")` | no | a function | the outside one, as before |
+| 4 | `title("x")` | a method | a function `title` | compile error naming both |
+| 5 | `speed = 4` | a field | a local `speed` | compile error naming both |
+| 6 | `total = 0` | no | a local `total` | error - the block changes only its own object |
+| 7 | `int n = 3` | - | - | the block's own variable |
+| 8 | `p.title("x")` | written in full | - | as written |
+| 9 | `with q { title("x") }` | a method of q's class | no | `q.title("x")` - q a local, a parameter, a field or `this` |
+| 10 | `with q { }`, q null | - | - | a NullError at the first call, a catch handles it |
+| 11 | `if q is not null` first | - | - | skipped when null |
+| 12 | `let p = Page() { title("x") }` | a method | no | the class from the constructor - `p.title("x")` |
+| 13 | `Page p = page { }` | - | - | `page()` - a function with no parameters is called |
+| 14 | `section("A") { para("x") }` | - | - | builds the object section(...) returns; a struct result an error |
+
+The class's parents' members count as its own. A method's own class members count as outside names - except in
+`with this`, the same object. Lambdas in the block keep their names as written.
+
 **Not the builder pattern:** form B sets up one variable right where it is made. A builder (a
 separate object that collects settings, then `build()` makes the result) is a different idea,
 noted for later (files/FEATURES.md Later).

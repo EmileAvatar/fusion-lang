@@ -65,7 +65,7 @@ nullBecomesEmpty = false
 assignment = "copy"
 # [rejected] A "mutable" switch - a string variable can always be changed in place (s[i] = c,
 # Task 29.1); a const string is fixed (29.2)
-# [designed] Identical text stored once (Task 29.4 - postponed to Task 38)
+# [designed] Identical text stored once (Task 38.6)
 pooling = false
 # [designed] string b = a: "copy" (a value, as an int) or "move" (owned as a List is; byVal copies) - for
 # restricted memory or strict ownership (D.244, Task 29.7)
@@ -252,6 +252,15 @@ warnRouted = false
 # [designed] A thread busy when its group's scope ends finishes its task first, taking no new one -
 # the name is open (D.263, 42.45)
 scopeEnd = "finishTask"
+# [designed] A service call or await with no timeout gets this, with a warning naming it (D.327)
+defaultTimeout = "10min"
+# [designed] The async function form allowed; false - async only at a call (D.326)
+asyncFunctions = true
+
+[dsl]
+# [designed] DSL modules that run anything while compiling (a checker, a grammar) - each listed,
+# comptime limits, a trusted library (D.332, Task 72)
+allowed = []
 
 [resources]
 # [designed] A local file, database, socket or lock closed at the end of its scope, or earlier by

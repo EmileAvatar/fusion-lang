@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-12
+Updated: 2026-12-13
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -137,6 +137,7 @@ Classes
    - Default / ToString       implements Default (never null), implements ToString
    - Copying rules            nocopy / noshare fields, Cloneable
    - Leak warning             a warning for each circle of classes that could leak
+   - Builder blocks           page { title("x") } - the object's names without its name; with obj { }; nested (72.2)
 
 Modules
    - import                   a folder = a module; module variables and constants
@@ -187,6 +188,7 @@ Core goals
 
 Concurrency (Task 42) - nothing built yet
    - service keyword [planned]       one owner, one writer, readers in parallel
+   - async / await [design]          a service on one variable; await waits there; a 10min default timeout, warned (D.326)
    - Temporary + group services [planned]   made by the compiler when threads share resources
    - Service interface [planned]     BasicService, SharedService, FileService, DatabaseService, HotPathService
    - send / sync checks [planned]    at the thread boundary
@@ -237,6 +239,7 @@ Types
    - Autoboxing [design]             (42).toString()
    - bit type [design]
    - Built-in methods through internal interfaces [design]
+   - Units of measure [planned]      double<m> - units as enums extended (Distances, Times, Sizes), checked while compiling (L8.12)
 
 Strings
    - Raw / multi-line strings, {value:pattern} [design]
@@ -258,6 +261,7 @@ Functions & errors
    - extern "C" [design]             call a C function by declaring it
    - Stack traces [built]            err.trace - every error carries one, repeats folded ([errors] stackTraces, maxTraceLines)
    - More error types [postponed]    Network, Timeout, Parse, ... with each feature
+   - Design by contract [planned]    requires / ensures / invariant - debug builds only, like assert (L5.11)
 
 Classes
    - Builder pattern [postponed]
@@ -286,7 +290,11 @@ Settings & tooling
    - Core modules [planned]          Time, Data formats, Currency (Task 43)
    - Language server [planned]       errors as you type, go to definition (Task 36.5); a .fusion file icon
    - LLVM backend, IR layer [planned]   (Task 40); HIDL for hardware (Task 41)
-   - Enforce [safety] / [backend] [planned]
+   - --settings / --diff [planned]   every setting in force and where from; only those changed (31.7)
+   - Precepts, domain profiles [planned]   settings files (toml / json) - C, Java, Python ...; financial, embedded (Task 54)
+   - DSLs [design]                   six levels; a DSL package `import dsl com.org.Name` - its own words, sugar, builder
+                                     blocks, checked text, a grammar; used as Fusion's own (Task 72, D.328-D.332)
+   - Requirements toolchain [idea]   a tool, not the language - fusionlib.IDE / DocWiki (D.324)
    - Errors for tools / AI [built]      file:line:col: error: ..., fix: hints; --errors json
    - blockStyles, build mode, lineEnding [design]
    - [project] name, version, main [built]  the exe's name; --version; python main.py alone builds main (70.3)

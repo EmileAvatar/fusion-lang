@@ -24,6 +24,7 @@ from src.parser.ast_nodes import (
 from .errors import SemanticError
 from .statics import _root, _walk
 from .string_limits import string_settings_in_setup
+from .builder_blocks import Builders, _outside, bind_declaration, bind_with, expand_nested
 
 
 def _declared(node) -> Set[str]:
@@ -62,6 +63,7 @@ def _check_changes(block: BlockStmt, own: str, known: Set[str], elsewhere: str) 
 def expand_setup_blocks(program) -> List[SemanticError]:
     errors: List[SemanticError] = []
     functions, seen = [], set()
+    builders = Builders(program)           # builder blocks (72.2, D.329)
     for d in program.declarations:
         for f in ([d] if isinstance(d, FunctionDecl) else
                   d.methods + d.static_methods if isinstance(d, StructDecl) else []):
@@ -79,12 +81,18 @@ def expand_setup_blocks(program) -> List[SemanticError]:
             continue
         known = {p.name for p in function.parameters} | _declared(function.body)
 
-        def visit(node, known=known):
+        def visit(node, known=known, function=function):
             if isinstance(node, BlockStmt):
                 statements = []
                 for s in node.statements:
                     statements.append(s)
+                    if isinstance(s, BlockStmt) and getattr(s, 'with_object', None) is not None \
+                            and not getattr(s, 'with_bound', False):
+                        s.with_bound = True                      # `with obj { }` (72.2c)
+                        bind_with(s, function, builders, errors)
+                        errors.extend(_check_changes(s, s.with_object.name, known, "after the block"))
                     if isinstance(s, VarDeclStmt) and s.setup is not None:
+                        bind_declaration(s, function, builders, errors)   # bare names are the object's (72.2a)
                         string_settings_in_setup(s)     # { maxLength = 50 } - name.maxLength (71.1b)
                         errors.extend(_check_changes(s.setup, s.name, known,
                                                      "after the block"))
@@ -97,6 +105,7 @@ def expand_setup_blocks(program) -> List[SemanticError]:
             return node
         visit(function.body)
         _walk([function.body], visit)
+        expand_nested(function.body, None, None, builders, _outside(function, builders), errors)   # 72.2e
     return errors
 
 

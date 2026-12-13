@@ -173,7 +173,7 @@ Description: Comprehensive overview of Fusion's capabilities and design decision
   (Task 42, `files/Service.md`); `send` moves data to another thread; locks only as a last resort
 * **Services first** ([100 Concurrency](100-Concurrency.md)); mutex and the other locks for other
   languages - off by default, inside `unsafe`, unlocked at the end of their scope (D.125, D.133)
-* **Async/Await**: both forms - `async` at a call, and `async function` + `await` (D.127 proposed)
+* **Async/Await**: a service on one variable - `async` at a call or on a function, `await` waits for it, with a timeout; no colouring (D.326)
 * **Interrupts**: only from the OS, passed down to every thread; checked after a loop pass or by the
   service's handler (D.132 proposed)
 

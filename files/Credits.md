@@ -37,6 +37,8 @@ Linked, not copied. Each one's authors and links are in the file named.
   regions with generational GC, GPU memory, huge pages): `files/Research/Memory/FSMA/Papers/Reading_List.md`
 - **Microsoft - "We Need a Safer Systems Programming Language"** (2019); **Google - Android memory safety** (2024);
   **CISA - memory safety recommendations** (2023): `files/Research/Security/Fusion_security_architecture.md`
+- **Martin Fowler - "Introduction to Domain Specific Languages"** (JAOO 2006, InfoQ), his DSL guide and "Language
+  Workbenches" (martinfowler.com): `files/Research/Languages/ChatGPT_features_and_domains.md`
 - **B-Trees** (slides on SlideServe, author not named): https://www.slideserve.com/hedva/b-trees-powerpoint-ppt-presentation -
   a copy kept for the user only, not in the repository (its licence is unknown) - R11.16
 - **Small C compilers and compiler tools** - chibicc and 8cc (Rui Ueyama), TinyCC (Fabrice Bellard and contributors),

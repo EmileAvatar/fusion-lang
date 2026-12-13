@@ -98,10 +98,9 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | Task | Title | Phase | Status |
 |---|---|---|---|
 | [R](#research) | Research - files to study in full before a task starts | - | open |
-| [55](#task-55) | Review the ChatGPT notes: features, domains, DSLs | 2 | open |
 | [71](#task-71) | String settings - the postponed parts: text past 2 GB in pieces, extending string | 2 | postponed |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
-| [31](#task-31) | Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) | 2 | postponed |
+| [31](#task-31) | Settings file formats - the rest: `--settings` / `--diff` (31.1-31.4 done 2026-10-28: task/featuresArchive.md) | 2 | open |
 | [35](#task-35) | Self-hosting phase 2 - fully independent | 2 | open |
 | [36](#task-36) | Editor support: syntax highlighting for code editors and IDEs | 3 | open |
 | [37](#task-37) | Deferred decisions (rest of 15 - user: after self-hosting, some become own sub-tasks) | 3 | open |
@@ -111,6 +110,7 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [41](#task-41) | HIDL - hardware interface definition language | 3 | open |
 | [42](#task-42) | Concurrency: services and threads | 3 | open |
 | [43](#task-43) | Core modules design (fusionlib) | 3 | open |
+| [72](#task-72) | DSLs: internal, external and a developer's own | 3 | open |
 | [49](#task-49) | Multi-language support: `Lang.<language>.Fusion` modules | 3 | postponed to 35 |
 | [54](#task-54) | Precepts: a project that behaves like C, Java, Python, Rust | 3 | postponed to 35 |
 | [60](#task-60) | Script libraries: Lua, JavaScript, a Fusion interpreter, the compiler as a library | 3 | postponed to 35 |
@@ -174,39 +174,6 @@ then each point is decided and solved completely. One line per section and per l
 		the design, or the wording
 	[ ] R2.8 README's "what Fusion takes from each language" (user, 2026-12-01) - checked against Decisions.md as the
 		languages are researched (R4, R9.5, R11.11), the user to advise on changes
-
-#### R3 Services: atomicity explained, and a second review's gaps - for Task 42 (42.00), decided in Task 59.6 [DONE 2026-12-06 - D.261-D.266, built with 42.45] [index](#index)
-	Files: [files/Research/Services/Fusion_Concurrency_Atomicity_and_Group_Services.md](Research/Services/Fusion_Concurrency_Atomicity_and_Group_Services.md)
-	(ChatGPT: why the CPU can pause a thread mid-check, locks vs a service's `run`; corrected to Service.md 2026-11-17) and
-	[files/Research/Services/Service_Review_Notes.md](Research/Services/Service_Review_Notes.md) (a second Claude review; its Part 1 is done)
-	[DONE 2026-12-06 - Task 59, 42.45] R3.1 Rollback by "the opposite operation" fails for `x = x * 2` or a plain assignment - snapshot the members at the start of `run`, restore on failure (group rule 7)
-	[DONE 2026-12-06 - Task 59, 42.45] R3.2 A timed-out request may still run - the caller can't tell if it happened: a request id, or its final state (done / failed / timed out / cancelled)
-	[DONE 2026-12-06 - Task 59, 42.45] R3.3 A group released while child threads still use it - children finish before the scope ends, or release waits for the queue
-	[DONE 2026-12-06 - Task 59, 42.45] R3.4 Self-deadlock: a request calling its own service, or sending to itself with WAIT and a full mailbox - a compile-time check and a rule
-	[DONE 2026-12-06 - Task 59, 42.45] R3.5 The compiler's own groups (S7) against a developer's group for the same variable - an error "extend your group"
-	[DONE 2026-12-06 - Task 59, 42.45] R3.6 Hidden cost: `person.name` quietly becomes a queued request that can block - a warning, or a mark in the editor
-	[DONE 2026-12-06 - Task 59, 42.45] R3.7 `Scheduler`, `Priority` and `Rule` all affect order - a worked example in Service.md
-	[DONE 2026-12-06 - Task 59, 42.45] R3.8 Service.md tidy-ups: `Readers` missing from the settings tables; the default `Timeout` of a plain service vs `missingTimeout = "error"`;
-		AUTO switching SHARED to SINGLE while running; `max_unit` / `file_lock` in the text vs camelCase in settings.toml
-	Gemini's review (2026-11-24): [files/Research/Services/Gemini_Service_Review.md](Research/Services/Gemini_Service_Review.md) - its edge
-	case 1 answers R3.4 (plus cycles across several services: A -> B -> A), 4 answers R3.2 (PENDING, then CLAIMED or CANCELLED), 5 answers R3.3
-	[DONE 2026-12-06 - Task 59, 42.45] R3.9 What a `run` block may capture from the caller: a copy, a move or another service - a borrowed changeable local an error (S6)
-	[DONE 2026-12-06 - Task 59, 42.45] R3.10 A `[blocking]` mark (I/O, sleep), carried through calls: AUTO gives such a service its own worker; SHARED a warning
-	[DONE 2026-12-06 - Task 59, 42.45] R3.11 The lowering tiers 0-4 (plain, atomic, shared pool, own worker, hot path) against Service.md rule 2
-
-#### R4 Rust and Zig: the points for Fusion, and `comptime` (user, 2026-11-17) - reviewed in Task 59 [ ] [index](#index)
-	File: [files/Research/RustZig/Points.md](Research/RustZig/Points.md) - Claude's list from two YouTube transcripts and a ChatGPT comparison (same folder);
-	each point marked have / take / discuss / skip - to go through together
-	[DONE 2026-12-06 - 59.1] R4.1 From "Why I Don't Like Rust": R1-R11 (section 1) - to take: every type can be written (R3); a `const` array never on the stack (R8)
-	[DONE 2026-12-06 - 59.2] R4.2 From "Why Zig": Z1-Z10 (section 2) - to take: cross-compiling (Z4)
-	[ ] R4.7 Gemini: C++, Goose, Rust and Zig compared for designing Fusion (Systems Language Design Comparison.docx,
-		same folder): common ground, what makes each unique, ease of use, concurrency, benchmarks, pain points and
-		"actionable design lessons for Fusion" - each lesson marked have / take / discuss / skip (with R4, R9)
-	[DONE 2026-12-06 - 59.3] R4.3 From the ChatGPT comparison: C1-C6 (section 3) - an allocator / arena per service, `defer`
-	[DONE - 59.4, D.237-D.240] R4.4 `comptime` - suggested: after self-hosting, a setting, default off, functions with no side effects only (section 4)
-	[MOVED to 60.9] R4.5 Running other Fusion code while a program runs - with Task 58 and Task 39 (section 5); now Task 60 (D.155-D.157)
-	[DONE 2026-12-06 - 59.7] R4.6 "18 months of Rust and regret" P1-P15 (section 6, RustPitfalls.md) - to take: async types kept simple, a retry helper
-		over async as a test, stack traces on by default, `?` recording where an error passed, "the pit of success" as a design rule
 
 #### R5 Script libraries: use cases and safety - for Task 60 (user, 2026-11-17) [ ] [index](#index)
 	Nothing decided beyond D.155-D.157; findings saved in files/Research/Scripts/
@@ -283,6 +250,11 @@ then each point is decided and solved completely. One line per section and per l
 		files/Research/Strings/String_size_and_limits.md): bytes / code points / graphemes; name the unit (Swift, Oracle)
 	[DONE] R9.10 The Core language (Task 53 - files/Research/Languages/Core_lang.md): its principles beside Fusion's -
 		every symbol's roles in a table (D.318, 53.3), versions after full self-hosting (D.319), a library's version (39.7); the name (D.317)
+	[DONE] R9.11 ChatGPT's notes on features, domains and DSLs (Task 55 - files/Research/Languages/ChatGPT_features_and_domains.md): each idea built,
+		decided, scheduled, a question or discarded - Q.172-Q.177 (contracts, domain profiles, --settings, units of
+		measure, a requirements toolchain, DSLs) - answered: D.320-D.325
+	[ ] R9.12 Languages for what the main ones don't show (Task 55): Dafny / SPARK (proof), Chapel (parallel), Eiffel
+		(contracts), D, Odin (data-oriented), Smalltalk (messages), APL / J (arrays), Prolog (logic)
 
 #### R10 Money and decimals: COBOL and other languages - for Task 47 (47.2, 47.6) (user, 2026-11-23) [ ] [index](#index)
 	Findings: [files/Research/Money/Money.md](Research/Money/Money.md) (2026-11-24) - the preference holds; new: the steps
@@ -348,6 +320,10 @@ then each point is decided and solved completely. One line per section and per l
 		allocation last), a machine-readable catalogue (13.1). Its main point agrees with R11.9: the Data Stack kinds
 		are examples - settings decide what a Data Stack does, not one fixed kind per structure. Also: B-Tree slides
 		for the user (DataStructures/B-Trees_slides.pdf - git-ignored, the link in files/Credits.md)
+	[ ] R11.17 Footprint (R4.7, G1): Goose reserves about 24.5 GiB of virtual memory, its resident memory isn't given back
+		after a stack is reset, and it scales less well across workers - FSMA's Data Stacks keep each in check (measured)
+	[ ] R11.18 Compact layouts (R4.7, G7): each enum variant stored at its own size; 1- to 4-byte relative references;
+		a Data Stack saved and loaded with no copying
 	[ ] R11.12 A special Data Stack for graph objects and hash tables (user, 2026-12-01) - what doesn't fit a normal data
 		stack (objects linked every way, entries added and removed at random): its own kind, how it frees, how it grows
 	[ ] R11.13 Data Stack<Transactional> (user, 2026-12-01 - the v4 picture): a Data Stack for transactional data - the
@@ -486,44 +462,42 @@ then each point is decided and solved completely. One line per section and per l
 		data. To decide: how it is declared (a project setting or a build profile), what it may use, how it talks to
 		the main program
 
+#### R17 DSLs - domain-specific languages: Fusion's own, `Lang.<language>.Fusion`, and a developer's (user, 2026-12-13) [ ] [index](#index)
+	files/Research/Languages/DSL/DSL.md - for Task 72 (D.325); Fowler's guide in files/Research/Languages/ChatGPT_features_and_domains.md 55.3
+	[DONE 2026-12-13 - DSL.md] R17.1 Fusion as a DSL: readable text turned into what the machine runs - what that view gives the compiler's design
+	[DONE 2026-12-13 - DSL.md] R17.2 Internal DSLs in other languages: Kotlin builders, Ruby, Scala, F# computation expressions, C# LINQ, Lisp macros
+	[DONE 2026-12-13 - DSL.md] R17.3 External DSLs and their tools: SQL, regular expressions, HCL, parser generators, language workbenches (lock-in)
+	[DONE 2026-12-13 - DSL.md] R17.4 What `Lang.<language>.Fusion` (Task 49) needs: keywords, grammar, rules of another language read by Fusion
+	[DONE 2026-12-13 - DSL.md] R17.5 A developer's own DSL on top of Fusion: what `money` and `decimal` show - types, sugar, checks for one domain
+	[DONE 2026-12-13 - DSL.md, reviewed] R17.6 Speaking the customer's language (the user, 2026-12-13): domains and their sub-domains - financial,
+		engineering, science, biology - their words, units, rules, standards; ChatGPT's answer to ChatGPT_domains_prompt.md:
+		Fusion_DSL_Domain_Research_R17.6.md (26 sub-domains)
+
 ---
 
 <a id="phase-2"></a>
 ## Phase 2 - growing the language, then a fully independent compiler [index](#index)
 
-<a id="task-55"></a>
-#### 55 Review the ChatGPT notes: features, domains, DSLs (user, 2026-11-09) [ ] [index](#index)
-	From the user's Mac notes (ChatGPT - limited knowledge of Fusion); review with Claude Code: for each
-	idea decide a setting, a fixed rule, already decided / built, or discarded (Decisions.md, Rule 3b)
-	[ ] 55.1 Notes/Fusion_Language_Feature_Analysis.md - languages to study, features as settings,
-		config organisation, what must not be configurable, an injectable language architecture
-	[ ] 55.2 Notes/Fusion_Application_Domains_and_Targets.md - application domains, execution targets,
-		domain modules, capturing customer requirements
-	[ ] 55.3 DSLs: Martin Fowler, "Introduction to Domain Specific Languages" (external vs internal DSLs,
-		trade-offs) - https://www.infoq.com/presentations/domain-specific-languages/ - does Fusion want
-		internal DSLs (modules) or external ones (HIDL, Task 41)
-
 <a id="task-71"></a>
 #### 71 String settings - the postponed parts (71.1-71.4, 71.7 done 2026-12-12: task/featuresArchive.md) [POSTPONED] [index](#index)
 	No new words: a string's settings are properties on it (D.285-D.296, Q.149-Q.161 answered). Input:
 	files/Research/Strings/Google_string_types.md (Google AI - input, not decisions)
-	[POSTPONED to STR.010 + FSMA (R11)] 71.5 A text longer than an int holds (2 GB) kept as pieces - one string to the
+	[POSTPONED - needs STR.010 and FSMA (R11)] 71.5 A text longer than an int holds (2 GB) kept as pieces - one string to the
 		developer (D.293)
 	[POSTPONED - after 71.1-71.4] 71.6 Extending string itself - a string as a struct a developer builds on (D.293)
 
 <a id="task-29"></a>
 #### 29 Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) [POSTPONED] [index](#index)
-	[POSTPONED to 38] 29.4 String pooling: `[strings] pooling` (default off) and `pool(s)` -
-		needs a reference count, as Task 38's Shared does (`[structs] stringStorage =
-		"pooled"` waits for this)
 	[POSTPONED - needs fusionlib.Crypto] 29.5 Secure string storage, constant-time comparison
-	[MOVED to 70.2] 29.7 `[strings] assignment = "copy" | "move"` (D.244)
 
 <a id="task-31"></a>
-#### 31 Settings file formats - the postponed parts (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [POSTPONED] [index](#index)
-	[POSTPONED to 43.2] 31.6 `config.fusion` - a Fusion program whose only job is to create the
-		settings file from the master template (user, 2026-10-28)
-	[ ] 31.5 Enforce settings.toml [safety] / [backend] (was 15.6; trigger: strict mode or a 2nd backend)
+#### 31 Settings file formats - the rest (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [ ] [index](#index)
+	[ ] 31.7 `--settings` - every setting in force and where it came from; `--diff` - only those changed from
+		their default (D.322, SET.030)
+	[DONE] 31.5 Enforce settings.toml [safety] / [backend] (was 15.6) - checked 2026-12-13, built already: strict makes every
+		warning an error (32.0, main.py; null checks 70.5, minNameLength 70.6 - test_null_checks_strict, test_source_rules);
+		[backend] target checked, only "c" accepted, llvm a clear error (test_project_config); left: unsafe mode with its
+		features (38.4, MEM.006, CON.025), a second backend with Task 40
 
 <a id="task-35"></a>
 #### 35 Self-hosting phase 2 - fully independent (was 10.9-10.12) [ ] [index](#index)
@@ -542,12 +516,17 @@ then each point is decided and solved completely. One line per section and per l
 		from PLANNED ones; Gemini's checklist in Notes/Gemini_EBNF_sync_review.md, corrected); the "ebnf" check keeps every
 		keyword and reserved word in it; a new or changed syntax updates it (CLAUDE.md auto-update)
 	[ ] 35.7 Version numbers start only after self-hosting (user, 2026-11-25): until then nothing carries a version (the
-		EBNF's "Version 1.0" removed); after it, 0.1 while a lot of testing confirms Fusion works fully; then a scheme to
+		EBNF's "Version 1.0" removed); after it, 0.25 - the fully self-hosted compiler (D.316, D.319); then a scheme to
 		choose - suggested Semantic Versioning, MAJOR.MINOR.PATCH (MAJOR: a change that breaks existing code; MINOR: new
 		features, nothing broken; PATCH: fixes only); 1.0 once the language is stable - one version for the language,
 		the compiler and the grammar
 	[ ] 35.9 Documentation made on every build (user, 2026-12-11 - D.281): `[docs] generate` / `output` - the
 		self-hosted compiler writes it from the doc comments into a folder, as `--docs` does on request today (69.2)
+	[ ] 35.10 (was L3.13) UTF-16 bytes with a byte-order mark, or big-endian - rechecked after self-hosting (D.306,
+		user 2026-12-12); little-endian, no mark until then
+	[ ] 35.11 (was L6.8) Check again every interface of Fusion's own (List<T>, Collection<T>, Iterator<T>,
+		Comparable, Service ...) and the classes implementing the basics - what each must write, what Fusion
+		builds from it (user, 2026-11-22 - D.174)
 
 ---
 
@@ -612,6 +591,16 @@ then each point is decided and solved completely. One line per section and per l
 		stored moves to its new owner (user, 2026-11-11)
 	[ ] 38.5 Counting removed where a move proves one owner (the speed gain) - was 48.6, postponed here
 		(user, 2026-11-14): the counting stays a safety net while the ownership checks are young
+	[ ] 38.6 (was 29.4) String pooling: `[strings] pooling` (default off) and `pool(s)` -
+		needs a reference count, as Task 38's Shared does (`[structs] stringStorage =
+		"pooled"` waits for this)
+	[ ] 38.7 (was L3.1) String pool (shared storage for identical text) - when pooling is on,
+		strings are pooled and mutable strings use a StringBuilder internally (user note 2026-10-09)
+	[ ] 38.8 (was L3.2) StringBuilder for fast repeated appends (internal for mutable strings)
+	[ ] 38.9 (was L3.3) Copy-on-write string sharing (in-place editing, s[i] = c, done in 29.1)
+	[ ] 38.10 (was L4.1) Garbage collection as a project-selectable memory strategy
+	[ ] 38.11 (was L4.2) Shared<T> / Weak<T> (decided in 12.7, not built); Unique<T> and `.move()` dropped - every object moves by default (D.080)
+	[ ] 38.12 (was L14.2) Memory model (Unique/Shared/Weak) example (was 16.6)
 
 <a id="task-39"></a>
 #### 39 Library trust, isolation & security (was 19) [ ] [index](#index)
@@ -893,7 +882,7 @@ then each point is decided and solved completely. One line per section and per l
 		own; thread-local storage only in `unsafe`
 	[ ] 42.40 The showcase section 18 rewritten (user, 2026-11-10): files/showcase/Fusion_showcase.fusion
 		"Concurrency (no task yet)" -> services, temporary and group services, channels in a service, the
-		interrupt handler, `go`, async / await (both forms), a mutex inside `unsafe`, `check interrupt`
+		interrupt handler, `go`, async / await (a service on one variable - D.326), a mutex inside `unsafe`, `check interrupt`
 		Keywords: `service`, `go`, `async`, `await` reserved already; reserve `unsafe` and `check` (56.3);
 			decide whether `channel` / `lock` are keywords or library types (`Channel<T>`, `Mutex`)
 	[ ] 42.41 `parallel for` - each loop pass may run on a pool thread (idea, from the earlier spec text;
@@ -913,6 +902,17 @@ then each point is decided and solved completely. One line per section and per l
 		Scheduler / Priority / Rule) and R3.8 (Service.md tidy-ups) done with it
 	[ ] 42.46 `[threads] enabled` - threads off for small devices (SET.021, was 70.4): built with the first thing that
 		makes a thread
+	[ ] 42.47 (was 43.7) File handle manager (user, 2026-11-07): a FileManager
+		(later the same for databases) keeps every open file, keyed by its path - each file its
+		own service with its own reader / writer thread; parts of the program (or a file the user
+		picks) opening the same file get the handle already open, not a second one that clashes.
+		Opening a file directly, without the manager, still works as usual
+	[ ] 42.48 Flat messages (R4.7, G5): a message of flat values (no references inside) copied whole between threads,
+		with no ownership checks - the fast path; anything else moved or copied as today
+	[ ] 42.49 `async` / `await` as a service on one variable (D.326 - the full example: spec 100-Concurrency 4.8): a worker
+		from the pool or a new one; `await` waits at that point; every async variable awaited before its scope ends, on
+		every path - else a compile error; a class field awaited by a method its owner must call; `[concurrency] asyncFunctions`
+	[ ] 42.50 A default timeout (D.327): `[concurrency] defaultTimeout = "10min"`, a warning naming it where none is written
 
 <a id="task-43"></a>
 #### 43 Core modules design (fusionlib) (user, 2026-10-24) [ ] [index](#index)
@@ -921,6 +921,8 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 43.1 Time: hours, minutes, seconds, milliseconds, nanoseconds; days, months, years; time
 		zones; epochs; durations and time calculations (a Math sub-module, user). Duration
 		literals map to int milliseconds until then (42.16)
+		R17.6: an instant, a local date, a local time, a zoned date-time, a duration, a period, a time range - a date
+		without a time zone is not an instant; date literals decided here
 	[ ] 43.2 Data formats module (user, 2026-10-28; extended 2026-11-01 - files/FutureFeatures.md
 		"Data Formats Module"): JSON, XML, TOML, YAML, INI, MD (and CSV, others) read into an
 		in-memory document, easy to read and change, then saved - load / save, from or to a
@@ -954,13 +956,35 @@ then each point is decided and solved completely. One line per section and per l
 		`finally`; `defer x.close()` for more logic or an unknown library; autoClose off - never closed a warning; held by
 		a class - its owner calls the closing function on every path or hands it on, else a compile error (the
 		ownership checker follows the paths); `using` and `defer` taken off the reserved list; a truth table (Rule 4c)
-	[POSTPONED to fusionlib.IDE, after self-hosting] 43.11 Coding hints (SYN.051, D.284 - from 69.3): an editor suggests
+	[ ] 43.11 (with 43.8, after self-hosting) Coding hints (SYN.051, D.284 - from 69.3): an editor suggests
 		simpler structure - control flow, extract a method, design patterns, DRY / SOLID (files/future/062-CommentLevels.md)
-	[POSTPONED to 42 + file I/O] 43.7 File handle manager (user, 2026-11-07): a FileManager
-		(later the same for databases) keeps every open file, keyed by its path - each file its
-		own service with its own reader / writer thread; parts of the program (or a file the user
-		picks) opening the same file get the handle already open, not a second one that clashes.
-		Opening a file directly, without the manager, still works as usual
+	[ ] 43.12 (was 31.6) `config.fusion` - a Fusion program whose only job is to create the
+		settings file from the master template (user, 2026-10-28)
+	[ ] 43.13 (was L3.12) Every non-ASCII character replaced by itself (é -> e, ß -> ss) - a class of
+		the string library; until then each replacement is written (D.301, user 2026-12-11)
+
+<a id="task-72"></a>
+#### 72 DSLs: internal, external and a developer's own (user, 2026-12-13 - D.325, D.328-D.332) [ ] [index](#index)
+	Designed (research R17, files/Research/Languages/DSL/DSL.md): Fusion is itself a kind of DSL - readable text turned into binary code; crucial for
+	`Lang.<language>.Fusion` (Task 49), and for developers who add their own DSL on top of Fusion so their domain is
+	handled better - as `money` and `decimal` do
+	[DONE 2026-12-13] 72.1 Discussed: six levels, a DSL package imported (Q.179-Q.183 -> D.328-D.332; DSL.md, the example)
+	[DONE 2026-12-13] 72.2 Builder blocks (level 3, D.329): a set-up block or `with obj { }` - the object's fields and
+		methods without its name; a name on both the object and outside a compile error; `page { }` calls page();
+		`section("A") { }` nested (src/semantic/builder_blocks.py; tests/test_builder_blocks.py; syntax_builder_blocks)
+	[ ] 72.3 Sugar declarations and `import dsl` (levels 2 and 6, D.332): `sugar pattern : what it maps to`, the short
+		forms only in a file that imports it, a clash a compile error naming both; a DSL package in its own file
+	[ ] 72.4 Checked text (level 4, D.330): a type's checker run while compiling, `{...}` a parameter - after self-hosting,
+		with comptime (D.239)
+	[ ] 72.5 Grammar modules (level 5, D.331): one mechanism with `Lang.<language>.Fusion` (49) and HIDL (41) - after
+		self-hosting
+	[ ] 72.6 `[dsl] allowed` (D.332, SET.032) - with 72.4 / 72.5, the first DSL module that runs while compiling
+	[ ] 72.7 Fusion's own `'x':'y'` written as a DSL with 72.3 - proof the mechanism works
+	[ ] 72.8 Decision tables and state machines (L6.10) as the first domain DSL package
+	[ ] 72.9 A DSL package per domain as examples - so the code speaks the customer's language (DSL.md, R17.6), after
+		72.3: first accounting (a journal that balances), physics (units) and genetics (DNA checked text), engineering after
+	[ ] 72.10 A builder checks itself when its block ends (R17.6): a journal balances, a policy has its required fields -
+		while compiling when the values are written, else a typed error while running
 
 <a id="task-49"></a>
 #### 49 Multi-language support: `Lang.<language>.Fusion` modules (user, 2026-11-03) [POSTPONED to 35] [index](#index)
@@ -1007,9 +1031,13 @@ then each point is decided and solved completely. One line per section and per l
 	language without editing settings.toml by hand: `c.precept.fusion`, `cpp.precept.fusion`,
 	`java.precept.fusion`, `python.precept.fusion`, `rust.precept.fusion` ... Built and checked only
 	after self-hosting (Task 35); goes with Task 49 (language modules)
+	D.321 (user, 2026-12-13): a Precept is a settings file (toml / json), not Fusion code - C, C++, Java, JavaScript,
+	Python, VB.NET, C#, Rust ...; the settings each needs are built up step by step now, Precepts used after self-hosting
 	[ ] 54.1 Design: what a precept holds (settings, defaults, warnings), how a project picks one, and
 		how its own settings.toml overrides a precept's setting
 	[ ] 54.2 The first precepts, each tested against programs written the way that language works
+	[ ] 54.3 Domain profiles (financial, embedded ...) - a Precept of its own kind, several combined, a clash an error (D.321)
+	[ ] 54.4 Step by step until then: when a feature lands, note the setting each language's Precept would need
 
 <a id="task-60"></a>
 #### 60 Script libraries: Lua, JavaScript, a Fusion interpreter, the compiler as a library (user, 2026-11-17 - D.155-D.157) [POSTPONED to 35] [index](#index)
@@ -1045,8 +1073,6 @@ Each time a task or section is finished, this list is checked for items the curr
 			collects settings, then `build()` makes the result - a different idea from form B
 			set-up (files/Classes.md section 4)
 	L2 Tools
-		[MOVED to 67.2] L2.1 Errors for tools and AI agents: every error in one form (line, what failed, a `fix:`
-			hint), and an optional machine-readable output (`--errors json`)
 		[POSTPONED - needs `extern`] L2.2 A Fusion library other programs load: a `.dll` / `.so` with a
 			C interface, so Python and other languages can call Fusion code
 			A module compiled to a DLL: its folders and files become one library, ready for a larger
@@ -1061,10 +1087,6 @@ Each time a task or section is finished, this list is checked for items the curr
 				suite is CPU-bound (133 s, splitting it changed nothing - 61.5); a hello world is 2,400 lines of C,
 				GCC about 310 ms of its 590 ms build
 	L3 Strings and text
-		[POSTPONED to 29.4] L3.1 String pool (shared storage for identical text) - when pooling is on,
-			strings are pooled and mutable strings use a StringBuilder internally (user note 2026-10-09)
-		[POSTPONED to 38] L3.2 StringBuilder for fast repeated appends (internal for mutable strings)
-		[POSTPONED to 38] L3.3 Copy-on-write string sharing (in-place editing, s[i] = c, done in 29.1)
 		[POSTPONED - after MVP] L3.4 Full Unicode letters and case changes beyond Latin-1 (Greek, Cyrillic, ...
 			- 18.3.6 covers ASCII + Latin-1), normalization (é typed two ways
 			compares equal), counting what users see as one symbol (emoji families)
@@ -1078,15 +1100,9 @@ Each time a task or section is finished, this list is checked for items the curr
 		[ ] L3.10 Multi-line strings: `"""..."""`, indentation removed up to the closing quotes - also to print or
 			write a block of text: `print("""...""")`; `'''...'''` the same (D.198)
 		[POSTPONED - after MVP] L3.11 Paged / memory-mapped strings: load only the part of a huge string in use
-		[POSTPONED to the string library] L3.12 Every non-ASCII character replaced by itself (é -> e, ß -> ss) - a class of
-			the string library; until then each replacement is written (D.301, user 2026-12-11)
-		[POSTPONED to 35] L3.13 UTF-16 bytes with a byte-order mark, or big-endian - rechecked after self-hosting (D.306,
-			user 2026-12-12); little-endian, no mark until then
 	L4 Memory
-		[POSTPONED to 38] L4.1 Garbage collection as a project-selectable memory strategy
-		[POSTPONED to 38] L4.2 Shared<T> / Weak<T> (decided in 12.7, not built); Unique<T> and `.move()` dropped - every object moves by default (D.080)
 		[POSTPONED - needs references] L4.3 Identity operator (same object in memory)
-		[POSTPONED to a real need - D.106] L4.4 `shared` objects: `shared Car c = a` one more reader; only the
+		[POSTPONED - until a real need (D.106)] L4.4 `shared` objects: `shared Car c = a` one more reader; only the
 			holder that made it shared changes it - was 48.5
 	L5 Functions and lambdas
 		[POSTPONED - no task yet (SYN.028); string ownership done in 18.3] L5.1 Closures (lambdas using outer variables)
@@ -1101,9 +1117,13 @@ Each time a task or section is finished, this list is checked for items the curr
 		[ ] L5.5 Operator overloading, off by default - `[language] operatorOverloading = true`
 		[ ] L5.6 Function overloading by parameter types
 		[ ] L5.7 Extension methods: `extend string { ... }` adds methods to a type you didn't write
-		[POSTPONED to closures - SYN.028] L5.8 Form D (CLS.016, D.119): a set-up block on an abstract class or an interface - where it is
+		[POSTPONED - with L5.1 closures (SYN.028)] L5.8 Form D (CLS.016, D.119): a set-up block on an abstract class or an interface - where it is
 			implemented in place (form B sets a value up; form D gives the missing functions) - design first - was 52.1
 		[ ] L5.9 A pack (33.2e2): break / continue in a loop over a pack; T as the result of a pack function
+		[ ] L5.10 To study (Task 55): generators (`yield`), lazy evaluation, tail calls, pure functions and effect tracking
+		[ ] L5.11 Design by contract (D.320, FUN.018): `requires` / `ensures`, a class's `invariant` - proved while compiling
+			where possible, else checked while running like `assert` (debug only, left out of a release build); input:
+			C++26's always-enforced contract label (Points.md G9)
 			(from Task 33)
 	L6 Lists, maps and other collections
 		[ ] L6.1 Lists (user, 2026-10-27 - files/Arrays.md): add many at once (another list, a group of
@@ -1123,9 +1143,6 @@ Each time a task or section is finished, this list is checked for items the curr
 			examples/control_flow, 2026-10-11 - a map is filled one key at a time today)
 		[ ] L6.5 `Set<T>`: each value once
 		[ ] L6.6 Slices: a part of a list or string by range (`numbers[0...1]`)
-		[POSTPONED to self-hosting] L6.8 Check again every interface of Fusion's own (List<T>, Collection<T>, Iterator<T>,
-			Comparable, Service ...) and the classes implementing the basics - what each must write, what Fusion
-			builds from it (user, 2026-11-22 - D.174)
 		[ ] L6.7 Tuples: a few values without declaring a struct (`(string, int) pair = ("Ada", 36)`)
 			User (2026-11-27): a tuple is a struct underneath - made by the compiler, const, no field names,
 			read by position (`pair[0]`), its values of mixed types (int, string, double, an object)
@@ -1141,19 +1158,11 @@ Each time a task or section is finished, this list is checked for items the curr
 			[a real need, D.164] 45.15 RECT storage - reusing JAGG's per-row blocks
 			[a class of its own, later] 45.11b An Excel file, several files, a custom CSV or a binary file for many dimensions (D.151)
 	L7 Control flow
-		[MOVED to 66.4] L7.1 `switch` as an alias of `match` (familiar from VB.NET); `elif` an alias for `else if`
-			`match` stays the form in docs and examples (user, 2026-10-31 - D.065)
-			`else if` for 2-3 checks; `match` / `switch` for a list of values
+		[ ] L6.10 To study with Task 72 (Task 55): decision tables and state machines for business rules
 		[DONE - 61.2] L7.2 `loop`: a `loop { }` with no break / return inside is a compile error (user, 2026-10-24);
 			kept (user, 2026-11-28) - without a sure end [safety] loopLimit is added
-		[MOVED to 66.2] L7.3 `++` and `--` as statements only (never inside an expression)
-		[MOVED to 66.1] L7.10 Compound assignment: `c += 5`, `-=`, `*=`, `/=`, `%=` (found 2026-12-01 - the lexer reads them, the
-			parser doesn't: "Expected the end of the line ... found '+='"); the README's and Service.md's examples already
-			use `requests += 2` / `balance -= amount`; each the same as `c = c + 5` - checked for overflow and division
-			by 0 the same way; with L7.3
 		[ ] L7.4 `if` as a value: `string size = if a > 5 then "big" else "small"`
 		[DONE - 61.3] L7.5 do-while: the body runs at least once
-		[MOVED to 66.5] L7.6 Guards in match: `case x if x < 0`
 		[DONE 2026-11-22] L7.7 Ranges in match cases: `case 0...9` - with 33.2f
 		[DONE - 62.2] L7.8 `assert cond, "message"` - an AssertionError when false
 		[ ] L7.11 Guards in a match that gives a value: `x if x < 0 : "negative"` (from 66.5, D.246 - a
@@ -1163,8 +1172,6 @@ Each time a task or section is finished, this list is checked for items the curr
 		[ ] L7.9 A range in a number of steps (user, 2026-11-22 - Q.041, left out for now as it may confuse):
 			`for x in 0.0...2.5 step %5` - 5 equal steps, the size worked out (0.5)
 	L8 Types, enums and structs
-		[MOVED to 47.3] L8.1 Enum values with fixed constants, built by the enum's private constructor -
-			now an enum as a built-in value struct (D.188-D.194)
 		[ ] L8.2 Struct settings (user, 2026-10-24): a struct is a value type and never null - it always
 			has a value, so it may hold an empty List / Map / string but never null. In
 			settings.toml [structs]: holding List / Map (on by default - built), functions on
@@ -1186,12 +1193,16 @@ Each time a task or section is finished, this list is checked for items the curr
 			(as an anonymous type), with L8.9 and L6.7; to discuss
 		[POSTPONED - to revisit] L8.11 Reaching a hidden outer name (was 47.12b, user 2026-11-27): `:total` (one step
 			out) and `Orders.total` (the object's field) - left out for now: `:` has other jobs and `Class.name` means a static
+		[ ] L8.12 Units of measure as enums (D.323, TYP.022): `enum Units` (empty), extended by Distances, Times, Sizes
+			...; `double<m>`, units combined and checked while compiling - a library module first, the checks after self-hosting;
+			the unit written only where a struct / class / interface is designed - code writes `timeout = 2min`, the IDE shows
+			its unit, another kind (`2m` - metres) a compile error (the user, 2026-12-13); from R17.6: absolute against
+			difference units (temperatures), one dimension with different meanings kept apart, a measured value's uncertainty
 	L9 Errors
 		[ ] L9.3 `Result<Customer, DatabaseError> customer = database.getCustomer(id)` (user, 2026-11-27) - a value or its
 			error in one, as Rust's Result, beside Fusion's `Customer, Error function` (Task 26) - to discuss
 		[POSTPONED - when a project needs it] L9.4 `(c) ? a : b` with a call in a or b used when c fails or errors
 			(user, 2026-12-08 - D.269: `? :` is for simple values now; the `?` default stays a value)
-		[MOVED to 67.3] L9.1 `?` after a call: return its error from this function at once (`loadConfig("x")?`)
 		[POSTPONED - with each feature] L9.2 More error types (Task 26 list, 2026-10-16): NetworkError /
 			TimeoutError (a network module), ParseError (JSON / data modules), CancelledError
 			(threads), AssertionError (an `assert` statement - built 62.2), NotSupportedError (a backend that
@@ -1215,7 +1226,6 @@ Each time a task or section is finished, this list is checked for items the curr
 		[DONE - replaced by `[libraries]`, 57.3, D.213] L13.4 settings.toml: `[modules] paths` - extra folders searched for imported modules
 	L14 Example programs (was Task 34 - user, 2026-11-13: added once threading / the memory model exist)
 		[POSTPONED - needs threading, no task yet] L14.1 Multithreading / async example (was 16.4)
-		[POSTPONED to 38] L14.2 Memory model (Unique/Shared/Weak) example (was 16.6)
 	L15 Documentation
 		[POSTPONED - only if needed] L15.1 HTML pages for people (a kit.js template, generated from the .md) - was 51.7
 		[POSTPONED - after self-hosting and a 1.0 the user is happy with; years away] L15.2 Learning Fusion (user, 2026-11-17):
@@ -1264,5 +1274,6 @@ Each time a task or section is finished, this list is checked for items the curr
 	[ ] Identifiers ASCII-only unless settings.toml opts in (text and chars are Unicode since 18.3.2b)
 
 		[ ] L16.7 Vectorising loops (ChatGPT, user 2026-11-27): the compiler finds the loops that can safely run as
+		[ ] L16.8 Saturating arithmetic (Task 55): a sum past the top stays at the top - for signals, colours, games
 			SIMD instructions (several values at once) and emits them - after profiling (L16.0); GCC does some of it
 			from the C today (-O2 / -O3)

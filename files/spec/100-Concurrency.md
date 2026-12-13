@@ -723,33 +723,62 @@ void function main() {
 
 #### 4.8 async / await, futures
 
-A way to wait without blocking a thread - mostly for I/O. An `async` function can pause; `await` pauses
-it until a result is ready, and the thread does other work meanwhile. A future is a value that exists
-later. Rule of thumb: threads for heavy computing, async for waiting. CON.012 (design).
-
-Both forms (user, 2026-11-10 - provisional; D.127 proposed): **A** `async` at a call - don't wait for a
-service (D.068); **B** an `async function` with `await`, as in C#, Python and JavaScript. `await` takes a
-Future from either.
-
-```fusion
-Future<int> f = async counter.get()       // A: the request is sent, this thread carries on
-doOtherWork()
-int value = await f                       // wait here for the answer
-```
+`async` is a service on one variable (D.326, the user 2026-12-13 - replaces D.127): `async` at a call or on a
+function starts that task on a worker thread (from the pool if one is free, else a new one - the app's settings
+decide); the variable it is assigned to is that service. `await` asks for the result and waits at that point until the
+task completes, fails or times out. A timeout as any service; none written - `[concurrency] defaultTimeout` (10min)
+with a warning (D.327). Every async variable is awaited before its scope ends, on every path - else a compile error.
+No colouring: a caller of an async function never changes. CON.012 (design).
 
 ```fusion
-async string, Error function fetchPage(string url) {
-    Response r = await http.get(url)    // pauses here; the thread does other work meanwhile
-    return await r.readBody()
+// A function marked async: calling it starts a service of its own, on its own worker thread
+async string, Error function download(string url) {
+    Response r = web.get(url) { timeout = 30s }   // web is a service: this waits here, at most 30 s
+    return r.body
 }
 
-Future<string> a = fetchPage("a")          // both downloads start now
-Future<string> b = fetchPage("b")
-List<string> pages = await all([a, b])     // wait for both
+void function main() {
+    // 1. A plain call, no async at the call: waits here, as any service call does (D.068)
+    string first, Error e1 = download("a.com") { timeout = 2min }
+    if e1
+        print("Failed: {e1.message}")          // a TimeoutError, or download's own error
 
-string page, Error err = await fetchPage("c")  // wait for one: the page, or the error
-if err
-    print("Error: {err.message}")
+    // 2. async at the call: the task starts on its own worker; page2 is that one-variable service
+    string page2 = async download("b.com")     // no timeout written: 10min, and a warning saying so (D.327)
+    string page3 = async web.get("c.com") { timeout = 1min }   // async on any call, not only an async function
+    doOtherWork()                              // this thread carries on
+
+    // 3. await: ask for the result and wait at this point until the service completes or times out
+    string second, Error e2 = await page2 { timeout = 2min }
+    string third = await page3                 // the timeout given when it was started
+
+    // 4. Several at once
+    List<string> pages = await all([async download("d.com"), async download("e.com")]) { timeout = 5min }
+
+    // 5. Every async variable is awaited before its scope ends, on every path - else a compile error
+}
+
+// A class may start the work in one method and wait for it in another
+class SomeNetwork {
+    private List<string> pages
+
+    public void function start(List<string> urls) {
+        pages = async downloadAll(urls)        // starts; start() returns at once
+    }
+
+    public List<string> function wait() {
+        return await pages                     // waits here until done, or the error / timeout
+    }
+}
+
+void function useNetwork(List<string> urls) {
+    SomeNetwork net = SomeNetwork()
+    net.start(urls)
+    doOtherWork()
+    List<string> result = net.wait()           // the app waits here until the task completes or errors out
+}   // net.wait() not called on every path before net's scope ends - a compile error (D.326)
+
+// No colouring: main and useNetwork are not async and never need to be
 ```
 
 #### 4.9 Immutable data and thread-local storage
@@ -787,7 +816,7 @@ moved into sections 1, 3 and 4.
 |---|---|---|---|---|
 | 1 | Mutex / `using lock { }` | In normal code, unsafe only, or Lang modules only? | Only inside `unsafe`, and only with locks switched on in `settings.toml` (off by default) - it may cause deadlocks and races; `Lang.C.Fusion` may use `unsafe` for it | 4.2; D.125 |
 | 2 | Channels | When a channel, when `service(s).send(x)` | A channel is a named mailbox in a service; every service has one default mailbox with no name; named channels for many threads with special work; an interrupt channel; outbound channels | 3.14; D.126 |
-| 3 | `async` / `await` | `async` at a call (D.068) or `async function` + `await` | Both forms | 4.8; D.127 |
+| 3 | `async` / `await` | `async` at a call (D.068) or `async function` + `await` | A service on one variable - both forms, no colouring (D.326) | 4.8; D.326 |
 | 4 | files/Concurrency_Traps.md | "An implicit atomic lock" for arrays | An array uses a temporary service, like every collection (D.057) | fixed there |
 | 5 | files/Ownership.md truth table 5 | Strings called "immutable" | Immutable only when `const`; otherwise like an object - copied freely, changed by two or more threads through a temporary service | fixed there; D.128 |
 | 6 | The showcase section 18 | Outdated, no `service` | A task to rewrite it, with the new keywords | FEATURES 42.40 |

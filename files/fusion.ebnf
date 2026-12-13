@@ -183,6 +183,7 @@ statement =
     | try_statement
     | throw_statement
     | unchecked_statement
+    | with_statement
     | return_statement
     | "break" [ identifier ]                    (* `break outer` - the labelled loop (56.3) *)
     | "exit" "loop" [ identifier ]              (* in a check only (56.4) *)
@@ -190,11 +191,13 @@ statement =
                                                   left out of a release build (62.2, D.238) *)
     | "continue" [ identifier ]
     | block
-    | expression ;                     (* a call: print("hi"), list.add(3) *)
+    | expression [ block ] ;           (* a call: print("hi"), list.add(3); `section("A") { para("x") }` - a
+                                        builder block on the object the call makes (72.2, D.329) *)
 
 (* `int x = 5`; `int numbers[] = [1, 2]` (D.141); `fixed int[3] top` - never changes size (45.14);
    `Ship s, err = load()` / `Ship s, Error err = load()` - capture an error (Task 26);
-   a set-up block right after the value sets the variable up and changes nothing else (32.2d);
+   a set-up block right after the value sets the variable up and changes nothing else (32.2d) - inside it the
+   object's own fields and methods without its name (a builder block, 72.2, D.329);
    a string's settings listed in it - `string name = "" { maxLength = 50 }` (71.1b, D.291) *)
 variable_declaration =
       [ "fixed" ] type identifier [ array_brackets ] [ "=" value [ block | string_settings ] ]
@@ -227,6 +230,10 @@ throw_statement = "throw" expression ;                        (* an Error - Task
 (* Task 27.2d: whole-number + - * inside wrap around instead of an OverflowError;
    `unchecked` is a word only before a block *)
 unchecked_statement = "unchecked" block [ end_marker "unchecked" ] ;
+
+(* 72.2, D.329: a builder block on an object that exists - its fields and methods without its name;
+   `with` is a word only here and in a loop's with part *)
+with_statement = "with" ( identifier | "this" ) block [ end_marker "with" ] ;
 
 (* ========== Control flow ========== *)
 

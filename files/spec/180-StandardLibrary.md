@@ -56,7 +56,7 @@ Description: Comprehensive built-in library for common tasks and formats.
 
 * **Synchronous**: Read/write operations that block
 * **Asynchronous**: Non-blocking I/O with async/await ([100 Concurrency](100-Concurrency.md) 4.8)
-* Files are services by default (D.072); a file handle manager (43.7)
+* Files are services by default (D.072); a file handle manager (42.47)
 * **Streams**: Buffered reading and writing
 
 ---

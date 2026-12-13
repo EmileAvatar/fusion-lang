@@ -1396,6 +1396,27 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             statement.falls = True
             return statement
 
+        # `with obj { ... }` - a builder block on an object that exists (72.2c, D.329); `with` is a word only here
+        # and in a loop's `with` part
+        if self.check(TokenType.IDENTIFIER) and self.peek().value == 'with' \
+                and self.peek(1).type in (TokenType.IDENTIFIER, TokenType.THIS) \
+                and (self.peek(2).type == TokenType.LBRACE or (self.peek(2).type == TokenType.NEWLINE
+                                                               and self.peek(3).type == TokenType.INDENT)):
+            self.advance()
+            target_token = self.advance()
+            target = IdentifierExpr(location=target_token.location,
+                                    name='this' if target_token.type == TokenType.THIS else target_token.value)
+            while self.match(TokenType.NEWLINE):
+                pass
+            block = self.parse_block_statement()
+            while self.match(TokenType.NEWLINE):
+                pass
+            if self.check(TokenType.END) and self.peek(1).value == 'with':
+                self.advance()
+                self.advance()
+            block.with_object = target
+            return block
+
         # unchecked block (Task 27.2d) - `unchecked` is a word only before a block
         if self.check(TokenType.IDENTIFIER) and self.peek().value == 'unchecked' \
                 and self.peek(1).type in (TokenType.NEWLINE, TokenType.LBRACE, TokenType.INDENT):
@@ -1475,6 +1496,18 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 target=expr,
                 value=value
             )
+
+        # `section("A") { para("x") }` - a builder block on what the call makes (72.2e, D.329)
+        if isinstance(expr, (CallExpr, IdentifierExpr)) and (self.check(TokenType.LBRACE) or (
+                self.check(TokenType.NEWLINE) and self.peek(1).type == TokenType.INDENT)):
+            while self.match(TokenType.NEWLINE):
+                pass
+            block = self.parse_block_statement()
+            while self.match(TokenType.NEWLINE):
+                pass
+            statement = ExpressionStmt(location=expr.location, expression=expr)
+            statement.builder = block
+            return statement
 
         # Expression statement
         self.consume_statement_terminator()

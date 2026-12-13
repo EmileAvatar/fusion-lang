@@ -8692,3 +8692,51 @@ Settings: none.
 - **Tests both ways** (Rule 4b), Strings.md truth table reworked (first wins, text pairs, calls, own function),
   SYNTAX_REFERENCE examples (syntax_to_encoding, syntax_replace_pairs_held), spec 032, fusion.ebnf (`replace_pair`
   a char or string either side), showcase, FeatureTree, Builtins core types (CharacterReplace's fields)
+
+## 72.2 Builder blocks (D.329, SYN.053) - the plan (approved and built 2026-12-13)
+
+**Settings:** none.
+
+What it is: inside a builder block, the object's own methods and fields are used without its name -
+`Page p = Page() { title("Report") }` is `p.title("Report")`. It grows out of form B, the set-up block that is
+already built (`Car c = Car() { c.speed = 4 }`, src/semantic/setup_blocks.py); strings already take bare names
+there (`{ maxLength = 50 }`, 71.1b).
+
+#### Steps
+- **72.2a Bare names in a set-up block** (setup_blocks.py, before names are resolved): in the block of a variable
+  whose type is a class or struct, a call `title(...)` or an assignment `speed = 4` whose name is that type's method
+  or field becomes `p.title(...)` / `p.speed = 4`; the type is the declared one (`Page p`) - `let` / `var` with a
+  builder block: a compile error, "write the type"; `p.title(...)` written in full still works
+- **72.2b The clash rule** (D.329): a bare name that is both the object's and a variable, parameter or function
+  outside the block - a compile error naming both ("'title' is Page's method and a function here - write
+  p.title(...) or the other in full"); never a silent pick
+- **72.2c `with obj { }`** - a statement for an object that already exists (a local, a parameter, a field, `this`):
+  the same bare names, the same clash rule; `with` stays an ordinary name elsewhere (it is the loop's `with` part
+  already, read by context); the block may change only that object, as form B
+- **72.2d A builder without brackets** - `RuleSet summer = rules { ... }`: a bare name that is a function with no
+  parameters, given to a variable whose type is not a function type, is a call (`rules()`)
+- **72.2e Nested blocks** - `page { section("A") { para("x") } }`: a call statement followed by a block - the block
+  builds the object that call returns; up to the parser check - if it clashes with existing syntax, it moves to a
+  later sub-task and the user is told
+- **72.2f Documents and tracking** - spec 050-Classes (form B section), files/Classes.md (a truth table - below),
+  SYNTAX_REFERENCE, fusion.ebnf, showcase, FeatureTree, Decisions SYN.053 [BUILT] or [PARTIAL], FEATURES 72.2
+
+#### Truth table (Rule 4c - each row a test)
+| # | Name in the block | Found on the object | Found outside | Result |
+|---|---|---|---|---|
+| 1 | `title("x")` | a method | no | `p.title("x")` |
+| 2 | `speed = 4` | a field | no | `p.speed = 4` |
+| 3 | `print("x")` | no | a function | the outside one, as today |
+| 4 | `title("x")` | a method | a function `title` | compile error naming both |
+| 5 | `speed = 4` | a field | a local `speed` | compile error naming both |
+| 6 | `total = 0` | no | a local `total` | error - the block changes only its own object (form B) |
+| 7 | `int n = 3` | - | - | the block's own variable |
+| 8 | `p.title("x")` | written in full | - | as written |
+| 9 | `with q { title("x") }` | a method of q's type | no | `q.title("x")` |
+| 10 | `with q { }`, q null | - | - | a NullError at the first call, a catch handles it (Rule 4b) |
+| 11 | `with q?. { }` or `if q is not null` first | - | - | skipped when null - to confirm while building |
+| 12 | `let p = Page() { title("x") }` | - | - | compile error: write the type |
+
+#### Tests and example
+- tests/test_builder_blocks.py - every row above, end to end (with and without null checks - Rule 4b)
+- example syntax_builder_blocks - a small report built with a builder block and `with`

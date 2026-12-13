@@ -74,6 +74,12 @@
 - A class field's value may be any expression: each constructor sets the field and runs its block first, in
   field order, before its own body - not again when it hands over with `this(...)`
 
+**Builder blocks (72.2, D.329, built - files/Classes.md section 4):**
+- Inside a form B block, the object's own fields and methods without its name - `Page p = Page() { title("x") }`
+- `with obj { ... }` - the same on an object that exists (a local, a parameter, a field, `this`)
+- A name that is the object's and also a name outside the block - a compile error naming both
+- `Page p = page { }` calls `page()`; `section("A") { ... }` builds the object of a class that call returns
+
 **Constructors (Task 32.2b, built - files/Classes.md section 2):**
 - A class may have several
 - A call picks the one whose parameters take the values given - by their number, then their types, and when

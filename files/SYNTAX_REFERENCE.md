@@ -2611,6 +2611,55 @@ The block sets up that variable only - changing another variable in it is a comp
 class field's value may be any expression; each constructor sets it, then runs its block,
 before its own body.
 
+#### Builder blocks: the object's own names without its name
+
+<!-- example: syntax_builder_blocks | task: 72.2 | folder: 08_classes -->
+```fusion
+class Section
+    public string text = ""
+    public void function para(string t)
+        text = text + "  " + t + "\n"
+
+class Page
+    public string text = ""
+    public int width = 40
+    public List<Section> parts = []
+    public void function title(string t)
+        text = text + "# " + t + "\n"
+    public Section function section(string name)
+        Section s = Section()
+        s.text = name + ":\n"
+        parts.add(s)
+        return parts[parts.length() - 1]
+    public string function render()
+        string all = text
+        for s in parts
+            all = all + s.text
+        return all
+
+Page function page()
+    return Page()
+
+void function main()
+    Page report = page {                  // page without brackets - called: page()
+        title("Sales report")             // report.title(...)
+        width = 80                        // report.width = 80
+        section("North") {                // builds the Section that section(...) returns
+            para("Up 10%")                // that Section's para
+        }
+    }
+    with report {                         // an object that already exists
+        section("South") { para("Down 2%") }
+    }
+    print(report.render())
+    print("width {report.width}")
+```
+Inside a set-up block or a `with` block, the object's own fields and methods are used without its name (D.329). A
+name that is the object's and also a variable, parameter or function outside the block is a compile error naming
+both - write `report.title(...)` or rename the other. A function with no parameters, written alone as the value of a
+variable with a block, is called (`page { }`). `call(...) { }` builds the object of a class that call returns - a
+struct is a value, so it is an error there. Lambdas inside the block keep their names as written.
+
 #### readonly parameters: read, never changed
 
 <!-- example: syntax_readonly | task: 32.2e | folder: 11_ownership -->

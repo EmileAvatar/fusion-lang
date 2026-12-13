@@ -9,6 +9,7 @@ Sources (in this folder):
 - [whyZig.md](whyZig.md) - "Why Zig over Rust, C, C++, Odin, Nim" (YouTube)
 - [ZigRustCompare.md](ZigRustCompare.md) - ChatGPT: Zig and Rust against C, C++, VB.NET, Java, Python, and what Fusion could study
 - [RustPitfalls.md](RustPitfalls.md) - "I Spent 18 Months Using Rust And Regret It" (YouTube): a trading platform rewritten in Rust, reviewed - section 6
+- `Systems Language Design Comparison.docx` - Gemini: C++, Goose, Rust and Zig compared for designing Fusion (late 2026) - section 7
 
 #### Outcome (Task 59, user, 2026-12-06) - each point's decision
 - **Have / skip** (nothing to do): R1, R2, R5, R7, R9, R10, R11 (skip), Z2, Z3, Z6, Z8-Z10, C3-C5, P6, P8, P9, P11
@@ -83,7 +84,7 @@ What it is: Zig runs ordinary Zig code while compiling; the results become const
 A developer rewrote a whole trading platform from TypeScript to Rust and regretted it; a reviewer (ThePrimeagen) agrees
 in part ("a skill issue - but a real one"). The lesson for Fusion: the pitfalls below, and why a rewrite is the wrong path.
 - **P1 Async, traits and lifetimes together make types no one can read** - `Pin<Box<dyn Future<Output = R> + Send + '_>>`,
-  `where` clauses that take 90 minutes. Fusion: no lifetimes; async designed (D.127, proposed). **Take as a rule:** an async
+  `where` clauses that take 90 minutes. Fusion: no lifetimes; async designed (D.326 - a service on one variable). **Take as a rule:** an async
   function's type stays simple (`Future<string>`), and whether it may cross threads is the compiler's job (ownership, services)
 - **P2 A helper over async calls couldn't be written, so the code was copied instead** - a `retry(operation, 3)` helper.
   **Take as a test:** generics (Task 33) and async must combine - a retry helper over any async call must compile, plainly written
@@ -111,3 +112,36 @@ in part ("a skill issue - but a real one"). The lesson for Fusion: the pitfalls 
   `Lang.<language>.Fusion` exists (Task 49, D.158) - the compiler reads the existing code and translates it to Fusion, or
   better, compiles it as it is, without a rewrite
 - **P15 Learn the language before rewriting in it** - allocation, async, pinning first. **Note** for L15.2
+
+#### 7. From Gemini's comparison of C++, Goose, Rust and Zig (R4.7, 2026-12-13)
+Input, not decisions (Rule 3c). It also mentions fusion-lang.org - the name clash already known (GOL.009, D.317).
+Its six "actionable design lessons for Fusion", then what else is worth keeping:
+- **G1 Inline data layout and explicit allocator contexts first-class** (Goose: no per-object heap pointers, 2x-4x
+  less memory). **Have** in design - FSMA's Data Stacks (R11), an allocator / arena per service (R4.3, C1).
+  **Take** its warning: Goose reserves about 24.5 GiB of virtual memory, its resident memory doesn't drop after a
+  stack is reset, and it scales less well across workers - FSMA must keep these in check (R11.17)
+- **G2 No lifetime annotations unless arbitrary heap graphs must be proved** - value semantics, scope-owned arenas,
+  index / pool handles for cycles. **Have** - one owner, moves and borrows with no `'a` (Task 48, GOL.005); cycles
+  through `Weak<T>` (38.3) or handles (R11)
+- **G3 Error propagation without unwinding or bubbling at every level** - error unions at API boundaries, Goose's
+  `return err from scope` inside a module. **Have** - errors caught with `catch`, `f()?` marks where one leaves
+  (D.269), several values + the Error (D.267), `Result<T, E>` (L9.3); a jump to a named outer frame - **skip**: a
+  `catch` already receives it there
+- **G4 Compile-time execution together with explicit generic constraints** (Zig's comptime, without its unchecked
+  `anytype`). **Have** - comptime after self-hosting (D.237-D.240), a type parameter's condition `<T : Vehicle>` /
+  `<T extends Vehicle>` (D.166)
+- **G5 Prevent function colouring early** - an injected I/O / scheduler context (Zig's std.Io) keeps code the same
+  whether it blocks or not; workers share nothing and pass flat values. **Discussed** (Q.178 C -> D.326, replacing D.127) - D.127 (then PROPOSED) has an
+  `async function` with `await`, which colours functions; services already avoid it (the caller of a service writes
+  no mark) - **Q.178**. **Take**: a message of flat values (no references inside) copied whole, with no ownership
+  checks - the fast path between threads (42.48)
+- **G6 ABI stability and versioning early** - Rust's editions, a C-friendly toolchain. **Have** - versions as Rust's
+  editions after self-hosting (D.319), Fusion emits C (GOL.002), cross-compiling (Z4), a library's version (39.7);
+  a stable C ABI for a Fusion library with L2.2
+- **G7 Goose's compact layouts** - each enum variant stored at its own size, 1- to 4-byte relative references, saved
+  and loaded with no copying (`to_bytes` / `from_bytes`). **Take** for FSMA (R11.18)
+- **G8 A worker's crash contained** (Goose's `thread_spawn_contained`). **Have** - parents receive their children's
+  errors (Concurrency.md P5), a stuck service released (D.262)
+- **G9 C++26's contracts dispute** - an always-enforced contract label added after a failed ballot. **Note** for L5.11:
+  Fusion's contracts are checked in a debug build only, like `assert` (D.320)
+- **G10 Zig's pre-1.0 churn** (std.Io rewrites; Bun moving to Rust) - why D.319 waits for self-hosting before versions

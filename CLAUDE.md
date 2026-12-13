@@ -61,7 +61,8 @@ From 2026-10-31 (user): `Decisions.md` lists every Fusion language feature in on
   block showing Claude's understanding and the options A / B / C - user, 2026-11-07) instead
   of a guess; once answered, the answer goes into `Decisions.md` and the question is removed
 - **Defer until built (user, 2026-11-21 - D.161):** an open question is settled when its section is
-  actually being built, not ahead - mark it **Deferred** with the task it waits for. Fusion provides a
+  actually being built, not ahead - it moves to `files/FEATURES.md` under the task it waits for (OpenQuestions.md holds
+  active questions only; answers live in `Decisions.md` - user, 2026-12-13). Fusion provides a
   simple implementation by default; a project changes it by settings, in `settings.toml` or on the object
 - After the user decides: update the feature line and the decision row in the same session;
   a replaced decision is removed (git keeps the history); a conflict is a `CLASH` row until

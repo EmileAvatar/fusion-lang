@@ -1241,3 +1241,42 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 		(Photon's Fusion Core SDK the closest), no language; CoreFusion unused (D.317)
 	[DONE] 53.3 Every symbol's roles in one table (D.318, Q.168 A): files/spec/200-ReservedWords.md "Symbols and their
 		roles" - each symbol, every role, an example, its task; a new role asked first (Q.NNN); `:` preferred to `=>` / `->`
+
+#### 55 Review the ChatGPT notes: features, domains, DSLs (user, 2026-11-09) [DONE 2026-12-13]
+	[DONE] 55.1 Notes/06/Fusion_Language_Feature_Analysis.md - each idea built, decided, scheduled, a question or discarded
+		(files/Research/Languages/ChatGPT_features_and_domains.md)
+	[DONE] 55.2 Notes/06/Fusion_Application_Domains_and_Targets.md - domains as library input (43.6), profiles,
+		units, a requirements toolchain - Q.173, Q.175, Q.176
+	[DONE] 55.3 DSLs: Fowler's talk (a summary only), his DSL guide and language workbenches - Fusion's stance Q.177
+
+#### R3 Services: atomicity explained, and a second review's gaps - for Task 42 (42.00), decided in Task 59.6 [DONE 2026-12-06 - D.261-D.266, built with 42.45] [index](#index)
+	Files: [files/Research/Services/Fusion_Concurrency_Atomicity_and_Group_Services.md](Research/Services/Fusion_Concurrency_Atomicity_and_Group_Services.md)
+	(ChatGPT: why the CPU can pause a thread mid-check, locks vs a service's `run`; corrected to Service.md 2026-11-17) and
+	[files/Research/Services/Service_Review_Notes.md](Research/Services/Service_Review_Notes.md) (a second Claude review; its Part 1 is done)
+	[DONE 2026-12-06 - Task 59, 42.45] R3.1 Rollback by "the opposite operation" fails for `x = x * 2` or a plain assignment - snapshot the members at the start of `run`, restore on failure (group rule 7)
+	[DONE 2026-12-06 - Task 59, 42.45] R3.2 A timed-out request may still run - the caller can't tell if it happened: a request id, or its final state (done / failed / timed out / cancelled)
+	[DONE 2026-12-06 - Task 59, 42.45] R3.3 A group released while child threads still use it - children finish before the scope ends, or release waits for the queue
+	[DONE 2026-12-06 - Task 59, 42.45] R3.4 Self-deadlock: a request calling its own service, or sending to itself with WAIT and a full mailbox - a compile-time check and a rule
+	[DONE 2026-12-06 - Task 59, 42.45] R3.5 The compiler's own groups (S7) against a developer's group for the same variable - an error "extend your group"
+	[DONE 2026-12-06 - Task 59, 42.45] R3.6 Hidden cost: `person.name` quietly becomes a queued request that can block - a warning, or a mark in the editor
+	[DONE 2026-12-06 - Task 59, 42.45] R3.7 `Scheduler`, `Priority` and `Rule` all affect order - a worked example in Service.md
+	[DONE 2026-12-06 - Task 59, 42.45] R3.8 Service.md tidy-ups: `Readers` missing from the settings tables; the default `Timeout` of a plain service vs `missingTimeout = "error"`;
+		AUTO switching SHARED to SINGLE while running; `max_unit` / `file_lock` in the text vs camelCase in settings.toml
+	Gemini's review (2026-11-24): [files/Research/Services/Gemini_Service_Review.md](Research/Services/Gemini_Service_Review.md) - its edge
+	case 1 answers R3.4 (plus cycles across several services: A -> B -> A), 4 answers R3.2 (PENDING, then CLAIMED or CANCELLED), 5 answers R3.3
+	[DONE 2026-12-06 - Task 59, 42.45] R3.9 What a `run` block may capture from the caller: a copy, a move or another service - a borrowed changeable local an error (S6)
+	[DONE 2026-12-06 - Task 59, 42.45] R3.10 A `[blocking]` mark (I/O, sleep), carried through calls: AUTO gives such a service its own worker; SHARED a warning
+	[DONE 2026-12-06 - Task 59, 42.45] R3.11 The lowering tiers 0-4 (plain, atomic, shared pool, own worker, hot path) against Service.md rule 2
+
+#### R4 Rust and Zig: the points for Fusion, and `comptime` (user, 2026-11-17) - reviewed in Task 59 [DONE 2026-12-13] [index](#index)
+	File: [files/Research/RustZig/Points.md](Research/RustZig/Points.md) - Claude's list from two YouTube transcripts and a ChatGPT comparison (same folder);
+	each point marked have / take / discuss / skip - to go through together
+	[DONE 2026-12-06 - 59.1] R4.1 From "Why I Don't Like Rust": R1-R11 (section 1) - to take: every type can be written (R3); a `const` array never on the stack (R8)
+	[DONE 2026-12-06 - 59.2] R4.2 From "Why Zig": Z1-Z10 (section 2) - to take: cross-compiling (Z4)
+	[DONE 2026-12-13 - Points.md section 7: R11.17, R11.18, 42.48, Q.178] R4.7 Gemini: C++, Goose, Rust and Zig compared for designing Fusion (Systems Language Design Comparison.docx,
+		same folder): common ground, what makes each unique, ease of use, concurrency, benchmarks, pain points and
+		"actionable design lessons for Fusion" - each lesson marked have / take / discuss / skip (with R4, R9)
+	[DONE 2026-12-06 - 59.3] R4.3 From the ChatGPT comparison: C1-C6 (section 3) - an allocator / arena per service, `defer`
+	[DONE - 59.4, D.237-D.240] R4.4 `comptime` - suggested: after self-hosting, a setting, default off, functions with no side effects only (section 4)
+	[DONE 2026-12-06 - 59.7] R4.6 "18 months of Rust and regret" P1-P15 (section 6, RustPitfalls.md) - to take: async types kept simple, a retry helper
+		over async as a test, stack traces on by default, `?` recording where an error passed, "the pit of success" as a design rule

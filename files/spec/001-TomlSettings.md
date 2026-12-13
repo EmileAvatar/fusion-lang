@@ -238,7 +238,7 @@ Decided (in `Decisions.md`, a design document or `files/FEATURES.md`), not built
 #### [strings]
 | Setting | Values | Default | What it does | Decision / task |
 |---|---|---|---|---|
-| `pooling` | `true` / `false` | `false` | Identical text stored once | 29.4 (postponed to 38) |
+| `pooling` | `true` / `false` | `false` | Identical text stored once | 38.6 |
 
 #### [arrays], [lists], [maps]
 | Setting | Values | Default | What it does | Decision / task |
@@ -281,6 +281,9 @@ Decided (in `Decisions.md`, a design document or `files/FEATURES.md`), not built
 | `[concurrency] autoService` | `on` / `warn` / `off` | `on` | Two or more threads using one variable: a temporary service is made (off: an error) | D.017, 42.19 |
 | `[concurrency] readers` | `parallel` / `inTurn` | `parallel` | Read-only requests to a service run together or in turn | 42.18 |
 | `[concurrency] resourceAsService` | `true` / `false` | `true` | Resources (files, sockets, databases) are services; direct access only in unsafe mode | D.072 |
+| `[concurrency] defaultTimeout` | a duration | `10min` | A service call or `await` with no timeout written gets this, with a warning naming it | D.327, 42.50 |
+| `[dsl] allowed` | a list of module names | `[]` | Every DSL module that runs anything while compiling (a checker, a grammar) - not listed, a compile error | D.332, 72.6 |
+| `[concurrency] asyncFunctions` | `true` / `false` | `true` | The `async function` form allowed; false - `async` only at a call | D.326, 42.49 |
 | `[concurrency.defaults]` Mailbox, WhenFull, Timeout, Scheduler, Priority, Rule, WorkerThreadType, ThreadPool | per setting (Priority `"5.4.1"`: weighted turns) | Mailbox 12, WhenFull WAIT, Scheduler IMMEDIATE, Rule HIERARCHY | The defaults every service starts from | 42.14 |
 | Trap checks *(name open)* | warning / error, per check | warning | Each concurrency trap check can be made an error | D.074, 42.10 |
 | `[collections] threads`, `sharedThreads` | `shared` / `dedicated`; a number | `shared`, `10` | The worker a List or Map used by several threads gets | D.057, 42.17 |

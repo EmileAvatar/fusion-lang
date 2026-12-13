@@ -57,7 +57,7 @@ pre { margin: 0; padding: 10px 14px; background: var(--code-bg); border-top: 1px
 <!-- /fusion-sheet-bar -->
 <header id="top"><h1>Fusion grammar</h1>
 <p class="sub">files/fusion.ebnf, one card per entry - written by tools/ebnf_html.py; do not edit by hand. A task links to files/FEATURES.md (a finished one to the archive), a decision to Decisions.md.</p>
-<div class="legend"><span><i class="dot built"></i>built (96)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
+<div class="legend"><span><i class="dot built"></i>built (97)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
 <div class="intro">Fusion Programming Language - EBNF Grammar
 
 No version number until the compiler hosts itself (FEATURES 35.7).
@@ -83,7 +83,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#types">Types</a>
 <div class="rules"><a href="#types-type">type</a>, <a href="#types-primitive-type">primitive_type</a>, <a href="#types-named-type">named_type</a>, <a href="#types-named-type">qualified_name</a>, <a href="#types-function-type">function_type</a>, <a href="#types-array-suffix">array_suffix</a>, <a href="#types-array-brackets">array_brackets</a></div>
 <a class="sec" href="#statements">Statements</a>
-<div class="rules"><a href="#statements-statement">statement</a>, <a href="#statements-variable-declaration">variable_declaration</a>, <a href="#statements-variable-declaration">value</a>, <a href="#statements-string-settings">string_settings</a>, <a href="#statements-string-settings">string_setting</a>, <a href="#statements-template-declaration">template_declaration</a>, <a href="#statements-assignment">assignment</a>, <a href="#statements-return-statement">return_statement</a>, <a href="#statements-throw-statement">throw_statement</a>, <a href="#statements-unchecked-statement">unchecked_statement</a></div>
+<div class="rules"><a href="#statements-statement">statement</a>, <a href="#statements-variable-declaration">variable_declaration</a>, <a href="#statements-variable-declaration">value</a>, <a href="#statements-string-settings">string_settings</a>, <a href="#statements-string-settings">string_setting</a>, <a href="#statements-template-declaration">template_declaration</a>, <a href="#statements-assignment">assignment</a>, <a href="#statements-return-statement">return_statement</a>, <a href="#statements-throw-statement">throw_statement</a>, <a href="#statements-unchecked-statement">unchecked_statement</a>, <a href="#statements-with-statement">with_statement</a></div>
 <a class="sec" href="#control-flow">Control flow</a>
 <div class="rules"><a href="#control-flow-if-statement">if_statement</a>, <a href="#control-flow-for-statement">for_statement</a>, <a href="#control-flow-for-statement">loop_label</a>, <a href="#control-flow-foreach-statement">foreach_statement</a>, <a href="#control-flow-iterable">iterable</a>, <a href="#control-flow-while-statement">while_statement</a>, <a href="#control-flow-loop-statement">loop_statement</a>, <a href="#control-flow-do-while-statement">do_while_statement</a>, <a href="#control-flow-with-part">with_part</a>, <a href="#control-flow-with-part">check_line</a>, <a href="#control-flow-match-statement">match_statement</a>, <a href="#control-flow-match-case">match_case</a>, <a href="#control-flow-match-case">match_else</a>, <a href="#control-flow-match-case">case_body</a>, <a href="#control-flow-match-expression">match_expression</a>, <a href="#control-flow-match-expression">value_case</a>, <a href="#control-flow-pattern">pattern</a>, <a href="#control-flow-try-statement">try_statement</a></div>
 <a class="sec" href="#expressions-lowest-precedence-first">Expressions (lowest precedence first)</a>
@@ -421,7 +421,8 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
 <a class="task" href="../../../task/featuresArchive.md">56.3</a>
 <span class="status built">built</span>
 <div class="comment">`break outer` - the labelled loop (56.3) in a check only (56.4) constants: checked while compiling; else while running,
-                                                  left out of a release build (62.2, D.238) a call: print(&quot;hi&quot;), list.add(3)</div>
+                                                  left out of a release build (62.2, D.238) a call: print(&quot;hi&quot;), list.add(3); `section(&quot;A&quot;) { para(&quot;x&quot;) }` - a
+                                        builder block on the object the call makes (72.2, D.329)</div>
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">statement</span> <span class="o">=</span>
@@ -438,6 +439,7 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
     <span class="o">|</span> <span class="nt">try_statement</span>
     <span class="o">|</span> <span class="nt">throw_statement</span>
     <span class="o">|</span> <span class="nt">unchecked_statement</span>
+    <span class="o">|</span> <span class="nt">with_statement</span>
     <span class="o">|</span> <span class="nt">return_statement</span>
     <span class="o">|</span> <span class="s">&quot;break&quot;</span> <span class="o">[</span> <span class="nt">identifier</span> <span class="o">]</span>                    <span class="c">(* `break outer` - the labelled loop (56.3) *)</span>
     <span class="o">|</span> <span class="s">&quot;exit&quot;</span> <span class="s">&quot;loop&quot;</span> <span class="o">[</span> <span class="nt">identifier</span> <span class="o">]</span>              <span class="c">(* in a check only (56.4) *)</span>
@@ -445,7 +447,8 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
                                                   left out of a release build (62.2, D.238) *)</span>
     <span class="o">|</span> <span class="s">&quot;continue&quot;</span> <span class="o">[</span> <span class="nt">identifier</span> <span class="o">]</span>
     <span class="o">|</span> <span class="nt">block</span>
-    <span class="o">|</span> <span class="nt">expression</span> <span class="o">;</span>                     <span class="c">(* a call: print(&quot;hi&quot;), list.add(3) *)</span></pre>
+    <span class="o">|</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span> <span class="o">;</span>           <span class="c">(* a call: print(&quot;hi&quot;), list.add(3); `section(&quot;A&quot;) { para(&quot;x&quot;) }` - a
+                                        builder block on the object the call makes (72.2, D.329) *)</span></pre>
 </div>
 <div class="card" id="statements-variable-declaration">
 <div class="head">
@@ -453,7 +456,8 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
 <span class="status built">built</span>
 <div class="comment">`int x = 5`; `int numbers[] = [1, 2]` (D.141); `fixed int[3] top` - never changes size (45.14);
    `Ship s, err = load()` / `Ship s, Error err = load()` - capture an error (Task 26);
-   a set-up block right after the value sets the variable up and changes nothing else (32.2d);
+   a set-up block right after the value sets the variable up and changes nothing else (32.2d) - inside it the
+   object&#x27;s own fields and methods without its name (a builder block, 72.2, D.329);
    a string&#x27;s settings listed in it - `string name = &quot;&quot; { maxLength = 50 }` (71.1b, D.291)</div>
 <a class="top" href="#top">top</a>
 </div>
@@ -526,6 +530,16 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">unchecked_statement</span> <span class="o">=</span> <span class="s">&quot;unchecked&quot;</span> <span class="nt">block</span> <span class="o">[</span> <span class="nt">end_marker</span> <span class="s">&quot;unchecked&quot;</span> <span class="o">]</span> <span class="o">;</span></pre>
+</div>
+<div class="card" id="statements-with-statement">
+<div class="head">
+<a class="task" href="../../../Decisions.md">D.329</a>
+<span class="status built">built</span>
+<div class="comment">72.2, D.329: a builder block on an object that exists - its fields and methods without its name;
+   `with` is a word only here and in a loop&#x27;s with part</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">with_statement</span> <span class="o">=</span> <span class="s">&quot;with&quot;</span> <span class="o">(</span> <span class="nt">identifier</span> <span class="o">|</span> <span class="s">&quot;this&quot;</span> <span class="o">)</span> <span class="nt">block</span> <span class="o">[</span> <span class="nt">end_marker</span> <span class="s">&quot;with&quot;</span> <span class="o">]</span> <span class="o">;</span></pre>
 </div>
 <h2 id="control-flow">Control flow</h2>
 <div class="card" id="control-flow-if-statement">

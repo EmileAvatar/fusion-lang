@@ -994,7 +994,7 @@ Each thread, task and request states a timeout:
 [concurrency.traps]
 twoResources = "warning"     # warning | error
 sharedVariable = "warning"
-missingTimeout = "error"
+missingTimeout = "warning"   # no timeout: defaultTimeout applied, and a warning naming it (D.327)
 ```
 
 #### H. Editor tools: a stack of threads

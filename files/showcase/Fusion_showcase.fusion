@@ -1083,10 +1083,10 @@ void function memory() {
 // 18. Concurrency (no task yet)
 // =============================================================================================
 
-// [designed] async functions and await
+// [designed] async functions and await - a service on one variable (D.326); a timeout as any service
 async string, Error function download(string url) {
-    Response response = await http.get(url)
-    return await response.readBody()
+    Response response = web.get(url) { timeout = 30s }   // web is a service: waits here, at most 30 s
+    return response.body
 }
 
 void function concurrency() {
@@ -1105,10 +1105,11 @@ void function concurrency() {
         lock.lock()
         print("no unlock written")
     }                                   // the compiler unlocks here
-    // [designed] await in a caller, with the error captured
-    string page, err = await download("https://example.com")
-    // [idea] Wait for several tasks together
-    List<string> pages = await all([download("a"), download("b")])
+    // [designed] async at the call: the task runs on its own worker, the variable is its service;
+    // await waits at that point; every async variable awaited before its scope ends (D.326)
+    string later = async download("https://example.com")
+    string page, Error err = await later { timeout = 2min }   // none written: 10min and a warning (D.327)
+    List<string> pages = await all([async download("a"), async download("b")])
 }
 
 void function producer(Channel<int> out) {
@@ -1192,6 +1193,30 @@ void function library(string... args) {
 // =============================================================================================
 // 21. Interop
 // =============================================================================================
+
+// [designed] Design by contract (D.320) - checked while compiling where it can be, else in a debug build only
+void function withdraw(Account a, money amount)
+    requires amount > 0m and a.balance >= amount
+    ensures a.balance >= 0m
+{
+    a.balance -= amount
+}
+
+// [designed] Units of measure as enums (D.323): enum Units {} extended by Distances, Times, Sizes
+void function units() {
+    double<m> distance = 100.0<m>
+    double<s> time = 9.58<s>
+    double<m/s> speed = distance / time     // units combined and checked; distance + time an error
+}
+
+// [built] Builder blocks (72.2, D.329): in a set-up block or with obj { }, the object's own names without its name
+//   Page report = page { title("Sales"); section("North") { para("Up 10%") } }
+//   with report { width = 80 }
+
+// [designed] A DSL package (D.328-D.332): import dsl com.myshop.Pricing - its words, sugar, builder blocks and
+//            checked text used as Fusion's own, in this file only (the full example: files/Research/Languages/DSL/DSL.md)
+//   RuleSet summer = rules { add(10% over 100m); freeShipping(over: 50m) }
+//   Coupon bad = "sale"     // a compile error - checked while compiling
 
 // [designed] Loading a DLL and calling a function in it
 void function interop() {

@@ -212,6 +212,7 @@ workerThreadType = "AUTO"    # AUTO (the compiler chooses) | SINGLE | SHARED
 threadPool = 8                # workers in the shared pool
 
 [concurrency.timeouts]         # example timeouts the program can use, and override per thread
+defaultTimeout = "10min"       # none written anywhere: this, with a warning (D.327)
 databaseQuery = "30s"
 databaseConnect = "30s"
 httpRequest = "100s"
@@ -221,7 +222,7 @@ fileLock = "5s"
 [concurrency.traps]            # warning | error
 twoResources = "warning"
 sharedVariable = "warning"
-missingTimeout = "error"
+missingTimeout = "warning"   # no timeout: defaultTimeout applied, and a warning naming it (D.327)
 
 [concurrency.machine.min]      # embedded, or memory unknown: the lowest settings
 defaultPoolSize = 1

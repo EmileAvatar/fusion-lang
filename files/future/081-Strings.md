@@ -2,7 +2,7 @@
 
 # 081 Strings
 
-**Status:** partly built - strings change in place, `const` strings never (Task 29, [032 Strings](../spec/032-Strings.md)); templates built (29.3); pooling postponed (STR.005, 29.4)
+**Status:** partly built - strings change in place, `const` strings never (Task 29, [032 Strings](../spec/032-Strings.md)); templates built (29.3); pooling postponed (STR.005, 38.6)
 
 ## Mutable vs. Fixed Strings, Templated Fixed Strings & String Pooling
 
