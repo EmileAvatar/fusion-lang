@@ -120,6 +120,26 @@ def test_selfhost_lexer_makes_the_python_lexers_tokens(selfhost, name):
     assert len(actual) == len(expected)
 
 
+# What no example shows (35.0, 35.0b): a range after a whole number or a decimal, a `#!` first line, a
+# Fusion.Settings block first in the file - braced or indented, after a `#!` line too
+FIRST_LINES = {
+    'range': 'void function main()\n    for i in 1...10 step 2\n        print("{i}")\n'
+             '    for x in 0.0...1.0 step 0.5\n        print("{x}")\n',
+    'shebang': '#!/usr/bin/env fusion run\nvoid function main()\n    print("hi")\n',
+    'settings_braced': 'Fusion.Settings {\n    [strings]\n    maxLength = 10\n}\nvoid function main()\n'
+                       '    print("hi")\n',
+    'shebang_then_settings': '#!/usr/bin/env fusion run\nFusion.Settings\n    [strings]\n    maxLength = 10\n\n'
+                             'void function main()\n    int a = 1...3\n',
+}
+
+
+@pytest.mark.parametrize('name', sorted(FIRST_LINES))
+def test_selfhost_lexer_first_lines_and_ranges(selfhost, name, tmp_path):
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(FIRST_LINES[name], encoding='utf-8', newline='\n')
+    assert selfhost_tokens(selfhost, path) == python_tokens(path)
+
+
 # The tier 1 programs the selfhost compiler builds so far, in the order they were added
 SLICES = ['hello_world',
           # slice 2: functions, parameters, if / while / for range, checked arithmetic, print

@@ -10,5 +10,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** Task 53 done (53.3, 2026-12-12) - the user picks the next task (open: 55, 31.5, 35 ...;
-  `python check.py --status`); 13 older PROPOSED rows to ask as Q.NNN if the user wants (open: 55, 31.5, 35 ...; `python check.py --status`)
+- **Next Action:** Task 55 (review the ChatGPT notes), then 31.5 (the user, 2026-12-13); 13 older PROPOSED rows to
+  ask as Q.NNN if the user wants (open: 55, 31.5, 35 ...; `python check.py --status`)

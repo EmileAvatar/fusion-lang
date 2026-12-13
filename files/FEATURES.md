@@ -527,9 +527,11 @@ then each point is decided and solved completely. One line per section and per l
 
 <a id="task-35"></a>
 #### 35 Self-hosting phase 2 - fully independent (was 10.9-10.12) [ ] [index](#index)
-	[ ] 35.0 The self-hosted lexer (selfhost/lexer) reads `1...10` as a range, as the Python one does (from Task 33.2f)
-	[ ] 35.0b The self-hosted lexer skips a `#!` first line and blanks a `Fusion.Settings { }` block first in a file, as the
-		Python one does (from Task 58.1, 58.2)
+	[DONE] 35.0 The self-hosted lexer (selfhost/lexer) reads `1...10` as a range, as the Python one does (from Task 33.2f) -
+		already built (scanNumber); now tested beside the Python lexer (tests/test_selfhost.py FIRST_LINES)
+	[DONE] 35.0b The self-hosted lexer skips a `#!` first line and blanks a `Fusion.Settings { }` block first in a file, as the
+		Python one does (from Task 58.1, 58.2) - the settings block was built; the `#!` line now a blank line (its newline
+		at column 1, as Python's), tested
 	[ ] 35.1 The self-hosted compiler covers the whole language
 	[ ] 35.2 Bootstrap twice: the compiler compiles itself, and that one compiles itself again
 	[ ] 35.3 The whole test suite runs against it

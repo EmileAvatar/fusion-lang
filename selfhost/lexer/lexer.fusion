@@ -717,6 +717,10 @@ public List<Token>, Error function tokenize(bytes data, string file) {
     int braces = 0
     int brackets = 0                // open ( and [: a line break inside them continues the line (44.3)
     bool settingsChecked = false    // a Fusion.Settings block first in the file: blank lines (58.2)
+    if n >= 2 and data[0] == 35 and data[1] == 33 {
+        pos = lineStop(data, 0)     // a `#!` first line - a blank line, as the Python lexer makes it (58.1, 35.0b)
+        lineStart = pos
+    }
     while pos < n {
         int c = data[pos]
         int col = colAt(data, lineStart, pos)
