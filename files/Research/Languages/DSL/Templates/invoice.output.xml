@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<invoice number="INV-2026-0042" date="2026-12-13" currency="ZAR">
+    <seller>
+        <name>Fusion Tools (Pty) Ltd</name>
+        <vatNumber>4123456789</vatNumber>
+    </seller>
+    <buyer>
+        <name>Acme &amp; Sons</name>
+        <address>12 Main Road, Cape Town</address>
+    </buyer>
+    <lines>
+        <line item="Keyboard" quantity="2" price="450.00" total="900.00"/>
+        <line item="Monitor" quantity="1" price="3200.00" total="3200.00"/>
+        <line item="USB cable &lt;1m&gt;" quantity="3" price="85.50" total="256.50"/>
+    </lines>
+    <subtotal>4356.50</subtotal>
+    <vat rate="15">653.48</vat>
+    <total>5009.98</total>
+</invoice>

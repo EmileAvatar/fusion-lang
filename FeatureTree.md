@@ -239,7 +239,8 @@ Types
    - Autoboxing [design]             (42).toString()
    - bit type [design]
    - Built-in methods through internal interfaces [design]
-   - Units of measure [planned]      double<m> - units as enums extended (Distances, Times, Sizes), checked while compiling (L8.12)
+   - Units of measure [planned]      double<m>, 100.0<m>, 12000.00<ZAR> - units as enums extended (Distances, Times, Sizes),
+                                     a value with its unit a struct, checked while compiling (72.11, D.333)
 
 Strings
    - Raw / multi-line strings, {value:pattern} [design]

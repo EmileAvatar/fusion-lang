@@ -255,6 +255,8 @@ then each point is decided and solved completely. One line per section and per l
 		measure, a requirements toolchain, DSLs) - answered: D.320-D.325
 	[ ] R9.12 Languages for what the main ones don't show (Task 55): Dafny / SPARK (proof), Chapel (parallel), Eiffel
 		(contracts), D, Odin (data-oriented), Smalltalk (messages), APL / J (arrays), Prolog (logic)
+	[ ] R9.13 Code Archaeology's encyclopedia of programming languages, by status (the user, 2026-12-13 -
+		https://codearchaeology.dev/languages/encyclopedia/#by_status): a list to look through later for languages to study
 
 #### R10 Money and decimals: COBOL and other languages - for Task 47 (47.2, 47.6) (user, 2026-11-23) [ ] [index](#index)
 	Findings: [files/Research/Money/Money.md](Research/Money/Money.md) (2026-11-24) - the preference holds; new: the steps
@@ -472,6 +474,24 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE 2026-12-13 - DSL.md, reviewed] R17.6 Speaking the customer's language (the user, 2026-12-13): domains and their sub-domains - financial,
 		engineering, science, biology - their words, units, rules, standards; ChatGPT's answer to ChatGPT_domains_prompt.md:
 		Fusion_DSL_Domain_Research_R17.6.md (26 sub-domains)
+	[ ] R17.7 The Chemistry Development Kit (the user, 2026-12-13 - https://cdk.github.io/): a Java library for molecules,
+		structures and chemical file formats - what a chemistry DSL package (72.9) needs: its words, its checked text
+		(SMILES), its units
+
+#### R18 The ecosystem around Fusion: tools, libraries, people, law (user, 2026-12-13) [ ] [index](#index)
+	files/Research/Ecosystem/Ecosystem_review.md - Gemini's six layers (Rule 3c), each item against Fusion; most are
+	scheduled already (Tasks 36, 39, 40, 43, 54, R7, R12, R13), these are new
+	[ ] R18.1 A conformance test suite: programs with their expected output and errors, not tied to the Python compiler -
+		the self-hosted compiler (Task 35) passes the same suite; examples/ and the SYNTAX_REFERENCE programs its start
+	[ ] R18.2 A formatter (`fusion format`, one standard layout) and a linter (today's warnings plus style rules as settings)
+	[ ] R18.3 A debugger through DAP (the Debug Adapter Protocol, as VS Code uses) - with 36.12; GDB on the C until then
+	[ ] R18.4 A package registry: libraries published and found, with Task 39's trust rules and signed packages - after self-hosting
+	[DONE 2026-12-13] R18.5 The licence: Apache-2.0 (the user) - LICENSE and NOTICE in the root, README's licence section
+		(was an MIT text in README, no LICENSE file); the name's trademark at 1.0 (D.317)
+	[ ] R18.6 Docs for AI assistants: a short structured description of Fusion (an llms.txt-style file, the reference
+		sheets) so AI coding assistants write correct Fusion - with L2.1
+	[ ] R18.7 Safety standards and SBOMs: what MISRA C, ISO 26262, DO-178C ask of a language and its compiler; a build's
+		bill of materials - for Precepts (54.3) and R13; long-term
 
 ---
 
@@ -985,6 +1005,28 @@ then each point is decided and solved completely. One line per section and per l
 		72.3: first accounting (a journal that balances), physics (units) and genetics (DNA checked text), engineering after
 	[ ] 72.10 A builder checks itself when its block ends (R17.6): a journal balances, a policy has its required fields -
 		while compiling when the values are written, else a typed error while running
+	[ ] 72.11 (was L8.12) Units of measure as enums (D.323, TYP.022): `enum Units` (empty), extended by Distances, Times, Sizes
+		...; `double<m>`, units combined and checked while compiling - a library module first, the checks after self-hosting;
+		the unit written only where a struct / class / interface is designed - code writes `timeout = 2min`, the IDE shows
+		its unit, another kind (`2m` - metres) a compile error (the user, 2026-12-13); from R17.6: absolute against
+		difference units (temperatures), one dimension with different meanings kept apart, a measured value's uncertainty
+		Units written in `<>` (D.333, the user 2026-12-13): `100.0<m>`, `12000.00<ZAR>`; a variable declared with its kind
+		of unit is a struct of its value and its unit - only where a domain needs it, a plain int stays an int; written after the type - `int<Units.Distance> length` (Q.184 A)
+	[ ] 72.12 Validated domain types (R17.6 section 6.4): a type checks its own value when made - a code, an identifier,
+		a formula - while compiling when written (72.4), else an error while running; valid in form, not proved true
+	[ ] 72.13 A DSL package and its rule sets carry a version, pinned by the build (R17.6 section 6.6; with 39.7, D.319) -
+		tax years, standards and reference data change; nothing updated online while compiling or running
+	[ ] 72.14 Template files - document first, code inside (as PHP, Razor, Jinja; the user, 2026-12-13): a template XML,
+		HTML, report or invoice with Fusion code in it makes the output file; the code checked while compiling, values escaped
+		for the format - level 5 (D.331), with 72.5 after self-hosting (Sugar_in_other_languages.md)
+		Samples: files/Research/Languages/DSL/Templates/ - an invoice as XML and HTML, template and output (README.md)
+		[ ] 72.14a The template parts: `{{ value }}`, any expression, `{{ for ... }} ... {{ end }}`, `{{ if ... }} ... {{ end }}`,
+			`{{-- comment --}}` - the syntax asked as a Q when 72.14 starts
+		[ ] 72.14b Every name and type in a template checked against the classes given to it, while compiling
+		[ ] 72.14c Values escaped for the format by default (XML / HTML: `&` `<` `>` `"`); unescaped output only when asked
+		[ ] 72.14d The filled-in output still well-formed (XML) - checked while compiling where it can be, else an error while running
+		[ ] 72.14e `Template.load(file).render(values)` and writing the result - needs IO (18.5); no code runs while compiling
+		[ ] 72.14f An example program: the invoice sample built from real classes, its output compared (Rule 4)
 
 <a id="task-49"></a>
 #### 49 Multi-language support: `Lang.<language>.Fusion` modules (user, 2026-11-03) [POSTPONED to 35] [index](#index)
@@ -1093,7 +1135,9 @@ Each time a task or section is finished, this list is checked for items the curr
 		[POSTPONED - needs IO (18.5) / Data module] L3.5 Bytes <-> string, Base64, URL encoding,
 			JSON/HTML escaping, validating UTF-8 from files and networks
 		[POSTPONED - needs Regex module] L3.6 Pattern matching: matches, find, replaceAll with patterns; a regex also
-			written by name, one call per line (user, 2026-12-06 - D.250)
+			written by name, one call per line (user, 2026-12-06 - D.250) - a reverse DSL: `regex { start; text("+27");
+			maybe(space); digits(2) }` in words for people who struggle with regex code (the user, 2026-12-13;
+			Sugar_in_other_languages.md "Regex in words")
 		[POSTPONED - after MVP] L3.7 Full expressions inside `{...}` (`{a + b}`)
 		[ ] L3.8 A format inside `{}`: `{value:pattern}` (`{19.5:$0.00}`)
 		[ ] L3.9 Raw strings: `r"C:\path"` - no escapes
@@ -1193,11 +1237,6 @@ Each time a task or section is finished, this list is checked for items the curr
 			(as an anonymous type), with L8.9 and L6.7; to discuss
 		[POSTPONED - to revisit] L8.11 Reaching a hidden outer name (was 47.12b, user 2026-11-27): `:total` (one step
 			out) and `Orders.total` (the object's field) - left out for now: `:` has other jobs and `Class.name` means a static
-		[ ] L8.12 Units of measure as enums (D.323, TYP.022): `enum Units` (empty), extended by Distances, Times, Sizes
-			...; `double<m>`, units combined and checked while compiling - a library module first, the checks after self-hosting;
-			the unit written only where a struct / class / interface is designed - code writes `timeout = 2min`, the IDE shows
-			its unit, another kind (`2m` - metres) a compile error (the user, 2026-12-13); from R17.6: absolute against
-			difference units (temperatures), one dimension with different meanings kept apart, a measured value's uncertainty
 	L9 Errors
 		[ ] L9.3 `Result<Customer, DatabaseError> customer = database.getCustomer(id)` (user, 2026-11-27) - a value or its
 			error in one, as Rust's Result, beside Fusion's `Customer, Error function` (Task 26) - to discuss

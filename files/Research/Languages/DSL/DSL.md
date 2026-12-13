@@ -9,6 +9,7 @@ Started 2026-12-13 (the user, D.325); designed the same day - D.328-D.332, built
 - [To study](#to-study)
 - [Speaking the customer's language](#speaking-the-customers-language-the-user-2026-12-13)
 - [R17.6 ChatGPT's domain research - reviewed](#r176-chatgpts-domain-research---reviewed-2026-12-13)
+- [Scaffolding first](#scaffolding-first-the-user-2026-12-13)
 - [R17.1 Fusion as a DSL](#r171-fusion-as-a-dsl)
 - [R17.2 Internal DSLs elsewhere](#r172-internal-dsls-elsewhere)
 - [R17.3 External DSLs and their tools](#r173-external-dsls-and-their-tools)
@@ -52,6 +53,10 @@ From Martin Fowler's DSL guide and "Language Workbenches" (summary in
   `span 6.0<m>`, a biologist `incubate 37<C> for 2h` - the developer writes it, the customer can read and check it
 - The words, units and rules come from the domain; the DSL package maps each to ordinary Fusion (D.328)
 - Each domain has sub-domains, each its own words - a package per sub-domain, sharing the domain's base (units, money)
+- A reverse DSL (the user, 2026-12-13): symbols split back into words - a regex written as `start`, `digits(2)`,
+  `maybe(space)` for people who struggle with regex; both forms make the same Regex (Sugar_in_other_languages.md)
+- Document first, code inside (the user, 2026-12-13): as PHP - a template XML / HTML / report with Fusion code in it
+  makes the output file (72.14); the kinds of sugar and their names: Sugar_in_other_languages.md
 - Research for the domains: the prompt for ChatGPT in [ChatGPT_domains_prompt.md](ChatGPT_domains_prompt.md)
   (input, not decisions - Rule 3c); R17.6
 
@@ -89,7 +94,7 @@ order. Input, not decisions (Rule 3c). What it agrees with, what we take, where 
   one mechanism - taken as 72.9's order; engineering after
 - **Take - a builder checks itself when its block ends** (foundation 5): a journal must balance, a policy needs its
   required fields - while compiling when the values are written, else a typed error while running - 72.10
-- **Take - units (for L8.12):** absolute against difference units (20 C + 5 C-difference, never 20 C + 20 C); one
+- **Take - units (for 72.11):** absolute against difference units (20 C + 5 C-difference, never 20 C + 20 C); one
   dimension, different meanings kept apart (metres of cable, metres of height); a measured value's uncertainty later
 - **Take - time types (for 43.1):** an instant, a local date, a local time, a zoned date-time, a duration, a period, a
   time range - a date without a time zone is not an instant
@@ -101,6 +106,15 @@ order. Input, not decisions (Rule 3c). What it agrees with, what we take, where 
   is `m` (D.196); a package named `com.fusion.accounting` - the `Fusion` namespace is Fusion's own (D.210), a
   developer's package uses its own reverse-org name; date literals (`2026-12-01`) are not decided - with 43.1;
   `debit RentExpense 12000.00` without brackets is sugar a package declares (level 2, 72.3), not a builder alone
+
+#### Scaffolding first (the user, 2026-12-13)
+- Fusion builds the scaffolding that makes DSLs possible - the domain packages in R17.6 are out of scope for now and
+  need subject-matter experts
+- From R17.6 section 6, scheduled: units (72.11, D.333), a builder checking itself (72.10), validated domain types
+  (72.12), versioned packages and rule sets (72.13), time types (43.1); data-format adapters (43.2); provenance - an idea
+- Units in `<>` as ChatGPT wrote them (`100.0<m>`, `12000.00<ZAR>`) besides Fusion's suffixes, mapped to the domain's
+  enums; a variable declared with its kind of unit (`int<Units.Distance> length` - after the type, as generics, Q.184 A) is a struct of its value and its unit,
+  so a unit of another kind is an error - only where the domain needs it; a plain int stays an int (D.333)
 
 #### R17.1 Fusion as a DSL
 - A compiler is a translator: readable text -> a tree (AST) -> C -> machine code; Fusion is the "domain language" for

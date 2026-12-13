@@ -210,7 +210,7 @@ it in the same session when a file is added, moved or removed (user, 2026-11-08)
 `files/SYNTAX_REFERENCE.md`, `files/fusion-language-spec.md` (grep it).
 
 Folders (user, 2026-11-07): the root keeps only `CLAUDE.md`, `README.md`, `Main.md`, `Decisions.md`,
-`OpenQuestions.md`, `FeatureTree.md`, `main.py`, `check.py`, `pytest.ini` (pytest finds it only there) and `.gitignore`; every other
+`OpenQuestions.md`, `FeatureTree.md`, `LICENSE` and `NOTICE` (Apache-2.0, user 2026-12-13), `main.py`, `check.py`, `pytest.ini` (pytest finds it only there) and `.gitignore`; every other
 document and file goes in `files/` (old debug scripts: `debug/`); tests in `tests/`; no
 `docs/` folder until the compiler goes live. `Notes/` is for
 our internal discussion (reviews, sources); `files/` is for developers who need to understand
@@ -332,3 +332,6 @@ When a language feature or spec changes, update every affected file without aski
   (`files/Research/Languages/Five_levels_of_Cpp.md`); Learn C before it's too late (a video) - close to the hardware, a
   string a struct that knows its size, never a terminator to scan for - R9.8 (`files/Research/Strings/Learn_C_before_too_late.md`);
   strings by the size of their length (byte / int / long) - ideas only, `files/Strings.md` Ideas (D.286)
+- **Notes of 2026-12-13 (user)**: Code Archaeology's encyclopedia of languages - R9.13; the Chemistry Development Kit
+  (cdk.github.io) for a chemistry DSL - R17.7; Gemini's six layers of a language's ecosystem (tools, libraries, people,
+  law) - R18 (`files/Research/Ecosystem/Ecosystem_review.md`, the SVG beside it)

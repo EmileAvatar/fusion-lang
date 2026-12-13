@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{{-- A Fusion template: the XML is the host, the code sits inside {{ }} (an idea - FEATURES 72.14) --}}
+{{-- Every value is escaped for XML by default: a name with < or & can't break the file --}}
+<invoice number="{{ invoice.number }}" date="{{ invoice.date }}" currency="{{ invoice.currency }}">
+    <seller>
+        <name>{{ seller.name }}</name>
+        <vatNumber>{{ seller.vatNumber }}</vatNumber>
+    </seller>
+    <buyer>
+        <name>{{ buyer.name }}</name>
+        <address>{{ buyer.address }}</address>
+    </buyer>
+    <lines>
+{{ for line in invoice.lines }}
+        <line item="{{ line.item }}" quantity="{{ line.quantity }}" price="{{ line.price }}" total="{{ line.quantity * line.price }}"/>
+{{ end }}
+    </lines>
+    <subtotal>{{ invoice.subtotal() }}</subtotal>
+    <vat rate="{{ invoice.vatRate }}">{{ invoice.vat() }}</vat>
+{{ if invoice.discount > 0m }}
+    <discount>{{ invoice.discount }}</discount>
+{{ end }}
+    <total>{{ invoice.total() }}</total>
+</invoice>

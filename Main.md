@@ -21,6 +21,8 @@ what is being worked on -> [files/FEATURES.md](files/FEATURES.md) and [files/tas
 | File | What it holds |
 |---|---|
 | [README.md](README.md) | Fusion's goals - never its status |
+| [LICENSE](LICENSE) | The licence: Apache License 2.0 (the user, 2026-12-13) |
+| [NOTICE](NOTICE) | The copyright notice that goes with the Apache licence |
 | [CLAUDE.md](CLAUDE.md) | Rules and how to run things (loaded every session) |
 | [Main.md](Main.md) | This map |
 | [Decisions.md](Decisions.md) | Every feature in one line (`AREA.NNN [STATUS]`) and every decision with its why (`D.NNN`) |
@@ -95,12 +97,15 @@ what is being worked on -> [files/FEATURES.md](files/FEATURES.md) and [files/tas
 | [files/Research/Compiler/MiniC/MiniC_Summary.md](files/Research/Compiler/MiniC/MiniC_Summary.md) | Mini-C (ChatGPT): a small C-like language with Fusion's ideas, small C compilers to study (chibicc, TinyCC, cproc ...), compiler libraries (re2c, Lemon, Bison, QBE, LLVM) - links restored; the chat in MiniC_QA_ChatGPT.md (Research R12.3-R12.5) |
 | [files/Research/Security/Fusion_security_architecture.md](files/Research/Security/Fusion_security_architecture.md) | Security beyond memory safety (ChatGPT): the other 30%, six layers, capability permissions, safe SQL, resource limits (Research R13) |
 | [files/Research/Security/VM_Docker_OS_security.md](files/Research/Security/VM_Docker_OS_security.md) | VMs, Docker, a small OS for Fusion and why security tools miss holes (ChatGPT): small systems, a Fusion OS, an OS's twenty systems, untrusted input in the types, a security report (Research R13.5, R13.6, R14) |
+| [files/Research/Ecosystem/Ecosystem_review.md](files/Research/Ecosystem/Ecosystem_review.md) | The ecosystem around a language (Gemini, with its SVG): six layers from the core to tools, libraries, people and law, each item against Fusion (Research R18) |
 | [files/Research/Security/Post_quantum_crypto_agility.md](files/Research/Security/Post_quantum_crypto_agility.md) | Post-quantum cryptography and crypto agility (a video transcript): hybrid key exchange, keys in a vault, the algorithm swappable (Research R13.7) |
 | [files/Research/Tools/Seven_free_tools.md](files/Research/Tools/Seven_free_tools.md) | Seven free tools for learners (a video): Compiler Explorer, Exercism, Jupyter, TL;DR ... (Research R12.6) |
 | [files/Research/Languages/Three_languages_2030.md](files/Research/Languages/Three_languages_2030.md) | Three languages for 2030 (a YouTuber's view): JavaScript, Go, Rust (Research R9.6) |
 | [files/Research/Languages/Core_lang.md](files/Research/Languages/Core_lang.md) | The Core language beside Fusion: its principles, ideas taken (Q.168, Q.169, 39.7), the name (Task 53, R9.10) |
 | [files/Research/Languages/ChatGPT_features_and_domains.md](files/Research/Languages/ChatGPT_features_and_domains.md) | ChatGPT's notes on features, domains and DSLs reviewed - each idea's verdict, Q.172-Q.177 (Task 55, R9.11) |
 | [files/Research/Languages/DSL/DSL.md](files/Research/Languages/DSL/DSL.md) | DSLs - Fusion's own, `Lang.<language>.Fusion` and a developer's own; internal vs external (R17, for Task 72) |
+| [files/Research/Languages/DSL/Sugar_in_other_languages.md](files/Research/Languages/DSL/Sugar_in_other_languages.md) | Syntactic sugar in other languages - general and for a domain (LINQ, builders, F# units, sqlx), what it means underneath (R17) |
+| [files/Research/Languages/DSL/Templates/README.md](files/Research/Languages/DSL/Templates/README.md) | Template files sample (72.14 idea): an invoice as an XML and an HTML template with Fusion code inside, and the output each makes |
 | [files/Research/Languages/DSL/ChatGPT_domains_prompt.md](files/Research/Languages/DSL/ChatGPT_domains_prompt.md) | A prompt for ChatGPT: each domain's words, units, rules and standards for DSL packages (R17.6) |
 | [files/Research/Languages/DSL/Fusion_DSL_Domain_Research_R17.6.md](files/Research/Languages/DSL/Fusion_DSL_Domain_Research_R17.6.md) | ChatGPT's answer: 26 sub-domains - words, units, rules, standards, pitfalls, a build order (R17.6, reviewed in DSL.md) |
 | [files/Research/Languages/Five_levels_of_Cpp.md](files/Research/Languages/Five_levels_of_Cpp.md) | The 5 Levels of C++ (a video): why Fusion must be simple to use (Research R9.7) |
