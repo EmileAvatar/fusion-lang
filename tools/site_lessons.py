@@ -194,10 +194,20 @@ def sidebar(index: list, current: str, base: str = '') -> str:
         if 'group' in item:
             lines.append(f'      <div class="sidebar-group">{html.escape(item["group"])}</div>')
             if item.get('from') == 'examples/':                    # the Examples section (65.2b): a topic each
-                for topic, title, _ in example_topics():
+                # each topic folds open on its programs (user, 2026-12-14) - open, and the program marked, on its page
+                for topic, title, programs in example_topics():
                     page = f'examples-{topic}.html'
-                    mark = ' class="active"' if current == page or current.startswith(f'examples/{topic}/') else ''
-                    lines.append(f'      <a{mark} href="{base}{page}">{html.escape(title)}</a>')
+                    mark = ' class="active"' if current == page else ''
+                    is_open = current == page or current.startswith(f'examples/{topic}/')
+                    lines.append(f'      <details{" open" if is_open else ""}>')
+                    lines.append(f'        <summary><a{mark} href="{base}{page}">{html.escape(title)}</a></summary>')
+                    for example in programs:
+                        name = example.split('/')[-2] if example.endswith('/main') else example.split('/')[-1]
+                        child_page = f'examples/{topic}/{name}.html'
+                        child_mark = ' class="active"' if child_page == current else ''
+                        lines.append(f'        <a{child_mark} href="{base}{child_page}">'
+                                     f'{html.escape(example_title(example))}</a>')
+                    lines.append('      </details>')
             continue
         if item.get('page') == 'learn/learn.html':
             continue
