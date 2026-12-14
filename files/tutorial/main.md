@@ -19,23 +19,37 @@ Top bar
 |   +-- Start learning  -> Learn
 |
 +-- Learn                 the tutorial - a page per item (learn/<name>.html, tools/site_lessons.py)   learn/learn.html
-|   +-- Fusion HOME / Intro / Get Started / Syntax / Output / Comments
+|   +-- Fusion HOME / Intro / Get Started
+|   +-- Fusion Syntax (folds)         long lines, call chains over lines
+|   +-- Fusion Output / Comments
 |   +-- Fusion Variables (folds)      Declaring, let and var, const, Constants and assert
-|   +-- Fusion Data Types / Type Casting / User Input
+|   +-- Fusion Data Types
+|   +-- Fusion Numbers (folds)        long and short, wide numbers, writing numbers, overflow, numbers as conditions,
+|   |                                 decimal, fixed(n), money, the Currency module
+|   +-- Fusion Type Casting / User Input
 |   +-- Fusion Operators (folds)      Arithmetic, +=, ++ and **, Comparison, and / or / not, the conditional
-|   +-- Fusion Strings (folds)        Strings, Interpolation, the string library, Unicode and bytes
+|   +-- Fusion Strings (folds)        Strings, Interpolation, the string library, Unicode and bytes, single quotes,
+|   |                                 operations, changing a character, printing an object, encodings, converters
+|   |                                 and replacement pairs, limits, characters or bytes, whole characters, raw bytes
 |   +-- Fusion If...Else (folds)      if, else if, else; elif
-|   +-- Fusion match (folds)          match, ranges in a case, switch, default and guards, fall match
+|   +-- Fusion match (folds)          match, ranges in a case, switch, default and guards, fall match, match as a value
 |   +-- Fusion While Loop
 |   +-- Fusion For Loop (folds)       for, ranges and step, foreach
 |   +-- Fusion do-while / Fusion loop
 |   +-- Fusion Loop Checks (folds)    checks and labels, loopCounter
-|   +-- Fusion Arrays (folds)         arrays, growable, 2 and 3 dimensions
-|   +-- [Fusion Functions]            Functions, Parameters, Lambdas, Any number of values, Doc comments
-|   +-- [Fusion Classes]              Structs, Classes, Interfaces, Inheritance, Properties, Events, Annotations, Enums
-|   +-- [Fusion Collections]          Lists, Maps, Generics
-|   +-- [Fusion Errors]               Errors, try / catch, the null guard
-|   +-- [Fusion Programs]             Modules and imports, Namespaces, Scripts, Settings in the code
+|   +-- Fusion Arrays (folds)         arrays, growable, 2 and 3 dimensions, length, copying, combining, resizing,
+|   |                                 jagged, toCSV, the Array class, as a Collection, one slot, many-dimension lessons
+|   +-- [Fusion Functions]            Functions (folds: blocks, module variables, templates, at the call, functions as
+|   |                                 methods), Parameters, Lambdas, Any number of values, Doc comments
+|   +-- [Fusion Classes]              Structs (folds), Classes (folds: methods, statics, getters, constants, Default,
+|   |                                 copies, as text, set-up and builder blocks), Interfaces, Inheritance, Properties,
+|   |                                 Events, Annotations, Enums (folds)
+|   +-- [Fusion Collections]          Lists (folds), Maps (folds), Generics (folds)
+|   +-- [Fusion Errors]               Errors (folds), try / catch, the null guard (folds)
+|   +-- [Fusion Ownership]            Ownership (folds): moving, borrowing, readonly, a readonly result, one writer,
+|   |                                 moving strings
+|   +-- [Fusion Programs]             Modules and imports, Namespaces, Scripts, Files, Running programs, Settings in
+|   |                                 the code, DSLs (notation / sugar, import dsl)
 |   +-- [Fusion Examples]             a page per topic folder of examples/ (Basics ... Projects), and a page per
 |                                     program - its code, output and the lessons it uses (Section B, 65.2b)
 |

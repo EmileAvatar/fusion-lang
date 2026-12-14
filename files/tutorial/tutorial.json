@@ -70,7 +70,17 @@
         },
         {
           "title": "Fusion Syntax",
-          "example": "01_basics/style_indent"
+          "example": "01_basics/style_indent",
+          "items": [
+            {
+              "title": "Long lines",
+              "example": "01_basics/syntax_long_lines"
+            },
+            {
+              "title": "Call chains over lines",
+              "example": "01_basics/syntax_chain_lines"
+            }
+          ]
         },
         {
           "title": "Fusion Output",
@@ -105,6 +115,48 @@
         {
           "title": "Fusion Data Types",
           "example": "01_basics/syntax_fusion_type"
+        },
+        {
+          "title": "Fusion Numbers",
+          "text": "Whole numbers come in several sizes - short, int, long, and the wide int128 and int256 - and arithmetic on them is checked: a result that does not fit is an error. decimal keeps exact digits, fixed(n) at most n of them, and money is an exact amount with its own Currency module.",
+          "items": [
+            {
+              "title": "long and short",
+              "example": "01_basics/syntax_long"
+            },
+            {
+              "title": "Wide numbers",
+              "example": "01_basics/syntax_wide_numbers"
+            },
+            {
+              "title": "Writing numbers",
+              "example": "01_basics/syntax_number_notations"
+            },
+            {
+              "title": "Overflow and wrapping",
+              "example": "01_basics/syntax_overflow"
+            },
+            {
+              "title": "Numbers as conditions",
+              "example": "01_basics/syntax_number_conditions"
+            },
+            {
+              "title": "decimal",
+              "example": "01_basics/syntax_decimal"
+            },
+            {
+              "title": "fixed(n)",
+              "example": "01_basics/syntax_fixed"
+            },
+            {
+              "title": "money",
+              "example": "01_basics/syntax_money"
+            },
+            {
+              "title": "The Currency module",
+              "example": "01_basics/syntax_currency"
+            }
+          ]
         },
         {
           "title": "Fusion Type Casting",
@@ -158,6 +210,66 @@
             {
               "title": "Unicode and bytes",
               "example": "03_strings/syntax_unicode"
+            },
+            {
+              "title": "Single quotes",
+              "example": "03_strings/syntax_single_quotes"
+            },
+            {
+              "title": "String operations",
+              "example": "03_strings/syntax_string_operations"
+            },
+            {
+              "title": "Changing a character",
+              "example": "03_strings/syntax_string_put"
+            },
+            {
+              "title": "Printing an object",
+              "example": "03_strings/syntax_to_string"
+            },
+            {
+              "title": "A string's encoding",
+              "example": "03_strings/syntax_string_encoding"
+            },
+            {
+              "title": "Bytes in an encoding",
+              "example": "03_strings/syntax_byte_size"
+            },
+            {
+              "title": "Checking an encoding",
+              "example": "03_strings/syntax_fits_in"
+            },
+            {
+              "title": "Converting: toEncoding",
+              "example": "03_strings/syntax_to_encoding"
+            },
+            {
+              "title": "Replacement pairs",
+              "example": "03_strings/syntax_replace_pairs_text"
+            },
+            {
+              "title": "Replacement pairs held",
+              "example": "03_strings/syntax_replace_pairs_held"
+            },
+            {
+              "title": "A string's limit",
+              "example": "03_strings/syntax_string_limit"
+            },
+            {
+              "title": "Limits on fields",
+              "example": "03_strings/syntax_string_limit_held"
+            },
+            {
+              "title": "Characters or bytes",
+              "example": "03_strings/syntax_string_size_unit"
+            },
+            {
+              "title": "Whole characters only",
+              "example": "03_strings/syntax_whole_chars"
+            },
+            {
+              "title": "Raw bytes",
+              "example": "03_strings/syntax_bytes"
             }
           ],
           "text": "Text in double quotes. A string is never null, its characters are Unicode, and {name} inside it puts a value in. A string library comes built in."
@@ -194,6 +306,10 @@
             {
               "title": "fall match",
               "example": "06_match_and_enums/syntax_fall_match"
+            },
+            {
+              "title": "match as a value",
+              "example": "06_match_and_enums/syntax_match_value"
             }
           ],
           "text": "match (or switch) chooses between many values - each case a value, a list of values or a range, with a guard if needed - and default for the rest."
@@ -257,6 +373,62 @@
             {
               "title": "2 and 3 dimensions",
               "example": "04_arrays/syntax_many_dims"
+            },
+            {
+              "title": "Length",
+              "example": "04_arrays/syntax_length"
+            },
+            {
+              "title": "Copying a part",
+              "example": "04_arrays/syntax_array_copy_part"
+            },
+            {
+              "title": "A whole copy",
+              "example": "04_arrays/syntax_array_whole_copy"
+            },
+            {
+              "title": "Combining arrays",
+              "example": "04_arrays/syntax_array_combine"
+            },
+            {
+              "title": "Another size",
+              "example": "04_arrays/syntax_array_resize"
+            },
+            {
+              "title": "Jagged arrays",
+              "example": "04_arrays/syntax_jagged"
+            },
+            {
+              "title": "toCSV",
+              "example": "04_arrays/syntax_array_csv"
+            },
+            {
+              "title": "The Array class",
+              "example": "04_arrays/syntax_array_class"
+            },
+            {
+              "title": "An array as a Collection",
+              "example": "04_arrays/syntax_array_collection"
+            },
+            {
+              "title": "A one-slot array",
+              "example": "04_arrays/syntax_one_slot_array"
+            },
+            {
+              "title": "Functions on 2 and 3 dimensions",
+              "example": "04_arrays/syntax_many_dims_functions"
+            },
+            {
+              "title": "Growing 2 and 3 dimensions",
+              "example": "04_arrays/syntax_many_dims_growable"
+            },
+            {
+              "title": "toList on many dimensions",
+              "example": "04_arrays/syntax_many_dims_to_list"
+            },
+            {
+              "title": "Views of an array",
+              "example": "04_arrays/syntax_many_dims_views"
             }
           ],
           "text": "An array holds a fixed number of values of one type; every index is checked. Growable arrays and arrays of 2 and 3 dimensions come with it."
@@ -266,7 +438,29 @@
         },
         {
           "title": "Fusion Functions",
-          "example": "02_functions/functions_demo"
+          "example": "02_functions/functions_demo",
+          "items": [
+            {
+              "title": "Functions and blocks",
+              "example": "01_basics/syntax_functions_and_blocks"
+            },
+            {
+              "title": "Module variables",
+              "example": "01_basics/syntax_module_variables"
+            },
+            {
+              "title": "String templates",
+              "example": "02_functions/syntax_templates"
+            },
+            {
+              "title": "At the call",
+              "example": "02_functions/syntax_at_the_call"
+            },
+            {
+              "title": "Functions as methods",
+              "example": "02_functions/syntax_functions_as_methods"
+            }
+          ]
         },
         {
           "title": "Fusion Parameters",
@@ -289,11 +483,75 @@
         },
         {
           "title": "Fusion Structs",
-          "example": "07_structs/syntax_structs"
+          "example": "07_structs/syntax_structs",
+          "items": [
+            {
+              "title": "Commas between fields",
+              "example": "07_structs/syntax_struct_commas"
+            },
+            {
+              "title": "Methods in a struct",
+              "example": "07_structs/syntax_struct_methods"
+            },
+            {
+              "title": "A struct holding an object",
+              "example": "07_structs/syntax_struct_objects"
+            },
+            {
+              "title": "A struct on a struct",
+              "example": "07_structs/syntax_struct_parents"
+            },
+            {
+              "title": "A struct as text",
+              "example": "07_structs/syntax_struct_text"
+            }
+          ]
         },
         {
           "title": "Fusion Classes",
-          "example": "08_classes/syntax_classes"
+          "example": "08_classes/syntax_classes",
+          "items": [
+            {
+              "title": "Methods",
+              "example": "08_classes/syntax_methods"
+            },
+            {
+              "title": "Statics",
+              "example": "08_classes/syntax_statics"
+            },
+            {
+              "title": "Getters",
+              "example": "08_classes/syntax_getters"
+            },
+            {
+              "title": "Constants in a class",
+              "example": "08_classes/syntax_class_consts"
+            },
+            {
+              "title": "Default",
+              "example": "08_classes/syntax_default"
+            },
+            {
+              "title": "copy and copyDeep",
+              "example": "08_classes/syntax_copy"
+            },
+            {
+              "title": "Copies of objects",
+              "example": "08_classes/syntax_object_copies"
+            },
+            {
+              "title": "An object as text",
+              "example": "08_classes/syntax_object_text"
+            },
+            {
+              "title": "Set-up blocks",
+              "example": "08_classes/syntax_setup_blocks"
+            },
+            {
+              "title": "Builder blocks",
+              "example": "08_classes/syntax_builder_blocks"
+            }
+          ]
         },
         {
           "title": "Fusion Interfaces",
@@ -317,30 +575,104 @@
         },
         {
           "title": "Fusion Enums",
-          "example": "06_match_and_enums/syntax_enums"
+          "example": "06_match_and_enums/syntax_enums",
+          "items": [
+            {
+              "title": "Written with its enum",
+              "example": "06_match_and_enums/syntax_enum_bare"
+            },
+            {
+              "title": "Enums with data",
+              "example": "06_match_and_enums/syntax_enum_data"
+            },
+            {
+              "title": "Extending an enum",
+              "example": "06_match_and_enums/syntax_enum_extends"
+            },
+            {
+              "title": "Enums with fields",
+              "example": "06_match_and_enums/syntax_enum_planets"
+            }
+          ]
         },
         {
           "group": "Fusion Collections"
         },
         {
           "title": "Fusion Lists",
-          "example": "05_collections/syntax_lists"
+          "example": "05_collections/syntax_lists",
+          "items": [
+            {
+              "title": "List options",
+              "example": "05_collections/syntax_list_options"
+            },
+            {
+              "title": "A collection of your own",
+              "example": "05_collections/syntax_list_collection"
+            },
+            {
+              "title": "A List of your own",
+              "example": "05_collections/syntax_list_implementation"
+            },
+            {
+              "title": "Shared or copied",
+              "example": "05_collections/syntax_shared_lists"
+            }
+          ]
         },
         {
           "title": "Fusion Maps",
           "example": "05_collections/syntax_maps",
-          "text": "A Map keeps values by key - a word and its count, a name and its phone number. A key appears once; reading a key that isn't there is an error - has(key) asks first, get(key, default) gives a default instead."
+          "text": "A Map keeps values by key - a word and its count, a name and its phone number. A key appears once; reading a key that isn't there is an error - has(key) asks first, get(key, default) gives a default instead.",
+          "items": [
+            {
+              "title": "Map entries",
+              "example": "05_collections/syntax_map_entries"
+            }
+          ]
         },
         {
           "title": "Fusion Generics",
-          "example": "09_generics/syntax_generics"
+          "example": "09_generics/syntax_generics",
+          "items": [
+            {
+              "title": "Generic conditions",
+              "example": "09_generics/syntax_generic_conditions"
+            },
+            {
+              "title": "Generic parents",
+              "example": "09_generics/syntax_generic_parents"
+            },
+            {
+              "title": "Generic statics",
+              "example": "09_generics/syntax_generic_statics"
+            },
+            {
+              "title": "A pack of values",
+              "example": "09_generics/syntax_variadic_pack"
+            }
+          ]
         },
         {
           "group": "Fusion Errors"
         },
         {
           "title": "Fusion Errors",
-          "example": "10_errors_and_null/syntax_errors"
+          "example": "10_errors_and_null/syntax_errors",
+          "items": [
+            {
+              "title": "Error types",
+              "example": "10_errors_and_null/syntax_error_types"
+            },
+            {
+              "title": "Stack traces",
+              "example": "10_errors_and_null/syntax_stack_trace"
+            },
+            {
+              "title": "? after a call",
+              "example": "10_errors_and_null/syntax_question_mark"
+            }
+          ]
         },
         {
           "title": "Fusion try / catch",
@@ -348,7 +680,54 @@
         },
         {
           "title": "Fusion Null Guard",
-          "example": "10_errors_and_null/syntax_null_guard"
+          "example": "10_errors_and_null/syntax_null_guard",
+          "items": [
+            {
+              "title": "A default enum",
+              "example": "10_errors_and_null/syntax_default_enum"
+            },
+            {
+              "title": "Null enums",
+              "example": "10_errors_and_null/syntax_null_enums"
+            },
+            {
+              "title": "Strict null checks",
+              "example": "10_errors_and_null/syntax_strict_null_checks"
+            }
+          ]
+        },
+        {
+          "group": "Fusion Ownership"
+        },
+        {
+          "title": "Fusion Ownership",
+          "text": "Every value has one owner. Giving it to another variable moves it; lending it to a function borrows it, and the owner gets it back; readonly says it is only read; and only one place may change it at a time. The compiler checks all of this, so memory is freed exactly once - no leaks, no crashes.",
+          "items": [
+            {
+              "title": "Moving",
+              "example": "11_ownership/syntax_moving"
+            },
+            {
+              "title": "Borrowing",
+              "example": "11_ownership/syntax_borrowing"
+            },
+            {
+              "title": "readonly",
+              "example": "11_ownership/syntax_readonly"
+            },
+            {
+              "title": "A readonly result",
+              "example": "11_ownership/syntax_readonly_result"
+            },
+            {
+              "title": "One writer",
+              "example": "11_ownership/syntax_one_writer"
+            },
+            {
+              "title": "Moving strings",
+              "example": "11_ownership/syntax_string_moves"
+            }
+          ]
         },
         {
           "group": "Fusion Programs"
@@ -368,8 +747,21 @@
           "example": "12_files_and_programs/syntax_script"
         },
         {
+          "title": "Fusion Files",
+          "example": "12_files_and_programs/syntax_files"
+        },
+        {
+          "title": "Fusion Running Programs",
+          "example": "12_files_and_programs/syntax_run"
+        },
+        {
           "title": "Fusion Settings in the Code",
           "example": "12_files_and_programs/syntax_settings_in_code"
+        },
+        {
+          "title": "Fusion DSLs",
+          "example": "13_projects/pricing/main",
+          "text": "A DSL - a domain-specific language - lets code read like the words of its field: Discount d = 10% over 100m, or debit \"cash\" 1350m in a journal. A package declares its short forms with notation (the formal word, for libraries) or sugar (the quick one, for small projects) - the two mean the same: notation {percent}% over {over} : Discount(percent, over). The pattern is words, symbols and holes in { }; after the colon, the Fusion it stands for. A file that wants them writes import dsl com.myshop.Pricing - only that file reads the short forms, so they never leak into code that did not ask for them. Write the notations at the top of the file. Two notations matching the same text, or one that is also ordinary Fusion, is a compile error naming both - never a silent pick."
         },
         {
           "group": "Fusion Examples",

@@ -25,7 +25,8 @@
   (or `<a id>`); the "links" check in check.py (51.6)
 - `site_links.py` - the site holds together (Task 65.5a): every link, anchor and `#sheet=` in files/tutorial/,
   tutorial.json's pages and example programs, and the tags (65.5b - one of built / planned / designed / research /
-  idea; a status in tutorial.json shown on its page); the "site" check in check.py
+  idea; a status in tutorial.json shown on its page), every SYNTAX_REFERENCE example a lesson in Learn (73.3 - so each
+  task's `NN.T` keeps the tutorial up); the "site" check in check.py
 - `site_lessons.py` - writes the tutorial's Learn pages (Task 65.2): one page per item of tutorial.json's Learn
   index - its text, the real example program coloured, its output, SYNTAX_REFERENCE's heading and explanation, the
   bar, the index, previous / next; and the Examples section (65.2b) - a page per topic folder and per program, with

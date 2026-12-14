@@ -28,7 +28,11 @@
       <a href="../../learn.html">Fusion HOME</a>
       <a href="../../intro.html">Fusion Intro</a>
       <a href="../../get-started.html">Fusion Get Started</a>
-      <a href="../../syntax.html">Fusion Syntax</a>
+      <details>
+        <summary><a href="../../syntax.html">Fusion Syntax</a></summary>
+        <a href="../../syntax-long-lines.html">Long lines</a>
+        <a href="../../syntax-call-chains-over-lines.html">Call chains over lines</a>
+      </details>
       <a href="../../output.html">Fusion Output</a>
       <a href="../../comments.html">Fusion Comments</a>
       <details>
@@ -39,6 +43,18 @@
         <a href="../../variables-constants-and-assert.html">Constants and assert</a>
       </details>
       <a href="../../data-types.html">Fusion Data Types</a>
+      <details>
+        <summary><a href="../../numbers.html">Fusion Numbers</a></summary>
+        <a href="../../numbers-long-and-short.html">long and short</a>
+        <a href="../../numbers-wide-numbers.html">Wide numbers</a>
+        <a href="../../numbers-writing-numbers.html">Writing numbers</a>
+        <a href="../../numbers-overflow-and-wrapping.html">Overflow and wrapping</a>
+        <a href="../../numbers-numbers-as-conditions.html">Numbers as conditions</a>
+        <a href="../../numbers-decimal.html">decimal</a>
+        <a href="../../numbers-fixed-n.html">fixed(n)</a>
+        <a href="../../numbers-money.html">money</a>
+        <a href="../../numbers-the-currency-module.html">The Currency module</a>
+      </details>
       <a href="../../type-casting.html">Fusion Type Casting</a>
       <a href="../../user-input.html">Fusion User Input</a>
       <details>
@@ -55,6 +71,21 @@
         <a href="../../strings-interpolation.html">Interpolation</a>
         <a href="../../strings-the-string-library.html">The string library</a>
         <a href="../../strings-unicode-and-bytes.html">Unicode and bytes</a>
+        <a href="../../strings-single-quotes.html">Single quotes</a>
+        <a href="../../strings-string-operations.html">String operations</a>
+        <a href="../../strings-changing-a-character.html">Changing a character</a>
+        <a href="../../strings-printing-an-object.html">Printing an object</a>
+        <a href="../../strings-a-string-s-encoding.html">A string&#x27;s encoding</a>
+        <a href="../../strings-bytes-in-an-encoding.html">Bytes in an encoding</a>
+        <a href="../../strings-checking-an-encoding.html">Checking an encoding</a>
+        <a href="../../strings-converting-toencoding.html">Converting: toEncoding</a>
+        <a href="../../strings-replacement-pairs.html">Replacement pairs</a>
+        <a href="../../strings-replacement-pairs-held.html">Replacement pairs held</a>
+        <a href="../../strings-a-string-s-limit.html">A string&#x27;s limit</a>
+        <a href="../../strings-limits-on-fields.html">Limits on fields</a>
+        <a href="../../strings-characters-or-bytes.html">Characters or bytes</a>
+        <a href="../../strings-whole-characters-only.html">Whole characters only</a>
+        <a href="../../strings-raw-bytes.html">Raw bytes</a>
       </details>
       <details>
         <summary><a href="../../if-else.html">Fusion If...Else</a></summary>
@@ -67,6 +98,7 @@
         <a href="../../match-ranges-in-a-case.html">Ranges in a case</a>
         <a href="../../match-switch-default-and-guards.html">switch, default and guards</a>
         <a href="../../match-fall-match.html">fall match</a>
+        <a href="../../match-match-as-a-value.html">match as a value</a>
       </details>
       <a href="../../while-loop.html">Fusion While Loop</a>
       <details>
@@ -87,35 +119,119 @@
         <a href="../../arrays-arrays.html">Arrays</a>
         <a href="../../arrays-growable-arrays.html">Growable arrays</a>
         <a href="../../arrays-2-and-3-dimensions.html">2 and 3 dimensions</a>
+        <a href="../../arrays-length.html">Length</a>
+        <a href="../../arrays-copying-a-part.html">Copying a part</a>
+        <a href="../../arrays-a-whole-copy.html">A whole copy</a>
+        <a href="../../arrays-combining-arrays.html">Combining arrays</a>
+        <a href="../../arrays-another-size.html">Another size</a>
+        <a href="../../arrays-jagged-arrays.html">Jagged arrays</a>
+        <a href="../../arrays-tocsv.html">toCSV</a>
+        <a href="../../arrays-the-array-class.html">The Array class</a>
+        <a href="../../arrays-an-array-as-a-collection.html">An array as a Collection</a>
+        <a href="../../arrays-a-one-slot-array.html">A one-slot array</a>
+        <a href="../../arrays-functions-on-2-and-3-dimensions.html">Functions on 2 and 3 dimensions</a>
+        <a href="../../arrays-growing-2-and-3-dimensions.html">Growing 2 and 3 dimensions</a>
+        <a href="../../arrays-tolist-on-many-dimensions.html">toList on many dimensions</a>
+        <a href="../../arrays-views-of-an-array.html">Views of an array</a>
       </details>
       <div class="sidebar-group">Fusion Functions</div>
-      <a href="../../functions.html">Fusion Functions</a>
+      <details>
+        <summary><a href="../../functions.html">Fusion Functions</a></summary>
+        <a href="../../functions-functions-and-blocks.html">Functions and blocks</a>
+        <a href="../../functions-module-variables.html">Module variables</a>
+        <a href="../../functions-string-templates.html">String templates</a>
+        <a href="../../functions-at-the-call.html">At the call</a>
+        <a href="../../functions-functions-as-methods.html">Functions as methods</a>
+      </details>
       <a href="../../parameters.html">Fusion Parameters</a>
       <a href="../../lambdas.html">Fusion Lambdas</a>
       <a href="../../any-number-of-values.html">Fusion Any Number of Values</a>
       <a href="../../doc-comments.html">Fusion Doc Comments</a>
       <div class="sidebar-group">Fusion Classes</div>
-      <a href="../../structs.html">Fusion Structs</a>
-      <a href="../../classes.html">Fusion Classes</a>
+      <details>
+        <summary><a href="../../structs.html">Fusion Structs</a></summary>
+        <a href="../../structs-commas-between-fields.html">Commas between fields</a>
+        <a href="../../structs-methods-in-a-struct.html">Methods in a struct</a>
+        <a href="../../structs-a-struct-holding-an-object.html">A struct holding an object</a>
+        <a href="../../structs-a-struct-on-a-struct.html">A struct on a struct</a>
+        <a href="../../structs-a-struct-as-text.html">A struct as text</a>
+      </details>
+      <details>
+        <summary><a href="../../classes.html">Fusion Classes</a></summary>
+        <a href="../../classes-methods.html">Methods</a>
+        <a href="../../classes-statics.html">Statics</a>
+        <a href="../../classes-getters.html">Getters</a>
+        <a href="../../classes-constants-in-a-class.html">Constants in a class</a>
+        <a href="../../classes-default.html">Default</a>
+        <a href="../../classes-copy-and-copydeep.html">copy and copyDeep</a>
+        <a href="../../classes-copies-of-objects.html">Copies of objects</a>
+        <a href="../../classes-an-object-as-text.html">An object as text</a>
+        <a href="../../classes-set-up-blocks.html">Set-up blocks</a>
+        <a href="../../classes-builder-blocks.html">Builder blocks</a>
+      </details>
       <a href="../../interfaces.html">Fusion Interfaces</a>
       <a href="../../inheritance.html">Fusion Inheritance</a>
       <a href="../../properties.html">Fusion Properties</a>
       <a href="../../events.html">Fusion Events</a>
       <a href="../../annotations.html">Fusion Annotations</a>
-      <a href="../../enums.html">Fusion Enums</a>
+      <details>
+        <summary><a href="../../enums.html">Fusion Enums</a></summary>
+        <a href="../../enums-written-with-its-enum.html">Written with its enum</a>
+        <a href="../../enums-enums-with-data.html">Enums with data</a>
+        <a href="../../enums-extending-an-enum.html">Extending an enum</a>
+        <a href="../../enums-enums-with-fields.html">Enums with fields</a>
+      </details>
       <div class="sidebar-group">Fusion Collections</div>
-      <a href="../../lists.html">Fusion Lists</a>
-      <a href="../../maps.html">Fusion Maps</a>
-      <a href="../../generics.html">Fusion Generics</a>
+      <details>
+        <summary><a href="../../lists.html">Fusion Lists</a></summary>
+        <a href="../../lists-list-options.html">List options</a>
+        <a href="../../lists-a-collection-of-your-own.html">A collection of your own</a>
+        <a href="../../lists-a-list-of-your-own.html">A List of your own</a>
+        <a href="../../lists-shared-or-copied.html">Shared or copied</a>
+      </details>
+      <details>
+        <summary><a href="../../maps.html">Fusion Maps</a></summary>
+        <a href="../../maps-map-entries.html">Map entries</a>
+      </details>
+      <details>
+        <summary><a href="../../generics.html">Fusion Generics</a></summary>
+        <a href="../../generics-generic-conditions.html">Generic conditions</a>
+        <a href="../../generics-generic-parents.html">Generic parents</a>
+        <a href="../../generics-generic-statics.html">Generic statics</a>
+        <a href="../../generics-a-pack-of-values.html">A pack of values</a>
+      </details>
       <div class="sidebar-group">Fusion Errors</div>
-      <a href="../../errors.html">Fusion Errors</a>
+      <details>
+        <summary><a href="../../errors.html">Fusion Errors</a></summary>
+        <a href="../../errors-error-types.html">Error types</a>
+        <a href="../../errors-stack-traces.html">Stack traces</a>
+        <a href="../../errors-after-a-call.html">? after a call</a>
+      </details>
       <a href="../../try-catch.html">Fusion try / catch</a>
-      <a href="../../null-guard.html">Fusion Null Guard</a>
+      <details>
+        <summary><a href="../../null-guard.html">Fusion Null Guard</a></summary>
+        <a href="../../null-guard-a-default-enum.html">A default enum</a>
+        <a href="../../null-guard-null-enums.html">Null enums</a>
+        <a href="../../null-guard-strict-null-checks.html">Strict null checks</a>
+      </details>
+      <div class="sidebar-group">Fusion Ownership</div>
+      <details>
+        <summary><a href="../../ownership.html">Fusion Ownership</a></summary>
+        <a href="../../ownership-moving.html">Moving</a>
+        <a href="../../ownership-borrowing.html">Borrowing</a>
+        <a href="../../ownership-readonly.html">readonly</a>
+        <a href="../../ownership-a-readonly-result.html">A readonly result</a>
+        <a href="../../ownership-one-writer.html">One writer</a>
+        <a href="../../ownership-moving-strings.html">Moving strings</a>
+      </details>
       <div class="sidebar-group">Fusion Programs</div>
       <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
       <a href="../../namespaces.html">Fusion Namespaces</a>
       <a href="../../scripts.html">Fusion Scripts</a>
+      <a href="../../files.html">Fusion Files</a>
+      <a href="../../running-programs.html">Fusion Running Programs</a>
       <a href="../../settings-in-the-code.html">Fusion Settings in the Code</a>
+      <a href="../../dsls.html">Fusion DSLs</a>
       <div class="sidebar-group">Fusion Examples</div>
       <details open>
         <summary><a href="../../examples-basics.html">Basics</a></summary>
@@ -342,7 +458,7 @@
 19.99 0.155
 true</div>
       <h2>Lessons it uses</h2>
-      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../variables-let-and-var.html">let and var</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../functions.html">Fusion Functions</a></p>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../variables-let-and-var.html">let and var</a> &middot; <a href="../../numbers-writing-numbers.html">Writing numbers</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../functions.html">Fusion Functions</a></p>
       <div class="pager"><a class="button" href="syntax_number_conditions.html">&#8249; Numbers as conditions: if count ([conditions] numbers)</a><a class="button next" href="syntax_overflow.html">Whole numbers: overflow and wrapping &#8250;</a></div>
     </main>
 

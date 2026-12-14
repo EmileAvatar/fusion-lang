@@ -18,7 +18,8 @@ home page and `tutorial.json`; every other page is in a folder - `learn/` or `sp
 | `special/` | **The holding place for special pages until they have a proper place in the top bar (user, 2026-12-01).** `reference.html` - Reference Sheets (written by `tools/site_reference.py`, as is every hand-written page's top bar and this index, and each sheet's slim bar back to the site): what each page is; its index (shared by the pages below) a section heading per page. `ownership.html`, `services.html`, `events.html` (built - Task 68.4: a complete sample, from files/showcase/Events.fusion), `hidl.html` (an idea - Task 41), `cross-compiler.html` (an idea - Task 49); the reference cards (L15.4 - each added to reference.html and its index): `FusionTypes.html` (its Core types section written by `tools/core_types.py`), `DataStructures.html`, `ArrayCube.html`, `fusion.ebnf.html` (written by `tools/ebnf_html.py`, never by hand), `Library.html` (written by `tools/library_doc.py`, never by hand) |
 
 The site is checked by `python check.py` (the `site` check - `tools/site_links.py`, Task 65.5): every link and
-anchor, the sheets, tutorial.json's pages and example programs, the tags - and the pages up to date with
+anchor, the sheets, tutorial.json's pages and example programs, the tags, every SYNTAX_REFERENCE example a lesson
+(Task 73.3 - a new one goes under the item it belongs to) - and the pages up to date with
 `tools/site_lessons.py` and `tools/site_reference.py`.
 
 ## Rules

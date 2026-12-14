@@ -1280,3 +1280,12 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE - 59.4, D.237-D.240] R4.4 `comptime` - suggested: after self-hosting, a setting, default off, functions with no side effects only (section 4)
 	[DONE 2026-12-06 - 59.7] R4.6 "18 months of Rust and regret" P1-P15 (section 6, RustPitfalls.md) - to take: async types kept simple, a retry helper
 		over async as a test, stack traces on by default, `?` recording where an error passed, "the pit of success" as a design rule
+
+<a id="task-73"></a>
+#### 73 The tutorial catches up - every built feature in Learn (user, 2026-12-14) [DONE 2026-12-14] [index](#index)
+	88 of 135 SYNTAX_REFERENCE examples have no lesson; DSLs none. Plan: task/taskSummaryArchive.md
+	[DONE 2026-12-14] 73.1 The lessons added (89) to tutorial.json's Learn index, each under its item (a dropdown); new: Fusion Numbers,
+		Fusion Ownership, Fusion DSLs (notations, import dsl)
+	[DONE 2026-12-14] 73.2 Short plain titles, from the SYNTAX_REFERENCE headings
+	[DONE 2026-12-14] 73.3 (tools/site_links.py) The site check fails when a SYNTAX_REFERENCE example has no lesson - every task's NN.T kept (Rule 1.7)
+	[DONE 2026-12-14] 73.4 The pages written, checked; FEATURES, Main.md, the tutorial's CLAUDE.md

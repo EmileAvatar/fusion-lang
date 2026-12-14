@@ -22,6 +22,10 @@ short. Status, features and plans live elsewhere (see "Where things are").
    run `python check.py`
 6. When a task or a section is finished: go through FEATURES "Later / advanced" (L1, L2.1 ...) and
    bring in any item the work can now handle - e.g. once threading exists, the threading example (user, 2026-11-13)
+7. **Every task ends with `NN.T` - the tutorial updated (user, 2026-12-14):** every feature the task added, changed or
+   fixed is shown in the tutorial's Learn index - a lesson in `files/tutorial/tutorial.json` (and `main.md`) with its
+   example program, then `python tools/site_lessons.py`; so the tutorial keeps up while the system is built. A new
+   task gets its `NN.T` line in `files/FEATURES.md` when it is written
 
 ### Rule 2: No emojis in code files
 Emojis and other non-ASCII characters cause encoding errors (cp1252 vs UTF-8). OK in `*.md`
@@ -227,7 +231,7 @@ When a language feature or spec changes, update every affected file without aski
 
 | Change | Update |
 |---|---|
-| Any implemented feature | `files/FEATURES.md`, `files/SYNTAX_REFERENCE.md`, an example program, its `Decisions.md` line ([BUILT]) |
+| Any implemented feature | `files/FEATURES.md`, `files/SYNTAX_REFERENCE.md`, an example program, its `Decisions.md` line ([BUILT]), its lesson in the tutorial (`tutorial.json` - the task's `NN.T`, Rule 1.7) |
 | Any language decision (new, changed, postponed, rejected) | `Decisions.md` (Rule 3b) |
 | A feature built, partly built, newly planned / designed, postponed or rejected (user, 2026-11-22) | `FeatureTree.md` - the at-a-glance tree of what Fusion has and still needs: move or add its one line (group, name, short description), keep it simple, update the date |
 | Any new or changed language feature or rule - built, decided, postponed or rejected (user, 2026-11-03) | `files/showcase/` stays an up-to-date sample showcase of the whole language (samples only - the full definitions are in `files/` and `src/`): `Fusion_showcase.fusion` (every feature, its tag [built] / [designed] / [idea] / [rejected] kept current), `Fusion_template.fusion` (each construct's shape and choices) and the topic file it belongs to (`Ownership.fusion`, `Interfaces.fusion`, or a new one for a new topic, listed in the main file); an ownership / readonly / const rule also in `.claude/skills/fusion-ownership/SKILL.md` |

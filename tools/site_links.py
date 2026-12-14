@@ -3,6 +3,7 @@
 - every local link and image in every page leads to a file that exists, and every `#anchor` to an element with that id
 - a `#sheet=Name.html` link (site.js, Task 64) names a page in special/
 - tutorial.json is valid; every page it names exists, and every example program it names exists in examples/
+- every SYNTAX_REFERENCE example is a lesson in the Learn index (Task 73.3)
 
 The lessons learn/learn.html's index names but are not written yet are a known gap until Task 65.2 - counted
 apart (`waiting`), not failures.
@@ -117,7 +118,27 @@ def _structure_problems() -> list:
         if page and not (SITE / page).exists():
             problems.append(f'tutorial.json: the bar part {part.get("title")} - page {page} doesn\'t exist')
         walk(part.get('index', []), part.get('title', '?'))
+    problems += _lesson_coverage(data)
     return problems
+
+
+def _lesson_coverage(data: dict) -> list:
+    """Every SYNTAX_REFERENCE example is a lesson (Task 73.3, CLAUDE.md Rule 1.7) - so the tutorial keeps up."""
+    reference = ROOT / 'files' / 'SYNTAX_REFERENCE.md'
+    if not reference.exists():
+        return []
+    named = re.findall(r'^<!-- example: (\w+)', reference.read_text(encoding='utf-8'), re.M)   # a marker line
+    used = set()
+
+    def walk(items):
+        for item in items:
+            if item.get('example'):
+                used.add(item['example'].split('/')[-1])
+            walk(item.get('items', []))
+    for part in data.get('bar', []):
+        walk(part.get('index', []))
+    return [f'SYNTAX_REFERENCE example {name} - no lesson in tutorial.json\'s Learn index; add it under the item it '
+            f'belongs to, then run python tools/site_lessons.py' for name in sorted(set(named) - used)]
 
 
 if __name__ == '__main__':

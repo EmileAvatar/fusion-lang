@@ -505,10 +505,12 @@ then each point is decided and solved completely. One line per section and per l
 	[POSTPONED - needs STR.010 and FSMA (R11)] 71.5 A text longer than an int holds (2 GB) kept as pieces - one string to the
 		developer (D.293)
 	[POSTPONED - after 71.1-71.4] 71.6 Extending string itself - a string as a struct a developer builds on (D.293)
+	[ ] 71.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-29"></a>
 #### 29 Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) [POSTPONED] [index](#index)
 	[POSTPONED - needs fusionlib.Crypto] 29.5 Secure string storage, constant-time comparison
+	[ ] 29.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-31"></a>
 #### 31 Settings file formats - the rest (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [ ] [index](#index)
@@ -518,6 +520,7 @@ then each point is decided and solved completely. One line per section and per l
 		warning an error (32.0, main.py; null checks 70.5, minNameLength 70.6 - test_null_checks_strict, test_source_rules);
 		[backend] target checked, only "c" accepted, llvm a clear error (test_project_config); left: unsafe mode with its
 		features (38.4, MEM.006, CON.025), a second backend with Task 40
+	[ ] 31.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-35"></a>
 #### 35 Self-hosting phase 2 - fully independent (was 10.9-10.12) [ ] [index](#index)
@@ -549,6 +552,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 35.11 (was L6.8) Check again every interface of Fusion's own (List<T>, Collection<T>, Iterator<T>,
 		Comparable, Service ...) and the classes implementing the basics - what each must write, what Fusion
 		builds from it (user, 2026-11-22 - D.174)
+	[ ] 35.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 ---
 
@@ -592,6 +596,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 36.11 `--asm`: keep GCC's assembly (gcc -S) next to the .c - Fusion, C and assembly side by side (R12.6)
 	[ ] 36.13 A hint on replacement pairs (D.315, user 2026-12-12): where `CharacterReplace... pairs` is taken
 		(toEncoding, asciiOnly, a developer's function), the IDE shows that the order matters - the first listed wins
+	[ ] 36.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-37"></a>
 #### 37 Deferred decisions (rest of 15 - user: after self-hosting, some become own sub-tasks) [ ] [index](#index)
@@ -599,6 +604,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 37.2 Operator operands evaluated in C's order (`next(c) - next(c)`); call arguments are
 		left-to-right already (was 15.12)
 	[ ] 37.3 Incremental builds, stable symbol identities (ChatGPT review; files/notes.md step 5)
+	[ ] 37.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-38"></a>
 #### 38 Memory model: Unique / Shared / Weak, GC as a project option (was 15.5) [ ] [index](#index)
@@ -623,6 +629,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 38.10 (was L4.1) Garbage collection as a project-selectable memory strategy
 	[ ] 38.11 (was L4.2) Shared<T> / Weak<T> (decided in 12.7, not built); Unique<T> and `.move()` dropped - every object moves by default (D.080)
 	[ ] 38.12 (was L14.2) Memory model (Unique/Shared/Weak) example (was 16.6)
+	[ ] 38.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-39"></a>
 #### 39 Library trust, isolation & security (was 19) [ ] [index](#index)
@@ -636,6 +643,7 @@ then each point is decided and solved completely. One line per section and per l
 	[POSTPONED - needs fusionlib.AI] 39.6 AI module input guard (was 19.7)
 	[ ] 39.7 A library's version (Task 53, files/Research/Languages/Core_lang.md - Core's module manifest): a library
 		states its version, a program the versions it accepts; checked as a library's signature is (GOL.008)
+	[ ] 39.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-40"></a>
 #### 40 IR layer and LLVM backend (was 11, 15.1) [ ] [index](#index)
@@ -645,6 +653,7 @@ then each point is decided and solved completely. One line per section and per l
 		optimization, tests, docs (was 11.2-11.13)
 	[ ] 40.14 Cross-compiling - after self-hosting (D.253, Task 59): build for another machine with `[backend] platform`
 		(SET.020) - Windows on a Mac, Linux from Windows, a microcontroller; GCC cross-compilers or clang / zig cc
+	[ ] 40.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-41"></a>
 #### 41 HIDL - hardware interface definition language (was 13) [ ] [index](#index)
@@ -676,6 +685,7 @@ then each point is decided and solved completely. One line per section and per l
 			physically sits, but a microcontroller's flash (about 10,000-100,000 writes) and EEPROM (100,000-1,000,000)
 			do - a program saving values there needs wear levelling (writes spread over the cells); FRAM / MRAM don't wear
 	[ ] 41.12 A `bit` type and bit-level operations (TYP.014)
+	[ ] 41.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-42"></a>
 #### 42 Concurrency: services and threads (user, 2026-10-23) [ ] [index](#index)
@@ -935,6 +945,7 @@ then each point is decided and solved completely. One line per section and per l
 		from the pool or a new one; `await` waits at that point; every async variable awaited before its scope ends, on
 		every path - else a compile error; a class field awaited by a method its owner must call; `[concurrency] asyncFunctions`
 	[ ] 42.50 A default timeout (D.327): `[concurrency] defaultTimeout = "10min"`, a warning naming it where none is written
+	[ ] 42.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-43"></a>
 #### 43 Core modules design (fusionlib) (user, 2026-10-24) [ ] [index](#index)
@@ -984,6 +995,7 @@ then each point is decided and solved completely. One line per section and per l
 		settings file from the master template (user, 2026-10-28)
 	[ ] 43.13 (was L3.12) Every non-ASCII character replaced by itself (é -> e, ß -> ss) - a class of
 		the string library; until then each replacement is written (D.301, user 2026-12-11)
+	[ ] 43.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-72"></a>
 #### 72 DSLs: internal, external and a developer's own (user, 2026-12-13 - D.325, D.328-D.332) [ ] [index](#index)
@@ -1031,6 +1043,7 @@ then each point is decided and solved completely. One line per section and per l
 		[ ] 72.14d The filled-in output still well-formed (XML) - checked while compiling where it can be, else an error while running
 		[ ] 72.14e `Template.load(file).render(values)` and writing the result - needs IO (18.5); no code runs while compiling
 		[ ] 72.14f An example program: the invoice sample built from real classes, its output compared (Rule 4)
+	[ ] 72.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-49"></a>
 #### 49 Multi-language support: `Lang.<language>.Fusion` modules (user, 2026-11-03) [POSTPONED to 35] [index](#index)
@@ -1070,6 +1083,7 @@ then each point is decided and solved completely. One line per section and per l
 		rewritten in Rust stopped updates, as it relied on a quirk of the C one (Ubuntu's coreutils, 2025)
 	Open: language modules are code the compiler runs - trust and sandboxing (Task 39);
 		their name next to `fusionlib.Lang` (files/FutureFeatures.md "Cross-Language Compilation Support")
+	[ ] 49.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-54"></a>
 #### 54 Precepts: a project that behaves like C, Java, Python, Rust (user, 2026-11-08) [POSTPONED to 35] [index](#index)
@@ -1084,6 +1098,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 54.2 The first precepts, each tested against programs written the way that language works
 	[ ] 54.3 Domain profiles (financial, embedded ...) - a Precept of its own kind, several combined, a clash an error (D.321)
 	[ ] 54.4 Step by step until then: when a feature lands, note the setting each language's Precept would need
+	[ ] 54.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-60"></a>
 #### 60 Script libraries: Lua, JavaScript, a Fusion interpreter, the compiler as a library (user, 2026-11-17 - D.155-D.157) [POSTPONED to 35] [index](#index)
@@ -1103,6 +1118,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 60.9 Running other Fusion code while a program runs (was 59.5 - Points.md section 5, R4.5): plugins,
 		`eval`, hot reload - the same engine as 60.7; loaded code is untrusted - its own limits (Task 39)
 	[ ] 60.8 `Fusion.Compiler` - the compiler as a library: compile Fusion code while a program runs
+	[ ] 60.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 ---
 

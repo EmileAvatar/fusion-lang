@@ -8800,3 +8800,52 @@ not Fusion, so the file's parser must know the sugar first.
 #### Open point, from 72.2
 A builder method that keeps a child and returns it (`parts.add(s); return s`) is a move under strict ownership - the
 example returns `parts[parts.length() - 1]` instead. A convention for builders is needed by 72.10 - asked as a Q then.
+
+---
+
+## 73 The tutorial catches up - every built feature in Learn (the user, 2026-12-14) - the plan (done 2026-12-14)
+
+**Settings:** none.
+
+Found: 88 of the 135 SYNTAX_REFERENCE example programs have no lesson in Learn, and DSLs (72.3) have none. A lesson needs
+only a title and its example - its text comes from SYNTAX_REFERENCE's section (heading and explanation) by itself;
+the Examples section (Fusion Examples) stays on the left as it is - examples only, not lessons.
+
+#### Steps
+- **73.1 Lessons added** to tutorial.json's Learn index (and main.md, rule 6), each under the item it belongs to - an
+  item with lessons folds (a dropdown), as Variables does now:
+  - Fusion Syntax: long lines, chained calls (one line per call)
+  - **Fusion Numbers** (new, after Data Types): long, wide numbers, notations (1_000, 0xFF ...), overflow, numbers in
+    conditions, decimal, fixed, money, Currency
+  - Fusion Strings: single quotes and chars, string operations, toString, put, encodings, toEncoding, replacing
+    characters (text and held pairs), size limits (a limit, a held limit, the unit, byte size, fitsIn, whole
+    characters), bytes
+  - Fusion Arrays: length, copying a part, whole copies, combining, resizing, jagged, CSV, the Array class, arrays as
+    collections, one-slot arrays; 2 and 3 dimensions - functions, growable, to a List, views
+  - Fusion match: match as a value
+  - Fusion Functions group: functions and blocks, module variables, templates, at the call (byVal / byRef), functions
+    as methods
+  - Fusion Structs: commas, methods, objects in a struct, parents, as text
+  - Fusion Classes: methods, statics, getters, class constants, Default, copying, object copies, as text, set-up
+    blocks, **builder blocks** (72.2)
+  - Fusion Enums: bare values, data, extending, planets (values with fields)
+  - Fusion Lists: options, as a Collection, your own List, shared Lists; Fusion Maps: entries
+  - Fusion Generics: conditions, parents, statics, a variadic pack
+  - Fusion Errors group: error types, stack traces, `?` on a call, a default enum, null enums, strict null checks
+  - **Fusion Ownership** (new group, after Errors): moving, borrowing, readonly, readonly results, one writer, strings
+    that move
+  - Fusion Programs group: files, `run`, **Fusion DSLs - notations and `import dsl`** (72.3 - a lesson of its own text:
+    what a DSL is, `notation` / `sugar`, `import dsl`, only in that file; the example examples/13_projects/pricing)
+- **73.2 Titles** short and plain, as the lessons now (taken from each SYNTAX_REFERENCE heading, shortened)
+- **73.3 A check that keeps it so** - the `site` check fails when a SYNTAX_REFERENCE example has no lesson (the
+  message names it and the fix) - so every task's `NN.T` can't be forgotten (Rule 1.7)
+- **73.4** `python tools/site_lessons.py`, check every page (links, outputs), FEATURES 73, Main.md, the tutorial's
+  CLAUDE.md
+
+#### Truth table (Rule 4c)
+| # | Case | Result |
+|---|---|---|
+| 1 | every syntax_* example | used by exactly one lesson (the check) |
+| 2 | a lesson with lessons under it | folds; open, and the lesson marked, on its page |
+| 3 | a new SYNTAX_REFERENCE example, no lesson | the site check fails, naming it |
+| 4 | the DSL lesson | its own text, main.fusion shown, a link to the project's page with every file |
