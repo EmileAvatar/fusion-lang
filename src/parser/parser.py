@@ -15,6 +15,10 @@ from src.lexer.literals import decode_char_literal, integer_value
 from src.parser.ast_nodes import *
 from src.parser.properties import EventParsing, PropertyDecl, PropertyParsing, property_names
 from src.parser.annotations import AnnotationParsing
+from src.parser.sugar import is_sugar_line, read_rule, expand
+
+# What ends a statement made by sugar (72.3e) - and where a hole can't start
+_SUGAR_ENDS = (TokenType.NEWLINE, TokenType.EOF, TokenType.DEDENT, TokenType.RBRACE, TokenType.SEMICOLON)
 
 # `byVal a` / `byValue a` - a copy; `byRef a` - shared (Task 32.10a; words, not keywords)
 PASSING_WORDS = {'byVal': True, 'byValue': True, 'byRef': False}
@@ -94,13 +98,18 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         current: Current position in token list
     """
 
-    def __init__(self, tokens: List[Token]):
+    def __init__(self, tokens: List[Token], sugar_source=None, sugars=None):
         """Initialize parser with token list.
 
         Args:
             tokens: List of tokens from lexer (must include EOF token)
+            sugar_source: `(ImportDecl) -> [SugarRule]` - the sugar of a package imported with `import dsl`
+                (72.3, D.332); None - `import dsl` can't be read (a parser on its own)
+            sugars: sugar known before the file starts - its own module's (72.3c)
         """
         self.tokens = tokens
+        self.sugar_source = sugar_source
+        self.sugars = list(sugars or [])
         self.generic_interfaces = []   # Iterator<Person>, Collection<int> ... (Task 32.4)
         self.current = 0
         # Inside an if / while / else-if condition `=` compares, like `==` (Task 18.3.5)
@@ -223,6 +232,10 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         Returns:
             Expression AST node
         """
+        if self.sugars:                                     # a short form imported with `import dsl` (72.3d)
+            expanded = self.try_sugar()
+            if expanded is not None:
+                return expanded
         return self.parse_conditional()
 
     def parse_conditional(self) -> ASTNode:
@@ -1447,6 +1460,14 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         # Block statement
         if self.check(TokenType.LBRACE) or self.check(TokenType.INDENT):
             return self.parse_block_statement()
+
+        # a sugar pattern making the whole statement - `debit cash 100m` (72.3e)
+        if self.sugars:
+            start = self.peek()
+            expanded = self.try_sugar(statement=True)
+            if expanded is not None:
+                self.consume_statement_terminator()
+                return ExpressionStmt(location=start.location, expression=expanded)
 
         # Variable declaration or assignment or expression statement
         return self.parse_simple_statement()
@@ -2688,9 +2709,17 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 imports.extend(self.parse_from_import())   # from geometry import square, circle (63.1)
             while self.match(TokenType.NEWLINE):
                 pass
+        self._load_dsl_sugar(imports)                       # 72.3c, D.332
 
         script: list = []                 # statements at the top of a script, in order (Task 58.1, D.222)
         while not self.is_at_end():
+            if is_sugar_line(self.tokens, self.current):     # `sugar pattern : replacement` (72.3b)
+                rule, self.current = read_rule(self.tokens, self.current, self._file_name())
+                if all(known.key != rule.key for known in self.sugars):
+                    self.sugars.append(rule)
+                while self.match(TokenType.NEWLINE):
+                    pass
+                continue
             annotations = self.read_annotations()          # @deprecated("why") (69.1, D.280)
             if annotations and (self.is_at_end() or self._top_level_statement_start()):
                 self.annotation_misplaced(annotations, "a statement or the end of the file")
@@ -2734,6 +2763,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
 
         if script:
             declarations.append(self._script_main(script, declarations, start_loc))
+        self._check_sugar_words(declarations)               # 72.3f
         return ProgramNode(
             location=start_loc,
             declarations=declarations,
@@ -2742,6 +2772,114 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             module=module,
             script=bool(script)
         )
+
+    # ------------------------------------------------------------------ sugar (72.3, D.332)
+
+    def _file_name(self) -> str:
+        return str(getattr(self.tokens[0].location, 'filename', '') or 'this file') if self.tokens else 'this file'
+
+    def _load_dsl_sugar(self, imports) -> None:
+        """The sugar of every package imported with `import dsl` - this file's only (72.3c, D.332)."""
+        for imp in imports:
+            if not imp.dsl:
+                continue
+            if self.sugar_source is None:
+                raise ParserError(Token(TokenType.IMPORT, 'import', imp.location),
+                                  "'import dsl' needs the compiler's module loader - compile the file with main.py")
+            for rule in self.sugar_source(imp):
+                rule.imported = True
+                if all(known.key != rule.key for known in self.sugars):
+                    self.sugars.append(rule)
+
+    def try_sugar(self, statement: bool = False):
+        """The replacement of the one sugar pattern matching here, or None (72.3d, 72.3e); two matching - a
+        compile error naming both (72.3f - never a silent pick). At a statement's start the match must end it."""
+        if not self.sugars:
+            return None
+        start = self.current
+        found = []
+        for rule in self.sugars:
+            self.current = start
+            values = self._match_rule(rule)
+            if values is not None and (not statement or self.peek().type in _SUGAR_ENDS):
+                found.append((rule, values, self.current))
+        self.current = start
+        if not found:
+            return None
+        if len(found) > 1:
+            (a, _, _), (b, _, _) = found[0], found[1]
+            raise ParserError(self.peek(), f"This matches two sugar patterns: '{a.text}' from {a.package} and "
+                                           f"'{b.text}' from {b.package} - import only one of them here, or write "
+                                           f"what you mean in full")
+        rule, values, end = found[0]
+        location = self.peek().location
+        if self._ordinary_until() == end:                 # the same text is ordinary Fusion - never a silent pick
+            shown = ' '.join(token.value for token in self.tokens[start:end])
+            raise ParserError(self.peek(), f"'{shown}' matches the sugar '{rule.text}' from {rule.package} and is "
+                                           f"also ordinary Fusion - sugar can't change what Fusion's own syntax means; "
+                                           f"give the pattern a word of its own (D.332)")
+        self.current = end
+        return expand(rule, values, location)
+
+    def _ordinary_until(self) -> int:
+        """Where the text from here ends when read as ordinary Fusion - an expression - or -1; the parser stays."""
+        start, sugars = self.current, self.sugars
+        self.sugars = []
+        try:
+            self.parse_conditional()
+            return self.current
+        except ParserError:
+            return -1
+        finally:
+            self.current, self.sugars = start, sugars
+
+    def _match_rule(self, rule):
+        """The holes' values if the rule's pattern matches from here (the parser moved past it), else None."""
+        values = {}
+        for item in rule.pattern:
+            if item[0] == 'text':
+                token = self.peek()
+                if token.type != item[1] or token.value != item[2]:
+                    return None
+                self.advance()
+                continue
+            if self.peek().type in _SUGAR_ENDS or self.peek().type in (TokenType.COMMA, TokenType.RPAREN,
+                                                                         TokenType.RBRACKET, TokenType.COLON):
+                return None
+            try:
+                values[item[1]] = self.parse_call()     # one simple value (72.3d)
+            except ParserError:
+                return None
+        return values
+
+    def _check_sugar_words(self, declarations) -> None:
+        """A word of an imported sugar pattern that is also a name declared in this file - an error naming both
+        (72.3f)."""
+        words = {}
+        for rule in self.sugars:
+            if rule.imported:
+                for word in rule.words():
+                    words.setdefault(word, rule)
+        if not words:
+            return
+        todo = list(declarations)
+        while todo:
+            node = todo.pop()
+            if isinstance(node, list):
+                todo.extend(node)
+                continue
+            if not is_dataclass(node) or isinstance(node, type):
+                continue
+            name = getattr(node, 'name', None) if isinstance(node, (VarDeclStmt, ParameterDecl, FunctionDecl,
+                                                                     StructDecl, EnumDecl)) else None
+            if isinstance(name, str) and name in words:
+                rule = words[name]
+                raise ParserError(Token(TokenType.IDENTIFIER, name, node.location),
+                                  f"'{name}' is a word of the sugar '{rule.text}' from {rule.package} and also a "
+                                  f"name declared here - rename it, so the sugar can't be misread")
+            for f in dataclass_fields(node):
+                if f.name not in ('location', 'inferred_type', 'scope', 'declaration'):
+                    todo.append(getattr(node, f.name))
 
     def _top_level_statement_start(self) -> bool:
         """Whether the next line at the top of a file is a statement - a script's (Task 58.1, D.222): a call, an
@@ -2900,7 +3038,16 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         return imports
 
     def _import_line(self, import_token, in_block: bool = False) -> List[ImportDecl]:
+        # `import dsl com.myshop.Pricing` - a DSL package: its sugar used in this file (72.3a, D.332); `dsl` is a
+        # word only here
+        is_dsl = self.check(TokenType.IDENTIFIER) and self.peek().value == 'dsl' \
+            and self.peek(1).type in (TokenType.IDENTIFIER, TokenType.STRING_LIT)
+        if is_dsl:
+            self.advance()
         root, path, star = self._import_path('import')
+        if is_dsl and (star or self.check(TokenType.LBRACE)):
+            raise ParserError(self.peek() if not star else self.previous(),
+                              "'import dsl' takes a package, whole - import dsl com.myshop.Pricing")
         if not star and self.match(TokenType.LBRACE):     # import geometry { square, circle } (63.1, D.241)
             imports = self._named(root, path, TokenType.RBRACE)
             self.consume(TokenType.RBRACE, "Expected ',' or '}' after a name in the import's { }")
@@ -2913,7 +3060,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 if star:
                     raise ParserError(self.previous(), "'import ...*' can't have an 'as' name")
                 alias = self.consume(TokenType.IDENTIFIER, "Expected a name after 'as'").value
-            imports = [ImportDecl(location=import_token.location, path=path, star=star, alias=alias, root=root)]
+            imports = [ImportDecl(location=import_token.location, path=path, star=star, alias=alias, root=root,
+                                  dsl=is_dsl)]
         ends = (TokenType.NEWLINE,) + ((TokenType.RBRACE, TokenType.DEDENT) if in_block else ())
         if not (self.peek().type in ends or self.is_at_end()):
             raise ParserError(self.peek(), "Expected the end of the line after the import")

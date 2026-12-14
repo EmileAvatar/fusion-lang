@@ -186,4 +186,50 @@ classes, interfaces, enums, error types, functions and module variables:
 The earlier design - a `module.fusion` file with `export` lines, one class per file - was never built and is
 replaced by the folders above (D.135, D.204).
 
+#### A DSL package and sugar - `import dsl` (Task 72.3, D.328, D.332)
+
+A module may declare short forms; a file that imports it with `import dsl` writes them as if they were Fusion's own:
+
+```fusion
+// com/myshop/Pricing/Pricing.fusion - an ordinary module folder
+public struct Discount
+    int percent
+    money over
+
+sugar {percent}% over {over} : Discount(percent, over)
+
+// main.fusion
+import dsl com.myshop.Pricing
+
+void function main()
+    Discount d = 10% over 100m          // Discount(10, 100m)
+```
+
+- `sugar pattern : replacement` - a top-level line; the pattern is words, symbols and holes `{name}`, the replacement
+  (after the first `:`) an expression using every hole. `sugar` and `dsl` are words only there
+- `import dsl X` loads the package like any module (its folder next to the main file, in `[libraries]`, or with a path),
+  gives its public names without the prefix as well, and its sugar to **this file only**; the package's own files use
+  their sugar too
+- A pattern is tried where a value starts (a variable's value, an argument, an element, a return, an assignment) and
+  at the start of a statement - in a builder block `debit "cash" 100m` with `sugar debit {account} {amount} :
+  debit(account, amount)` calls the object's own method (72.2)
+- A hole takes one simple value - a literal (with its suffix), a name, a call, a member, or anything in brackets - so
+  `10% over 100m` never reads `%` as the remainder; the match becomes the replacement, checked as ordinary Fusion
+- Never a silent pick: two patterns matching the same text, or a pattern's word that is also a name declared in the
+  file - a compile error naming both
+
+| Written | Imported with `import dsl` | Result |
+|---|---|---|
+| `Discount d = 10% over 100m` | yes | `Discount(10, 100m)` |
+| `show(10% over 100m)` - an argument | yes | the same, as the argument |
+| `[10% over 100m, 15% over 250m]` - elements | yes | two Discounts |
+| `(a + 5)% over limit` - brackets in a hole | yes | `Discount(a + 5, limit)` |
+| `debit "cash" 100m` - a statement in a builder block | yes | `j.debit("cash", 100m)` |
+| `10% over 100m` | no (or a plain `import`) | an error, as before |
+| two packages, both match the text | yes | a compile error naming both |
+| a variable named `over` in the file | yes | a compile error naming both |
+| `sugar {a} {b} : f(a, b)` - holes only | - | an error in the package |
+| a hole named twice, never used, or a replacement that isn't an expression | - | an error in the package |
+| the replacement gives null (`rate of "XYZ"`) | yes | as ordinary Fusion - a NullError a catch handles; `?.` / `is not null` runs on |
+
 [< 140 Collections](140-Collections.md) | [Index](index.md) | [160 GameExample >](160-GameExample.md) <!-- nav -->

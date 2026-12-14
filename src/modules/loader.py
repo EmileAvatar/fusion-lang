@@ -20,6 +20,7 @@ internal names; then all files are merged into one ProgramNode. In C, `money.rou
 becomes `fu_money__round` (c_names.py).
 """
 
+import copy
 import os
 from dataclasses import fields as dataclass_fields, is_dataclass
 from typing import Callable, Dict, List, Optional, Set, Tuple
@@ -388,6 +389,10 @@ class ModuleLoader:
                                 f"import the module with another name using 'as'", imp)
                     continue
                 aliases[prefix] = module_id
+                if imp.dsl:          # a DSL package's words - its public names without the prefix too (72.3a)
+                    for own in imported.names:
+                        if imported.visible(own, program.namespace):
+                            direct.setdefault(own, set()).add(imported.qualify(own))
             elif name is not None:
                 if name not in imported.names:
                     offered = sorted(n for n in imported.names if imported.visible(n, program.namespace))
@@ -460,6 +465,11 @@ class ModuleLoader:
                     walk(item, scopes)
                 return
             if not is_dataclass(node) or isinstance(node, type):
+                return
+            owner = self.modules.get(getattr(node, 'sugar_module', None) or '')
+            if isinstance(node, (IdentifierExpr, StructType)) and owner is not None and owner is not module \
+                    and node.name in owner.names and not is_local(node.name, scopes):
+                node.name = owner.qualify(node.name)    # a name in a DSL package's sugar - the package's (72.3)
                 return
             if isinstance(node, IdentifierExpr):
                 if not is_local(node.name, scopes):
@@ -655,13 +665,17 @@ def fusion_names(program: ProgramNode) -> List[SemanticError]:
 
 # ---------------------------------------------------------------------- shared entry points
 
-def make_file_parser(config=None) -> ParseFile:
+def make_file_parser(config=None, main_file: Optional[str] = None) -> ParseFile:
     """A function parsing one Fusion file the way main.py does - with the project's lexer
-    settings when a ProjectConfig is given. Lexer errors are raised as ValueError."""
+    settings when a ProjectConfig is given. Lexer errors are raised as ValueError.
+    `import dsl` packages are looked for from the main file's folder - `main_file`, or the first file parsed
+    (every caller parses the main file first); a module's file also sees its own module's sugar (72.3c)."""
     from src.lexer import Lexer
     from src.parser.parser import Parser
+    from src.parser.sugar import collect
+    state = {'root': os.path.dirname(os.path.abspath(main_file)) if main_file else None}
 
-    def parse(source: str, path: str) -> ProgramNode:
+    def lex(source: str, path: str):
         options = {}
         if config is not None:
             options = dict(tab_width=config.indentation.tab_width,
@@ -671,8 +685,49 @@ def make_file_parser(config=None) -> ParseFile:
         tokens = lexer.tokenize()
         if lexer.diagnostics.errors:
             raise ValueError('; '.join(str(e) for e in lexer.diagnostics.errors))
-        return Parser(tokens).parse_program()
+        return tokens
+
+    def parse(source: str, path: str) -> ProgramNode:
+        tokens = lex(source, path)
+        if state['root'] is None:
+            state['root'] = os.path.dirname(os.path.abspath(path))
+        folder = os.path.normcase(os.path.dirname(os.path.abspath(path)))
+        own = []
+        if folder != os.path.normcase(state['root']):        # a module's file: its module's sugar
+            if folder not in state:
+                state[folder] = collect(folder, os.path.relpath(folder, state['root']).replace(os.sep, '.'), lex)
+            own = state[folder]
+        if 'source' not in state:
+            state['source'] = dsl_sugar_source(os.path.join(state['root'], 'main.fusion'),
+                                               config.libraries if config is not None else None, lex)
+        return Parser(tokens, sugar_source=state['source'], sugars=own).parse_program()
+    parse.lex = lex
     return parse
+
+
+def dsl_sugar_source(main_file: str, libraries: Optional[Dict[str, str]], lex) -> Callable:
+    """`(ImportDecl) -> [SugarRule]` for a file's parser: the sugar of a package imported with `import dsl`, found
+    where any module is (the program's folder, `[libraries]`, a path in the import - 72.3a, D.332)."""
+    from src.lexer.token import Token, TokenType
+    from src.parser.parser import ParserError
+    from src.parser.sugar import collect
+    finder = ModuleLoader(main_file, None, libraries)
+    cache: Dict[str, list] = {}
+
+    def source(imp: ImportDecl) -> list:
+        name = '.'.join(imp.path)
+        token = Token(TokenType.IMPORT, 'import', imp.location)
+        folder = finder._find(imp.path, imp)
+        if finder.errors:
+            raise ParserError(token, getattr(finder.errors[0], 'message', None) or str(finder.errors[0]))
+        if folder is None:
+            raise ParserError(token, f"No DSL package '{name}' - expected a folder {'/'.join(imp.path)}/ with "
+                                     f".fusion files next to the main file, or in a library listed in [libraries]")
+        key = os.path.normcase(os.path.abspath(folder))
+        if key not in cache:
+            cache[key] = collect(folder, name, lex, module=name)
+        return [copy.copy(rule) for rule in cache[key]]      # `imported` is set per file
+    return source
 
 
 def load_program_file(main_file: str, config=None) -> Tuple[ProgramNode, List[str]]:

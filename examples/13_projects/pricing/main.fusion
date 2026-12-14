@@ -1,0 +1,17 @@
+// DSL packages (Task 72.3, D.328, D.332): `import dsl` gives this file a package's short forms - only this file
+import dsl com.myshop.Pricing
+import dsl Ledger
+
+void function main()
+    Discount loyal = 10% over 1000m                     // Discount(10, 1000m)
+    List<Discount> deals = [5% over 200m, 15% over 5000m]
+    money total = 1500m
+    print("{@1} saves {@2}", show(loyal), saving(loyal, total))
+    for d in deals
+        print("{@1} saves {@2}", show(d), saving(d, total))
+    print("sale:")
+    Journal sale = Journal() {
+        debit "cash" 1350m                              // sale.debit("cash", 1350m)
+        credit "sales" 1350m
+    }
+    print("balances: {@1}", sale.balances())

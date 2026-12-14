@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-13
+Updated: 2026-12-14
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -147,6 +147,7 @@ Modules
    - Structured modules       in a namespace: classes, structs, interfaces, static functions and variables
    - [libraries]              external libraries in settings.toml; import "C:/vendor".SQL.Database
    - Fusion's own             the namespace Fusion reserved; Fusion.Core always there, Fusion.Currency
+   - Sugar, import dsl        sugar {percent}% over {over} : Discount(...); import dsl com.org.Name - this file only (72.3)
 
 Memory
    - OWNERSHIP                scope + counting; returned local moved
@@ -293,8 +294,7 @@ Settings & tooling
    - LLVM backend, IR layer [planned]   (Task 40); HIDL for hardware (Task 41)
    - --settings / --diff [planned]   every setting in force and where from; only those changed (31.7)
    - Precepts, domain profiles [planned]   settings files (toml / json) - C, Java, Python ...; financial, embedded (Task 54)
-   - DSLs [design]                   six levels; a DSL package `import dsl com.org.Name` - its own words, sugar, builder
-                                     blocks, checked text, a grammar; used as Fusion's own (Task 72, D.328-D.332)
+   - DSLs [design]                   six levels; checked text, a grammar, [dsl] allowed still to come (Task 72, D.328-D.332)
    - Requirements toolchain [idea]   a tool, not the language - fusionlib.IDE / DocWiki (D.324)
    - Errors for tools / AI [built]      file:line:col: error: ..., fix: hints; --errors json
    - blockStyles, build mode, lineEnding [design]

@@ -1,0 +1,14 @@
+// A DSL package (Task 72.3, D.332): ordinary Fusion, plus short forms for the files that import it with `import dsl`
+public struct Discount
+    int percent
+    money over
+
+/** What a discount takes off a total - nothing below its threshold */
+public money function saving(Discount d, money total)
+    if total < d.over
+        return 0m
+    return total * d.percent / 100
+
+public string function show(Discount d) : "{d.percent}% over {d.over}"
+
+sugar {percent}% over {over} : Discount(percent, over)

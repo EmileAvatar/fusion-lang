@@ -17,6 +17,7 @@ Started 2026-12-13 (the user, D.325); designed the same day - D.328-D.332, built
 - [R17.5 Five levels of DSL in Fusion](#r175-five-levels-of-dsl-in-fusion)
 - [Decisions that bound the design](#decisions-that-bound-the-design)
 - [The design](#the-design-decided-2026-12-13---d328-d332)
+- [Built: sugar and import dsl (72.3)](#built-sugar-and-import-dsl-723---2026-12-14)
 
 #### The user's view
 - Fusion, and C under it, are a kind of DSL: readable text turned into the binary code the computer runs
@@ -224,3 +225,15 @@ money total = cart.total(summer, c)
 ```
 
 Questions Q.179-Q.183 answered 2026-12-13: D.328-D.332.
+
+#### Built: sugar and import dsl (72.3 - 2026-12-14)
+
+Levels 2 and 6 work now: `sugar pattern : replacement` in any module, `import dsl <package>` in the file that uses it.
+- The truth table (Rule 4c), each row a test in tests/test_sugar_dsl.py: files/spec/150-Modules.md "A DSL package and
+  sugar"; the reference: files/SYNTAX_REFERENCE.md; a whole project: examples/13_projects/pricing/
+- How it works: a file's parser reads the sugar of each `import dsl` package from the package's tokens as soon as the
+  import lines are read (imports come first) - before any code that uses it (src/parser/sugar.py)
+- `import dsl` also gives the package's public names without the prefix - a DSL's words (`Discount d = ...`)
+- Never a silent pick: two packages matching the same text, a pattern word also declared as a name in the file, or a
+  pattern whose text is also ordinary Fusion (`sugar {a} + {b}`) - each a compile error naming both
+- Not yet: checked text (72.4), grammar modules (72.5), `[dsl] allowed` (72.6), Fusion's own `'x':'y'` as sugar (72.7)

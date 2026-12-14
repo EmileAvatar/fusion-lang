@@ -3413,6 +3413,40 @@ loaded once, so modules may import each other. A whole project to try: `examples
 function keeps marked `Car c (kept)` (a call moves the argument, D.100), a readonly one `readonly Car c`;
 `--interface Acme` every module of a namespace.
 
+#### A DSL package: `sugar` and `import dsl`
+
+A module may declare short forms - `sugar pattern : replacement` (Task 72.3, D.332): words, symbols and holes
+`{name}`, then after the first `:` an expression using every hole. A file that imports the module with `import dsl`
+writes them as if they were Fusion's own - only that file; it also gets the package's public names without the prefix.
+```fusion multi-file
+// com/myshop/Pricing/Pricing.fusion
+public struct Discount
+    int percent
+    money over
+
+sugar {percent}% over {over} : Discount(percent, over)
+```
+```fusion multi-file
+// Ledger/Journal.fusion - a class with debit / credit methods, and:
+sugar debit {account} {amount} : debit(account, amount)
+```
+```fusion multi-file
+// main.fusion
+import dsl com.myshop.Pricing
+import dsl Ledger
+
+void function main()
+    Discount loyal = 10% over 1000m              // Discount(10, 1000m) - % is not the remainder here
+    List<Discount> deals = [5% over 200m, 15% over 5000m]
+    Journal sale = Journal() {
+        debit "cash" 1350m                       // a statement: sale.debit("cash", 1350m) (72.2's builder block)
+    }
+```
+A pattern is tried where a value starts and at the start of a statement; a hole takes one simple value - a literal,
+a name, a call, a member, or anything in brackets (`(a + 5)% over limit`). Never a silent pick: two packages whose
+patterns match the same text, or a pattern's word (`over`) that is also a name declared in the file, is a compile
+error naming both. A whole project to try: `examples/13_projects/pricing/`.
+
 #### Errors: `T, Error function`, capturing an error
 
 <!-- example: syntax_errors | task: 26.2 | folder: 10_errors_and_null -->

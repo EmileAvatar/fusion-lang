@@ -992,8 +992,10 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE 2026-12-13] 72.2 Builder blocks (level 3, D.329): a set-up block or `with obj { }` - the object's fields and
 		methods without its name; a name on both the object and outside a compile error; `page { }` calls page();
 		`section("A") { }` nested (src/semantic/builder_blocks.py; tests/test_builder_blocks.py; syntax_builder_blocks)
-	[ ] 72.3 Sugar declarations and `import dsl` (levels 2 and 6, D.332): `sugar pattern : what it maps to`, the short
-		forms only in a file that imports it, a clash a compile error naming both; a DSL package in its own file
+	[DONE 2026-12-14] 72.3 Sugar declarations and `import dsl` (levels 2 and 6, D.332): `sugar pattern : replacement`,
+		the short forms only in a file that imports it (and the package's own files), its public names without the
+		prefix; a clash with another package, a declared name or Fusion's own syntax a compile error naming both
+		(src/parser/sugar.py; tests/test_sugar_dsl.py; examples/13_projects/pricing; spec 150 truth table)
 	[ ] 72.4 Checked text (level 4, D.330): a type's checker run while compiling, `{...}` a parameter - after self-hosting,
 		with comptime (D.239)
 	[ ] 72.5 Grammar modules (level 5, D.331): one mechanism with `Lang.<language>.Fusion` (49) and HIDL (41) - after

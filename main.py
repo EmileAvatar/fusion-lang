@@ -109,7 +109,9 @@ def compile_file(source_path: str, out_base: str = None) -> int:
 
     # Parsing
     print(f"[2/3] Parsing...", file=sys.stderr)
-    parser = Parser(tokens)
+    file_parser = make_file_parser(project_config, source_path)     # the modules' files - and `import dsl` (72.3)
+    from src.modules.loader import dsl_sugar_source
+    parser = Parser(tokens, sugar_source=dsl_sugar_source(source_path, project_config.libraries, file_parser.lex))
     try:
         ast = parser.parse_program()
     except ParserError as e:
@@ -125,8 +127,7 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     # Modules (Task 18.4): load every imported module folder once and merge them in - every program goes
     # through it, for the main file's checks and Fusion's own full names (Fusion.Core.print - 57.5)
     had_imports = bool(ast.imports)
-    ast, import_errors = load_program(source_path, ast, make_file_parser(project_config),
-                                      project_config.libraries)
+    ast, import_errors = load_program(source_path, ast, file_parser, project_config.libraries)
     LAST_BUILD['files'] = list(getattr(ast, 'source_files', []))
     LAST_BUILD['settings'] = project_config.source_path if project_config.source_path and \
         os.path.isfile(project_config.source_path) else None

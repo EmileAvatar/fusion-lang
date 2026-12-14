@@ -992,6 +992,7 @@ class ImportDecl(ASTNode):
     star: bool = False
     alias: Optional[str] = None
     root: Optional[str] = None   # `import "C:/vendor".SQL.Database` - the folder holding it (Task 57.3, D.213)
+    dsl: bool = False            # `import dsl com.myshop.Pricing` - its sugar used in this file (72.3, D.332)
 
 
 # ============================================================================

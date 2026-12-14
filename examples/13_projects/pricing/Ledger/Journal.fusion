@@ -1,0 +1,14 @@
+// Bookkeeping words (Task 72.3): `debit cash 100m` in a builder block calls the journal's own method
+public class Journal
+    public money debits = 0m
+    public money credits = 0m
+    public void function debit(string account, money amount)
+        debits = debits + amount
+        print("  debit  {account} {amount}")
+    public void function credit(string account, money amount)
+        credits = credits + amount
+        print("  credit {account} {amount}")
+    public bool function balances() : debits == credits
+
+sugar debit {account} {amount} : debit(account, amount)
+sugar credit {account} {amount} : credit(account, amount)

@@ -1213,8 +1213,12 @@ void function units() {
 //   Page report = page { title("Sales"); section("North") { para("Up 10%") } }
 //   with report { width = 80 }
 
-// [designed] A DSL package (D.328-D.332): import dsl com.myshop.Pricing - its words, sugar, builder blocks and
-//            checked text used as Fusion's own, in this file only (the full example: files/Research/Languages/DSL/DSL.md)
+// [built] Sugar and import dsl (72.3, D.332): a module declares short forms, a file importing it with
+//         `import dsl` uses them - only that file (examples/13_projects/pricing/)
+//   sugar {percent}% over {over} : Discount(percent, over)      // in com/myshop/Pricing/
+//   Discount d = 10% over 100m                                 // in main.fusion, after import dsl com.myshop.Pricing
+// [designed] The rest of a DSL package (D.328-D.332): checked text, a grammar, [dsl] allowed (72.4-72.6)
+//            (the full example: files/Research/Languages/DSL/DSL.md)
 //   RuleSet summer = rules { add(10% over 100m); freeShipping(over: 50m) }
 //   Coupon bad = "sale"     // a compile error - checked while compiling
 

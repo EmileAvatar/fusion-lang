@@ -45,7 +45,9 @@ name alone. `tools/example_files.py` knows the layout; check.py, verify_examples
   sample it writes and deletes) and `expressions/` (modules `lexing` and `parsing`: text ->
   tokens -> an expression tree -> a value, with enums and match) and `suppliers/` (namespaces, Task 57: Acme's
   library in `vendor/` through its `settings.toml` `[libraries]`, the program's own `Shop/Database`, an alias, a
-  namespace import, full names, a static factory, `internal` across a namespace). Its `.c` /
+  namespace import, full names, a static factory, `internal` across a namespace) and `pricing/` (DSL packages, Task
+  72.3: `import dsl com.myshop.Pricing` - `10% over 1000m` is a Discount; `import dsl Ledger` - `debit "cash" 1350m`
+  in a builder block). Its `.c` /
   `.exe` are `main.c` / `main.exe` in its folder; its expected output is keyed by the
   folder name; check.py, verify_examples and `#run.bat` include it
 - **`settings.toml`** - the same file in each topic folder 01-12 (a program finds the settings

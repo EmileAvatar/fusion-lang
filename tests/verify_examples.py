@@ -92,7 +92,7 @@ def compile_fusion_to_c(fusion_file: Path) -> tuple[bool, str, list[str]]:
     """
     try:
         # Read Fusion source
-        with open(fusion_file, 'r') as f:
+        with open(fusion_file, 'r', encoding='utf-8') as f:
             fusion_code = f.read()
 
         # Lexing and parsing - plus, for a project, every module it imports (Task 18.4.4)
@@ -135,7 +135,7 @@ def compile_c_to_executable(c_code: str, output_path: Path) -> tuple[bool, str, 
     try:
         # Write C code to temporary file
         c_file = output_path.with_suffix('.c')
-        with open(c_file, 'w') as f:
+        with open(c_file, 'w', encoding='utf-8') as f:     # Fusion.Currency's symbols (a program using money)
             f.write(c_code)
 
         # Compile with GCC. The examples live in the Dropbox folder: Dropbox (or a virus scanner) may hold the
@@ -377,6 +377,8 @@ EXPECTED_OUTPUTS = {
     'style_braces': 'box: big\ncoin: small\ntotal 7, countdown 0',
     'style_end': 'box: big\ncoin: small\ntotal 7, countdown 0',
     'shapes': 'floor 16, wall 6, roof 6\ntotal 28 m2',
+    'pricing': ('10% over 1000 saves 150\n5% over 200 saves 75\n15% over 5000 saves 0\nsale:\n  debit  cash 1350\n'
+                '  credit sales 1350\nbalances: true'),
     'suppliers': "Acme connection to db://stock\nthe shop's own database\npool of 6\nAcme connection to db://orders\nthe shop's own database\n2 Acme connections made",
     'wordcount': '17 words, 10 different\nthe.....   4\nbrown...   2\ndog.....   2\nfox.....   2\nquick...   2',
     'generics_demo': 'bolt (2); gear (15); \n1 1\ngear costs 15\n2 15 24\n2.250000\n  bolt\n  2\n  true',
