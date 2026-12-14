@@ -186,17 +186,17 @@ classes, interfaces, enums, error types, functions and module variables:
 The earlier design - a `module.fusion` file with `export` lines, one class per file - was never built and is
 replaced by the folders above (D.135, D.204).
 
-#### A DSL package and sugar - `import dsl` (Task 72.3, D.328, D.332)
+#### A DSL package and notations - `import dsl` (Task 72.3, D.328, D.332, D.334)
 
 A module may declare short forms; a file that imports it with `import dsl` writes them as if they were Fusion's own:
 
 ```fusion
 // com/myshop/Pricing/Pricing.fusion - an ordinary module folder
+notation {percent}% over {over} : Discount(percent, over)     // at the top - the preferred place
+
 public struct Discount
     int percent
     money over
-
-sugar {percent}% over {over} : Discount(percent, over)
 
 // main.fusion
 import dsl com.myshop.Pricing
@@ -205,8 +205,12 @@ void function main()
     Discount d = 10% over 100m          // Discount(10, 100m)
 ```
 
-- `sugar pattern : replacement` - a top-level line; the pattern is words, symbols and holes `{name}`, the replacement
-  (after the first `:`) an expression using every hole. `sugar` and `dsl` are words only there
+- `notation pattern : replacement` - a top-level line; the pattern is words, symbols and holes `{name}`, the
+  replacement (after the first `:`) an expression using every hole. `sugar` is the same declaration, interchangeable
+  (D.334): `notation` the formal word for libraries and professional code, `sugar` the quick one for small projects;
+  messages use the word written. `notation`, `sugar` and `dsl` are words only there
+- Where: anywhere at the top level of a file - it works wherever it is written in its file or package; preferred at
+  the top, after the file's imports (imports always come first)
 - `import dsl X` loads the package like any module (its folder next to the main file, in `[libraries]`, or with a path),
   gives its public names without the prefix as well, and its sugar to **this file only**; the package's own files use
   their sugar too

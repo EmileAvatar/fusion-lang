@@ -147,7 +147,7 @@ Modules
    - Structured modules       in a namespace: classes, structs, interfaces, static functions and variables
    - [libraries]              external libraries in settings.toml; import "C:/vendor".SQL.Database
    - Fusion's own             the namespace Fusion reserved; Fusion.Core always there, Fusion.Currency
-   - Sugar, import dsl        sugar {percent}% over {over} : Discount(...); import dsl com.org.Name - this file only (72.3)
+   - Notations, import dsl    notation (or sugar) {percent}% over {over} : Discount(...); import dsl com.org.Name (72.3)
 
 Memory
    - OWNERSHIP                scope + counting; returned local moved

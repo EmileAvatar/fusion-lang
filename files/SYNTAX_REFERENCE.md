@@ -3413,21 +3413,23 @@ loaded once, so modules may import each other. A whole project to try: `examples
 function keeps marked `Car c (kept)` (a call moves the argument, D.100), a readonly one `readonly Car c`;
 `--interface Acme` every module of a namespace.
 
-#### A DSL package: `sugar` and `import dsl`
+#### A DSL package: `notation` and `import dsl`
 
-A module may declare short forms - `sugar pattern : replacement` (Task 72.3, D.332): words, symbols and holes
-`{name}`, then after the first `:` an expression using every hole. A file that imports the module with `import dsl`
+A module may declare notations - short forms - `notation pattern : replacement` (Task 72.3, D.332): words, symbols
+and holes `{name}`, then after the first `:` an expression using every hole. `sugar` is the same declaration, the
+quick word (D.334): `notation` for libraries and professional code, `sugar` for small projects. Preferred at the top of
+the file, after its imports - but it works wherever it is written. A file that imports the module with `import dsl`
 writes them as if they were Fusion's own - only that file; it also gets the package's public names without the prefix.
 ```fusion multi-file
 // com/myshop/Pricing/Pricing.fusion
+notation {percent}% over {over} : Discount(percent, over)
+
 public struct Discount
     int percent
     money over
-
-sugar {percent}% over {over} : Discount(percent, over)
 ```
 ```fusion multi-file
-// Ledger/Journal.fusion - a class with debit / credit methods, and:
+// Ledger/Journal.fusion - sugar, the quick word, then classes with debit / credit methods
 sugar debit {account} {amount} : debit(account, amount)
 ```
 ```fusion multi-file

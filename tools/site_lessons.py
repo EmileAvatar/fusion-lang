@@ -271,6 +271,7 @@ def page_html(index, item, page, before, after, children) -> str:
   <title>{title} - Fusion</title>
   <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="../fusion-code.css">
+  <script src="../site.js" defer></script>
 </head>
 <body>
 
@@ -368,6 +369,7 @@ def page_shell(title: str, up: str, aside: str, body: str) -> str:
   <title>{html.escape(title)} - Fusion</title>
   <link rel="stylesheet" href="{up}site.css">
   <link rel="stylesheet" href="{up}fusion-code.css">
+  <script src="{up}site.js" defer></script>
 </head>
 <body>
 

@@ -78,12 +78,13 @@ top_level = { annotation }
     | sugar_declaration                                      (* Task 72.3 *)
     | statement ;
 
-(* Task 72.3 (D.328, D.332): a short form, used by a file that imports the module with `import dsl` (and by the
-   module's own files). `sugar` is a word only at the start of a top-level line that has a ':'. The pattern: words,
+(* Task 72.3 (D.328, D.332, D.334): a notation - a short form, used by a file that imports the module with
+   `import dsl` (and by the module's own files). `notation` (formal) and `sugar` (quick) are the same declaration,
+   words only at the start of a top-level line that has a ':'; it works wherever it is written in the file. The pattern: words,
    symbols and holes; at least one word or symbol; each hole named once and used in the replacement. Tried where a
    value or a statement starts; a hole takes one simple value - a literal, a name, a call, a member, anything in
    brackets; two patterns matching the same text - a compile error *)
-sugar_declaration = "sugar" sugar_part { sugar_part } ":" expression NEWLINE ;
+sugar_declaration = ( "notation" | "sugar" ) sugar_part { sugar_part } ":" expression NEWLINE ;
 sugar_part = "{" identifier "}" | any_token_but_colon ;
 
 (* public / internal before a top-level item (32.2h); private on a module variable, and on a class, struct, enum or

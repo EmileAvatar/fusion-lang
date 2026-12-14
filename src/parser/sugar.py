@@ -1,4 +1,6 @@
-"""Sugar declarations (Task 72.3, D.328, D.332): `sugar pattern : replacement`.
+"""Notations - sugar declarations (Task 72.3, D.328, D.332, D.334): `notation pattern : replacement`, or `sugar` -
+the same declaration in two words (D.334): `notation` the formal one, preferred in libraries and professional code;
+`sugar` the quick one, for small projects. Messages use the word that was written.
 
 A module declares short forms; a file that imports it with `import dsl <package>` writes them as if they were
 Fusion's own - only that file (D.332):
@@ -26,6 +28,8 @@ from typing import Callable, List, Optional, Tuple
 
 from src.lexer.token import Token, TokenType
 
+KEYWORDS = ('notation', 'sugar')     # D.334 - interchangeable
+
 _SKIP = ('location', 'inferred_type', 'declaration', 'scope', 'callee_declaration', 'resolved_arguments')
 
 # What ends a statement - a pattern matched at a statement's start must reach one (72.3e)
@@ -44,6 +48,11 @@ class SugarRule:
     location: object = None
     module: Optional[str] = None   # the module its replacement's names belong to (the loader resolves them)
     imported: bool = False   # from `import dsl` - its words can't also be names declared in the file (72.3f)
+    word: str = 'sugar'      # `notation` or `sugar` - as written (D.334)
+
+    def named(self) -> str:
+        """`the notation '{percent} % over {over}'` - for messages."""
+        return f"the {self.word} '{self.text}'"
 
     def words(self) -> List[str]:
         """The pattern's words - names that are not holes (`over`)."""
@@ -51,10 +60,10 @@ class SugarRule:
 
 
 def is_sugar_line(tokens: List[Token], i: int) -> bool:
-    """Whether a top-level `sugar` declaration starts at tokens[i] - `sugar` is a word only there: first on its
+    """Whether a top-level `notation` / `sugar` declaration starts at tokens[i] - a word only there: first on its
     line, at column 1, followed by its pattern (not `=`, `.`, `(`), with a `:` before the line ends."""
     token = tokens[i]
-    if token.type != TokenType.IDENTIFIER or token.value != 'sugar' or token.location.column != 1:
+    if token.type != TokenType.IDENTIFIER or token.value not in KEYWORDS or token.location.column != 1:
         return False
     if i > 0 and tokens[i - 1].type not in (TokenType.NEWLINE, TokenType.DEDENT, TokenType.INDENT):
         return False
@@ -75,6 +84,7 @@ def read_rule(tokens: List[Token], start: int, package: str, module: Optional[st
     from src.parser.parser import Parser, ParserError
     from src.parser.ast_nodes import IdentifierExpr
     sugar = tokens[start]
+    word = sugar.value
     i = start + 1
     pattern_tokens = []
     while tokens[i].type != TokenType.COLON:
@@ -87,15 +97,15 @@ def read_rule(tokens: List[Token], start: int, package: str, module: Optional[st
         replacement_tokens.append(tokens[i])
         i += 1
     if not pattern_tokens:
-        raise ParserError(sugar, "A sugar declaration needs its pattern before ':' - sugar {percent}% over {over} : "
-                                 "Discount(percent, over)")
+        raise ParserError(sugar, f"A {word} declaration needs its pattern before ':' - {word} {{percent}}% over "
+                                 f"{{over}} : Discount(percent, over)")
     pattern, holes, k = [], [], 0
     while k < len(pattern_tokens):
         token = pattern_tokens[k]
         if token.type == TokenType.LBRACE:
             if k + 2 >= len(pattern_tokens) or pattern_tokens[k + 1].type != TokenType.IDENTIFIER \
                     or pattern_tokens[k + 2].type != TokenType.RBRACE:
-                raise ParserError(token, "A hole in a sugar pattern is a name in braces - {percent}")
+                raise ParserError(token, f"A hole in a {word} pattern is a name in braces - {{percent}}")
             name = pattern_tokens[k + 1].value
             if name in holes:
                 raise ParserError(pattern_tokens[k + 1], f"The hole {{{name}}} is named twice in this pattern - "
@@ -105,15 +115,15 @@ def read_rule(tokens: List[Token], start: int, package: str, module: Optional[st
             k += 3
             continue
         if token.type == TokenType.RBRACE:
-            raise ParserError(token, "A '}' in a sugar pattern without its '{name' - a hole is {name}")
+            raise ParserError(token, f"A '}}' in a {word} pattern without its '{{name' - a hole is {{name}}")
         pattern.append(('text', token.type, token.value))
         k += 1
     text = ' '.join('{' + item[1] + '}' if item[0] == 'hole' else item[2] for item in pattern)
     if not any(item[0] == 'text' for item in pattern):
-        raise ParserError(sugar, f"The sugar pattern '{text}' is holes only - it needs at least one word or symbol "
+        raise ParserError(sugar, f"The {word} pattern '{text}' is holes only - it needs at least one word or symbol "
                                  f"to be recognised by")
     if not replacement_tokens:
-        raise ParserError(colon, f"The sugar '{text}' needs what it stands for after ':' - an expression using its "
+        raise ParserError(colon, f"The {word} '{text}' needs what it stands for after ':' - an expression using its "
                                  f"holes")
     end = Token(TokenType.EOF, '', replacement_tokens[-1].location)
     parser = Parser(replacement_tokens + [end])
@@ -122,17 +132,18 @@ def read_rule(tokens: List[Token], start: int, package: str, module: Optional[st
         if not parser.is_at_end():
             raise ParserError(parser.peek(), "unexpected text")
     except ParserError as e:
-        raise ParserError(replacement_tokens[0], f"The replacement of the sugar '{text}' is not an expression "
+        raise ParserError(replacement_tokens[0], f"The replacement of the {word} '{text}' is not an expression "
                                                  f"Fusion can read ({e.message})") from None
     used = set()
     _names(replacement, used)
     for name in holes:
         if name not in used:
-            raise ParserError(colon, f"The hole {{{name}}} of the sugar '{text}' is never used in its replacement - "
+            raise ParserError(colon, f"The hole {{{name}}} of the {word} '{text}' is never used in its replacement - "
                                      f"use it, or take it out of the pattern")
     location = sugar.location
     rule = SugarRule(pattern=pattern, replacement=replacement, holes=holes, package=package, text=text,
-                     key=(str(getattr(location, 'filename', '')), location.line), location=location, module=module)
+                     key=(str(getattr(location, 'filename', '')), location.line), location=location, module=module,
+                     word=word)
     return rule, i
 
 

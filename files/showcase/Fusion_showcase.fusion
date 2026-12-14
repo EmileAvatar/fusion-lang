@@ -1213,9 +1213,9 @@ void function units() {
 //   Page report = page { title("Sales"); section("North") { para("Up 10%") } }
 //   with report { width = 80 }
 
-// [built] Sugar and import dsl (72.3, D.332): a module declares short forms, a file importing it with
-//         `import dsl` uses them - only that file (examples/13_projects/pricing/)
-//   sugar {percent}% over {over} : Discount(percent, over)      // in com/myshop/Pricing/
+// [built] Notations and import dsl (72.3, D.332, D.334): a module declares short forms, a file importing it with
+//         `import dsl` uses them - only that file (examples/13_projects/pricing/); `sugar` the quick word, the same
+//   notation {percent}% over {over} : Discount(percent, over)   // in com/myshop/Pricing/ - at the top
 //   Discount d = 10% over 100m                                 // in main.fusion, after import dsl com.myshop.Pricing
 // [designed] The rest of a DSL package (D.328-D.332): checked text, a grammar, [dsl] allowed (72.4-72.6)
 //            (the full example: files/Research/Languages/DSL/DSL.md)

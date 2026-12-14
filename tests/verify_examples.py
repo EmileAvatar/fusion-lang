@@ -378,7 +378,9 @@ EXPECTED_OUTPUTS = {
     'style_end': 'box: big\ncoin: small\ntotal 7, countdown 0',
     'shapes': 'floor 16, wall 6, roof 6\ntotal 28 m2',
     'pricing': ('10% over 1000 saves 150\n5% over 200 saves 75\n15% over 5000 saves 0\nsale:\n  debit  cash 1350\n'
-                '  credit sales 1350\nbalances: true'),
+                '  credit sales 1350\nbalances: true - debits 1350, read straight from the public field\nrent:\n'
+                '  debit  rent 12000\n  credit bank 12000\nbalances: true - debits 12000, credits 12000\nstock:\n'
+                '  debit  stock 800\n  credit supplier 800\nbalances: true - debits 800, credits 800'),
     'suppliers': "Acme connection to db://stock\nthe shop's own database\npool of 6\nAcme connection to db://orders\nthe shop's own database\n2 Acme connections made",
     'wordcount': '17 words, 10 different\nthe.....   4\nbrown...   2\ndog.....   2\nfox.....   2\nquick...   2',
     'generics_demo': 'bolt (2); gear (15); \n1 1\ngear costs 15\n2 15 24\n2.250000\n  bolt\n  2\n  true',

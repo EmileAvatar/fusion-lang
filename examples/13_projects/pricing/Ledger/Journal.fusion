@@ -1,4 +1,9 @@
-// Bookkeeping words (Task 72.3): `debit cash 100m` in a builder block calls the journal's own method
+// Bookkeeping words (Task 72.3): `debit "cash" 100m` in a builder block calls the journal's own method.
+// `sugar` - the quick word for a notation (D.334), the same as `notation`; preferred at the top, as here
+sugar debit {account} {amount} : debit(account, amount)
+sugar credit {account} {amount} : credit(account, amount)
+
+// Open: its totals are public fields - any code may read them, and change them
 public class Journal
     public money debits = 0m
     public money credits = 0m
@@ -10,5 +15,30 @@ public class Journal
         print("  credit {account} {amount}")
     public bool function balances() : debits == credits
 
-sugar debit {account} {amount} : debit(account, amount)
-sugar credit {account} {amount} : credit(account, amount)
+// Closed: its totals are private - only its own methods change them; outside code reads them through
+// totalDebits() / totalCredits(), and `book.debits` is a compile error. The same sugar works for it
+public class ClosedJournal
+    private money debits = 0m
+    private money credits = 0m
+    public void function debit(string account, money amount)
+        debits = debits + amount
+        print("  debit  {account} {amount}")
+    public void function credit(string account, money amount)
+        credits = credits + amount
+        print("  credit {account} {amount}")
+    public money function totalDebits() : debits
+    public money function totalCredits() : credits
+    public bool function balances() : debits == credits
+
+// Properties: Debits and Credits read like fields from outside (`book.Debits`), but are get only there -
+// `private set` lets only the class's own methods change them; `book.Debits = 5m` outside is a compile error
+public class PropertyJournal
+    property Debits: money { get; private set; } = 0m
+    property Credits: money { get; private set; } = 0m
+    public void function debit(string account, money amount)
+        Debits = Debits + amount
+        print("  debit  {account} {amount}")
+    public void function credit(string account, money amount)
+        Credits = Credits + amount
+        print("  credit {account} {amount}")
+    public bool function balances() : Debits == Credits

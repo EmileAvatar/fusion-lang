@@ -2710,13 +2710,16 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             while self.match(TokenType.NEWLINE):
                 pass
         self._load_dsl_sugar(imports)                       # 72.3c, D.332
+        for i in range(self.current, len(self.tokens)):     # this file's own notations - before its code uses them,
+            if is_sugar_line(self.tokens, i):               # wherever they are written (D.334)
+                rule = read_rule(self.tokens, i, self._file_name())[0]
+                if all(known.key != rule.key for known in self.sugars):
+                    self.sugars.append(rule)
 
         script: list = []                 # statements at the top of a script, in order (Task 58.1, D.222)
         while not self.is_at_end():
-            if is_sugar_line(self.tokens, self.current):     # `sugar pattern : replacement` (72.3b)
-                rule, self.current = read_rule(self.tokens, self.current, self._file_name())
-                if all(known.key != rule.key for known in self.sugars):
-                    self.sugars.append(rule)
+            if is_sugar_line(self.tokens, self.current):     # `notation` / `sugar pattern : replacement` (72.3b) -
+                self.current = read_rule(self.tokens, self.current, self._file_name())[1]   # read above
                 while self.match(TokenType.NEWLINE):
                     pass
                 continue
@@ -2808,16 +2811,16 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             return None
         if len(found) > 1:
             (a, _, _), (b, _, _) = found[0], found[1]
-            raise ParserError(self.peek(), f"This matches two sugar patterns: '{a.text}' from {a.package} and "
-                                           f"'{b.text}' from {b.package} - import only one of them here, or write "
+            raise ParserError(self.peek(), f"This matches two patterns: {a.named()} from {a.package} and "
+                                           f"{b.named()} from {b.package} - import only one of them here, or write "
                                            f"what you mean in full")
         rule, values, end = found[0]
         location = self.peek().location
         if self._ordinary_until() == end:                 # the same text is ordinary Fusion - never a silent pick
             shown = ' '.join(token.value for token in self.tokens[start:end])
-            raise ParserError(self.peek(), f"'{shown}' matches the sugar '{rule.text}' from {rule.package} and is "
-                                           f"also ordinary Fusion - sugar can't change what Fusion's own syntax means; "
-                                           f"give the pattern a word of its own (D.332)")
+            raise ParserError(self.peek(), f"'{shown}' matches {rule.named()} from {rule.package} and is also "
+                                           f"ordinary Fusion - a {rule.word} can't change what Fusion's own syntax "
+                                           f"means; give the pattern a word of its own (D.332)")
         self.current = end
         return expand(rule, values, location)
 
@@ -2875,8 +2878,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             if isinstance(name, str) and name in words:
                 rule = words[name]
                 raise ParserError(Token(TokenType.IDENTIFIER, name, node.location),
-                                  f"'{name}' is a word of the sugar '{rule.text}' from {rule.package} and also a "
-                                  f"name declared here - rename it, so the sugar can't be misread")
+                                  f"'{name}' is a word of {rule.named()} from {rule.package} and also a "
+                                  f"name declared here - rename it, so the {rule.word} can't be misread")
             for f in dataclass_fields(node):
                 if f.name not in ('location', 'inferred_type', 'scope', 'declaration'):
                     todo.append(getattr(node, f.name))

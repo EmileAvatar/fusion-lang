@@ -14,4 +14,18 @@ void function main()
         debit "cash" 1350m                              // sale.debit("cash", 1350m)
         credit "sales" 1350m
     }
-    print("balances: {@1}", sale.balances())
+    print("balances: {@1} - debits {sale.debits}, read straight from the public field", sale.balances())
+    print("rent:")
+    ClosedJournal rent = ClosedJournal() {
+        debit "rent" 12000m                             // the same sugar - rent.debit("rent", 12000m)
+        credit "bank" 12000m
+    }
+    // rent.debits is a compile error - private; its own methods give the totals
+    print("balances: {@1} - debits {@2}, credits {@3}", rent.balances(), rent.totalDebits(), rent.totalCredits())
+    print("stock:")
+    PropertyJournal stock = PropertyJournal() {
+        debit "stock" 800m                              // the same sugar again
+        credit "supplier" 800m
+    }
+    // stock.Debits = 0m is a compile error - its set is private; reading it is fine
+    print("balances: {@1} - debits {stock.Debits}, credits {stock.Credits}", stock.balances())

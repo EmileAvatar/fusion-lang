@@ -60,6 +60,14 @@ body {
   flex-shrink: 0;
   background: var(--side);
   padding: 12px 0 24px;
+  /* its own scroll, apart from the page (user, 2026-12-14): it stays below the bar while the page scrolls; site.js
+     keeps its place when another page opens */
+  position: sticky;
+  top: 48px;
+  align-self: flex-start;
+  height: calc(100vh - 48px);
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 .sidebar-title {
   padding: 6px 16px 6px 24px;
@@ -180,6 +188,6 @@ code { font-family: Consolas, "Courier New", monospace; background: #eef1f4; pad
 /* Narrow screens: the index above the page */
 @media (max-width: 760px) {
   .layout { flex-direction: column; }
-  .sidebar { width: 100%; }
+  .sidebar { width: 100%; position: static; height: auto; overflow-y: visible; }
   .content { padding: 16px; }
 }

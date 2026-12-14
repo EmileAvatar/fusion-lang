@@ -237,3 +237,15 @@ Levels 2 and 6 work now: `sugar pattern : replacement` in any module, `import ds
 - Never a silent pick: two packages matching the same text, a pattern word also declared as a name in the file, or a
   pattern whose text is also ordinary Fusion (`sugar {a} + {b}`) - each a compile error naming both
 - Not yet: checked text (72.4), grammar modules (72.5), `[dsl] allowed` (72.6), Fusion's own `'x':'y'` as sugar (72.7)
+- Two words, one declaration (Q.185 A + D - D.334, 2026-12-14): `notation` - formal, preferred for libraries and
+  professional code; `sugar` - quick, for small projects; interchangeable. Preferred at the top of the file, after its
+  imports; it works wherever it is written
+
+| Term (D.334) | Meaning |
+|---|---|
+| notation | the textual pattern declared - words, symbols, holes |
+| notation declaration | the line: `notation pattern : replacement` (or `sugar ...`) |
+| notation expansion | the ordinary Fusion the matched text becomes |
+| syntactic sugar | the general idea in programming - not the name of Fusion's feature (`sugar` the keyword is its quick spelling) |
+| DSL | a domain's language: its types, notations, builders and checks together |
+| DSL package | the module imported with `import dsl` that holds them |

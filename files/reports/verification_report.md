@@ -1,6 +1,6 @@
 # Fusion Compiler Verification Report
 
-**Date:** Mon Dec 14 19:41:03 2026
+**Date:** Mon Dec 14 20:55:20 2026
 **Total Examples:** 25
 
 ## Summary
@@ -1631,7 +1631,15 @@ static inline void fusion_leak_report(void) {
 sale:
   debit  cash 1350
   credit sales 1350
-balances: true
+balances: true - debits 1350, read straight from the public field
+rent:
+  debit  rent 12000
+  credit bank 12000
+balances: true - debits 12000, credits 12000
+stock:
+  debit  stock 800
+  credit supplier 800
+balances: true - debits 800, credits 800
 ```
 
 **Expected:**
@@ -1642,7 +1650,15 @@ balances: true
 sale:
   debit  cash 1350
   credit sales 1350
-balances: true```
+balances: true - debits 1350, read straight from the public field
+rent:
+  debit  rent 12000
+  credit bank 12000
+balances: true - debits 12000, credits 12000
+stock:
+  debit  stock 800
+  credit supplier 800
+balances: true - debits 800, credits 800```
 
 **Generated C Code (first 50 lines):**
 ```c

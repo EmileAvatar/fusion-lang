@@ -138,9 +138,9 @@ def test_row_7_two_packages_matching_the_same_text(tmp_path):
     other = {'com/other/Deals/Deals.fusion': PRICING['com/myshop/Pricing/Pricing.fusion']}
     message = parse_error(tmp_path, {**PRICING, **other, 'main.fusion': main(
         'Discount d = 10% over 100m', imports='import dsl com.myshop.Pricing\nimport dsl com.other.Deals\n')})
-    assert message == ("This matches two sugar patterns: '{percent} % over {over}' from com.myshop.Pricing and "
-                       "'{percent} % over {over}' from com.other.Deals - import only one of them here, or write "
-                       "what you mean in full")
+    assert message == ("This matches two patterns: the sugar '{percent} % over {over}' from com.myshop.Pricing and "
+                       "the sugar '{percent} % over {over}' from com.other.Deals - import only one of them here, or "
+                       "write what you mean in full")
 
 
 def test_row_8_a_word_of_the_pattern_declared_as_a_name(tmp_path):
@@ -190,7 +190,7 @@ def test_a_pattern_that_is_also_ordinary_fusion(tmp_path):
     files = {'Calc/Calc.fusion': 'public int function add(int a, int b) : a + b\n\nsugar {a} + {b} : add(b, a)\n',
              'main.fusion': main('int s = 1 + 2\nprint("{s}")', imports='import dsl Calc\n')}
     assert parse_error(tmp_path, files) == (
-        "'1 + 2' matches the sugar '{a} + {b}' from Calc and is also ordinary Fusion - sugar can't change what "
+        "'1 + 2' matches the sugar '{a} + {b}' from Calc and is also ordinary Fusion - a sugar can't change what "
         "Fusion's own syntax means; give the pattern a word of its own (D.332)")
 
 
@@ -227,3 +227,41 @@ def test_sugar_and_dsl_stay_ordinary_names_elsewhere(tmp_path):
     assert run(tmp_path, {'dsl/tools.fusion': 'public int function twice(int x) : x * 2\n',
                           'main.fusion': main('int sugar = 3\nint t = dsl.twice(sugar)\nprint("{t}")',
                                               imports='import dsl\n')}) == ['6']
+
+
+# Q.185 -> D.334: `notation` (formal - libraries, professional code) and `sugar` (quick) are the same declaration
+
+NOTATIONS = {
+    'Units/Units.fusion': (
+        'public struct Length\n'
+        '    int metres\n\n'
+        'notation {km} km : Length(km * 1000)\n'
+        'sugar {m} metres : Length(m)\n'),
+}
+
+
+def test_notation_and_sugar_are_interchangeable(tmp_path):
+    assert run(tmp_path, {**NOTATIONS, 'main.fusion': main(
+        'Length road = 3 km\n'                              # notation
+        'Length walk = 250 metres\n'                        # sugar - the same kind of declaration
+        'print("{road.metres} {walk.metres}")', imports='import dsl Units\n')}) == ['3000 250']
+
+
+def test_a_files_own_notation_works_wherever_it_is_written(tmp_path):
+    source = ('int function twice(int x) : x * 2\n\n'
+              'void function main()\n'
+              '    int n = double 21\n'                       # used before its line
+              '    print("{n}")\n\n'
+              'notation double {x} : twice(x)\n')
+    assert run(tmp_path, {'main.fusion': source}) == ['42']
+
+
+def test_messages_use_the_word_written(tmp_path):
+    files = {'Calc/Calc.fusion': 'public int function add(int a, int b) : a + b\n\nnotation {a} {b} : add(a, b)\n',
+             'main.fusion': main('print("x")', imports='import dsl Calc\n')}
+    assert parse_error(tmp_path, files) == ("The notation pattern '{a} {b}' is holes only - it needs at least one word "
+                                            "or symbol to be recognised by")
+
+
+def test_notation_stays_an_ordinary_name_elsewhere(tmp_path):
+    assert run(tmp_path, {'main.fusion': main('string notation = "kept"\nprint(notation)', imports='')}) == ['kept']
