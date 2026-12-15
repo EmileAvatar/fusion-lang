@@ -230,7 +230,10 @@
       <a href="scripts.html">Fusion Scripts</a>
       <a href="files.html">Fusion Files</a>
       <a href="running-programs.html">Fusion Running Programs</a>
-      <a class="active" href="settings-in-the-code.html">Fusion Settings in the Code</a>
+      <details open>
+        <summary><a class="active" href="settings-in-the-code.html">Fusion Settings in the Code</a></summary>
+        <a href="settings-in-the-code-seeing-the-settings.html">Seeing the settings</a>
+      </details>
       <a href="dsls.html">Fusion DSLs</a>
       <div class="sidebar-group">Fusion Examples</div>
       <details>
@@ -436,8 +439,9 @@
 
     <main class="content">
       <h1>Fusion Settings in the Code</h1>
-      <div class="pager"><a class="button" href="running-programs.html">&#8249; Fusion Running Programs</a><a class="button next" href="dsls.html">Fusion DSLs &#8250;</a></div>
+      <div class="pager"><a class="button" href="running-programs.html">&#8249; Fusion Running Programs</a><a class="button next" href="settings-in-the-code-seeing-the-settings.html">Seeing the settings &#8250;</a></div>
       <p class="lead">Settings read in the code: <code>Fusion.Settings.name</code></p><p>With a <code>Fusion.Settings { }</code> block or a settings file, their values come from there. Every setting can be read, its value fixed when the program is built - it is inside the exe, so no settings file is needed beside it; read only (D.232). These say how the app is built and runs; an app&#x27;s own settings, loaded and saved while it runs, are its own code&#x27;s job.</p>
+      <ul class="lesson-list"><li><a href="settings-in-the-code-seeing-the-settings.html">Seeing the settings</a></li></ul>
       <div class="example">
         <div class="example-title">Example</div>
 <pre class="fusion"><code><span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
@@ -453,7 +457,7 @@
 built to be safe</div>
             </div>
       <p class="source">The program <code>examples/12_files_and_programs/syntax_settings_in_code.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="running-programs.html">&#8249; Fusion Running Programs</a><a class="button next" href="dsls.html">Fusion DSLs &#8250;</a></div>
+      <div class="pager"><a class="button" href="running-programs.html">&#8249; Fusion Running Programs</a><a class="button next" href="settings-in-the-code-seeing-the-settings.html">Seeing the settings &#8250;</a></div>
     </main>
 
   </div>

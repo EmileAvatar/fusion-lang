@@ -8849,3 +8849,61 @@ the Examples section (Fusion Examples) stays on the left as it is - examples onl
 | 2 | a lesson with lessons under it | folds; open, and the lesson marked, on its page |
 | 3 | a new SYNTAX_REFERENCE example, no lesson | the site check fails, naming it |
 | 4 | the DSL lesson | its own text, main.fusion shown, a link to the project's page with every file |
+
+---
+
+## 31.7 `--settings` and `--diff` - the settings a build really uses (D.322, SET.030) - the plan (done 2026-12-15)
+
+**Settings:** none (two command-line options; no setting added or changed).
+
+`python main.py main.fusion --settings` prints every setting in force, its value and where it came from, then stops
+(no build - as `--interface`, `--todo`); `--diff` prints only those changed from their default. The list and the
+defaults come from `files/fusionSettings.xml` (64 settings in 23 sections), so a new setting shows up by itself.
+
+```text
+> python main.py main.fusion --settings
+Settings for main.fusion - from settings.toml
+[safety]
+  mode = "strict"                 settings.toml
+  maxCallDepth = "max"            default
+  loopLimit = 1000000             default
+[memory]
+  ownership = "strict"            settings.toml
+  ...
+[libraries]
+  Payments = "../libs/Payments"   settings.toml
+
+> python main.py main.fusion --diff
+Settings changed from their default - from settings.toml
+[safety]
+  mode = "strict"                 (default "safe")
+[memory]
+  ownership = "strict"            (default "relaxed")
+```
+
+#### Steps
+- **31.7a** `src/config/settings_report.py` (new): `settings_report(config, main_file, only_changed)` - each template
+  setting's value from what was read (`config.settings_data`, the names already made canonical) or its default; the
+  source the file's name (settings.toml / .yaml / .json / .ini) or `Fusion.Settings in main.fusion`; `[libraries]`
+  (no default) listed as read; a section with nothing to show left out
+- **31.7b** `main.py`: `--settings` and `--diff` (either, or both - then `--diff`); a bad setting the same error as a
+  build (exit 1); the usage lines; works with `python main.py --settings` alone (the `[project] main` file)
+- **31.7c** `tests/test_settings_report.py` - the truth table below, one test a row
+- **31.7d** Documents: CLAUDE.md "How to run", SYNTAX_REFERENCE settings section, spec 001-TomlSettings, Decisions
+  SET.030 [BUILT] / D.322 (built), FeatureTree, `src/config/CLAUDE.md`, showcase
+- **31.T** The tutorial: a lesson "Seeing the settings: --settings" under Fusion Settings in the Code (its text: both
+  commands and what they print)
+
+#### Truth table (Rule 4c)
+| # | Case | `--settings` | `--diff` |
+|---|---|---|---|
+| 1 | no settings file | every setting, `default` | "every setting is at its default" |
+| 2 | settings.toml sets one | that one `settings.toml`, the rest `default` | that one, with its default |
+| 3 | a `Fusion.Settings { }` block | its settings `Fusion.Settings in main.fusion` | those changed |
+| 4 | a setting written equal to its default | its file named | not shown (not changed) |
+| 5 | settings.yaml / .json / .ini | that file named | as 2 |
+| 6 | `[libraries]` entries | listed, the file named | listed (none by default) |
+| 7 | an old name (`tab_width`) | shown as `tabWidth` | as 2 |
+| 8 | a bad value | the build's error, exit 1 | the same |
+| 9 | a choice written in another case (`"Strict"`) | as read | the same value - not changed |
+| 10 | no program named, `[project] main` set | that program's settings | the same |

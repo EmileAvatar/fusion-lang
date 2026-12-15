@@ -1289,3 +1289,13 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE 2026-12-14] 73.2 Short plain titles, from the SYNTAX_REFERENCE headings
 	[DONE 2026-12-14] 73.3 (tools/site_links.py) The site check fails when a SYNTAX_REFERENCE example has no lesson - every task's NN.T kept (Rule 1.7)
 	[DONE 2026-12-14] 73.4 The pages written, checked; FEATURES, Main.md, the tutorial's CLAUDE.md
+
+<a id="task-31"></a>
+#### 31 Settings file formats - the rest (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [DONE 2026-12-15] [index](#index)
+	[DONE 2026-12-15 - settings_report.py, tests/test_settings_report.py] 31.7 `--settings` - every setting in force and where it came from; `--diff` - only those changed from
+		their default (D.322, SET.030)
+	[DONE] 31.5 Enforce settings.toml [safety] / [backend] (was 15.6) - checked 2026-12-13, built already: strict makes every
+		warning an error (32.0, main.py; null checks 70.5, minNameLength 70.6 - test_null_checks_strict, test_source_rules);
+		[backend] target checked, only "c" accepted, llvm a clear error (test_project_config); left: unsafe mode with its
+		features (38.4, MEM.006, CON.025), a second backend with Task 40
+	[DONE 2026-12-15 - a lesson: Seeing the settings] 31.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)

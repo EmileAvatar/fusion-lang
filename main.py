@@ -323,6 +323,8 @@ def main():
               "(its documentation, from its doc comments: <source>.docs.md)", file=sys.stderr)
         print("       fusion <source.fusion> --todo                 "
               "(every TODO comment, @todo and @deprecated, with file and line)", file=sys.stderr)
+        print("       fusion <source.fusion> --settings             "
+              "(every setting in force and where it came from; --diff only those changed)", file=sys.stderr)
         return 1
 
     if sys.argv[1] == 'run':                               # `run tidy.fusion [arguments]` (58.3, D.221)
@@ -344,7 +346,26 @@ def main():
         return write_docs(source_path)
     if '--todo' in sys.argv[2:]:
         return print_todo(source_path)
+    if '--settings' in sys.argv[2:] or '--diff' in sys.argv[2:]:
+        return print_settings(source_path, only_changed='--diff' in sys.argv[2:])
     return compile_file(source_path)
+
+
+def print_settings(source_path: str, only_changed: bool) -> int:
+    """`fusion prog.fusion --settings` / `--diff` (Task 31.7, D.322): every setting in force and where it came from,
+    or only those changed from their default - no build."""
+    from src.config import load_project_config, ProjectConfigError
+    from src.config.settings_report import settings_report
+    if not os.path.isfile(source_path):
+        print(f"Error: Source file '{source_path}' not found", file=sys.stderr)
+        return 1
+    try:
+        config = load_project_config(source_path)
+    except ProjectConfigError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    print('\n'.join(settings_report(config, source_path, only_changed)))
+    return 0
 
 
 # ---------------------------------------------------------------- run: a script built once (Task 58.3, D.221, D.223)

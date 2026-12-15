@@ -100,7 +100,6 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [R](#research) | Research - files to study in full before a task starts | - | open |
 | [71](#task-71) | String settings - the postponed parts: text past 2 GB in pieces, extending string | 2 | postponed |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
-| [31](#task-31) | Settings file formats - the rest: `--settings` / `--diff` (31.1-31.4 done 2026-10-28: task/featuresArchive.md) | 2 | open |
 | [35](#task-35) | Self-hosting phase 2 - fully independent | 2 | open |
 | [36](#task-36) | Editor support: syntax highlighting for code editors and IDEs | 3 | open |
 | [37](#task-37) | Deferred decisions (rest of 15 - user: after self-hosting, some become own sub-tasks) | 3 | open |
@@ -541,16 +540,6 @@ then each point is decided and solved completely. One line per section and per l
 #### 29 Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) [POSTPONED] [index](#index)
 	[POSTPONED - needs fusionlib.Crypto] 29.5 Secure string storage, constant-time comparison
 	[ ] 29.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
-
-<a id="task-31"></a>
-#### 31 Settings file formats - the rest (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [ ] [index](#index)
-	[ ] 31.7 `--settings` - every setting in force and where it came from; `--diff` - only those changed from
-		their default (D.322, SET.030)
-	[DONE] 31.5 Enforce settings.toml [safety] / [backend] (was 15.6) - checked 2026-12-13, built already: strict makes every
-		warning an error (32.0, main.py; null checks 70.5, minNameLength 70.6 - test_null_checks_strict, test_source_rules);
-		[backend] target checked, only "c" accepted, llvm a clear error (test_project_config); left: unsafe mode with its
-		features (38.4, MEM.006, CON.025), a second backend with Task 40
-	[ ] 31.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-35"></a>
 #### 35 Self-hosting phase 2 - fully independent (was 10.9-10.12) [ ] [index](#index)

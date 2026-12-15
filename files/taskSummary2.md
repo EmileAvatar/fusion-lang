@@ -10,7 +10,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 31.7 `--settings` / `--diff`, or 72.7 - the user chooses.
+- **Next Action:** 72.7 - or another task the user chooses.
   12 older PROPOSED rows to ask as Q.NNN if the user wants
 - Open point from 72.2 (asked as a Q by 72.10): a builder method that keeps a child and returns it is a move under
   strict ownership - a convention for builders

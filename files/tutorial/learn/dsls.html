@@ -230,7 +230,10 @@
       <a href="scripts.html">Fusion Scripts</a>
       <a href="files.html">Fusion Files</a>
       <a href="running-programs.html">Fusion Running Programs</a>
-      <a href="settings-in-the-code.html">Fusion Settings in the Code</a>
+      <details>
+        <summary><a href="settings-in-the-code.html">Fusion Settings in the Code</a></summary>
+        <a href="settings-in-the-code-seeing-the-settings.html">Seeing the settings</a>
+      </details>
       <a class="active" href="dsls.html">Fusion DSLs</a>
       <div class="sidebar-group">Fusion Examples</div>
       <details>
@@ -436,7 +439,7 @@
 
     <main class="content">
       <h1>Fusion DSLs</h1>
-      <div class="pager"><a class="button" href="settings-in-the-code.html">&#8249; Fusion Settings in the Code</a><span></span></div>
+      <div class="pager"><a class="button" href="settings-in-the-code-seeing-the-settings.html">&#8249; Seeing the settings</a><span></span></div>
       <p>A DSL - a domain-specific language - lets code read like the words of its field: Discount d = 10% over 100m, or debit &quot;cash&quot; 1350m in a journal. A package declares its short forms with notation (the formal word, for libraries) or sugar (the quick one, for small projects) - the two mean the same: notation {percent}% over {over} : Discount(percent, over). The pattern is words, symbols and holes in { }; after the colon, the Fusion it stands for. A file that wants them writes import dsl com.myshop.Pricing - only that file reads the short forms, so they never leak into code that did not ask for them. Write the notations at the top of the file. Two notations matching the same text, or one that is also ordinary Fusion, is a compile error naming both - never a silent pick.</p>
       <div class="example">
         <div class="example-title">Example</div>
@@ -488,7 +491,7 @@ stock:
 balances: true - debits 800, credits 800</div>
             </div>
       <p class="source">The program <code>examples/13_projects/pricing/main.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="settings-in-the-code.html">&#8249; Fusion Settings in the Code</a><span></span></div>
+      <div class="pager"><a class="button" href="settings-in-the-code-seeing-the-settings.html">&#8249; Seeing the settings</a><span></span></div>
     </main>
 
   </div>

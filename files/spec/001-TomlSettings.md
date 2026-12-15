@@ -20,6 +20,9 @@ its default. Names are camelCase and read in any case, `_` ignored (`tab_width` 
   (inside the exe - no settings file beside it). Read only. An `if` on settings is decided while compiling - only the
   branch that runs is built. These say how the app is compiled and runs; an app keeps its own settings (loaded and
   saved while it runs) in its own code
+- **Seeing them** (Task 31.7, D.322): `python main.py main.fusion --settings` prints every setting in force, its
+  value and where it came from (default, the settings file, or `Fusion.Settings in main.fusion`); `--diff` only
+  those changed from their default, each with its default - nothing is built
 
 ```toml
 # settings.toml - a few settings; everything else keeps its default

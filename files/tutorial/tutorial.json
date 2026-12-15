@@ -756,7 +756,14 @@
         },
         {
           "title": "Fusion Settings in the Code",
-          "example": "12_files_and_programs/syntax_settings_in_code"
+          "example": "12_files_and_programs/syntax_settings_in_code",
+          "items": [
+            {
+              "title": "Seeing the settings",
+              "example": "12_files_and_programs/syntax_settings_in_code",
+              "text": "A build uses dozens of settings - most at their default, some from settings.toml or a Fusion.Settings block. python main.py main.fusion --settings lists every one: its value and where it came from - default, the settings file by name, or Fusion.Settings in main.fusion. python main.py main.fusion --diff lists only the ones changed from their default, each with its default beside it - the quickest way to see what makes this project different. Neither builds anything. A setting written with its default value is not a change, so --diff leaves it out; a bad value gives the same error a build would."
+            }
+          ]
         },
         {
           "title": "Fusion DSLs",

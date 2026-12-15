@@ -3870,6 +3870,12 @@ Fusion.Settings {
 ```
 A block in another file (one it imports) is ignored, with a warning naming the file whose settings are used (D.228).
 
+The settings a build really uses (Task 31.7, D.322) - nothing is built:
+```text
+python main.py main.fusion --settings   # every setting, its value, and where from: default, the file, Fusion.Settings
+python main.py main.fusion --diff       # only those changed from their default, each with its default
+```
+
 #### Settings read in the code: `Fusion.Settings.name` (Task 61.4)
 
 <!-- example: syntax_settings_in_code | task: 61.4 | folder: 12_files_and_programs -->

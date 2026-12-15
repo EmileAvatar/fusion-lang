@@ -226,6 +226,7 @@ Syntax
    - @annotations [built]            @deprecated("why") a warning at each use, @todo("what") (69.1, D.280)
    - #Region, doc comments [built]   /** */ with @param / @return, --docs; #Region any case (69.2, D.281, D.282)
    - Comment levels [built]          --docs and --todo sort them (69.3, D.284); ''' a text block, not a comment (D.283)
+   - --settings / --diff [built]     every setting in force and where from; only those changed (31.7, D.322)
    - Coding hints [planned]          an editor suggests simpler structure - fusionlib.IDE (SYN.051)
    - Symbol roles [built]            every symbol's roles in one table, a new role approved first (SYN.052, 53.3)
    - Semicolons, other languages' syntax [design]
@@ -294,7 +295,6 @@ Settings & tooling
    - Core modules [planned]          Time, Data formats, Currency (Task 43)
    - Language server [planned]       errors as you type, go to definition (Task 36.5); a .fusion file icon
    - LLVM backend, IR layer [planned]   (Task 40); HIDL for hardware (Task 41)
-   - --settings / --diff [planned]   every setting in force and where from; only those changed (31.7)
    - Precepts, domain profiles [planned]   settings files (toml / json) - C, Java, Python ...; financial, embedded (Task 54)
    - DSLs [design]                   six levels; checked text, a grammar, [dsl] allowed still to come (Task 72, D.328-D.332)
    - Requirements toolchain [idea]   a tool, not the language - fusionlib.IDE / DocWiki (D.324)
