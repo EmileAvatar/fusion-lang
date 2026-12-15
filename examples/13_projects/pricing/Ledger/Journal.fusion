@@ -1,7 +1,9 @@
 // Bookkeeping words (Task 72.3): `debit "cash" 100m` in a builder block calls the journal's own method.
-// `sugar` - the quick word for a notation (D.334), the same as `notation`; preferred at the top, as here
-sugar debit {account} {amount} : debit(account, amount)
-sugar credit {account} {amount} : credit(account, amount)
+// `sugar` - the quick word for a notation (D.334), the same as `notation`; preferred at the top, as here.
+// 72.15 (D.335, D.336): typed holes - an account's name and an amount of money only - and its places: only inside
+// a builder block of one of the three journals below
+sugar debit {account: string} {amount: money} in Journal, in ClosedJournal, in PropertyJournal : debit(account, amount)
+sugar credit {account: string} {amount: money} in Journal, in ClosedJournal, in PropertyJournal : credit(account, amount)
 
 // Open: its totals are public fields - any code may read them, and change them
 public class Journal

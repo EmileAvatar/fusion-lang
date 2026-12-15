@@ -1,13 +1,13 @@
 # Fusion Compiler Verification Report
 
-**Date:** Mon Dec 14 20:55:20 2026
-**Total Examples:** 25
+**Date:** Tue Dec 15 21:28:35 2026
+**Total Examples:** 26
 
 ## Summary
 
-- **Compilation Success:** 25/25
-- **Execution Success:** 25/25
-- **Output Matches:** 25/25
+- **Compilation Success:** 26/26
+- **Execution Success:** 26/26
+- **Output Matches:** 26/26
 
 ## Detailed Results
 
@@ -1563,6 +1563,98 @@ static inline void fusion_leak_report(void) {
 (2 + 3) * 4 = 20   ((2 + 3) * 4)
 100 / 5 / 2 - 1 = 9   (((100 / 5) / 2) - 1)
 7 = 7   7```
+
+**Generated C Code (first 50 lines):**
+```c
+#include <math.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+// ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
+// A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
+// One character: any Unicode code point - or one byte when the project uses ascii encoding
+#ifdef FUSION_ASCII
+typedef unsigned char fusion_char;
+#else
+typedef uint32_t fusion_char;
+#endif
+// Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
+// ASCII text; FUSION_STRU gives the character count of non-ASCII text
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
+// A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
+#define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
+#define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
+
+#ifdef FUSION_LEAK_CHECK
+static void** fusion_live = NULL;
+static int fusion_live_count = 0, fusion_live_cap = 0, fusion_leak_ready = 0, fusion_leak_skip = 0;
+static int fusion_objects_live = 0;   // class objects made and not yet freed (Task 32.10b)
+#define FUSION_OBJECT_MADE() (fusion_objects_live++)
+#define FUSION_OBJECT_FREED() (fusion_objects_live--)
+static inline void fusion_leak_report(void) {
+    if (fusion_objects_live > 0 && !fusion_leak_skip) {
+        fflush(stdout);
+        fprintf(stderr, "FUSION LEAK CHECK: %d object(s) were never freed\n", fusion_objects_live);
+        _Exit(5);
+    }
+    if (fusion_live_count > 0 && !fusion_leak_skip) {
+        fflush(stdout);
+        fprintf(stderr, "FUSION LEAK CHECK: %d string(s) were never freed\n", fusion_live_count);
+        _Exit(3);
+    }
+}
+#else
+#define FUSION_OBJECT_MADE() ((void)0)
+#define FUSION_OBJECT_FREED() ((void)0)
+... (truncated)
+```
+
+### notations
+
+**Status:** [OK] All Checks Passed
+
+**Output:**
+```
+Door Closed: open -> Open
+Door Closed: lock -> Locked
+Door Open: close -> Closed
+stop Cape Town
+stop Worcester
+stop Beaufort West
+charge sales 35
+12 chairs on the back shelf
+4 lamps on the front shelf
+16 items
+1 to 2
+3 to 4
+cafe
+```
+
+**Expected:**
+```
+Door Closed: open -> Open
+Door Closed: lock -> Locked
+Door Open: close -> Closed
+stop Cape Town
+stop Worcester
+stop Beaufort West
+charge sales 35
+12 chairs on the back shelf
+4 lamps on the front shelf
+16 items
+1 to 2
+3 to 4
+cafe```
 
 **Generated C Code (first 50 lines):**
 ```c

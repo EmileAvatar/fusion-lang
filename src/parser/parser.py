@@ -15,7 +15,7 @@ from src.lexer.literals import decode_char_literal, integer_value
 from src.parser.ast_nodes import *
 from src.parser.properties import EventParsing, PropertyDecl, PropertyParsing, property_names
 from src.parser.annotations import AnnotationParsing
-from src.parser.sugar import is_sugar_line, read_rule, expand
+from src.parser.sugar import is_sugar_line, read_rule, expand, builtin_rules, LITERAL
 
 # What ends a statement made by sugar (72.3e) - and where a hole can't start
 _SUGAR_ENDS = (TokenType.NEWLINE, TokenType.EOF, TokenType.DEDENT, TokenType.RBRACE, TokenType.SEMICOLON)
@@ -53,6 +53,39 @@ def type_text(t) -> str:
     if type(t).__name__ == 'ArrayType':
         return f'{type_text(t.element_type)}[]'
     return name or type(t).__name__
+
+def _token_text(token) -> str:
+    """A token as written, for a message - a string literal with its quotes and {name} parts."""
+    if token.type == TokenType.STRING_LIT:
+        try:
+            parts = json.loads(token.value)
+            return '"' + ''.join(p[1] if p[0] == 'STRING_PART' else '{' + str(p[1]) + '}' for p in parts) + '"'
+        except (ValueError, IndexError, KeyError, TypeError):
+            return token.value
+    if token.type == TokenType.CHAR_LIT:
+        return f"'{token.value}'" if not str(token.value).startswith("'") else token.value
+    return str(token.value)
+
+
+def _holes_in(items) -> set:
+    """Every hole named in a notation's items (an optional part left out - D.336 B)."""
+    found = set()
+    for item in items:
+        if item[0] == 'hole':
+            found.add(item[1])
+        elif item[0] in ('opt', 'rep'):
+            found |= _holes_in(item[1])
+    return found
+
+
+def _made_type(expr) -> Optional[str]:
+    """The type a builder block builds, when the parser can see it: `Journal() { }` - a constructor (a name
+    starting with a capital), else None (D.335)."""
+    if type(expr).__name__ == 'CallExpr' and type(expr.callee).__name__ == 'IdentifierExpr' \
+            and expr.callee.name[:1].isupper():
+        return expr.callee.name
+    return None
+
 
 def _names_used(nodes, name: str) -> bool:
     """Whether an identifier `name` appears in the nodes (a script using `args` - Task 58.1)."""
@@ -98,7 +131,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         current: Current position in token list
     """
 
-    def __init__(self, tokens: List[Token], sugar_source=None, sugars=None):
+    def __init__(self, tokens: List[Token], sugar_source=None, sugars=None, builtin: bool = True):
         """Initialize parser with token list.
 
         Args:
@@ -106,10 +139,14 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             sugar_source: `(ImportDecl) -> [SugarRule]` - the sugar of a package imported with `import dsl`
                 (72.3, D.332); None - `import dsl` can't be read (a parser on its own)
             sugars: sugar known before the file starts - its own module's (72.3c)
+            builtin: Fusion's own notations too - the replacement pairs (72.7); False only while reading one
         """
         self.tokens = tokens
         self.sugar_source = sugar_source
-        self.sugars = list(sugars or [])
+        self.sugars = (builtin_rules() if builtin else []) + list(sugars or [])
+        self._place = None          # where the next expression starts - arguments / list / value (D.335)
+        self._builders = []         # the builder blocks being read - each its type's name, or None (D.335)
+        self._local_types = {}      # a function's names and their written types - a typed hole (D.336 A)
         self.generic_interfaces = []   # Iterator<Person>, Collection<int> ... (Task 32.4)
         self.current = 0
         # Inside an if / while / else-if condition `=` compares, like `==` (Task 18.3.5)
@@ -232,8 +269,9 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         Returns:
             Expression AST node
         """
+        place, self._place = self._place, None
         if self.sugars:                                     # a short form imported with `import dsl` (72.3d)
-            expanded = self.try_sugar()
+            expanded = self.try_sugar(place=place)
             if expanded is not None:
                 return expanded
         return self.parse_conditional()
@@ -618,42 +656,14 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 name=name_token.value,
                 value=self.parse_expression()
             )
-        if self._pair_next():
-            return self._replace_pair()
+        self._place = 'arguments'                    # a notation `in arguments` (D.335) - 'x':'y' (72.7)
         return self.parse_expression()
 
-    def _pair_next(self) -> bool:
-        """`'x':` or `"ab":` - a replacement pair starts here (71.2d, 71.2d3)."""
-        return self.peek().type in (TokenType.CHAR_LIT, TokenType.STRING_LIT) and self.peek(1).type == TokenType.COLON
-
-    def _value_or_pair(self) -> ASTNode:
-        """A value - or a replacement pair `'x':'y'` (71.2d2): a variable's value, a List's element."""
-        if self._pair_next():
-            return self._replace_pair()
+    def _value_or_pair(self, place: str = 'value') -> ASTNode:
+        """A declaration's, an assignment's or a return's value - a notation `as a value` may start here (D.335),
+        a replacement pair `'x':'y'` among them (72.7); `place` 'list' - a List's element (`in a List`)."""
+        self._place = place
         return self.parse_expression()
-
-    def _replace_pair(self) -> ASTNode:
-        """`'x':'y'`, `'x':"yz"`, `'x':""` or `"ab":"c"` - a replacement pair (71.2d, D.301, D.303; any text 71.2d3,
-        D.315): made as `CharacterReplace("x", "y")`, the built-in struct; both sides strings."""
-        left = self.parse_primary()
-        if not isinstance(left, LiteralExpr):
-            raise ParserError(self.previous(), "A text to replace in a pair is plain text - no {...} in it")
-        if left.type_hint == 'char':
-            left = LiteralExpr(location=left.location, value=left.value, type_hint='string')
-        self.advance()                                    # :
-        token = self.peek()
-        if token.type not in (TokenType.CHAR_LIT, TokenType.STRING_LIT):
-            raise ParserError(token, "A replacement pair is 'x':'y' - a character, then what replaces it: "
-                                     "a character or a text in quotes ('x':\"yz\", 'x':\"\" removes it)")
-        right = self.parse_primary()
-        if not isinstance(right, LiteralExpr):
-            raise ParserError(token, "A replacement in a pair is plain text - no {...} in it")
-        if right.type_hint == 'char':
-            right = LiteralExpr(location=right.location, value=right.value, type_hint='string')
-        pair = CallExpr(location=left.location, callee=IdentifierExpr(location=left.location, name='CharacterReplace'),
-                        arguments=[left, right])
-        pair.replace_pair = True
-        return pair
 
     def parse_primary(self) -> ASTNode:
         """Parse primary expressions: literals, identifiers, parentheses, lambdas.
@@ -831,11 +841,11 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             elements = []
 
             if not self.check(TokenType.RBRACKET):
-                elements.append(self._value_or_pair())
+                elements.append(self._value_or_pair('list'))
                 while self.match(TokenType.COMMA):
                     if self.check(TokenType.RBRACKET):
                         break  # Trailing comma
-                    elements.append(self._value_or_pair())
+                    elements.append(self._value_or_pair('list'))
 
             self.consume(TokenType.RBRACKET, "Expected ']' after array literal")
 
@@ -1024,6 +1034,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             default_value=default_value
         )
         param.settings = settings
+        self._local_types[name] = type_text(param_type)     # a typed hole knows it (D.336 A)
         return param
 
     def _parameter_settings(self, name: str) -> list:
@@ -1421,7 +1432,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                                     name='this' if target_token.type == TokenType.THIS else target_token.value)
             while self.match(TokenType.NEWLINE):
                 pass
-            block = self.parse_block_statement()
+            block = self._builder_block(self._local_types.get(target.name))
             while self.match(TokenType.NEWLINE):
                 pass
             if self.check(TokenType.END) and self.peek(1).value == 'with':
@@ -1464,10 +1475,19 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         # a sugar pattern making the whole statement - `debit cash 100m` (72.3e)
         if self.sugars:
             start = self.peek()
-            expanded = self.try_sugar(statement=True)
+            self._place = None
+            expanded = self.try_sugar(statement=True, place='statement')
             if expanded is not None:
+                statement = ExpressionStmt(location=start.location, expression=expanded)
+                if getattr(expanded, 'sugar_block', False):  # `machine "Door" { ... }` (D.336 D)
+                    while self.match(TokenType.NEWLINE):
+                        pass
+                    statement.builder = self._builder_block(_made_type(expanded))
+                    while self.match(TokenType.NEWLINE):
+                        pass
+                    return statement
                 self.consume_statement_terminator()
-                return ExpressionStmt(location=start.location, expression=expanded)
+                return statement
 
         # Variable declaration or assignment or expression statement
         return self.parse_simple_statement()
@@ -1523,7 +1543,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 self.check(TokenType.NEWLINE) and self.peek(1).type == TokenType.INDENT)):
             while self.match(TokenType.NEWLINE):
                 pass
-            block = self.parse_block_statement()
+            block = self._builder_block(_made_type(expr))
             while self.match(TokenType.NEWLINE):
                 pass
             statement = ExpressionStmt(location=expr.location, expression=expr)
@@ -1761,7 +1781,9 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         if initializer is not None and error_name is None and self._string_settings_next(var_type):
             setup = self._string_settings()
         else:
-            setup = self._setup_block(initializer is not None and error_name is None)
+            setup = self._setup_block(initializer is not None and error_name is None, var_type)
+        if var_type is not None:
+            self._local_types[name] = type_text(var_type)   # a typed hole knows it (D.336 A)
 
         return VarDeclStmt(
             location=location,
@@ -1832,7 +1854,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             pass
         return BlockStmt(location=start.location, statements=statements)
 
-    def _setup_block(self, has_value: bool):
+    def _setup_block(self, has_value: bool, var_type=None):
         """Form B (Tasks 32.2c, 32.2d): a block right after a declaration's value sets that
         variable up further - `Car c = new Car() { c.speed = 4 }`. Ends the statement; returns
         the block, or None when there is none."""
@@ -1840,12 +1862,21 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 self.check(TokenType.NEWLINE) and self.peek(1).type == TokenType.INDENT)):
             while self.match(TokenType.NEWLINE):
                 pass
-            block = self.parse_block_statement()
+            block = self._builder_block(type_text(var_type) if var_type is not None else None)
             while self.match(TokenType.NEWLINE):
                 pass
             return block
         self.consume_statement_terminator()
         return None
+
+    def _builder_block(self, type_name):
+        """A block that builds an object (a set-up block, `with obj { }`, `call() { }`) - its type's name, or None
+        when the parser can't see it: a notation `in <Type>` is tried inside it (D.335)."""
+        self._builders.append(type_name)
+        try:
+            return self.parse_block_statement()
+        finally:
+            self._builders.pop()
 
     def parse_const_declaration(self) -> ASTNode:
         """Parse const declaration: const int x = 5
@@ -2794,39 +2825,101 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 if all(known.key != rule.key for known in self.sugars):
                     self.sugars.append(rule)
 
-    def try_sugar(self, statement: bool = False):
-        """The replacement of the one sugar pattern matching here, or None (72.3d, 72.3e); two matching - a
-        compile error naming both (72.3f - never a silent pick). At a statement's start the match must end it."""
+    def try_sugar(self, statement: bool = False, place: Optional[str] = None):
+        """The replacement of the one notation matching here, or None (72.3d, 72.3e, 72.15). Only notations whose
+        places allow this one are tried (D.335); the longest match wins; typed holes leave out the notations their
+        values can't fill (D.336 A); two left - a compile error naming both (never a silent pick). At a
+        statement's start the match must end it (or a {block} follow)."""
         if not self.sugars:
             return None
         start = self.current
         found = []
         for rule in self.sugars:
+            if not self._place_allows(rule, place):
+                continue
             self.current = start
-            values = self._match_rule(rule)
-            if values is not None and (not statement or self.peek().type in _SUGAR_ENDS):
-                found.append((rule, values, self.current))
+            values, missing = {}, set()
+            if not self._match_items(rule, rule.pattern, values, missing):
+                continue
+            if rule.has_block and not self._block_follows():
+                continue
+            if statement and not rule.has_block and self.peek().type not in _SUGAR_ENDS:
+                continue
+            found.append((rule, values, missing, self.current))
         self.current = start
         if not found:
             return None
-        if len(found) > 1:
-            (a, _, _), (b, _, _) = found[0], found[1]
+        longest = max(end for _, _, _, end in found)
+        found = [f for f in found if f[3] == longest]
+        fitting, refused = [], []
+        for rule, values, missing, end in found:
+            why = self._holes_refuse(rule, values)
+            (refused if why else fitting).append((rule, values, missing, end, why))
+        if not fitting:
+            shown = ' '.join(_token_text(token) for token in self.tokens[start:longest])
+            reasons = '; '.join(f"{rule.named()} takes {why}" for rule, _, _, _, why in refused)
+            raise ParserError(self.peek(), f"'{shown}' - no {refused[0][0].word} fits these values: {reasons}")
+        if len(fitting) > 1:
+            fitting = self._by_block_type(fitting)
+        if len(fitting) > 1:
+            (a, *_), (b, *_) = fitting[0], fitting[1]
+            typed = any(h.type for r in (a, b) for h in r.hole_info.values())
             raise ParserError(self.peek(), f"This matches two patterns: {a.named()} from {a.package} and "
-                                           f"{b.named()} from {b.package} - import only one of them here, or write "
-                                           f"what you mean in full")
-        rule, values, end = found[0]
+                                           f"{b.named()} from {b.package} - import only one of them here, "
+                                           f"{'give the value a declared type, ' if typed else ''}or write what you "
+                                           f"mean in full")
+        rule, values, missing, end, _ = fitting[0]
         location = self.peek().location
-        if self._ordinary_until() == end:                 # the same text is ordinary Fusion - never a silent pick
+        if not getattr(rule, 'builtin', False) and self._ordinary_until() == end:
             shown = ' '.join(token.value for token in self.tokens[start:end])
             raise ParserError(self.peek(), f"'{shown}' matches {rule.named()} from {rule.package} and is also "
                                            f"ordinary Fusion - a {rule.word} can't change what Fusion's own syntax "
                                            f"means; give the pattern a word of its own (D.332)")
+        if rule.has_block and place not in ('statement', 'value'):
+            raise ParserError(self.peek(), f"{rule.named()} ends with a block - it is written as a statement or a "
+                                           f"declaration's value, not inside another expression")
         self.current = end
-        return expand(rule, values, location)
+        for name, value in list(values.items()):
+            if rule.hole_info[name].repeated:           # (then {stop})... - one List of them all (D.336 C)
+                values[name] = ArrayLiteralExpr(location=value[0].location if value else location, elements=value)
+        expanded = expand(rule, values, location, missing)
+        checks = [(name, rule.hole_info[name].type, values[name]) for name in values
+                  if rule.hole_info[name].type not in (None, LITERAL) and not rule.hole_info[name].repeated
+                  and self._hole_fits(rule.hole_info[name].type, values[name]) is None]
+        if checks:                                       # typed holes the parser can't see - the type checker does
+            expanded.sugar_holes = [(rule.named(), name, kind, value) for name, kind, value in checks]
+        types = rule.type_places()
+        if types and not self._type_place_seen(types):
+            expanded.sugar_in = (types, rule.named())   # in <Type> - checked once the block's object is known
+        if rule.has_block:
+            expanded.sugar_block = True
+        return expanded
+
+    def _place_allows(self, rule, place) -> bool:
+        """Whether a notation may match here (D.335): no places named - anywhere; else one of its places is this
+        one, or `in <Type>` and a builder block is being read."""
+        if not rule.places:
+            return True
+        if place in rule.places:
+            return True
+        return bool(rule.type_places()) and bool(self._builders)
+
+    def _type_place_seen(self, types) -> bool:
+        """The innermost builder block's type is one the notation names - seen by name (D.335)."""
+        here = self._builders[-1] if self._builders else None
+        return here is not None and any(here == t or here.split('.')[-1] == t.split('.')[-1] for t in types)
+
+    def _by_block_type(self, fitting):
+        """Notations `in <Type>` matching alike: the one naming the block's own type, when the parser can see it."""
+        here = [f for f in fitting if f[0].type_places() and self._type_place_seen(f[0].type_places())]
+        return here if here else fitting
+
+    def _block_follows(self) -> bool:
+        return self.check(TokenType.LBRACE) or (self.check(TokenType.NEWLINE) and self.peek(1).type == TokenType.INDENT)
 
     def _ordinary_until(self) -> int:
         """Where the text from here ends when read as ordinary Fusion - an expression - or -1; the parser stays."""
-        start, sugars = self.current, self.sugars
+        start, sugars, place = self.current, self.sugars, self._place
         self.sugars = []
         try:
             self.parse_conditional()
@@ -2834,26 +2927,155 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         except ParserError:
             return -1
         finally:
-            self.current, self.sugars = start, sugars
+            self.current, self.sugars, self._place = start, sugars, place
 
-    def _match_rule(self, rule):
-        """The holes' values if the rule's pattern matches from here (the parser moved past it), else None."""
-        values = {}
-        for item in rule.pattern:
-            if item[0] == 'text':
+    def _match_items(self, rule, items, values: dict, missing: set) -> bool:
+        """Whether the items match from here (the parser moved past them), the holes' values filled in."""
+        for n, item in enumerate(items):
+            kind = item[0]
+            if kind == 'text':
                 token = self.peek()
                 if token.type != item[1] or token.value != item[2]:
-                    return None
+                    return False
                 self.advance()
+            elif kind == 'quoted':                            # ':' or '::' - one token or several in a row (D.337)
+                text = ''
+                while text != item[1]:
+                    token = self.peek()
+                    if token.type in (TokenType.STRING_LIT, TokenType.CHAR_LIT, TokenType.EOF, TokenType.NEWLINE) \
+                            or not item[1].startswith(text + str(token.value)):
+                        return False
+                    text += str(token.value)
+                    self.advance()
+            elif kind == 'opt':                               # [memo {note}] (D.336 B)
+                here, inner = self.current, {}
+                if self._match_items(rule, item[1], inner, missing):
+                    self._merge(rule, values, inner)
+                else:
+                    self.current = here
+                    missing.update(_holes_in(item[1]))
+            elif kind == 'rep':                               # (then {stop})... (D.336 C)
+                while True:
+                    here, inner = self.current, {}
+                    if not self._match_items(rule, item[1], inner, set()) or self.current == here:
+                        self.current = here
+                        break
+                    self._merge(rule, values, inner)
+            else:
+                hole = rule.hole_info[item[1]]
+                if hole.kind == 'block':                      # {block} - left for the block after (D.336 D)
+                    continue
+                value = self._hole_value(hole, items[n + 1] if n + 1 < len(items) else None)
+                if value is None:
+                    return False
+                self._merge(rule, values, {hole.name: value})
+        return True
+
+    def _merge(self, rule, values: dict, new: dict) -> None:
+        for name, value in new.items():
+            if rule.hole_info[name].repeated:
+                values.setdefault(name, []).extend(value if isinstance(value, list) else [value])
+            else:
+                values[name] = value
+
+    def _hole_value(self, hole, following):
+        """A hole's value from here, or None: one simple value, or a whole expression up to the next word."""
+        if self.peek().type in _SUGAR_ENDS or self.peek().type in (TokenType.COMMA, TokenType.RPAREN,
+                                                                     TokenType.RBRACKET, TokenType.COLON):
+            return None
+        if hole.kind == 'expr':                               # {amount...} (D.336 E)
+            return self._expression_until(following)
+        try:
+            value = self.parse_call()                         # one simple value (72.3d)
+        except ParserError:
+            return None
+        if hole.type == LITERAL:                              # written text only (D.336 A) - 'x' as text
+            if not (isinstance(value, LiteralExpr) and value.type_hint in ('string', 'char')):
+                return value                                  # refused by _holes_refuse - its message
+            if value.type_hint == 'char':
+                value = LiteralExpr(location=value.location, value=value.value, type_hint='string')
+        return value
+
+    def _expression_until(self, following):
+        """The tokens from here to the pattern's next word or symbol (at depth 0) read as one expression."""
+        depth, k = 0, self.current
+        while k < len(self.tokens):
+            token = self.tokens[k]
+            if depth == 0:
+                if following is not None and following[0] == 'text' and token.type == following[1] \
+                        and token.value == following[2]:
+                    break
+                if following is not None and following[0] == 'quoted' and token.value == following[1] \
+                        and token.type not in (TokenType.STRING_LIT, TokenType.CHAR_LIT):
+                    break
+                if token.type in _SUGAR_ENDS or token.type in (TokenType.COMMA, TokenType.RPAREN,
+                                                               TokenType.RBRACKET):
+                    break
+            if token.type in (TokenType.LPAREN, TokenType.LBRACKET, TokenType.LBRACE):
+                depth += 1
+            elif token.type in (TokenType.RPAREN, TokenType.RBRACKET, TokenType.RBRACE):
+                depth -= 1
+            k += 1
+        if k == self.current:
+            return None
+        sub = Parser(self.tokens[self.current:k] + [Token(TokenType.EOF, '', self.tokens[k - 1].location)],
+                     sugars=[], builtin=False)
+        try:
+            value = sub.parse_conditional()
+            if not sub.is_at_end():
+                return None
+        except ParserError:
+            return None
+        self.current = k
+        return value
+
+    def _holes_refuse(self, rule, values: dict) -> Optional[str]:
+        """Why a notation's typed holes can't take these values (D.336 A) - None when they can (or can't tell)."""
+        for name, value in values.items():
+            kind = rule.hole_info[name].type
+            if kind is None or rule.hole_info[name].repeated:
                 continue
-            if self.peek().type in _SUGAR_ENDS or self.peek().type in (TokenType.COMMA, TokenType.RPAREN,
-                                                                         TokenType.RBRACKET, TokenType.COLON):
-                return None
-            try:
-                values[item[1]] = self.parse_call()     # one simple value (72.3d)
-            except ParserError:
-                return None
-        return values
+            if kind == LITERAL:
+                if not (isinstance(value, LiteralExpr) and value.type_hint == 'string'):
+                    return (f"{{{name}}} as plain text written in quotes - no {{...}} in it ('x':'y'); for a "
+                            f"value's text write "
+                            f"{rule.replacement.callee.name if isinstance(rule.replacement, CallExpr) and isinstance(rule.replacement.callee, IdentifierExpr) else 'the call'}(...) in full")
+                continue
+            if self._hole_fits(kind, value) is False:
+                return f"{{{name}: {kind}}}, not {self._seen_type(value)}"
+        return None
+
+    _INTEGER_TYPES = ('int', 'long', 'short', 'byte', 'int128', 'int256', 'double', 'float', 'decimal')
+
+    def _seen_type(self, value) -> Optional[str]:
+        """A value's type when the parser can see it: a literal, or a name declared with its type."""
+        if isinstance(value, LiteralExpr):
+            suffix = getattr(value, 'suffix', None)
+            if suffix == 'm':
+                return 'money'
+            if suffix == 'dec':
+                return 'decimal'
+            return {'float': 'double'}.get(value.type_hint, value.type_hint)
+        if isinstance(value, IdentifierExpr):
+            return self._local_types.get(value.name)
+        return None
+
+    def _hole_fits(self, kind: str, value) -> Optional[bool]:
+        """Whether a value fits a typed hole - True / False, None when the parser can't tell (D.336 A)."""
+        seen = self._seen_type(value)
+        if seen is None or seen == 'null':
+            return None
+        if seen == kind or seen.split('.')[-1] == kind.split('.')[-1]:
+            return True
+        if isinstance(value, LiteralExpr):
+            if value.type_hint == 'int' and kind in self._INTEGER_TYPES:
+                return True
+            if value.type_hint in ('float', 'double') and kind in ('double', 'float', 'decimal') \
+                    and getattr(value, 'suffix', None) is None:
+                return True
+            return False
+        return None if seen not in ('int', 'long', 'short', 'byte', 'double', 'float', 'string', 'char', 'bool',
+                                    'money', 'decimal') and kind[:1].isupper() else False
 
     def _check_sugar_words(self, declarations) -> None:
         """A word of an imported sugar pattern that is also a name declared in this file - an error naming both
@@ -4439,6 +4661,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             FunctionDecl AST node
         """
         func_token = self.previous()  # FUNCTION token
+        self._local_types = {}        # this function's names (D.336 A)
 
         # Function name (allow type keywords as function names)
         # This allows functions named "double", "string", "int", etc.

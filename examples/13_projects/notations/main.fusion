@@ -1,0 +1,35 @@
+// Notation variations (Task 72.15, D.335-D.337): places, typed holes, optional and repeated parts, a block,
+// a whole-expression hole and a quoted symbol - each package's notations, in this file only
+import dsl Machines
+import dsl Shop
+
+void function main()
+    StateMachine door = machine "Door" {                // {block}: the block builds the StateMachine
+        state "Closed" {                                // in StateMachine - door.state("Closed"), its block a State's
+            on "open" go "Open"                         // in State
+            on "lock" go "Locked"
+        }
+        state "Open" {
+            on "close" go "Closed"
+        }
+    }
+    for s in door.states
+        for m in s.moves
+            print("{door.name} {s.name}: {m}")
+    Route trip = route "Cape Town" then "Worcester" then "Beaufort West"   // (then {stop})... - a List of three
+    for stop in trip.stops
+        print("stop {stop}")
+    money price = 10m
+    int qty = 3
+    money delivery = 5m
+    charge price * qty + delivery to "sales"            // {amount...} - the whole expression, up to `to`
+    Store shop = Store() {
+        stock 12 of "chairs"                            // [at {shelf}] left out - the default shelf
+        stock 4 of "lamps" at "front"
+    }
+    print("{shop.items} items")
+    List<Ratio> mixes = [1 :: 2, 3 :: 4]                // '::' quoted in the pattern - a symbol of it
+    for r in mixes
+        print("{r.a} to {r.b}")
+    string plain = "caf\u00e9".toEncoding(Encoding.ASCII, '\u00e9':'e')   // Fusion's own pair - a notation (72.7)
+    print(plain)

@@ -771,6 +771,11 @@
           "text": "A DSL - a domain-specific language - lets code read like the words of its field: Discount d = 10% over 100m, or debit \"cash\" 1350m in a journal. A package declares its short forms with notation (the formal word, for libraries) or sugar (the quick one, for small projects) - the two mean the same: notation {percent}% over {over} : Discount(percent, over). The pattern is words, symbols and holes in { }; after the colon, the Fusion it stands for. A file that wants them writes import dsl com.myshop.Pricing - only that file reads the short forms, so they never leak into code that did not ask for them. Write the notations at the top of the file. Two notations matching the same text, or one that is also ordinary Fusion, is a compile error naming both - never a silent pick."
         },
         {
+          "title": "Fusion Notation Variations",
+          "example": "13_projects/notations/main",
+          "text": "A notation can say more than words and holes. Where it applies: in arguments, in a List, as a statement, as a value, or in Journal - only inside a Journal's builder block; none named means anywhere. What a hole takes: {amount: money} matches money only, so debit \"cash\" 12 and debit \"cash\" 12m can be two notations; {from: literal} takes text written in quotes. A part in [ ] may be left out - stock 12 of \"chairs\" [at {shelf}] - and a part in ( )... repeats: route \"Cape Town\" then \"Worcester\" then \"Beaufort West\" gives a List of stops. {block} at the end hands the block after it to what the notation makes, so a state machine reads like a drawing of one; {amount...} takes a whole expression up to the next word. A symbol in quotes is part of the pattern ('::'); the first : not in quotes starts the replacement. The longest match wins; two that still both fit are an error naming both. Fusion's own 'x':'y' replacement pairs are a notation too, written in Fusion's own library."
+        },
+        {
           "group": "Fusion Examples",
           "from": "examples/"
         }

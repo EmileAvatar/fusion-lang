@@ -249,3 +249,9 @@ Levels 2 and 6 work now: `sugar pattern : replacement` in any module, `import ds
 | syntactic sugar | the general idea in programming - not the name of Fusion's feature (`sugar` the keyword is its quick spelling) |
 | DSL | a domain's language: its types, notations, builders and checks together |
 | DSL package | the module imported with `import dsl` that holds them |
+| place (D.335) | where a notation applies: `in arguments`, `in a List`, `as a statement`, `as a value`, `in <Type>` |
+| hole (D.336) | `{name}` one value; `{name: type}` typed; `{name: literal}` written text; `{name...}` a whole expression; `{block}` the block after it; `[ ]` optional, `( )...` repeated parts |
+
+- Variations built (72.15, Q.186-Q.188 - D.335-D.337, 2026-12-15): every one of A-E, places, and a quoted `':'` in a
+  pattern; Fusion's own `'x':'y'` pairs are now a notation of its own (72.7, `src/stdlib/Fusion/notations.fusion`) -
+  the proof the mechanism carries Fusion's own syntax. The rules and truth table: `files/spec/150-Modules.md`

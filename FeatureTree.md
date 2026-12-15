@@ -148,6 +148,7 @@ Modules
    - [libraries]              external libraries in settings.toml; import "C:/vendor".SQL.Database
    - Fusion's own             the namespace Fusion reserved; Fusion.Core always there, Fusion.Currency
    - Notations, import dsl    notation (or sugar) {percent}% over {over} : Discount(...); import dsl com.org.Name (72.3)
+   - Notation variations      in Journal / in arguments; {amount: money}, [memo {n}], (then {s})..., {block}, {x...}, '::' (72.15)
 
 Memory
    - OWNERSHIP                scope + counting; returned local moved

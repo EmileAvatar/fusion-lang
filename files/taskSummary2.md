@@ -10,7 +10,8 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ## Next
 
-- **Next Action:** 72.7 - or another task the user chooses.
-  12 older PROPOSED rows to ask as Q.NNN if the user wants
+- **Next Action:** 72.8 - decision tables and state machines (L6.10) as the first domain DSL package, built on the
+  `{block}` and `in <Type>` notations (72.15); a plan for approval first. 72.15g (a typed hole that repeats) is small
+  and may go with it. 12 older PROPOSED rows to ask as Q.NNN if the user wants
 - Open point from 72.2 (asked as a Q by 72.10): a builder method that keeps a child and returns it is a move under
   strict ownership - a convention for builders

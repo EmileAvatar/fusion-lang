@@ -3449,6 +3449,54 @@ a name, a call, a member, or anything in brackets (`(a + 5)% over limit`). Never
 patterns match the same text, or a pattern's word (`over`) that is also a name declared in the file, is a compile
 error naming both. A whole project to try: `examples/13_projects/pricing/`.
 
+#### Notation variations: places, typed, optional, repeated, block and whole-expression holes
+
+A notation may say where it applies and what its holes take (72.15, D.335-D.337). The longest match wins; two that
+still both fit are an error naming both.
+```fusion multi-file
+// Ledger/Ledger.fusion
+notation debit {account: string} {amount: money} [memo {note}] in Journal : debit(account, amount, memo = note)
+notation debit {account: string} {count: int} of {item: string} in Journal : debitStock(account, count, item)
+sugar charge {amount...} to {account} as a statement : charge(account, amount)
+notation route {stop} (then {stop})... : Route(stop)
+notation machine {name} {block} : StateMachine(name) {block}
+notation state {name} {block} in StateMachine : state(name) {block}
+notation on {event} go {target} in State : on(event, target)
+notation {a} '::' {b} in a List : Ratio(a, b)
+```
+```fusion multi-file
+// main.fusion
+import dsl Ledger
+
+void function main()
+    Journal sale = Journal() {
+        debit "cash" 1350m                       // money - the first; only inside a Journal block
+        debit "cash" 20m memo "invoice 42"       // the optional part given
+        debit "stock" 12 of "chairs"             // an int and `of` - the second
+    }
+    charge price * qty + delivery to "sales"     // {amount...} - the whole expression, up to `to`
+    Route r = route "Cape Town" then "Worcester" then "Beaufort West"   // stop: a List of three
+    StateMachine door = machine "Door" {
+        state "Closed" {
+            on "open" go "Open"
+        }
+    }
+    List<Ratio> rs = [1 :: 2, 3 :: 4]
+```
+- Places: `in arguments`, `in a List`, `as a statement`, `as a value` (a declaration's, an assignment's or a return's
+  value), `in <Type>` (inside that class's builder block, or a class building on it); several with commas; none -
+  anywhere. An unknown place is an error listing them
+- A typed hole: `{amount: money}` - a value of another type doesn't match (`debit "cash" 12` - an error saying which
+  hole took what); `{from: literal}` - text written in the source only, never a variable
+- `[memo {note}]` - may be left out; its holes passed straight to a call's arguments, dropped when it is missing
+  (the parameter's default is used)
+- `(then {stop})...` - repeats, none or more times; the hole is a List of every value
+- `{block}` - last in the pattern and the replacement: the block after it builds what the replacement makes
+- `{amount...}` - a whole expression, read up to the pattern's next word
+- `'::'` - a quoted symbol is a pattern symbol, `:` too; the first `:` not quoted ends the pattern
+- Fusion's own `'é':'e'` pairs (71.2d) are a notation of its own (`src/stdlib/Fusion/notations.fusion`) -
+  `ok ? 'x' : 'y'` stays the conditional
+
 #### Errors: `T, Error function`, capturing an error
 
 <!-- example: syntax_errors | task: 26.2 | folder: 10_errors_and_null -->

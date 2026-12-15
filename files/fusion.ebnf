@@ -83,9 +83,24 @@ top_level = { annotation }
    words only at the start of a top-level line that has a ':'; it works wherever it is written in the file. The pattern: words,
    symbols and holes; at least one word or symbol; each hole named once and used in the replacement. Tried where a
    value or a statement starts; a hole takes one simple value - a literal, a name, a call, a member, anything in
-   brackets; two patterns matching the same text - a compile error *)
-sugar_declaration = ( "notation" | "sugar" ) sugar_part { sugar_part } ":" expression NEWLINE ;
-sugar_part = "{" identifier "}" | any_token_but_colon ;
+   brackets; two patterns matching the same text - a compile error.
+   72.15 (D.335-D.337): the first ':' outside braces ends the pattern - a quoted symbol ("':'") is one of its symbols;
+   places after the pattern (none - anywhere; `in <Type>` - inside that class's builder block); a hole typed
+   ({amount: money}, {from: literal} - written text only), whole-expression ({amount...} - up to the next word),
+   or {block} - last, the replacement ending with it too; [ ] a part that may be left out (its holes passed straight
+   to a call, dropped when missing); ( )... a part that repeats (its hole a List). The longest match wins *)
+sugar_declaration = ( "notation" | "sugar" ) sugar_items [ sugar_places ] ":" expression [ "{" "block" "}" ] NEWLINE ;
+sugar_items = sugar_item { sugar_item } ;
+sugar_item = sugar_hole
+    | "[" sugar_items "]"                                    (* optional (D.336 B) *)
+    | "(" sugar_items ")" "..."                              (* repeated (D.336 C) *)
+    | char_literal | string_literal                          (* a quoted symbol: ':' (D.337) *)
+    | any_token_but_colon ;
+sugar_hole = "{" identifier [ ":" ( type | "literal" ) ] "}"   (* typed (D.336 A) *)
+    | "{" identifier "..." "}"                               (* a whole expression (D.336 E) *)
+    | "{" "block" "}" ;                                      (* the block after it - last (D.336 D) *)
+sugar_places = sugar_place { "," sugar_place } ;             (* D.335 *)
+sugar_place = "in" "arguments" | "in" "a" "List" | "as" "a" "statement" | "as" "a" "value" | "in" type ;
 
 (* public / internal before a top-level item (32.2h); private on a module variable, and on a class, struct, enum or
    interface - its module only; never on a function (D.212). In a module inside a namespace a function or variable

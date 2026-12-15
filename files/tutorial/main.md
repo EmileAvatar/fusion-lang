@@ -49,7 +49,8 @@ Top bar
 |   +-- [Fusion Ownership]            Ownership (folds): moving, borrowing, readonly, a readonly result, one writer,
 |   |                                 moving strings
 |   +-- [Fusion Programs]             Modules and imports, Namespaces, Scripts, Files, Running programs, Settings in
-|   |                                 the code (folds: seeing the settings), DSLs (notation / sugar, import dsl)
+|   |                                 the code (folds: seeing the settings), DSLs (notation / sugar, import dsl),
+|   |                                 Notation variations (places, typed / optional / repeated holes, a block)
 |   +-- [Fusion Examples]             a page per topic folder of examples/ (Basics ... Projects), and a page per
 |                                     program - its code, output and the lessons it uses (Section B, 65.2b)
 |

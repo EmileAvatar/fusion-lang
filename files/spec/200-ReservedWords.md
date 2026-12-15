@@ -292,7 +292,9 @@ decided but not built.
 | a growable array's type | `int:[]`, `int:[2][3]` | 45.3, D.141 |
 | a property's type | `property Speed: int { get; set; }` | 68.1, D.273 |
 | a type parameter's condition | `park<T : Vehicle>(T v)` (beside `extends`) | 33.2d, D.167 |
-| a replacement pair | `'x':'y'`, `"--":"-"` | 71.2d, D.303, D.315 |
+| a replacement pair - Fusion's own notation (72.7) | `'x':'y'`, `"--":"-"` | 71.2d, D.303, D.315 |
+| a notation's replacement - the first `:` not quoted; `':'` quoted is a pattern symbol | `notation {a} '::' {b} : Ratio(a, b)` | 72.3, 72.15, D.332, D.337 |
+| a notation hole's type | `{amount: money}`, `{from: literal}` | 72.15, D.336 |
 | *planned* - a value's pattern in a string | `"{price:0.00}"` | - |
 
 #### `.` - "a part of"

@@ -147,7 +147,65 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             self.require_type_layer(result, getattr(node, 'location', None))   # Task 18.5.6
         if isinstance(result, TypeNode) and hasattr(node, 'inferred_type'):
             node.inferred_type = result
+        if getattr(node, 'sugar_holes', None) or getattr(node, 'sugar_in', None):
+            self._check_notation(node)              # 72.15 - what the parser couldn't see (D.335, D.336 A)
         return result
+
+    def _check_notation(self, node) -> None:
+        """A notation's typed holes whose values the parser couldn't type, and `in <Type>` where it couldn't see the
+        builder block's type (72.15, D.335, D.336 A) - checked now the types are known."""
+        from src.parser.parser import type_text
+        for named, name, kind, value in getattr(node, 'sugar_holes', None) or ():
+            while isinstance(value, WidenExpr):         # widened in place (int -> money) - the value's own type
+                value = value.operand
+            actual = getattr(value, 'inferred_type', None)
+            if actual is not None and not self._notation_type_fits(kind, actual):
+                self.errors.append(SemanticError(
+                    f"{named} takes {{{name}: {kind}}} - here it is {type_text(actual)}", value.location))
+        where = getattr(node, 'sugar_in', None)
+        if where:
+            types, named = where
+            actual = self._method_receiver_type(node)
+            if actual is None or not any(self._notation_type_fits(t, actual) for t in types):
+                self.errors.append(SemanticError(
+                    f"{named} is written for a {' / '.join(types)} block - here it isn't inside one (D.335)",
+                    node.location))
+
+    def _method_receiver_type(self, node):
+        """The type of the object a method call is made on, or None for a call that isn't a method's: `obj.f(x)`,
+        or once lowered `Module.Class.f(obj, x)` - the object's own type, else the class named."""
+        callee = getattr(node, 'callee', None)
+        if isinstance(callee, MemberExpr):
+            receiver = callee.object
+        elif isinstance(callee, IdentifierExpr) and callee.name.count('.') >= 1 and getattr(node, 'arguments', None):
+            receiver = node.arguments[0]
+            owner = callee.name.rsplit('.', 1)[0]
+            symbol = self.symbol_table.global_scope.lookup(owner)
+            if symbol is None or symbol.symbol_type != 'struct':
+                return None
+            fallback = StructType(location=node.location, name=owner)
+        else:
+            return None
+        actual = getattr(receiver, 'inferred_type', None)
+        if actual is None and isinstance(receiver, IdentifierExpr):   # a receiver visited before - by its name
+            symbol = self.symbol_table.lookup(receiver.name)
+            actual = getattr(symbol, 'data_type', None) if symbol is not None else None
+        return actual if actual is not None or isinstance(callee, MemberExpr) else fallback
+
+    def _notation_type_fits(self, kind: str, actual) -> bool:
+        """A value of `actual`'s type where a notation names `kind` - the same type or a class building on it."""
+        from src.parser.parser import type_text
+        text = type_text(actual)
+        if text == kind or text.split('.')[-1] == kind.split('.')[-1]:
+            return True
+        decl, seen = self.struct_declaration(actual), set()
+        while decl is not None and getattr(decl, 'parent', None) and decl.parent not in seen:
+            seen.add(decl.parent)
+            if decl.parent.split('.')[-1] == kind.split('.')[-1]:
+                return True
+            symbol = self.symbol_table.global_scope.lookup(decl.parent)
+            decl = symbol.declaration if symbol is not None and symbol.symbol_type == 'struct' else None
+        return False        # a primitive only its own type - as the parser decides for a value it can see
 
     def generic_visit(self, node: ASTNode):
         """Fallback for unhandled node types.

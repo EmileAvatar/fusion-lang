@@ -236,4 +236,39 @@ void function main()
 | a hole named twice, never used, or a replacement that isn't an expression | - | an error in the package |
 | the replacement gives null (`rate of "XYZ"`) | yes | as ordinary Fusion - a NullError a catch handles; `?.` / `is not null` runs on |
 
+#### Notation variations (72.15, D.335-D.337)
+
+- **Places** (D.335), after the pattern, several with commas: `in arguments`, `in a List`, `as a statement`, `as a value`
+  (a declaration's, an assignment's or a return's value), `in <Type>` (inside a builder block of that class, or one
+  building on it - checked by the type checker where the parser can't see the block's type); none named - anywhere
+- **What ends the pattern** (D.337): the first `:` not in quotes and not in braces; a quoted symbol (`':'`, `'::'`) is
+  part of the pattern - matched against the tokens written, in a row
+- **Holes** (D.336): `{amount: money}` typed - a value of another type doesn't match (the parser decides what it can
+  see - a literal, a typed local; the type checker the rest); `{from: literal}` - text written in the source only;
+  `[memo {note}]` optional - its holes passed straight to a call, dropped when missing; `(then {stop})...` repeated -
+  the hole a List; `{block}` last - the replacement ends with `{block}` and the block after the match builds what it
+  makes; `{amount...}` - a whole expression, up to the pattern's next word
+- **The longest match wins**; two left - an error naming both (and, with typed holes, "give the value a declared type")
+- **Fusion's own pairs** (72.7): `notation {from: literal} ':' {to: literal} in arguments, in a List, as a value :
+  CharacterReplace(from, to)` in `src/stdlib/Fusion/notations.fusion`, read for every program
+
+| # | Written | Result |
+|---|---|---|
+| 1 | a notation with no place | tried wherever a value or a statement starts |
+| 2 | `in arguments` - used in a call's arguments | matched |
+| 3 | `in arguments` - used as a variable's value | not tried - ordinary Fusion (or its error) |
+| 4 | `in Journal` - inside `Journal() { }` / `with j { }` | matched - `j.debit(...)` |
+| 5 | `in Journal` - inside another class's block | an error: written for a Journal block |
+| 6 | an unknown place (`in argument`) | an error at the notation, listing the places |
+| 7 | `{from: literal}` given a variable | not a pair - ordinary Fusion's error |
+| 8 | `{amount: money}` given an int (`12`, an `int` local, a call giving int) | that notation doesn't match; another may; none - an error naming the hole and the type |
+| 9 | two notations fitting the same text after types and length | an error naming both |
+| 10 | `ok ? 'x' : 'y'` with the pair notation loaded | the conditional |
+| 11 | `machine "Door" { state "Closed" { on "open" go "Open" } }` | each `{block}` builds its object; `in State` reaches it |
+| 12 | every 71.2d-71.2d3 pair test, the pairs now a notation | passes unchanged |
+| 13 | `[memo {note}]` left out / given | the call without / with `memo = note` |
+| 14 | `route "A" then "B" then "C"` / `route "A"` | `Route(["A", "B", "C"])` / `Route(["A"])` |
+| 15 | `charge price * qty + delivery to "sales"` | `charge("sales", price * qty + delivery)` |
+| 16 | a pattern: `[` not closed, `{block}` not last, `{x...}` last, an optional hole inside an expression | an error in the package |
+
 [< 140 Collections](140-Collections.md) | [Index](index.md) | [160 GameExample >](160-GameExample.md) <!-- nav -->

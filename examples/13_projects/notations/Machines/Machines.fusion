@@ -1,0 +1,22 @@
+// A state machine written with notations (Task 72.15, D.335, D.336 D): `{block}` - the block after the match builds
+// what the replacement makes; `in State` - only inside a State's block
+notation machine {name: string} {block} : StateMachine(name) {block}
+notation state {name: string} {block} in StateMachine : state(name) {block}
+notation on {event: string} go {target: string} in State : on(event, target)
+
+public class State
+    public string name = ""
+    public List<string> moves = []
+    public void function on(string event, string target)
+        moves.add(event + " -> " + target)
+
+public class StateMachine
+    public string name = ""
+    public List<State> states = []
+    public StateMachine(string n)
+        name = n
+    public State function state(string n)
+        State s = State()
+        s.name = n
+        states.add(s)
+        return states[states.length() - 1]

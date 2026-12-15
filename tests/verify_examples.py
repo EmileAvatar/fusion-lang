@@ -381,6 +381,9 @@ EXPECTED_OUTPUTS = {
                 '  credit sales 1350\nbalances: true - debits 1350, read straight from the public field\nrent:\n'
                 '  debit  rent 12000\n  credit bank 12000\nbalances: true - debits 12000, credits 12000\nstock:\n'
                 '  debit  stock 800\n  credit supplier 800\nbalances: true - debits 800, credits 800'),
+    'notations': ('Door Closed: open -> Open\nDoor Closed: lock -> Locked\nDoor Open: close -> Closed\nstop Cape Town\n'
+                  'stop Worcester\nstop Beaufort West\ncharge sales 35\n12 chairs on the back shelf\n'
+                  '4 lamps on the front shelf\n16 items\n1 to 2\n3 to 4\ncafe'),
     'suppliers': "Acme connection to db://stock\nthe shop's own database\npool of 6\nAcme connection to db://orders\nthe shop's own database\n2 Acme connections made",
     'wordcount': '17 words, 10 different\nthe.....   4\nbrown...   2\ndog.....   2\nfox.....   2\nquick...   2',
     'generics_demo': 'bolt (2); gear (15); \n1 1\ngear costs 15\n2 15 24\n2.250000\n  bolt\n  2\n  true',

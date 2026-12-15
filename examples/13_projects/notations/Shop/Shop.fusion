@@ -1,0 +1,24 @@
+// Shop words (Task 72.15, D.335-D.337): a repeated part, a whole-expression hole, typed holes with an optional part,
+// a place and a quoted symbol
+notation route {stop} (then {stop})... : Route(stop)
+sugar charge {amount...} to {account} as a statement : charge(account, amount)
+notation stock {count: int} of {item: string} [at {shelf}] in Store : add(item, count, shelf = shelf)
+notation {a} '::' {b} in a List : Ratio(a, b)
+
+public class Route
+    public List<string> stops = []
+    public Route(List<string> s)
+        stops = s
+
+public void function charge(string account, money amount)
+    print("charge {account} {amount}")
+
+public class Store
+    public int items = 0
+    public void function add(string item, int count, string shelf = "back")
+        items = items + count
+        print("{count} {item} on the {shelf} shelf")
+
+public struct Ratio
+    int a
+    int b

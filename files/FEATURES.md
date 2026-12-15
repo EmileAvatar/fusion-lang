@@ -1034,7 +1034,8 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 72.5 Grammar modules (level 5, D.331): one mechanism with `Lang.<language>.Fusion` (49) and HIDL (41) - after
 		self-hosting
 	[ ] 72.6 `[dsl] allowed` (D.332, SET.032) - with 72.4 / 72.5, the first DSL module that runs while compiling
-	[ ] 72.7 Fusion's own `'x':'y'` written as a DSL with 72.3 - proof the mechanism works
+	[DONE] 72.7 Fusion's own `'x':'y'` written as a DSL with 72.3 - proof the mechanism works (2026-12-15:
+		src/stdlib/Fusion/notations.fusion, read for every program; the parser's own pair code removed; every pair test passes)
 	[ ] 72.8 Decision tables and state machines (L6.10) as the first domain DSL package
 	[ ] 72.9 A DSL package per domain as examples - so the code speaks the customer's language (DSL.md, R17.6), after
 		72.3: first accounting (a journal that balances), physics (units) and genetics (DNA checked text), engineering after
@@ -1062,6 +1063,11 @@ then each point is decided and solved completely. One line per section and per l
 		[ ] 72.14d The filled-in output still well-formed (XML) - checked while compiling where it can be, else an error while running
 		[ ] 72.14e `Template.load(file).render(values)` and writing the result - needs IO (18.5); no code runs while compiling
 		[ ] 72.14f An example program: the invoice sample built from real classes, its output compared (Rule 4)
+	[DONE] 72.15 Notation variations (the user, 2026-12-15 - Q.186-Q.188, D.335-D.337): typed holes, optional and repeated
+		parts, a block, a whole-expression hole; a quoted symbol in a pattern (`':'`); where a notation applies -
+		tests/test_notation_variations.py, examples/13_projects/notations/, lesson Fusion Notation Variations
+	[ ] 72.15g A typed hole that also repeats (`route {stop: string} (then {stop})...`) - today a typed first and an
+		untyped repeat count as two holes; let the repeat share the first's type
 	[ ] 72.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-74"></a>

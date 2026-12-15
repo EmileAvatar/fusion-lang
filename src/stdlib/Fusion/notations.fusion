@@ -1,0 +1,5 @@
+// Fusion's own notations (Task 72.7, D.303, D.315, D.335-D.337) - read by every parser (src/parser/sugar.py
+// builtin_rules), written with the same mechanism a DSL package uses: the proof it works.
+
+// A replacement pair: 'x':'y', "ab":"c", 'x':"" - a CharacterReplace, in a call, a List or as a value
+notation {from: literal} ':' {to: literal} in arguments, in a List, as a value : CharacterReplace(from, to)

@@ -8907,3 +8907,50 @@ Settings changed from their default - from settings.toml
 | 8 | a bad value | the build's error, exit 1 | the same |
 | 9 | a choice written in another case (`"Strict"`) | as read | the same value - not changed |
 | 10 | no program named, `[project] main` set | that program's settings | the same |
+
+## 72.15 Notation variations, then 72.7 Fusion's own `'x':'y'` as a notation - the plan (waits for Q.186, Q.187)
+
+**Settings:** none (`[dsl] allowed` stays with 72.6).
+
+Decided: Q.188 B (for now) - a notation names its places. Waiting: Q.186 (which variations), Q.187 (what ends the
+pattern). The steps below assume the suggestions (Q.186 A + D, Q.187 A); an answer that differs changes only its step.
+
+#### Steps
+- **72.15a Places (Q.188 B)** - `notation <pattern> in arguments, in a List : ...`; the places `in arguments`,
+  `in a List`, `as a statement`, `as a value`, `in <Type>` (a builder block of that type or one inheriting it); none
+  named - anywhere, as today; the parser tries a notation only where its places allow (sugar.py reads them, parser.py
+  passes where it is); an unknown place or a type that isn't found an error naming the known places
+- **72.15b What ends the pattern (Q.187)** - A: a symbol in quotes (`':'`) is part of the pattern, the first unquoted
+  `:` ends it (B `::` / C `|`: the separator changed, the pricing example and spec 200's symbol table with it)
+- **72.15c Typed holes (Q.186 A)** - `{name: type}`; matched by the value's type after the semantic pass (the parser
+  keeps the candidates, the checker picks the one whose types fit - never two: a compile error naming both);
+  `literal` - written text only, checked in the parser; an untyped hole as today
+- **72.15d A block (Q.186 D)** - `{block}` last in the pattern: the block after the match becomes the replacement's
+  builder block (72.2); notations `in <Type>` inside it reach that object
+- **72.7 Fusion's own pairs as a notation** - `notation {from: literal} ':' {to: literal} in arguments, in a List,
+  as a value : CharacterReplace(from, to)` in Fusion's own library, loaded for every program; the hard-coded
+  `_replace_pair` removed from the parser; every pair test (71.2d-71.2d3) passes unchanged - the proof the mechanism
+  works; its messages kept ("A replacement pair is 'x':'y' ...")
+- **72.15e Tests** - `tests/test_sugar_dsl.py` extended: a row per place, per typed hole, the quoted symbol, the block;
+  null both ways (Rule 4b); `ok ? 'x' : 'y'` stays the conditional
+- **72.15f Documents** - spec 150 truth table, fusion.ebnf (`sugar_declaration`), SYNTAX_REFERENCE, DSL.md, the
+  pricing example (`in Journal` on debit / credit), Decisions (D.335 from Q.188 and the answers), spec 200 (`:` row
+  for a notation), FeatureTree, showcase
+- **72.T** The tutorial: the Fusion DSLs lesson gains places, typed holes and a block - or lessons under it
+
+#### Truth table (Rule 4c) - grows with the answers
+| # | Case | Result |
+|---|---|---|
+| 1 | a notation with no place | tried wherever a value or a statement starts (as 72.3) |
+| 2 | `in arguments` - used in a call's arguments | matched |
+| 3 | `in arguments` - used as a variable's value | not tried - ordinary Fusion (or its error) |
+| 4 | `in Journal` - inside `Journal() { }` / `with j { }` | matched |
+| 5 | `in Journal` - outside a Journal block | not tried - `debit "cash" 1350m` an error as ordinary Fusion |
+| 6 | an unknown place / type in `in` | compile error at the notation, naming the known places |
+| 7 | `{from: literal}` given a variable | error: a pair's text is written in quotes |
+| 8 | `{amount: money}` given an int | that notation doesn't match; another may; none - an error naming them |
+| 9 | two typed notations fitting the same text | compile error naming both |
+| 10 | `ok ? 'x' : 'y'` with the pair notation loaded | the conditional (the pair is only in arguments / Lists) |
+| 11 | `{block}` notation, notations inside it `in <Type>` | each reaches the object the block builds |
+| 12 | every 71.2d-71.2d3 pair test, the pairs now a notation | passes unchanged |
+

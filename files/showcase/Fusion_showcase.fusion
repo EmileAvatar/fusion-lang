@@ -1217,6 +1217,13 @@ void function units() {
 //         `import dsl` uses them - only that file (examples/13_projects/pricing/); `sugar` the quick word, the same
 //   notation {percent}% over {over} : Discount(percent, over)   // in com/myshop/Pricing/ - at the top
 //   Discount d = 10% over 100m                                 // in main.fusion, after import dsl com.myshop.Pricing
+// [built] Notation variations (72.15, D.335-D.337): places, typed / optional / repeated / block / whole-expression
+//         holes, a quoted symbol; Fusion's own 'x':'y' pairs a notation too (72.7)
+//   notation debit {account: string} {amount: money} [memo {note}] in Journal : debit(account, amount, memo = note)
+//   notation route {stop} (then {stop})... : Route(stop)
+//   notation machine {name} {block} : StateMachine(name) {block}
+//   sugar charge {amount...} to {account} as a statement : charge(account, amount)
+//   notation {a} '::' {b} in a List : Ratio(a, b)
 // [designed] The rest of a DSL package (D.328-D.332): checked text, a grammar, [dsl] allowed (72.4-72.6)
 //            (the full example: files/Research/Languages/DSL/DSL.md)
 //   RuleSet summer = rules { add(10% over 100m); freeShipping(over: 50m) }
