@@ -339,3 +339,9 @@ When a language feature or spec changes, update every affected file without aski
 - **Notes of 2026-12-13 (user)**: Code Archaeology's encyclopedia of languages - R9.13; the Chemistry Development Kit
   (cdk.github.io) for a chemistry DSL - R17.7; Gemini's six layers of a language's ecosystem (tools, libraries, people,
   law) - R18 (`files/Research/Ecosystem/Ecosystem_review.md`, the SVG beside it)
+- **Notes of 2026-12-15 (user)**: an `NN.S` like `NN.T` - every task updates a Fusion skill that teaches exactly how
+  Fusion works (one file or several, designed later) - Task 74; OOP, ECS and DOD - Fusion supports all three ways -
+  R19 (`files/Research/Paradigms/`, ChatGPT's chat and brief, Claude's `Review.md`); one record in many layouts - the
+  user's 4 x 1000 in one allocation, a record read by its index while SIMD runs along a row; the physical layout may be
+  fixed on purpose for high-performance code; any struct, particles only the example - R11.19
+  (`files/Research/Memory/FSMA/DataStructures/Fusion_FSMA_Unified_Particle_Storage_AoS_SoA_AoSoA.md`)

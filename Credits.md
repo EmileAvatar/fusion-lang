@@ -43,6 +43,10 @@ Linked, not copied. Each one's authors and links are in the file named.
   a copy kept for the user only, not in the repository (its licence is unknown) - R11.16
 - **Small C compilers and compiler tools** - chibicc and 8cc (Rui Ueyama), TinyCC (Fabrice Bellard and contributors),
   lacc, cproc, jcc; re2c, Lemon, GNU Bison, QBE, LLVM: `files/Research/Compiler/MiniC/MiniC_Summary.md`
+- **ECS and data-oriented design** - Anisha Tasnim and Tian Zhao, "The Essence of Entity Component System" (SAC '26,
+  https://doi.org/10.1145/3748522.3779910); EnTT (Michele Caini), Flecs (Sander Mertens), Bevy ECS, Unity Entities;
+  Robert Nystrom's Game Programming Patterns ("Data Locality"); Mike Acton, "Data-Oriented Design and C++":
+  `files/Research/Paradigms/Fusion_OOP_ECS_DOD_Research.md` (section 15, 18)
 
 ---
 

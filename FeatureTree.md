@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-14
+Updated: 2026-12-15
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -287,6 +287,8 @@ Memory
    - copy(x) / copyDeep(x) [built]  deep by default; [memory] copy = "shallow" shares what is inside (70.1)
    - Arenas / regions, memory-mapped resources [design]
    - FSMA [research]                 the heap as Data Stacks with a purpose; FULL / STATIC / REGISTER-ONLY (R11)
+   - One record, many layouts [research]   a struct's fields as rows in one allocation (SoA), AoS, AoSoA - by index or SIMD along a row (R11.19)
+   - OOP, ECS and DOD [research]     all three ways; ECS as a library first - builder blocks, notations (R19)
 
 Settings & tooling
    - Core modules [planned]          Time, Data formats, Currency (Task 43)

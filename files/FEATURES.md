@@ -111,6 +111,7 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [42](#task-42) | Concurrency: services and threads | 3 | open |
 | [43](#task-43) | Core modules design (fusionlib) | 3 | open |
 | [72](#task-72) | DSLs: internal, external and a developer's own | 3 | open |
+| [74](#task-74) | A Fusion skill - NN.S, an AI taught how Fusion works | 3 | open |
 | [49](#task-49) | Multi-language support: `Lang.<language>.Fusion` modules | 3 | postponed to 35 |
 | [54](#task-54) | Precepts: a project that behaves like C, Java, Python, Rust | 3 | postponed to 35 |
 | [60](#task-60) | Script libraries: Lua, JavaScript, a Fusion interpreter, the compiler as a library | 3 | postponed to 35 |
@@ -349,6 +350,16 @@ then each point is decided and solved completely. One line per section and per l
 		Data Stack for very large objects - never on the stack (debug and release the same); small strings not
 		referenced elsewhere may stay on the stack, large strings and Lists in their own Data Stacks; the compiler
 		chooses a Data Stack, a developer may choose and set one up; arenas come with FSMA; the stack kept minimal
+	[ ] R11.19 One record, many layouts (user, 2026-12-15 - FSMA/DataStructures/Fusion_FSMA_Unified_Particle_Storage_AoS_SoA_AoSoA.md,
+		ChatGPT; files/Research/Paradigms/Review.md section 4): a struct's fields stored as rows in one allocation (the
+		user's 4 x 1000 - single-allocation SoA), so `p[i].x` is one indexed load (no copy) and SIMD runs along a row;
+		AoS and blocked AoSoA the other layouts; any struct, not only particles
+		[ ] R11.19a The code using the data reads the same in every layout; the default the compiler's, a project or the
+			object itself may fix the physical layout on purpose (as `setStorage`, D.147) - for high-performance code
+		[ ] R11.19b A DOD example with today's Fusion first: an array of structs and a struct of arrays, the C looked at -
+			does GCC vectorise the row loop? No new syntax
+		[ ] R11.19c Alignment, growth (a new allocation and a copy - never free), the last part-block of AoSoA, views
+			that cannot outlive the Data Stack; the file's ten benchmarks (section 10) - with L16.0, L16.7
 	[ ] R11.7 The decisions for the user, then a task (with Task 38 / 42); measured against today's counting (L16.0)
 
 #### R12 From source to machine code: the pipeline, IR, ABI and x86-64 - for Tasks 40 and 41 (user, 2026-11-26) [ ] [index](#index)
@@ -492,6 +503,25 @@ then each point is decided and solved completely. One line per section and per l
 		sheets) so AI coding assistants write correct Fusion - with L2.1
 	[ ] R18.7 Safety standards and SBOMs: what MISRA C, ISO 26262, DO-178C ask of a language and its compiler; a build's
 		bill of materials - for Precepts (54.3) and R13; long-term
+
+#### R19 OOP, ECS and DOD - all three ways in Fusion (user, 2026-12-15) [ ] [index](#index)
+	files/Research/Paradigms/ - ChatGPT's chat (OOP_vs_ECS_vs_DOD.md) and research brief (Fusion_OOP_ECS_DOD_Research.md,
+	Rule 3c), Claude's review (Review.md): three layers, not rival modes - OOP models the program, ECS many changing
+	entities, DOD how data sits in memory
+	[DONE 2026-12-15 - Review.md section 2] R19.1 OOP mapped against Fusion: classes, interfaces, inheritance,
+		properties, events, composition, value / reference, ownership - all built; nothing new needed
+	[ ] R19.2 DOD: the layouts are R11.19 (one record, many layouts); bulk loops and SIMD with L16.7
+	[ ] R19.3 ECS as a library first, no keywords (the brief's phase 3): entities with a generation, components
+		added / got / removed, a query, systems run in order on one thread; sparse pools first, archetypes compared
+		(phase 4); written with builder blocks (72.2) and a game package's notations (72.3) - Review.md section 3
+	[ ] R19.4 ECS and ownership: a component borrowed only inside its system, never past a structural change;
+		changes during a query deferred (a command buffer); components that own resources freed with the entity
+	[ ] R19.5 Systems on services - in parallel only where reads and writes don't overlap (Task 42)
+	[ ] R19.6 Benchmarks: the same work as OOP, ECS and plain arrays (the brief's section 11) - with L16.0
+	[ ] R19.7 The brief's 14 open decisions (section 14) - settled when ECS is built (D.161); a keyword only if the
+		library proves not enough
+	[ ] R19.8 Reading: The Essence of Entity Component System (Tasnim, Zhao - SAC '26); EnTT, Flecs, Bevy ECS,
+		Unity Entities; Data Locality (Game Programming Patterns); Mike Acton's Data-Oriented Design
 
 ---
 
@@ -1044,6 +1074,16 @@ then each point is decided and solved completely. One line per section and per l
 		[ ] 72.14e `Template.load(file).render(values)` and writing the result - needs IO (18.5); no code runs while compiling
 		[ ] 72.14f An example program: the invoice sample built from real classes, its output compared (Rule 4)
 	[ ] 72.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
+
+<a id="task-74"></a>
+#### 74 A Fusion skill - NN.S, an AI taught how Fusion works (user, 2026-12-15) [ ] [index](#index)
+	Like NN.T for the tutorial: every task ends by updating a Fusion skill - files that teach exactly how Fusion
+	operates (its syntax, rules, what is an error), so an AI assistant writes correct Fusion; designed later
+	[ ] 74.1 The design: one file or several (by topic, as .claude/skills/fusion-ownership/ now), where it lives, what
+		goes in (syntax, rules, decisions, the errors) - with R18.6 (docs for AI assistants, llms.txt)
+	[ ] 74.2 Once designed: the rule (CLAUDE.md, as Rule 1.7) and an `NN.S` line in every open task, as `NN.T`
+	[ ] 74.3 A check, as the tutorial's (73.3), that the skill names every built feature
+	[ ] 74.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-49"></a>
 #### 49 Multi-language support: `Lang.<language>.Fusion` modules (user, 2026-11-03) [POSTPONED to 35] [index](#index)
