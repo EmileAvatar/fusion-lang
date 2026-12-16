@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-15
+Updated: 2026-12-16
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -138,6 +138,7 @@ Classes
    - Copying rules            nocopy / noshare fields, Cloneable
    - Leak warning             a warning for each circle of classes that could leak
    - Builder blocks           page { title("x") } - the object's names without its name; with obj { }; nested (72.2)
+   - Builders that check        class X implements Built - validate() run as each builder block ends, a failure thrown (72.10)
 
 Modules
    - import                   a folder = a module; module variables and constants

@@ -8993,3 +8993,22 @@ Decided: Q.189 C, Q.190 A, Q.191 C, Q.192 A (D.338-D.341).
 | 9 | `decide(null)` | a NullError a catch handles; a test written with `?.` runs on |
 | 10 | the notations used without `import dsl Fusion.StateMachine` | ordinary Fusion's error |
 
+---
+
+## 72.10 A builder checks itself when its block ends (plan - done 2026-12-16; Q.193 C, Q.194 C, Q.195 A, Q.196 A -> D.342-D.345)
+
+**Settings:** none (a later `[builders] check = true` only if asked).
+
+- **72.10a** The check (per Q.193 C): a built-in interface `Built { Error function validate() }`, added when a
+  program uses it; a class that implements it is checked
+- **72.10b** At the end of each builder block (per Q.195 A - declaration, nested, `with`) `builder_blocks.py` adds
+  `Error __check = obj.validate(); if __check { throw __check }` - only for a class that implements Built
+- **72.10c** Fusion.StateMachine and Fusion.Rules `implements Built` (Rules gets `validate()`: no `otherwise`) -
+  their mistakes now at the block's end, not the first `fire` / `decide` (closes 72.8h)
+- **72.10d** While compiling: postponed - a check of written values needs comptime level 3 (methods run while
+  compiling); a FEATURES line 72.10f under Task 62
+- **72.10e** Tests `tests/test_builder_check.py` - a truth table: block kind (3) x implements Built or not x check
+  passes / fails x caught or not; null both ways (Rule 4b); a class whose `validate` has the wrong signature
+- **72.10g** Q.196's convention written in SYNTAX_REFERENCE / DSL.md
+- **72.T** The rules example shows a machine broken at its block's end, caught; SYNTAX_REFERENCE section, spec 150,
+  Decisions (D.342...), FeatureTree, showcase, lesson "Fusion Builders That Check Themselves"

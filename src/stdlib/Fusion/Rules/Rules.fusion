@@ -7,14 +7,14 @@
 //   }
 //   money cost = shipping.decide(order)          // the first row whose test is true; none - otherwise's value
 // A row's test is a function of the input. The first matching row wins (DMN "first"); "unique" and "collect" come
-// later as a setting on the table (D.340). A table without `otherwise` throws an Error at its first decide - a builder
-// can't check itself when its block ends (72.10).
+// later as a setting on the table (D.340). A table without `otherwise` is thrown as its block ends - DecisionTable
+// implements Built (72.10, D.342); one made without a block throws at its first decide.
 notation table {name: string} {block} : DecisionTable(name) {block}
 notation when {test...} give {value} in DecisionTable : row(test, value)
 notation otherwise give {value} in DecisionTable : otherwise(value)
 
 /** A decision table: rows of a test on the input and the value it gives, and the value when none is true */
-public class DecisionTable<I, O>
+public class DecisionTable<I, O> implements Built
     public string name = ""
     public List<(I) : bool> tests = []
     public List<O> values = []
@@ -34,6 +34,11 @@ public class DecisionTable<I, O>
 
     /** Whether the table has its `otherwise` value */
     public bool function complete() : fallback.length() > 0
+
+    /** The table checked as its block ends (72.10): its `otherwise` value given */
+    public Error function validate()
+        if fallback.length() == 0
+            return Error(name + ": the table has no 'otherwise' value")
 
     /** The row that decides the input: the first whose test is true (from 0), or -1 - otherwise's */
     public int function rowFor(I input)

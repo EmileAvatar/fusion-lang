@@ -386,7 +386,8 @@ EXPECTED_OUTPUTS = {
                   '4 lamps on the front shelf\n16 items\n1 to 2\n3 to 4\ncafe'),
     'rules': ("0 kg to ZA: 50\n0 kg to UK: 120\n4 kg to ZA: 90\n4 kg to UK: 300\npay -> Paid\n"
               "Order: no move on 'ship' from 'Paid'\nstock in\nship -> Shipped\ndeliver -> Delivered\n"
-              "Order: no move on 'refund' from 'Delivered'"),
+              "Order: no move on 'refund' from 'Delivered'\n"
+              "Return: 'Asked' moves on 'accept' to 'Acepted' - no such state"),
     'suppliers': "Acme connection to db://stock\nthe shop's own database\npool of 6\nAcme connection to db://orders\nthe shop's own database\n2 Acme connections made",
     'wordcount': '17 words, 10 different\nthe.....   4\nbrown...   2\ndog.....   2\nfox.....   2\nquick...   2',
     'generics_demo': 'bolt (2); gear (15); \n1 1\ngear costs 15\n2 15 24\n2.250000\n  bolt\n  2\n  true',

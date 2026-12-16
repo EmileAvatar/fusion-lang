@@ -8,7 +8,8 @@
 //   }
 //   Error err = door.fire("open")                  // an Error when the state has no move for it - the state stays
 // States and events are strings for now (D.338); a mistake in the machine (a move to no state, a state named twice,
-// a start naming no state) is an Error at the first fire - a builder can't check itself when its block ends (72.10).
+// a start naming no state) is thrown as its block ends - StateMachine implements Built (72.10, D.342); a machine
+// made without a block is checked at its first fire.
 notation machine {name: string} start {first: string} {block} : StateMachine(name, first) {block}
 notation state {name: string} {block} in StateMachine : state(name) {block}
 notation on {event: string} go {target: string} when {test} in State : onWhen(event, target, test)
@@ -54,7 +55,7 @@ public class State
         return -1
 
 /** A state machine: its states, the one it is in, and the states it has been in */
-public class StateMachine
+public class StateMachine implements Built
     public string name = ""
     public string current = ""
     public List<State> states = []

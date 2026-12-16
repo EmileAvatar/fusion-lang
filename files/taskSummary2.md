@@ -9,9 +9,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 ---
 
 ## Next
-
 - **Next Action:** the next part of Task 72, a plan for approval first - 72.9 (a DSL package per domain as examples:
-  accounting, physics, genetics) or 72.10 (a builder checks itself when its block ends - also closes 72.8h). Small
-  ones that may go with either: 72.15g, 72.8i. 12 older PROPOSED rows to ask as Q.NNN if the user wants
-- Open point from 72.2 (asked as a Q by 72.10): a builder method that keeps a child and returns it is a move under
-  strict ownership - a convention for builders
+  accounting, physics, genetics); small ones: 72.15g, 72.8i (then D.343 second form), 72.8f, 72.8g

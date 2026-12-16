@@ -168,6 +168,7 @@
         <a href="classes-an-object-as-text.html">An object as text</a>
         <a href="classes-set-up-blocks.html">Set-up blocks</a>
         <a href="classes-builder-blocks.html">Builder blocks</a>
+        <a href="classes-builders-that-check-themselves.html">Builders that check themselves</a>
       </details>
       <a href="interfaces.html">Fusion Interfaces</a>
       <a href="inheritance.html">Fusion Inheritance</a>
@@ -373,6 +374,7 @@
         <a href="examples/classes/classes_demo.html">classes demo</a>
         <a href="examples/classes/syntax_annotations.html">Annotations: @deprecated and @todo</a>
         <a href="examples/classes/syntax_builder_blocks.html">Builder blocks: the object&#x27;s own names without its name</a>
+        <a href="examples/classes/syntax_builder_check.html">Builders that check themselves: implements Built</a>
         <a href="examples/classes/syntax_class_consts.html">A constant in a class: one value, static by itself</a>
         <a href="examples/classes/syntax_classes.html">Classes: objects shared by reference</a>
         <a href="examples/classes/syntax_copy.html">copy(x) and copyDeep(x)</a>
@@ -449,7 +451,7 @@
         <div class="example-title">Example</div>
 <pre class="fusion"><code><span class="com">// Business rules with Fusion&#x27;s own DSL packages (Task 72.8, D.338-D.341): an order&#x27;s life is a state machine,</span>
 <span class="com">// its shipping cost a decision table - both from Fusion&#x27;s library; the shop&#x27;s own module Orders holds what they</span>
-<span class="com">// decide on</span>
+<span class="com">// decide on. Both check themselves as their block ends (72.10, D.342): a mistake is thrown there, not at first use</span>
 <span class="kw">import</span> dsl <span class="type">Fusion</span>.<span class="type">StateMachine</span>
 <span class="kw">import</span> dsl <span class="type">Fusion</span>.<span class="type">Rules</span>
 <span class="kw">import</span> <span class="type">Orders</span>
@@ -492,7 +494,15 @@
             <span class="kw">if</span> err
                 <span class="fn">print</span>(<span class="str">&quot;{err}&quot;</span>)
             <span class="kw">else</span>
-                <span class="fn">print</span>(<span class="str">&quot;{event} -&gt; {life.current}&quot;</span>)</code></pre>
+                <span class="fn">print</span>(<span class="str">&quot;{event} -&gt; {life.current}&quot;</span>)
+    <span class="kw">try</span>
+        <span class="type">StateMachine</span> returns = machine <span class="str">&quot;Return&quot;</span> start <span class="str">&quot;Asked&quot;</span> {
+            state <span class="str">&quot;Asked&quot;</span> {
+                on <span class="str">&quot;accept&quot;</span> <span class="kw">go</span> <span class="str">&quot;Acepted&quot;</span>                    <span class="com">// a typo - no such state</span>
+            }
+        }
+    <span class="kw">catch</span> <span class="type">Error</span> e
+        <span class="fn">print</span>(<span class="str">&quot;{e}&quot;</span>)</code></pre>
               <div class="example-output">0 kg to ZA: 50
 0 kg to UK: 120
 4 kg to ZA: 90
@@ -502,7 +512,8 @@ Order: no move on &#x27;ship&#x27; from &#x27;Paid&#x27;
 stock in
 ship -&gt; Shipped
 deliver -&gt; Delivered
-Order: no move on &#x27;refund&#x27; from &#x27;Delivered&#x27;</div>
+Order: no move on &#x27;refund&#x27; from &#x27;Delivered&#x27;
+Return: &#x27;Asked&#x27; moves on &#x27;accept&#x27; to &#x27;Acepted&#x27; - no such state</div>
             </div>
       <p class="source">The program <code>examples/13_projects/rules/main.fusion</code> - built and run by the test suite.</p>
       <div class="pager"><a class="button" href="notation-variations.html">&#8249; Fusion Notation Variations</a><span></span></div>

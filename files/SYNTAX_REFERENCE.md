@@ -2659,6 +2659,50 @@ name that is the object's and also a variable, parameter or function outside the
 both - write `report.title(...)` or rename the other. A function with no parameters, written alone as the value of a
 variable with a block, is called (`page { }`). `call(...) { }` builds the object of a class that call returns - a
 struct is a value, so it is an error there. Lambdas inside the block keep their names as written.
+A builder method that keeps a child returns it from where it keeps it - `parts.add(s)` then
+`return parts[parts.length() - 1]` - since `s` has moved into the List (D.345).
+
+#### Builders that check themselves: `implements Built`
+
+<!-- example: syntax_builder_check | task: 72.10 | folder: 08_classes -->
+```fusion
+class Journal implements Built
+    public int debits = 0
+    public int credits = 0
+    public void function debit(int n)
+        debits = debits + n
+    public void function credit(int n)
+        credits = credits + n
+    public Error function validate()                 // Built's one method - run as each builder block ends
+        if debits != credits
+            return Error("the journal does not balance: {debits} against {credits}")
+
+void function main()
+    Journal day = Journal() {
+        debit(100)
+        credit(100)
+    }                                                // checked here - it balances
+    print("day: {day.debits}")
+    try
+        Journal wrong = Journal() {
+            debit(250)
+        }                                            // checked here - thrown
+        print("not reached")
+    catch Error e
+        print("{e}")
+    try
+        with day {                                   // a with block is checked as it ends too
+            credit(5)
+        }
+    catch Error e
+        print("{e}")
+```
+A class that implements the built-in interface `Built` gives `Error function validate()` (D.342). Every builder
+block that builds it - a declaration's set-up block, a nested `call(...) { }` block (the inner one first), a `with`
+block - ends with `validate()`; an Error it gives is thrown there (D.343, D.344), so `try` / `catch` handles it and,
+uncaught, the program stops with its text. A class that does not implement Built is never checked, even with a
+`validate` of its own. Checking written values while compiling comes later (72.10f), and so does the Error into a
+second variable instead of a throw (with 72.8i).
 
 #### readonly parameters: read, never changed
 

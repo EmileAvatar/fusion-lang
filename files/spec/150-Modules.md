@@ -284,13 +284,34 @@ void function main()
 | 1 | `fire("open")` - the state has the move | the new state; `history` grows |
 | 2 | `fire("lock")` - no move from here | an Error, the state stays (D.339) |
 | 3 | a move `when hasKey` - the guard false | as 2 |
-| 4 | `go "Opne"` - no such state | an Error at the first fire |
-| 5 | a start naming no state; a state named twice | an Error at the first fire |
+| 4 | `go "Opne"` - no such state | an Error thrown as the machine's block ends (72.10) |
+| 5 | a start naming no state; a state named twice | as 4 |
 | 6 | a table: two rows match | the first wins (D.340) |
 | 7 | a table: no row matches | `otherwise`'s value |
-| 8 | a table without `otherwise` | `decide` throws an Error |
+| 8 | a table without `otherwise` | thrown as its block ends; one made without a block - at `decide` |
 | 9 | `decide(x)` - x null, the test reads `c.name` / `c?.name ?? ""` | a NullError a catch handles / runs on |
 | 10 | the notations without `import dsl Fusion.StateMachine` | ordinary Fusion's error |
 | 11 | `import dsl Fusion.Machines` | an error listing Fusion's modules |
+
+#### A builder that checks itself - `implements Built` (72.10, D.342-D.345)
+
+- `interface Built { Error function validate() }` is built in - added to a program that implements it; a class
+  implements it itself, through its parent class, or through an interface that builds on it
+- Every builder block that builds such an object ends with `Error e = obj.validate(); if e { throw e }` - nothing
+  else changes; a class without Built is never checked (tests/test_builder_check.py)
+
+| # | The block | The class | `validate()` gives | Result |
+|---|---|---|---|---|
+| 1 | a declaration's set-up block | implements Built | nothing | runs on |
+| 2 | a declaration's set-up block, in try | implements Built | an Error | the catch gets it |
+| 3 | a declaration's set-up block, no try | implements Built | an Error | the program stops with its text |
+| 4 | nested `section("B") { }` | both implement Built | an Error from the inner one | the inner checked first, thrown at its end |
+| 5 | `with obj { }` | implements Built | an Error | thrown as the with block ends |
+| 6 | any | has `validate`, not Built | - | never called |
+| 7 | any | inherits a class that implements Built | an Error | as 2 |
+| 8 | any | implements an interface built on Built | an Error | as 2 |
+| 9 | - | implements Built, no `validate` | - | compile error (the interface's) |
+| 10 | - | `bool function validate()` | - | compile error (the interface's) |
+| 11 | `validate` reads `owner.name` - owner null / `owner?.name ?? ""` | implements Built | - | a NullError a catch handles / runs on (Rule 4b) |
 
 [< 140 Collections](140-Collections.md) | [Index](index.md) | [160 GameExample >](160-GameExample.md) <!-- nav -->

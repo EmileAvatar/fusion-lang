@@ -338,10 +338,12 @@ def marked_but_cannot_fail(program: ProgramNode) -> List[SemanticError]:
         return any(might_fail(getattr(node, f.name)) for f in dataclass_fields(node)
                    if f.name not in _SKIP_FIELDS)
 
+    interfaces = {d.name for d in program.declarations if getattr(d, 'is_interface', False)}
     return [SemanticError(f"'{d.name}' is marked as able to fail (', Error'), but nothing in it "
                           f"can give an error", d.location)
             for d in program.declarations
-            if isinstance(d, FunctionDecl) and d.returns_error and not might_fail(d.body)]
+            if isinstance(d, FunctionDecl) and d.returns_error and not might_fail(d.body)
+            and d.name.rsplit('.', 1)[0] not in interfaces]     # an interface's signature has no body (72.10)
 
 
 class ErrorRulesMixin:

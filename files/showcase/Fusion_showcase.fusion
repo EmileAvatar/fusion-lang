@@ -1212,6 +1212,10 @@ void function units() {
 // [built] Builder blocks (72.2, D.329): in a set-up block or with obj { }, the object's own names without its name
 //   Page report = page { title("Sales"); section("North") { para("Up 10%") } }
 //   with report { width = 80 }
+// [built] A builder that checks itself (72.10, D.342-D.344): implements Built - validate() run as each block ends
+//   class Journal implements Built { public Error function validate() { ... } }
+//   Journal j = Journal() { debit(100) }        // thrown here - the journal does not balance
+// [designed] The same check while compiling, when the values are written (72.10f, comptime level 3)
 
 // [built] Notations and import dsl (72.3, D.332, D.334): a module declares short forms, a file importing it with
 //         `import dsl` uses them - only that file (examples/13_projects/pricing/); `sugar` the quick word, the same

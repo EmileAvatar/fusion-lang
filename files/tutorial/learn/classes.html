@@ -168,6 +168,7 @@
         <a href="classes-an-object-as-text.html">An object as text</a>
         <a href="classes-set-up-blocks.html">Set-up blocks</a>
         <a href="classes-builder-blocks.html">Builder blocks</a>
+        <a href="classes-builders-that-check-themselves.html">Builders that check themselves</a>
       </details>
       <a href="interfaces.html">Fusion Interfaces</a>
       <a href="inheritance.html">Fusion Inheritance</a>
@@ -373,6 +374,7 @@
         <a href="examples/classes/classes_demo.html">classes demo</a>
         <a href="examples/classes/syntax_annotations.html">Annotations: @deprecated and @todo</a>
         <a href="examples/classes/syntax_builder_blocks.html">Builder blocks: the object&#x27;s own names without its name</a>
+        <a href="examples/classes/syntax_builder_check.html">Builders that check themselves: implements Built</a>
         <a href="examples/classes/syntax_class_consts.html">A constant in a class: one value, static by itself</a>
         <a href="examples/classes/syntax_classes.html">Classes: objects shared by reference</a>
         <a href="examples/classes/syntax_copy.html">copy(x) and copyDeep(x)</a>
@@ -445,7 +447,7 @@
       <h1>Fusion Classes</h1>
       <div class="pager"><a class="button" href="structs-a-struct-as-text.html">&#8249; A struct as text</a><a class="button next" href="classes-methods.html">Methods &#8250;</a></div>
       <p class="lead">Classes: objects shared by reference</p><p>In a class, fields are private and functions and constructors public unless written otherwise (<code>mine.trips</code> outside Car is an error); at module level, structs, classes and enums are public, functions and module variables private (files/Classes.md section 1). An object is freed when the last place holding it lets go (files/Object_Lifetime.md). <code>.</code> on null is a NullError that <code>catch</code> handles. Two objects that hold each other (<code>a.friend = b</code> and <code>b.friend = a</code>) are never freed: a class that can hold itself gets a warning, and setting one of the fields to null breaks the circle (Weak references come with Task 38).</p>
-      <ul class="lesson-list"><li><a href="classes-methods.html">Methods</a></li><li><a href="classes-statics.html">Statics</a></li><li><a href="classes-getters.html">Getters</a></li><li><a href="classes-constants-in-a-class.html">Constants in a class</a></li><li><a href="classes-default.html">Default</a></li><li><a href="classes-copy-and-copydeep.html">copy and copyDeep</a></li><li><a href="classes-copies-of-objects.html">Copies of objects</a></li><li><a href="classes-an-object-as-text.html">An object as text</a></li><li><a href="classes-set-up-blocks.html">Set-up blocks</a></li><li><a href="classes-builder-blocks.html">Builder blocks</a></li></ul>
+      <ul class="lesson-list"><li><a href="classes-methods.html">Methods</a></li><li><a href="classes-statics.html">Statics</a></li><li><a href="classes-getters.html">Getters</a></li><li><a href="classes-constants-in-a-class.html">Constants in a class</a></li><li><a href="classes-default.html">Default</a></li><li><a href="classes-copy-and-copydeep.html">copy and copyDeep</a></li><li><a href="classes-copies-of-objects.html">Copies of objects</a></li><li><a href="classes-an-object-as-text.html">An object as text</a></li><li><a href="classes-set-up-blocks.html">Set-up blocks</a></li><li><a href="classes-builder-blocks.html">Builder blocks</a></li><li><a href="classes-builders-that-check-themselves.html">Builders that check themselves</a></li></ul>
       <div class="example">
         <div class="example-title">Example</div>
 <pre class="fusion"><code><span class="kw">class</span> <span class="type">Engine</span>

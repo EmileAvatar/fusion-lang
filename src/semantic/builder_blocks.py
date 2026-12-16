@@ -31,6 +31,69 @@ def _base(name: str) -> str:
     return name.split('<')[0].strip()
 
 
+BUILT = 'Built'
+_BUILT_SOURCE = """\
+/** A class that checks itself when a builder block ends (72.10, D.342): validate() gives an Error when it is wrong */
+public interface Built
+    Error function validate()
+"""
+_CHECK_SOURCE = """\
+void function fusionBuiltCheck()
+    Error fusionCheckError = fusionBuiltObject.validate()
+    if fusionCheckError
+        throw fusionCheckError
+"""
+
+
+def _uses_built(program) -> bool:
+    return any(isinstance(d, StructDecl) and BUILT in (d.interfaces or []) for d in program.declarations)
+
+
+def add_built_interface(program) -> None:
+    """`interface Built { Error function validate() }` (72.10, D.342) - added to a program that implements it; a
+    program's own Built stays its own."""
+    if any(isinstance(d, StructDecl) and d.name == BUILT for d in program.declarations) or not _uses_built(program):
+        return
+    from src.lexer.lexer import Lexer
+    from src.parser.parser import Parser
+    for decl in Parser(Lexer(_BUILT_SOURCE, 'Built').tokenize()).parse_program().declarations:
+        decl.added_by_compiler = True
+        decl.from_stdlib = True
+        program.declarations.insert(0, decl)
+
+
+def check_statements(make_object, where) -> list:
+    """`Error e = obj.validate(); if e { throw e }` - the end of a builder block whose class implements Built
+    (72.10, D.343): a check that fails is thrown, so try / catch handles it."""
+    from src.lexer.lexer import Lexer
+    from src.parser.parser import Parser
+    function = Parser(Lexer(_CHECK_SOURCE, 'Built').tokenize()).parse_program().declarations[0]
+    _count[0] += 1
+    error_name = f"__builtCheck{_count[0]}"
+
+    def rename(node):
+        if isinstance(node, list):
+            return [rename(item) for item in node]
+        if not is_dataclass(node) or isinstance(node, type) or _frozen(node):
+            return node
+        if isinstance(node, IdentifierExpr) and node.name == 'fusionBuiltObject':
+            return make_object(where)
+        if isinstance(node, IdentifierExpr) and node.name == 'fusionCheckError':
+            node.name = error_name
+        if isinstance(node, VarDeclStmt) and node.name == 'fusionCheckError':
+            node.name = error_name
+        if hasattr(node, 'location') and not isinstance(node, type):
+            try:
+                node.location = where
+            except Exception:
+                pass
+        for f in dataclass_fields(node):
+            if f.name not in _SKIP:
+                _set(node, f.name, rename(getattr(node, f.name)))
+        return node
+    return rename(function.body.statements)
+
+
 def _frozen(node) -> bool:
     return node.__dataclass_params__.frozen
 
@@ -47,6 +110,28 @@ class Builders:
         self.functions = {d.name: d for d in program.declarations
                           if isinstance(d, FunctionDecl) and '.' not in d.name}
         self.module_vars = {d.name for d in program.declarations if isinstance(d, VarDeclStmt)}
+        self.interfaces: Dict[str, StructDecl] = {d.name: d for d in program.declarations
+                                                  if isinstance(d, StructDecl) and d.is_interface}
+
+    def checks_itself(self, type_name: str) -> bool:
+        """Whether a class implements Built - itself, through a parent, or through an interface that builds on it
+        (72.10, D.342)."""
+        seen, todo = set(), [type_name]
+        while todo:
+            name = todo.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            if name == BUILT:
+                return True
+            d = self.types.get(name) or self.interfaces.get(name)
+            if d is None:
+                continue
+            todo.extend(d.interfaces or [])
+            for parent in (getattr(d, 'class_parent', None), getattr(d, 'parent', None)):
+                if parent:
+                    todo.append(parent)
+        return False
 
     def method(self, type_name: str, name: str) -> Optional[FunctionDecl]:
         """A class's method by its name, its parents' too."""
@@ -142,6 +227,8 @@ def bind(block, make_object, owner: str, type_name: str, builders: Builders, out
                                             callee=statement.expression, arguments=[])
     block.statements = transform(block.statements)
     expand_nested(block, owner, type_name, builders, outside, errors)
+    if builders.checks_itself(type_name):           # the object checks itself as its block ends (72.10, D.342-D.344)
+        block.statements = list(block.statements) + check_statements(make_object, block.location)
 
 
 _count = [0]

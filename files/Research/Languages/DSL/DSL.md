@@ -259,3 +259,8 @@ Levels 2 and 6 work now: `sugar pattern : replacement` in any module, `import ds
   `machine "Door" start "Closed" { state "Closed" { on "open" go "Open" when hasKey } }`, `fire` an Error when no move;
   `import dsl Fusion.Rules` - `table "Shipping" { when func(Order o) : ... give 50m; otherwise give 300m }`, the first
   row wins (DMN "first"); in Fusion's own library (src/stdlib/Fusion/). The example: `examples/13_projects/rules/`
+- A builder checks itself when its block ends (72.10, Q.193-Q.196 - D.342-D.345, 2026-12-16): a class `implements
+  Built` (`Error function validate()`); every builder block that builds it - declaration, nested, `with` - ends with
+  its check, a failure thrown; StateMachine and DecisionTable implement it, so a typo in a machine is caught where it
+  is written. While compiling: later, with comptime level 3 (72.10f). A builder method keeps a child and returns
+  `parts[parts.length() - 1]` (D.345)

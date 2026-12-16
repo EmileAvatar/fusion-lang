@@ -168,6 +168,7 @@
         <a href="classes-an-object-as-text.html">An object as text</a>
         <a href="classes-set-up-blocks.html">Set-up blocks</a>
         <a class="active" href="classes-builder-blocks.html">Builder blocks</a>
+        <a href="classes-builders-that-check-themselves.html">Builders that check themselves</a>
       </details>
       <a href="interfaces.html">Fusion Interfaces</a>
       <a href="inheritance.html">Fusion Inheritance</a>
@@ -373,6 +374,7 @@
         <a href="examples/classes/classes_demo.html">classes demo</a>
         <a href="examples/classes/syntax_annotations.html">Annotations: @deprecated and @todo</a>
         <a href="examples/classes/syntax_builder_blocks.html">Builder blocks: the object&#x27;s own names without its name</a>
+        <a href="examples/classes/syntax_builder_check.html">Builders that check themselves: implements Built</a>
         <a href="examples/classes/syntax_class_consts.html">A constant in a class: one value, static by itself</a>
         <a href="examples/classes/syntax_classes.html">Classes: objects shared by reference</a>
         <a href="examples/classes/syntax_copy.html">copy(x) and copyDeep(x)</a>
@@ -443,8 +445,8 @@
 
     <main class="content">
       <h1>Builder blocks</h1>
-      <div class="pager"><a class="button" href="classes-set-up-blocks.html">&#8249; Set-up blocks</a><a class="button next" href="interfaces.html">Fusion Interfaces &#8250;</a></div>
-      <p class="lead">Builder blocks: the object&#x27;s own names without its name</p><p>Inside a set-up block or a <code>with</code> block, the object&#x27;s own fields and methods are used without its name (D.329). A name that is the object&#x27;s and also a variable, parameter or function outside the block is a compile error naming both - write <code>report.title(...)</code> or rename the other. A function with no parameters, written alone as the value of a variable with a block, is called (<code>page { }</code>). <code>call(...) { }</code> builds the object of a class that call returns - a struct is a value, so it is an error there. Lambdas inside the block keep their names as written.</p>
+      <div class="pager"><a class="button" href="classes-set-up-blocks.html">&#8249; Set-up blocks</a><a class="button next" href="classes-builders-that-check-themselves.html">Builders that check themselves &#8250;</a></div>
+      <p class="lead">Builder blocks: the object&#x27;s own names without its name</p><p>Inside a set-up block or a <code>with</code> block, the object&#x27;s own fields and methods are used without its name (D.329). A name that is the object&#x27;s and also a variable, parameter or function outside the block is a compile error naming both - write <code>report.title(...)</code> or rename the other. A function with no parameters, written alone as the value of a variable with a block, is called (<code>page { }</code>). <code>call(...) { }</code> builds the object of a class that call returns - a struct is a value, so it is an error there. Lambdas inside the block keep their names as written. A builder method that keeps a child returns it from where it keeps it - <code>parts.add(s)</code> then <code>return parts[parts.length() - 1]</code> - since <code>s</code> has moved into the List (D.345).</p>
       <div class="example">
         <div class="example-title">Example</div>
 <pre class="fusion"><code><span class="kw">class</span> <span class="type">Section</span>
@@ -494,7 +496,7 @@ South:
 width 80</div>
             </div>
       <p class="source">The program <code>examples/08_classes/syntax_builder_blocks.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="classes-set-up-blocks.html">&#8249; Set-up blocks</a><a class="button next" href="interfaces.html">Fusion Interfaces &#8250;</a></div>
+      <div class="pager"><a class="button" href="classes-set-up-blocks.html">&#8249; Set-up blocks</a><a class="button next" href="classes-builders-that-check-themselves.html">Builders that check themselves &#8250;</a></div>
     </main>
 
   </div>

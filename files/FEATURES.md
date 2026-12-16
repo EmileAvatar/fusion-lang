@@ -1041,12 +1041,16 @@ then each point is decided and solved completely. One line per section and per l
 		72.8e examples/13_projects/rules/, lesson Fusion State Machines and Decision Tables
 	[ ] 72.8f States and events as enums - `StateMachine<DoorState, DoorEvent>`, a typo a compile error (D.338)
 	[ ] 72.8g Decision tables "unique" and "collect" - a setting on the table, `{ hit = Hit.Unique }` (D.340)
-	[ ] 72.8h A machine or table checked when its block ends, not at its first use - with 72.10
+	[DONE] 72.8h A machine or table checked when its block ends, not at its first use - built with 72.10
 	[ ] 72.8i Methods of a class returning `T, Error` (today only functions) - `decide` could return its Error then
 	[ ] 72.9 A DSL package per domain as examples - so the code speaks the customer's language (DSL.md, R17.6), after
 		72.3: first accounting (a journal that balances), physics (units) and genetics (DNA checked text), engineering after
-	[ ] 72.10 A builder checks itself when its block ends (R17.6): a journal balances, a policy has its required fields -
-		while compiling when the values are written, else a typed error while running
+	[DONE] 72.10 A builder checks itself when its block ends (R17.6, Q.193-Q.196 -> D.342-D.345): a class `implements
+		Built` (`Error function validate()`); every builder block that builds it - declaration, nested, `with` - ends with
+		its check, a failure thrown - tests/test_builder_check.py, the rules example, lesson Fusion Builders That Check
+		Themselves; Fusion.StateMachine and Fusion.Rules implement Built (72.8h)
+	[POSTPONED to 60.7] 72.10f The check while compiling when the values are written - needs comptime level 3 (methods run
+		while compiling, D.239)
 	[ ] 72.11 (was L8.12) Units of measure as enums (D.323, TYP.022): `enum Units` (empty), extended by Distances, Times, Sizes
 		...; `double<m>`, units combined and checked while compiling - a library module first, the checks after self-hosting;
 		the unit written only where a struct / class / interface is designed - code writes `timeout = 2min`, the IDE shows
@@ -1264,7 +1268,7 @@ Each time a task or section is finished, this list is checked for items the curr
 			[a class of its own, later] 45.11b An Excel file, several files, a custom CSV or a binary file for many dimensions (D.151)
 	L7 Control flow
 		[DONE] L6.10 To study with Task 72 (Task 55): decision tables and state machines for business rules - built as 72.8
-			(Fusion.StateMachine, Fusion.Rules); what remains is 72.8f-72.8i
+			(Fusion.StateMachine, Fusion.Rules); what remains is 72.8f, 72.8g, 72.8i
 		[DONE - 61.2] L7.2 `loop`: a `loop { }` with no break / return inside is a compile error (user, 2026-10-24);
 			kept (user, 2026-11-28) - without a sure end [safety] loopLimit is added
 		[ ] L7.4 `if` as a value: `string size = if a > 5 then "big" else "small"`

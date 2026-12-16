@@ -60,39 +60,41 @@ def test_row_3_a_guard(tmp_path):
 
 
 def test_rows_4_5_a_move_to_no_state_and_a_start_naming_none(tmp_path):
+    """Thrown as the machine's block ends (72.10, D.343) - not at its first fire."""
     out = run(tmp_path, {'main.fusion': main(
-        'StateMachine m = machine "M" start "A" {\n'
-        '    state "A" {\n'
-        '        on "go" go "Opne"\n'
+        'try\n'
+        '    StateMachine m = machine "M" start "A" {\n'
+        '        state "A" {\n'
+        '            on "go" go "Opne"\n'
+        '        }\n'
         '    }\n'
-        '}\n'
-        'Error e = m.fire("go")\n'
-        'if e\n'
+        '    print("not reached")\n'
+        'catch Error e\n'
         '    print("{e}")\n'
-        'StateMachine n = machine "N" start "Z" {\n'
-        '    state "A" {\n'
-        '        on "go" go "A"\n'
+        'try\n'
+        '    StateMachine n = machine "N" start "Z" {\n'
+        '        state "A" {\n'
+        '            on "go" go "A"\n'
+        '        }\n'
         '    }\n'
-        '}\n'
-        'Error f = n.fire("go")\n'
-        'if f\n'
-        '    print("{f}")\n'
-        'print(m.current)', MACHINE)})
-    assert out == ["M: 'A' moves on 'go' to 'Opne' - no such state", "N: the start 'Z' names no state", 'A']
+        '    print("not reached")\n'
+        'catch Error f\n'
+        '    print("{f}")', MACHINE)})
+    assert out == ["M: 'A' moves on 'go' to 'Opne' - no such state", "N: the start 'Z' names no state"]
 
 
 def test_a_state_named_twice(tmp_path):
     out = run(tmp_path, {'main.fusion': main(
-        'StateMachine m = machine "M" start "A" {\n'
-        '    state "A" {\n'
-        '        on "go" go "A"\n'
+        'try\n'
+        '    StateMachine m = machine "M" start "A" {\n'
+        '        state "A" {\n'
+        '            on "go" go "A"\n'
+        '        }\n'
+        '        state "A" {\n'
+        '            on "stop" go "A"\n'
+        '        }\n'
         '    }\n'
-        '    state "A" {\n'
-        '        on "stop" go "A"\n'
-        '    }\n'
-        '}\n'
-        'Error e = m.fire("go")\n'
-        'if e\n'
+        'catch Error e\n'
         '    print("{e}")', MACHINE)})
     assert out == ["M: state 'A' is named twice"]
 
@@ -125,19 +127,23 @@ def test_rows_6_7_the_first_matching_row_wins_and_otherwise(tmp_path):
     assert out == ['50 120 300 -1']
 
 
-def test_row_8_a_table_without_otherwise_throws(tmp_path):
+def test_row_8_a_table_without_otherwise_throws_as_its_block_ends(tmp_path):
     out = run(tmp_path, {'main.fusion': main(
-        'DecisionTable<Order, int> t = table "Days" {\n'
-        '    when func(Order o) : o.country == "ZA" give 2\n'
-        '}\n'
-        'bool done = t.complete()\n'
+        'try\n'
+        '    DecisionTable<Order, int> t = table "Days" {\n'
+        '        when func(Order o) : o.country == "ZA" give 2\n'
+        '    }\n'
+        '    print("not reached")\n'
+        'catch Error e\n'
+        '    print("{e}")\n'
+        'DecisionTable<Order, int> u = DecisionTable("Plain")\n'     # made without a block - at its first decide
+        'bool done = u.complete()\n'
         'print("{done}")\n'
         'try\n'
-        '    int d = t.decide(Order(1, "ZA"))\n'
-        '    print("{d}")\n'
-        'catch Error e\n'
-        '    print("{e}")', TABLE)})
-    assert out == ['false', "Days: the table has no 'otherwise' value"]
+        '    int d = u.decide(Order(1, "ZA"))\n'
+        'catch Error f\n'
+        '    print("{f}")', TABLE)})
+    assert out == ["Days: the table has no 'otherwise' value", 'false', "Plain: the table has no 'otherwise' value"]
 
 
 def test_row_9_null_both_ways(tmp_path):

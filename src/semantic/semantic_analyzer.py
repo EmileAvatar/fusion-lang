@@ -255,6 +255,8 @@ class SemanticAnalyzer:
 
         # Structs building on structs (Task 32.8): Employee gets its Person part as a field
         # A generic class building on a generic one (33.3b): its copies made now, before inheritance
+        from .builder_blocks import add_built_interface
+        add_built_interface(ast)                 # interface Built - a builder that checks itself, when used (72.10)
         from .generics import instantiate_early
         self.errors.extend(instantiate_early(ast, self.shared_statics))
         parent_errors, parent_warnings = expand_struct_parents(ast)

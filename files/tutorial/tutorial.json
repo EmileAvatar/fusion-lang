@@ -550,6 +550,10 @@
             {
               "title": "Builder blocks",
               "example": "08_classes/syntax_builder_blocks"
+            },
+            {
+              "title": "Builders that check themselves",
+              "example": "08_classes/syntax_builder_check"
             }
           ]
         },

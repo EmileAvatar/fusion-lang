@@ -1,6 +1,6 @@
 # Fusion Compiler Verification Report
 
-**Date:** Wed Dec 16 08:27:54 2026
+**Date:** Wed Dec 16 13:02:21 2026
 **Total Examples:** 27
 
 ## Summary
@@ -1823,6 +1823,7 @@ stock in
 ship -> Shipped
 deliver -> Delivered
 Order: no move on 'refund' from 'Delivered'
+Return: 'Asked' moves on 'accept' to 'Acepted' - no such state
 ```
 
 **Expected:**
@@ -1836,7 +1837,8 @@ Order: no move on 'ship' from 'Paid'
 stock in
 ship -> Shipped
 deliver -> Delivered
-Order: no move on 'refund' from 'Delivered'```
+Order: no move on 'refund' from 'Delivered'
+Return: 'Asked' moves on 'accept' to 'Acepted' - no such state```
 
 **Generated C Code (first 50 lines):**
 ```c

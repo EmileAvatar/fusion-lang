@@ -140,7 +140,7 @@ Returns: string
 
 `src/stdlib/Fusion/Rules/Rules.fusion`
 
-Fusion.Rules (Task 72.8c, D.340, D.341) - a decision table as a DSL package: import dsl Fusion.Rules DecisionTable<Order, money> shipping = table "Shipping" { when func(Order o) : o.weight < 1 and o.country == "ZA" give 50m when func(Order o) : o.weight < 1 give 120m otherwise give 300m } money cost = shipping.decide(order)          // the first row whose test is true; none - otherwise's value A row's test is a function of the input. The first matching row wins (DMN "first"); "unique" and "collect" come later as a setting on the table (D.340). A table without `otherwise` throws an Error at its first decide - a builder can't check itself when its block ends (72.10).
+Fusion.Rules (Task 72.8c, D.340, D.341) - a decision table as a DSL package: import dsl Fusion.Rules DecisionTable<Order, money> shipping = table "Shipping" { when func(Order o) : o.weight < 1 and o.country == "ZA" give 50m when func(Order o) : o.weight < 1 give 120m otherwise give 300m } money cost = shipping.decide(order)          // the first row whose test is true; none - otherwise's value A row's test is a function of the input. The first matching row wins (DMN "first"); "unique" and "collect" come later as a setting on the table (D.340). A table without `otherwise` is thrown as its block ends - DecisionTable implements Built (72.10, D.342); one made without a block throws at its first decide.
 
 ### class DecisionTable
 
@@ -172,6 +172,12 @@ Whether the table has its `otherwise` value
 
 Returns: bool
 
+#### Error function validate()
+
+The table checked as its block ends (72.10): its `otherwise` value given
+
+Returns: Error
+
 #### int function rowFor(I input)
 
 The row that decides the input: the first whose test is true (from 0), or -1 - otherwise's
@@ -199,7 +205,7 @@ Parameters:
 
 `src/stdlib/Fusion/StateMachine/StateMachine.fusion`
 
-Fusion.StateMachine (Task 72.8b, D.338, D.339, D.341) - a state machine as a DSL package: import dsl Fusion.StateMachine StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" on "lock" go "Locked" when hasKey      // a guard: a function of no parameters giving bool } } Error err = door.fire("open")                  // an Error when the state has no move for it - the state stays States and events are strings for now (D.338); a mistake in the machine (a move to no state, a state named twice, a start naming no state) is an Error at the first fire - a builder can't check itself when its block ends (72.10).
+Fusion.StateMachine (Task 72.8b, D.338, D.339, D.341) - a state machine as a DSL package: import dsl Fusion.StateMachine StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" on "lock" go "Locked" when hasKey      // a guard: a function of no parameters giving bool } } Error err = door.fire("open")                  // an Error when the state has no move for it - the state stays States and events are strings for now (D.338); a mistake in the machine (a move to no state, a state named twice, a start naming no state) is thrown as its block ends - StateMachine implements Built (72.10, D.342); a machine made without a block is checked at its first fire.
 
 ### class Move
 

@@ -1,6 +1,6 @@
 // Business rules with Fusion's own DSL packages (Task 72.8, D.338-D.341): an order's life is a state machine,
 // its shipping cost a decision table - both from Fusion's library; the shop's own module Orders holds what they
-// decide on
+// decide on. Both check themselves as their block ends (72.10, D.342): a mistake is thrown there, not at first use
 import dsl Fusion.StateMachine
 import dsl Fusion.Rules
 import Orders
@@ -44,3 +44,11 @@ void function main()
                 print("{err}")
             else
                 print("{event} -> {life.current}")
+    try
+        StateMachine returns = machine "Return" start "Asked" {
+            state "Asked" {
+                on "accept" go "Acepted"                    // a typo - no such state
+            }
+        }
+    catch Error e
+        print("{e}")
