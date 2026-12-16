@@ -1020,6 +1020,38 @@ class PrimitiveType(TypeNode):
 
 
 @dataclass
+class UnitType(TypeNode):
+    """A number with a unit of measure (72.11, D.348, D.355): `double<Units.Distance>` - any unit of the kind;
+    `double<Units.Distance<m>>` - the unit part of the type. Lowered to plain Fusion by src/semantic/units.py
+    before names are resolved.
+
+    Attributes:
+        base: the number's type - int or double
+        kind: the kind's name without `Units.` (`Distance`)
+        unit: the fixed unit (`m`), or None - any unit of the kind
+    """
+    base: TypeNode
+    kind: str
+    unit: Optional[str] = None
+
+
+@dataclass
+class UnitLiteralExpr(ASTNode):
+    """A number with its unit (72.11, D.349): `12.5<m>`, `5<Mass.g>` - the kind written only where a name is in
+    two kinds (D.353). Lowered by src/semantic/units.py.
+
+    Attributes:
+        value: the number - a LiteralExpr
+        unit: the unit's name (`m`)
+        kind: the kind written before it, or None
+    """
+    value: ASTNode
+    unit: str
+    kind: Optional[str] = None
+    inferred_type: Optional['TypeNode'] = None
+
+
+@dataclass
 class FunctionType(TypeNode):
     """Function type (for lambdas and function pointers): (int, int) -> int
 

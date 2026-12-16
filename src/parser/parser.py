@@ -741,11 +741,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                     and unit.location.column == token.location.column + len(token.value):
                 self.advance()                     # 8KB, 64MB, 4GB - a size in bytes (71.1b, D.286)
                 value *= SIZE_UNITS[unit.value]
-            return LiteralExpr(
-                location=token.location,
-                value=value,
-                type_hint="int"
-            )
+            return self._with_unit(LiteralExpr(location=token.location, value=value, type_hint="int"), token)
 
         # Float literal
         if self.match(TokenType.FLOAT_LIT):
@@ -767,7 +763,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             literal = LiteralExpr(location=token.location, value=value, type_hint=hint)
             literal.written = token.value.replace('_', '')   # its digits as written - a decimal keeps them (47.8)
             literal.suffix = suffix if suffix in ('m', 'dec') else None     # 19.99m, 0.155dec (47.9d)
-            return literal
+            return self._with_unit(literal, token)
 
         # String literal (with interpolation check)
         if self.match(TokenType.STRING_LIT):
@@ -1089,6 +1085,9 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 location=token.location,
                 name=token.value
             )
+            if self.check(TokenType.LESS) and self.peek(1).type == TokenType.IDENTIFIER \
+                    and self.peek(1).value == 'Units':
+                return self._unit_type(base_type)          # double<Units.Distance> (72.11)
         elif self.match(TokenType.IDENTIFIER):
             token = self.previous()
             name = token.value
@@ -1130,6 +1129,44 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             self.peek(),
             f"Expected type name, got '{self.peek().value}'"
         )
+
+    def _with_unit(self, literal, token):
+        """`12.5<m>`, `5<Mass.g>` (72.11, D.349): a number then `<unit>` with no space - a value with its unit;
+        anything else after the number is left alone (`a<b` stays a comparison)."""
+        less = self.peek()
+        if less.type != TokenType.LESS or less.location.line != token.location.line \
+                or less.location.column != token.location.column + len(token.value):
+            return literal
+        names, i = [], 1
+        while self.peek(i).type == TokenType.IDENTIFIER:
+            names.append(self.peek(i).value)
+            if self.peek(i + 1).type != TokenType.DOT:
+                break
+            i += 2
+        if not names or len(names) > 3 or self.peek(i + 1).type != TokenType.GREATER \
+                or self.peek(i + 1).location.line != token.location.line:
+            return literal
+        for _ in range(i + 2):                      # '<', the names and dots, '>'
+            self.advance()
+        if names[0] == 'Units':
+            names = names[1:]
+        if len(names) not in (1, 2):
+            raise ParserError(less, "A unit is written <m> or <Kind.unit> - <Distance.m> (D.353)")
+        return UnitLiteralExpr(location=token.location, value=literal, unit=names[-1],
+                               kind=names[0] if len(names) == 2 else None)
+
+    def _unit_type(self, base_type):
+        """`double<Units.Distance>`, `double<Units.Distance<m>>` (72.11, D.348, D.355)."""
+        self.consume(TokenType.LESS, "Expected '<'")
+        self.advance()                                                    # Units
+        self.consume(TokenType.DOT, "Expected '.' after Units - Units.Distance")
+        kind = self.consume(TokenType.IDENTIFIER, "Expected a kind of unit after 'Units.' - Units.Distance").value
+        unit = None
+        if self.match(TokenType.LESS):
+            unit = self.consume(TokenType.IDENTIFIER, f"Expected a unit of {kind} - Units.{kind}<m>").value
+            self.consume(TokenType.GREATER, f"Expected '>' after the unit - Units.{kind}<{unit}>")
+        self.consume(TokenType.GREATER, f"Expected '>' after Units.{kind}")
+        return UnitType(location=base_type.location, base=base_type, kind=kind, unit=unit)
 
     def parse_function_type(self) -> FunctionType:
         """Parse a function type: (int, int) : int, or the alternative (int, int) -> int
@@ -4389,6 +4426,9 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         if self.check(TokenType.IDENTIFIER) and self.peek().value == 'extends':
             self.advance()                       # enum MyEncoding extends Encoding (71.3, D.296)
             parent = self.consume(TokenType.IDENTIFIER, f"Expected the enum '{name}' extends after 'extends'").value
+            while self.check(TokenType.DOT) and self.peek(1).type == TokenType.IDENTIFIER:
+                self.advance()                   # Units.Distance - a kind of unit (72.11, D.356), a module's enum
+                parent += '.' + self.advance().value
 
         if self.match(TokenType.COLON):
             closing = TokenType.NEWLINE          # one line: enum Color: Red Green Blue

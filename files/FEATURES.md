@@ -1043,21 +1043,31 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 72.8g Decision tables "unique" and "collect" - a setting on the table, `{ hit = Hit.Unique }` (D.340)
 	[DONE] 72.8h A machine or table checked when its block ends, not at its first use - built with 72.10
 	[ ] 72.8i Methods of a class returning `T, Error` (today only functions) - `decide` could return its Error then
-	[ ] 72.9 A DSL package per domain as examples - so the code speaks the customer's language (DSL.md, R17.6), after
-		72.3: first accounting (a journal that balances), physics (units) and genetics (DNA checked text), engineering after
+	[POSTPONED to after 1.0] 72.9 Domain DSL packages (accounting, physics, genetics, engineering ...) - written by
+		subject-matter experts on Fusion's DSL structure, after the 1.0 release; Fusion builds only the structure now
+		(D.346, the user 2026-12-16) - the accounting / physics / genetics in the documents are toy examples of use
 	[DONE] 72.10 A builder checks itself when its block ends (R17.6, Q.193-Q.196 -> D.342-D.345): a class `implements
 		Built` (`Error function validate()`); every builder block that builds it - declaration, nested, `with` - ends with
 		its check, a failure thrown - tests/test_builder_check.py, the rules example, lesson Fusion Builders That Check
 		Themselves; Fusion.StateMachine and Fusion.Rules implement Built (72.8h)
 	[POSTPONED to 60.7] 72.10f The check while compiling when the values are written - needs comptime level 3 (methods run
 		while compiling, D.239)
-	[ ] 72.11 (was L8.12) Units of measure as enums (D.323, TYP.022): `enum Units` (empty), extended by Distances, Times, Sizes
-		...; `double<m>`, units combined and checked while compiling - a library module first, the checks after self-hosting;
-		the unit written only where a struct / class / interface is designed - code writes `timeout = 2min`, the IDE shows
-		its unit, another kind (`2m` - metres) a compile error (the user, 2026-12-13); from R17.6: absolute against
-		difference units (temperatures), one dimension with different meanings kept apart, a measured value's uncertainty
-		Units written in `<>` (D.333, the user 2026-12-13): `100.0<m>`, `12000.00<ZAR>`; a variable declared with its kind
-		of unit is a struct of its value and its unit - only where a domain needs it, a plain int stays an int; written after the type - `int<Units.Distance> length` (Q.184 A)
+	[DONE] 72.11 (was L8.12) Units of measure - the scaffolding (D.346-D.356, the user 2026-12-16): a toy kind
+		`Units.Distance` built in; `double<Units.Distance>` (any unit, kept as written) and `double<Units.Distance<m>>`
+		(the unit in the type); `12.5<m>`; + - and comparisons within a kind, .value / .unit / .to(km); another kind an
+		error; `[units] convert` "error" / "auto"; `enum X extends Units.Distance` / `extends Units`; an int never cut -
+		src/semantic/units.py, tests/test_units.py, examples/13_projects/units/, lesson Fusion Units. Why: the Mars
+		Climate Orbiter and the Gimli Glider (files/Research/Units/Why_explicit_units.md)
+	[ ] 72.11g Combined units - `d / t` a speed, `m * m` an area: dimensions worked out while compiling (D.347; the
+		brief, files/Research/Units/ section 8)
+	[ ] 72.11h Units that are not a plain factor - temperatures (an offset; absolute against difference), months and
+		years (no fixed length), logarithmic units (dB, Np, pH) - the brief section 7
+	[ ] 72.11i One dimension with different meanings kept apart (metres of cable, metres of height), a measured
+		value's uncertainty (R17.6)
+	[ ] 72.11j The bare suffix `2min` read by the variable's kind (D.349 - with the IDE); the IDE showing a unit's
+		symbol over its ASCII name (`um` as the micro sign - D.352); `{d:km}` in interpolation
+	[POSTPONED to after 1.0] 72.11k The real catalogue of kinds and units - written with subject-matter experts
+		(D.346; ChatGPT's list and brief in files/Research/Units/)
 	[ ] 72.12 Validated domain types (R17.6 section 6.4): a type checks its own value when made - a code, an identifier,
 		a formula - while compiling when written (72.4), else an error while running; valid in form, not proved true
 	[ ] 72.13 A DSL package and its rule sets carry a version, pinned by the build (R17.6 section 6.6; with 39.7, D.319) -

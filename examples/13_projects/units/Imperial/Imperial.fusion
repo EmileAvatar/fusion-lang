@@ -1,0 +1,5 @@
+// A toy set of extra Distance units (Task 72.11, D.356) - imported only where needed (D.351). Not a real library:
+// the real catalogue comes after 1.0, with subject-matter experts (D.346).
+public enum Imperial extends Units.Distance
+    ft(0.3048)
+    mi(1609.344)

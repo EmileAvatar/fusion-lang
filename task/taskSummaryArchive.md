@@ -9012,3 +9012,39 @@ Decided: Q.189 C, Q.190 A, Q.191 C, Q.192 A (D.338-D.341).
 - **72.10g** Q.196's convention written in SYNTAX_REFERENCE / DSL.md
 - **72.T** The rules example shows a machine broken at its block's end, caught; SYNTAX_REFERENCE section, spec 150,
   Decisions (D.342...), FeatureTree, showcase, lesson "Fusion Builders That Check Themselves"
+
+---
+
+## 72.11 Units of measure - the scaffolding, a toy Distance (plan - done 2026-12-16; D.347-D.356)
+
+**Settings:** `[units] convert` - "error" (default, Q.207 A) / "auto": a value in another unit of the same kind,
+going into a fixed unit (`double<Units.Distance<m>>`) - an error or converted. Into files/fusionSettings.xml once built.
+
+Scaffolding only (D.346, the user 2026-12-16): the structure future science / engineering libraries use, so a value's
+unit is explicit and nobody guesses - the Mars Climate Orbiter and the Gimli Glider
+(files/Research/Units/Why_explicit_units.md - the note goes into the toy's code, its lesson and SYNTAX_REFERENCE);
+a toy `Units.Distance` shows it. ChatGPT's brief and list
+(files/Research/Units/) are input for those future libraries - not built now.
+
+- **72.11a** The toy kind, built in: namespace `Units`, `enum Distance(double factor)` - mm, cm, m, km, um
+  (Q.206 A, Q.204 C) in `src/stdlib/Fusion/Units/`; added when used (Q.203)
+- **72.11b** Two ways to declare (Q.207): `double<Units.Distance> a` - any Distance unit, the value keeps the unit
+  written (a value and its unit, D.333, D.350); `double<Units.Distance<m>> b` - the unit part of the type (only a
+  double inside); int too; locals, fields, parameters, returns
+- **72.11c** Values: `12.5<m>`, `3<km>` - a number then `<unit>`, no space (D.349); the unit looked up in the kind of
+  what it goes into (Q.205 A); unknown, or another kind - a compile error; with no kind to go by and the name in two
+  kinds - an error (`5<Mass.g>`)
+- **72.11d** Using them: `+` `-` and comparisons of one kind - the right converted to the left's unit (D.350; an int
+  losing a part an Error); `* number`, `/ number`; `.value`, `.unit`, `.to(km)`; printed `12.5 m`; into a fixed unit
+  from another unit - `[units] convert` (Q.207)
+- **72.11e** A library adds units (Q.208 A): `enum Imperial extends Units.Distance` - ft, mi - in a toy module
+  imported only where needed (Q.203); a name already in another kind - a warning (Q.205 C, discouraged)
+- **72.11f** Tests `tests/test_units.py` - a truth table (Rule 4c): declared form (kind / fixed unit) x value (same
+  unit / other unit of the kind / other kind / unknown) x setting (error / auto) x int / double; a second toy kind
+  for the name-in-two-kinds rows; null both ways (a field of a class that may be null)
+- **72.11g** Later, FEATURES lines: the real catalogue (the brief - after 1.0, with experts), combined units
+  (`d / t`), temperatures (an offset), logarithmic units, symbols in the IDE (`um` shown as the micro sign), the bare
+  suffix (`2min`)
+- **72.T** Lesson "Fusion Units" under Fusion DSLs; an example project `examples/13_projects/units/` (the toy
+  Distance and the toy Imperial import); SYNTAX_REFERENCE, spec (types), fusion.ebnf, Decisions (TYP.022, D.351...),
+  FeatureTree, showcase, settings docs

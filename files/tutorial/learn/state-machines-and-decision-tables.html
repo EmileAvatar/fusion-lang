@@ -238,6 +238,10 @@
       <a href="dsls.html">Fusion DSLs</a>
       <a href="notation-variations.html">Fusion Notation Variations</a>
       <a class="active" href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a>
+      <details>
+        <summary><a href="units.html">Fusion Units</a></summary>
+        <a href="units-units-in-one-file.html">Units in one file</a>
+      </details>
       <div class="sidebar-group">Fusion Examples</div>
       <details>
         <summary><a href="examples-basics.html">Basics</a></summary>
@@ -276,6 +280,7 @@
         <a href="examples/basics/syntax_number_notations.html">Writing numbers: exponents, suffixes, hex past 32 bits</a>
         <a href="examples/basics/syntax_overflow.html">Whole numbers: overflow and wrapping</a>
         <a href="examples/basics/syntax_ranges.html">Ranges: 1...10 in a loop and in a match</a>
+        <a href="examples/basics/syntax_units.html">Units of measure: double&lt;Units.Distance&gt;, 12.5&lt;m&gt;</a>
         <a href="examples/basics/syntax_variables_and_control_flow.html">Variables, constants, control flow</a>
         <a href="examples/basics/syntax_wide_numbers.html">Wide whole numbers: int128 and int256</a>
       </details>
@@ -439,13 +444,14 @@
         <a href="examples/projects/shapes.html">shapes (a project)</a>
         <a href="examples/projects/shop.html">shop (a project)</a>
         <a href="examples/projects/suppliers.html">suppliers (a project)</a>
+        <a href="examples/projects/units.html">units (a project)</a>
         <a href="examples/projects/wordcount.html">wordcount (a project)</a>
       </details>
     </aside>
 
     <main class="content">
       <h1>Fusion State Machines and Decision Tables</h1>
-      <div class="pager"><a class="button" href="notation-variations.html">&#8249; Fusion Notation Variations</a><span></span></div>
+      <div class="pager"><a class="button" href="notation-variations.html">&#8249; Fusion Notation Variations</a><a class="button next" href="units.html">Fusion Units &#8250;</a></div>
       <p>Fusion ships two DSL packages of its own for business rules. import dsl Fusion.StateMachine lets a machine read like a drawing of one: machine &quot;Order&quot; start &quot;New&quot; { state &quot;New&quot; { on &quot;pay&quot; go &quot;Paid&quot; } }. fire(&quot;pay&quot;) takes the move; an event the current state has no move for returns an Error and the state stays - never a silent nothing. A move may have a guard, when inStock - a function giving bool - and current and history say where the machine is and has been. import dsl Fusion.Rules gives decision tables: table &quot;Shipping&quot; { when func(Order o) : o.weight &lt; 1 give 120m ... otherwise give 300m }. decide(order) goes down the rows and the first whose test is true gives the value; none - otherwise&#x27;s. A table must have otherwise. States and events are text for now; enums, checked by the compiler, come later.</p>
       <div class="example">
         <div class="example-title">Example</div>
@@ -516,7 +522,7 @@ Order: no move on &#x27;refund&#x27; from &#x27;Delivered&#x27;
 Return: &#x27;Asked&#x27; moves on &#x27;accept&#x27; to &#x27;Acepted&#x27; - no such state</div>
             </div>
       <p class="source">The program <code>examples/13_projects/rules/main.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="notation-variations.html">&#8249; Fusion Notation Variations</a><span></span></div>
+      <div class="pager"><a class="button" href="notation-variations.html">&#8249; Fusion Notation Variations</a><a class="button next" href="units.html">Fusion Units &#8250;</a></div>
     </main>
 
   </div>

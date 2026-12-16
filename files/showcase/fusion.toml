@@ -61,7 +61,10 @@ sizeUnit = "characters"
 # [built] A string is never null (D.138): s = null is an error - true: s becomes "" (Task 52.12)
 nullBecomesEmpty = false
 # [built] string b = a: "copy" (default) | "move" - owned as a List is, b = a hands it over, byVal a copies; needs
-# [memory] ownership = "strict" (D.244, Task 70.2)
+# [units]                    # [built] units of measure (72.11, D.355)
+convert = "error"          # [built] another unit of a kind into a fixed unit: "error" (convert by hand, .to(m)) / "auto"
+
+[memory] ownership = "strict" (D.244, Task 70.2)
 assignment = "copy"
 # [rejected] A "mutable" switch - a string variable can always be changed in place (s[i] = c,
 # Task 29.1); a const string is fixed (29.2)

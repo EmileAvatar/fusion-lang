@@ -1,0 +1,42 @@
+// Units of measure - the scaffolding with a toy kind, Units.Distance (Task 72.11, D.347-D.356).
+// Why the unit is explicit: NASA's Mars Climate Orbiter (1999) was lost when one program gave pound-force seconds
+// and the other read newton-seconds; Air Canada 143, the Gimli Glider (1983), ran out of fuel when litres, pounds
+// and kilograms were mixed up (files/Research/Units/Why_explicit_units.md). So a value's unit is part of its type,
+// and another unit is converted only when the code says so - .to(m) - or the project's settings do.
+import Imperial                                     // ft and mi - a toy set of extra Distance units
+
+class Route
+    public string name = ""
+    public double<Units.Distance> length = 0.0<m>   // any Distance unit - kept as written
+
+double<Units.Distance<km>> function total(List<Route> routes)
+    double<Units.Distance<km>> sum = 0.0<km>
+    for r in routes
+        sum = sum + r.length                        // each converted to km - the left's unit
+    return sum
+
+void function main()
+    Route walk = Route()
+    walk.name = "walk"
+    walk.length = 850.0<m>
+    Route drive = Route()
+    drive.name = "drive"
+    drive.length = 12.4<km>
+    Route run = Route()
+    run.name = "run"
+    run.length = 3.0<mi>
+    List<Route> routes = [walk, drive, run]       // the List owns them now - routes[1] is the drive
+    for r in routes
+        print("{r.name}: {r.length}")
+    double<Units.Distance<km>> all = total(routes)
+    print("total: {all}")
+
+    double<Units.Distance<m>> track = 400.0<m>      // the unit part of the type - always metres
+    track = routes[1].length.to(m)                  // converted by hand; `track = routes[1].length` won't compile
+    print("track: {track}")
+    if routes[2].length > routes[1].length
+        print("the run is longer")
+    else
+        print("the drive is longer")
+    int<Units.Distance<mm>> bolt = 4<cm>.to(mm)     // 40 mm - a whole number; an int never loses a part
+    print("bolt: {bolt}")

@@ -139,6 +139,7 @@ Classes
    - Leak warning             a warning for each circle of classes that could leak
    - Builder blocks           page { title("x") } - the object's names without its name; with obj { }; nested (72.2)
    - Builders that check        class X implements Built - validate() run as each builder block ends, a failure thrown (72.10)
+   - Units of measure         double<Units.Distance<m>> b = 12.5<m> - the unit explicit, another kind an error; a toy Distance (72.11)
 
 Modules
    - import                   a folder = a module; module variables and constants

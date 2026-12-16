@@ -92,7 +92,8 @@ order. Input, not decisions (Rule 3c). What it agrees with, what we take, where 
   (reactions, control logic, rule tables); no hidden fetching of prices or data (CLAUDE.md hard rule)
 - **Its three first packages:** `Finance.Accounting` (domain types, a builder, a balance check), `Science.Physics`
   (units, conversions) and `Biology.Genetics` (checked text, an alphabet) - three different uses of the levels with
-  one mechanism - taken as 72.9's order; engineering after
+  one mechanism; not built by Fusion - domain packages come after 1.0, written by experts on Fusion's DSL structure
+  (D.346, the user 2026-12-16); here they are toy examples of how a DSL is used
 - **Take - a builder checks itself when its block ends** (foundation 5): a journal must balance, a policy needs its
   required fields - while compiling when the values are written, else a typed error while running - 72.10
 - **Take - units (for 72.11):** absolute against difference units (20 C + 5 C-difference, never 20 C + 20 C); one
@@ -264,3 +265,7 @@ Levels 2 and 6 work now: `sugar pattern : replacement` in any module, `import ds
   its check, a failure thrown; StateMachine and DecisionTable implement it, so a typo in a machine is caught where it
   is written. While compiling: later, with comptime level 3 (72.10f). A builder method keeps a child and returns
   `parts[parts.length() - 1]` (D.345)
+- Units of measure (72.11, Q.199-Q.208 - D.347-D.356, 2026-12-16): the scaffolding with a toy `Units.Distance` -
+  `double<Units.Distance<km>> range = 3.2<km>`, the unit explicit so nobody guesses (the Mars Climate Orbiter, the
+  Gimli Glider - files/Research/Units/Why_explicit_units.md); a library adds units (`enum Imperial extends
+  Units.Distance`) or a kind (`extends Units`); the real catalogue after 1.0, with experts (D.346)

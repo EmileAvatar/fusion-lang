@@ -1,0 +1,19 @@
+// The unit is explicit, so nobody guesses: the Mars Climate Orbiter was lost to pound-force seconds read as
+// newton-seconds, the Gimli Glider ran out of fuel when litres, pounds and kilograms were mixed up.
+enum Imperial extends Units.Distance              // a library adds units to a kind (a toy set)
+    ft(0.3048)
+    mi(1609.344)
+
+void function main()
+    double<Units.Distance> trip = 12.5<km>        // any Distance unit - the value keeps the unit written
+    trip = trip + 800.0<m>                        // the right in the left's unit: 13.3 km
+    print(trip)
+    double<Units.Distance<m>> rope = 30.0<m>      // the unit part of the type - always metres
+    rope = trip.to(m)                             // converted by hand; `rope = trip` won't compile
+    print(rope)
+    double<Units.Distance> road = 3.0<mi>
+    print("{road} - its unit is {road.unit}")
+    if road < trip
+        print("the road is shorter")
+    int<Units.Distance<mm>> bolt = 4<cm>.to(mm)   // 40 mm - an int never loses a part
+    print(bolt)

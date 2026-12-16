@@ -51,7 +51,8 @@ Top bar
 |   +-- [Fusion Programs]             Modules and imports, Namespaces, Scripts, Files, Running programs, Settings in
 |   |                                 the code (folds: seeing the settings), DSLs (notation / sugar, import dsl),
 |   |                                 Notation variations (places, typed / optional / repeated holes, a block),
-|   |                                 State machines and decision tables (Fusion.StateMachine, Fusion.Rules)
+|   |                                 State machines and decision tables (Fusion.StateMachine, Fusion.Rules),
+|   |                                 Units (double<Units.Distance<m>>, 12.5<m>)
 |   +-- [Fusion Examples]             a page per topic folder of examples/ (Basics ... Projects), and a page per
 |                                     program - its code, output and the lessons it uses (Section B, 65.2b)
 |

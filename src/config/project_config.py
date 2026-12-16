@@ -271,6 +271,17 @@ class EnumsConfig:
 
 
 @dataclass
+class UnitsConfig:
+    """Units of measure (72.11, D.355).
+
+    Attributes:
+        convert: a value in another unit of the same kind going into a fixed unit (`double<Units.Distance<m>>`) -
+            "error" (default): a compile error, converted by hand with .to(m); "auto": converted
+    """
+    convert: str = "error"
+
+
+@dataclass
 class RangesConfig:
     """Ranges in a loop: `for i in 0...13 step 5` (Task 33.2g, D.170).
 
@@ -412,6 +423,7 @@ class ProjectConfig:
     generics: GenericsConfig = field(default_factory=GenericsConfig)
     ranges: RangesConfig = field(default_factory=RangesConfig)
     enums: EnumsConfig = field(default_factory=EnumsConfig)
+    units: UnitsConfig = field(default_factory=UnitsConfig)
     conditions: ConditionsConfig = field(default_factory=ConditionsConfig)
     build: BuildConfig = field(default_factory=BuildConfig)
     safety_mode: str = DEFAULT_SAFETY_MODE
@@ -793,6 +805,19 @@ def _load_enums_section(data: dict, config_path: str) -> EnumsConfig:
                                      f"got {value!r}")
         enums.upper_case_names = text
     return enums
+
+
+def _load_units_section(data: dict, config_path: str) -> UnitsConfig:
+    """Parse and validate the [units] section (72.11, D.355)."""
+    units = UnitsConfig()
+    section = _require_table(data, "units", config_path)
+    for key, value in section.items():
+        if key != "convert":
+            raise ProjectConfigError(f"{config_path}: unknown setting units.{key} (known: ['convert'])")
+        if value not in ("error", "auto"):
+            raise ProjectConfigError(f"{config_path}: units.convert must be \"error\" or \"auto\", got {value!r}")
+        units.convert = value
+    return units
 
 
 def _plain_number(text: str) -> bool:
@@ -1209,6 +1234,7 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
         generics=_load_generics_section(data, config_path),
         ranges=_load_ranges_section(data, config_path),
         enums=_load_enums_section(data, config_path),
+        units=_load_units_section(data, config_path),
         conditions=_load_conditions_section(data, config_path),
         build=_load_build_section(data, config_path),
         numbers=_load_numbers_section(data, config_path),

@@ -1216,6 +1216,11 @@ void function units() {
 //   class Journal implements Built { public Error function validate() { ... } }
 //   Journal j = Journal() { debit(100) }        // thrown here - the journal does not balance
 // [designed] The same check while compiling, when the values are written (72.10f, comptime level 3)
+// [built] Units of measure - the scaffolding, a toy Units.Distance (72.11, D.347-D.356): the unit explicit
+//   double<Units.Distance> trip = 12.5<km>          any Distance unit - kept as written
+//   double<Units.Distance<m>> rope = trip.to(m)     the unit in the type; converted by hand ([units] convert)
+//   enum Imperial extends Units.Distance { ft(0.3048), mi(1609.344) }
+// [designed] Combined units (d / t), temperatures, logarithmic units, the bare suffix 2min (72.11g-j)
 
 // [built] Notations and import dsl (72.3, D.332, D.334): a module declares short forms, a file importing it with
 //         `import dsl` uses them - only that file (examples/13_projects/pricing/); `sugar` the quick word, the same

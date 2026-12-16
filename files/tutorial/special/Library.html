@@ -33,7 +33,7 @@
 <h1>Fusion library - modules and classes</h1>
 <p><b>Generated from src/stdlib/</b> by <code>python check.py --builtins</code> (Task 71.7c, tools/library_doc.py) - do not edit by hand.</p>
 <p>Fusion's own library modules, each written in Fusion, and their classes. The core - every built-in function, the type classes and how each core type is built - is in the <a href="FusionTypes.html">Fusion Types</a> sheet (files/Builtins.md).</p>
-<p>Modules: <code>Fusion.Currency</code>, <code>Fusion.Rules</code>, <code>Fusion.StateMachine</code></p>
+<p>Modules: <code>Fusion.Currency</code>, <code>Fusion.Rules</code>, <code>Fusion.StateMachine</code>, <code>Fusion.Units</code></p>
 <h2>Module Fusion.Currency</h2>
 <p><code>src/stdlib/Fusion/Currency/Currency.fusion</code></p>
 <p>The Currency module (Task 47.2b, D.186) - written in Fusion; the compiler adds it to a program that uses money. money is only a container of its four values (D.186): what a currency means - its places, its symbol - and every rule that rounds, divides or converts is here. m / n, m.convert(...), m.split(3) ... are calls of these statics. No rate is ever fetched (the hard rule): a conversion takes the rate the developer passes in. Every active ISO 4217 currency: its code, its places (minor units) and its symbol - at most 4 bytes (D.184): a longer symbol is kept as the code (AED, OMR). Not money: XAU, XAG, XPD, XPT, XDR and the other units without places.</p>
@@ -275,6 +275,9 @@
   <li><code>n</code> (string)</li>
   <li><code>start</code> (string)</li>
 </ul>
+<h2>Module Fusion.Units</h2>
+<p><code>src/stdlib/Fusion/Units/Units.fusion</code></p>
+<p>Units (Task 72.11, D.347-D.356) - the scaffolding for units of measure, with one toy kind: Distance.  Why a value's unit is explicit: two systems that each "knew" their unit, and nobody checked the hand-off between them - NASA's Mars Climate Orbiter (1999) was lost when one program gave impulse in pound-force seconds and the other read newton-seconds; Air Canada 143, the Gimli Glider (1983), ran out of fuel in flight when litres, pounds and kilograms were mixed up. So the unit is written where the data is declared, and a value in another unit is never converted unless the code (.to(m)) or the project ([units] convert = "auto") says so. files/Research/Units/Why_explicit_units.md  double&lt;Units.Distance&gt; a = 12.5&lt;m&gt;          any Distance unit - the value keeps the unit written double&lt;Units.Distance&lt;m&gt;&gt; b = 12.5&lt;m&gt;       the unit part of the type b = a.to(m)                                 converted by hand  A kind is an enum in namespace Units, each unit with its factor to the kind's base unit (D.354). This file is read for its kinds and units only - the compiler (src/semantic/units.py) does the rest. A library adds units to a kind with <code>enum Imperial extends Units.Distance</code> (D.356), or a new kind with <code>enum Pressure extends Units</code>. A toy: the real catalogue (files/Research/Units/) comes after 1.0, with subject-matter experts (D.346). Names are ASCII (D.352): um is the micrometre.</p>
 </main>
 </body>
 </html>

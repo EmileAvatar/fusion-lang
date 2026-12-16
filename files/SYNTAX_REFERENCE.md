@@ -3572,11 +3572,47 @@ void function main()
 ```
 - A machine: states and events are strings (D.338 - enums later); `fire(event)` returns an Error when the current
   state has no move for it, or its guard is false - the state stays (D.339); `canFire`, `current`, `history`. A move
-  to no state, a start naming none, a state named twice - an Error at the first `fire`
+  to no state, a start naming none, a state named twice - an Error thrown as the machine's block ends (72.10)
 - A table: rows `when <test on the input> give <value>`, the first true one wins; `otherwise` required - without it
-  `decide` throws an Error (D.340); `rowFor(input)` - which row, -1 for otherwise. "unique" and "collect" later
+  an Error thrown as its block ends (D.340, 72.10); `rowFor(input)` - which row, -1 for otherwise. "unique" and
+  "collect" later
 - A row's test is a lambda of the input - lambdas can't capture locals yet; a guard is a named function. A whole
   project to try: `examples/13_projects/rules/`
+
+#### Units of measure: `double<Units.Distance>`, `12.5<m>`
+
+<!-- example: syntax_units | task: 72.11 | folder: 01_basics -->
+```fusion
+// The unit is explicit, so nobody guesses: the Mars Climate Orbiter was lost to pound-force seconds read as
+// newton-seconds, the Gimli Glider ran out of fuel when litres, pounds and kilograms were mixed up.
+enum Imperial extends Units.Distance              // a library adds units to a kind (a toy set)
+    ft(0.3048)
+    mi(1609.344)
+
+void function main()
+    double<Units.Distance> trip = 12.5<km>        // any Distance unit - the value keeps the unit written
+    trip = trip + 800.0<m>                        // the right in the left's unit: 13.3 km
+    print(trip)
+    double<Units.Distance<m>> rope = 30.0<m>      // the unit part of the type - always metres
+    rope = trip.to(m)                             // converted by hand; `rope = trip` won't compile
+    print(rope)
+    double<Units.Distance> road = 3.0<mi>
+    print("{road} - its unit is {road.unit}")
+    if road < trip
+        print("the road is shorter")
+    int<Units.Distance<mm>> bolt = 4<cm>.to(mm)   // 40 mm - an int never loses a part
+    print(bolt)
+```
+Units are the scaffolding for science and engineering libraries, shown with a toy kind, `Units.Distance` (um, mm, cm,
+m, km - D.346: the real catalogue comes after 1.0, with experts). `double<Units.Distance>` holds any Distance unit and
+keeps the one written (D.350); `double<Units.Distance<m>>` has its unit in its type (D.355). A value is written
+`12.5<m>` - no space before `<` (D.349). `+` `-` and comparisons work within a kind, the right converted to the left's
+unit; `* number`, `/ number`; `.value`, `.unit`, `.to(km)`; printed `13.3 km`. Another unit into a fixed one is a
+compile error - `.to(m)` converts by hand - unless settings.toml has `[units] convert = "auto"`; another kind
+(`5<s>` into a Distance) is always an error. `enum Imperial extends Units.Distance` adds units; `enum Mass extends
+Units` a new kind; a name in two kinds (`g` - gram, g-force) is decided by where it goes, else written `<Mass.g>`
+(D.353). An int never loses a part - `int<Units.Distance<m>> x = 50<cm>` is an error. Units multiplied by units
+(`m / s`) come later. Why: `files/Research/Units/Why_explicit_units.md`; a project: `examples/13_projects/units/`.
 
 #### Errors: `T, Error function`, capturing an error
 

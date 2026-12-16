@@ -9,5 +9,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 ---
 
 ## Next
-- **Next Action:** the next part of Task 72, a plan for approval first - 72.9 (a DSL package per domain as examples:
-  accounting, physics, genetics); small ones: 72.15g, 72.8i (then D.343 second form), 72.8f, 72.8g
+- **Next Action:** the next part of Task 72 (DSL structure only - D.346), a plan for approval first: 72.12 validated
+  domain types, 72.13 versioned packages, 72.11g combined units; small ones 72.15g, 72.8i, 72.8f, 72.8g

@@ -388,7 +388,9 @@ EXPECTED_OUTPUTS = {
               "Order: no move on 'ship' from 'Paid'\nstock in\nship -> Shipped\ndeliver -> Delivered\n"
               "Order: no move on 'refund' from 'Delivered'\n"
               "Return: 'Asked' moves on 'accept' to 'Acepted' - no such state"),
-    'suppliers': "Acme connection to db://stock\nthe shop's own database\npool of 6\nAcme connection to db://orders\nthe shop's own database\n2 Acme connections made",
+    'units': ("walk: 850 m\ndrive: 12.4 km\nrun: 3 mi\ntotal: 18.078 km\ntrack: 12400 m\nthe drive is longer\n"
+              "bolt: 40 mm"),
+    'suppliers':"Acme connection to db://stock\nthe shop's own database\npool of 6\nAcme connection to db://orders\nthe shop's own database\n2 Acme connections made",
     'wordcount': '17 words, 10 different\nthe.....   4\nbrown...   2\ndog.....   2\nfox.....   2\nquick...   2',
     'generics_demo': 'bolt (2); gear (15); \n1 1\ngear costs 15\n2 15 24\n2.250000\n  bolt\n  2\n  true',
     'classes_demo': 'Dune (book): 2.00 for 14 days\nAlien (film), 117 min: 3.50 for 7 days\nTetris (game): 5.00 for 14 days\ntotal 10.50\nlent for 7 days\nAlien runs 117 minutes\na Film is not a Game\nMedia.Game\nHall row 2: Dune\nclassic: the List has it already (noDuplicates)\n2 tags',

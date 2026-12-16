@@ -80,6 +80,38 @@ money total            // 0 (planned)
 
 ---
 
+### Units of measure (72.11, D.347-D.356)
+
+The scaffolding for science and engineering libraries, with a toy kind `Units.Distance` (um, mm, cm, m, km) in
+`src/stdlib/Fusion/Units/Units.fusion` - a value's unit is explicit so nobody guesses
+(files/Research/Units/Why_explicit_units.md - the Mars Climate Orbiter, the Gimli Glider).
+- `double<Units.Distance> a` - any unit of the kind; the value keeps the unit written (D.350); `int` too
+- `double<Units.Distance<m>> b` - the unit part of the type; `12.5<m>` a value with its unit (no space before `<`)
+- `+` `-` and comparisons of one kind - the right converted to the left's unit; `* number`, `/ number`; `.value`,
+  `.unit`, `.to(km)`; printed `12.5 m`
+- A kind is an enum of namespace Units, each unit with its factor (D.354); `enum Imperial extends Units.Distance` adds
+  units, `enum Mass extends Units` a new kind (D.356); a name in two kinds - a warning (D.353)
+- `[units] convert`: "error" (default) / "auto" (D.355)
+- Lowered to plain Fusion before names are resolved (src/semantic/units.py) - a fixed unit is the number itself, any
+  unit a struct of the value and its unit
+
+| # | Declared | The value | `convert` | Result |
+|---|---|---|---|---|
+| 1 | `double<Units.Distance> a` | `12.5<m>`, then `3.2<km>` | either | kept as written - `3.2 km` |
+| 2 | `double<Units.Distance<m>> b` | `12.5<m>` / `a.to(m)` | either | metres |
+| 3 | `double<Units.Distance<m>> b` | `3.2<km>` | error | compile error - convert by hand: `.to(m)` |
+| 4 | `double<Units.Distance<m>> b` | `3.2<km>` / `a` (any unit) | auto | converted - `3200 m` |
+| 5 | `double<Units.Distance<m>> b` | `a` (a unit known only while running) | error | compile error - `.to(m)` |
+| 6 | any Distance | `5<s>`; `d + t` | either | compile error - another kind, always |
+| 7 | any | `5<parsec>`; `Units.Speed` | either | compile error - no such unit / kind |
+| 8 | `Units.Mass` / `Units.Acceleration` | `5<g>` | either | the place decides; with none - compile error `<Mass.g>`; the overlap a warning |
+| 9 | any Distance | `3<mi>` after `enum Imperial extends Units.Distance` | either | a Distance unit; a unit named again - compile error |
+| 10 | `int<Units.Distance>` | `2<m> + 300<cm>` / `+ 7<mm>` | either | `5 m` / an Error while running - never cut; a written one a compile error |
+| 11 | `double<Units.Distance> d` / `double x` | `5.0` / `5.0<m>`; `e + 2.0` | either | compile error - the unit missing, or a unit into a plain number |
+| 12 | any | `d * d` | either | compile error - combined units later (D.347) |
+| 13 | a field, a parameter, a result | as 1-5 | either | the same rules |
+| 14 | a field of a class that may be null | `nothing.length` / with `is not null` | either | a NullError a catch handles / runs on |
+
 ### Nullability Rules
 
 Description: Which types can be null and how to check them.

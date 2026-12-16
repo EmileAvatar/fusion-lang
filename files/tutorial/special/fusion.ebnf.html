@@ -57,7 +57,7 @@ pre { margin: 0; padding: 10px 14px; background: var(--code-bg); border-top: 1px
 <!-- /fusion-sheet-bar -->
 <header id="top"><h1>Fusion grammar</h1>
 <p class="sub">files/fusion.ebnf, one card per entry - written by tools/ebnf_html.py; do not edit by hand. A task links to files/FEATURES.md (a finished one to the archive), a decision to Decisions.md.</p>
-<div class="legend"><span><i class="dot built"></i>built (98)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
+<div class="legend"><span><i class="dot built"></i>built (100)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
 <div class="intro">Fusion Programming Language - EBNF Grammar
 
 No version number until the compiler hosts itself (FEATURES 35.7).
@@ -81,7 +81,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#functions">Functions</a>
 <div class="rules"><a href="#functions-function-declaration">function_declaration</a>, <a href="#functions-function-name">function_name</a>, <a href="#functions-result-type">result_type</a>, <a href="#functions-parameter-list">parameter_list</a>, <a href="#functions-parameter">parameter</a>, <a href="#functions-parameter-name">parameter_name</a>, <a href="#functions-passing">passing</a>, <a href="#functions-type-parameters">type_parameters</a>, <a href="#functions-type-parameters">type_parameter</a></div>
 <a class="sec" href="#types">Types</a>
-<div class="rules"><a href="#types-type">type</a>, <a href="#types-primitive-type">primitive_type</a>, <a href="#types-named-type">named_type</a>, <a href="#types-named-type">qualified_name</a>, <a href="#types-function-type">function_type</a>, <a href="#types-array-suffix">array_suffix</a>, <a href="#types-array-brackets">array_brackets</a></div>
+<div class="rules"><a href="#types-type">type</a>, <a href="#types-unit-type">unit_type</a>, <a href="#types-primitive-type">primitive_type</a>, <a href="#types-named-type">named_type</a>, <a href="#types-named-type">qualified_name</a>, <a href="#types-function-type">function_type</a>, <a href="#types-array-suffix">array_suffix</a>, <a href="#types-array-brackets">array_brackets</a></div>
 <a class="sec" href="#statements">Statements</a>
 <div class="rules"><a href="#statements-statement">statement</a>, <a href="#statements-variable-declaration">variable_declaration</a>, <a href="#statements-variable-declaration">value</a>, <a href="#statements-string-settings">string_settings</a>, <a href="#statements-string-settings">string_setting</a>, <a href="#statements-template-declaration">template_declaration</a>, <a href="#statements-assignment">assignment</a>, <a href="#statements-return-statement">return_statement</a>, <a href="#statements-throw-statement">throw_statement</a>, <a href="#statements-unchecked-statement">unchecked_statement</a>, <a href="#statements-with-statement">with_statement</a></div>
 <a class="sec" href="#control-flow">Control flow</a>
@@ -89,7 +89,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#expressions-lowest-precedence-first">Expressions (lowest precedence first)</a>
 <div class="rules"><a href="#expressions-lowest-precedence-first-expression">expression</a>, <a href="#expressions-lowest-precedence-first-conditional">conditional</a>, <a href="#expressions-lowest-precedence-first-coalesce">coalesce</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_or</a>, <a href="#expressions-lowest-precedence-first-logical-or">logical_and</a>, <a href="#expressions-lowest-precedence-first-equality">equality</a>, <a href="#expressions-lowest-precedence-first-comparison">comparison</a>, <a href="#expressions-lowest-precedence-first-comparison">additive</a>, <a href="#expressions-lowest-precedence-first-comparison">multiplicative</a>, <a href="#expressions-lowest-precedence-first-unary">unary</a>, <a href="#expressions-lowest-precedence-first-power">power</a>, <a href="#expressions-lowest-precedence-first-postfix">postfix</a>, <a href="#expressions-lowest-precedence-first-member-name">member_name</a>, <a href="#expressions-lowest-precedence-first-primary">primary</a>, <a href="#expressions-lowest-precedence-first-lambda">lambda</a>, <a href="#expressions-lowest-precedence-first-argument-list">argument_list</a>, <a href="#expressions-lowest-precedence-first-argument">argument</a>, <a href="#expressions-lowest-precedence-first-replace-pair">replace_pair</a></div>
 <a class="sec" href="#literals">Literals</a>
-<div class="rules"><a href="#literals-literal">literal</a>, <a href="#literals-integer-literal">integer_literal</a>, <a href="#literals-size-unit">size_unit</a>, <a href="#literals-float-literal">float_literal</a>, <a href="#literals-float-literal">exponent</a>, <a href="#literals-string-literal">string_literal</a>, <a href="#literals-string-literal">interpolation</a>, <a href="#literals-char-literal">char_literal</a>, <a href="#literals-boolean-literal">boolean_literal</a>, <a href="#literals-array-literal">array_literal</a>, <a href="#literals-escape-sequence">escape_sequence</a>, <a href="#literals-digits">digits</a>, <a href="#literals-digits">digit</a>, <a href="#literals-digits">hex_digit</a>, <a href="#literals-digits">binary_digit</a>, <a href="#literals-digits">octal_digit</a></div>
+<div class="rules"><a href="#literals-literal">literal</a>, <a href="#literals-unit-literal">unit_literal</a>, <a href="#literals-integer-literal">integer_literal</a>, <a href="#literals-size-unit">size_unit</a>, <a href="#literals-float-literal">float_literal</a>, <a href="#literals-float-literal">exponent</a>, <a href="#literals-string-literal">string_literal</a>, <a href="#literals-string-literal">interpolation</a>, <a href="#literals-char-literal">char_literal</a>, <a href="#literals-boolean-literal">boolean_literal</a>, <a href="#literals-array-literal">array_literal</a>, <a href="#literals-escape-sequence">escape_sequence</a>, <a href="#literals-digits">digits</a>, <a href="#literals-digits">digit</a>, <a href="#literals-digits">hex_digit</a>, <a href="#literals-digits">binary_digit</a>, <a href="#literals-digits">octal_digit</a></div>
 <a class="sec" href="#classes">Classes</a>
 <div class="rules"><a href="#classes-class-declaration">class_declaration</a>, <a href="#classes-interface-name">interface_name</a>, <a href="#classes-class-member">class_member</a>, <a href="#classes-class-member-kind">class_member_kind</a>, <a href="#classes-access">access</a>, <a href="#classes-constructor">constructor</a>, <a href="#classes-method">method</a>, <a href="#classes-field">field</a></div>
 <a class="sec" href="#interfaces">Interfaces</a>
@@ -383,7 +383,17 @@ Task 63 (D.241-D.243): some names - in { } or Python&#x27;s from ... import; `as
       <span class="nt">primitive_type</span> <span class="o">[</span> <span class="nt">array_suffix</span> <span class="o">]</span>
     <span class="o">|</span> <span class="nt">named_type</span> <span class="o">[</span> <span class="nt">array_suffix</span> <span class="o">]</span>
     <span class="o">|</span> <span class="nt">function_type</span>
-    <span class="o">|</span> <span class="s">&quot;fixed&quot;</span> <span class="s">&quot;(&quot;</span> <span class="o">(</span> <span class="nt">integer_literal</span> <span class="o">|</span> <span class="nt">identifier</span> <span class="o">)</span> <span class="s">&quot;)&quot;</span> <span class="nt">type</span> <span class="o">;</span>   <span class="c">(* at most n - a string, List or Map (47.5, D.020) *)</span></pre>
+    <span class="o">|</span> <span class="s">&quot;fixed&quot;</span> <span class="s">&quot;(&quot;</span> <span class="o">(</span> <span class="nt">integer_literal</span> <span class="o">|</span> <span class="nt">identifier</span> <span class="o">)</span> <span class="s">&quot;)&quot;</span> <span class="nt">type</span>    <span class="c">(* at most n - a string, List or Map (47.5, D.020) *)</span>
+    <span class="o">|</span> <span class="nt">unit_type</span> <span class="o">;</span></pre>
+</div>
+<div class="card" id="types-unit-type">
+<div class="head">
+<a class="task" href="../../FEATURES.md#task-72">72.11</a>
+<span class="status built">built</span>
+<div class="comment">Units of measure (72.11, D.348, D.355): any unit of the kind, or the unit part of the type</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">unit_type</span> <span class="o">=</span> <span class="o">(</span> <span class="s">&quot;int&quot;</span> <span class="o">|</span> <span class="s">&quot;double&quot;</span> <span class="o">)</span> <span class="s">&quot;&lt;&quot;</span> <span class="s">&quot;Units&quot;</span> <span class="s">&quot;.&quot;</span> <span class="nt">identifier</span> <span class="o">[</span> <span class="s">&quot;&lt;&quot;</span> <span class="nt">identifier</span> <span class="s">&quot;&gt;&quot;</span> <span class="o">]</span> <span class="s">&quot;&gt;&quot;</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="types-primitive-type">
 <div class="head">
@@ -922,7 +932,16 @@ Task 56.3 (D.219): `outer: for ...` - a label, for `break outer` / `continue out
 <a class="top" href="#top">top</a>
 </div>
 <pre><span class="rule">literal</span> <span class="o">=</span> <span class="nt">integer_literal</span> <span class="o">|</span> <span class="nt">float_literal</span> <span class="o">|</span> <span class="nt">string_literal</span> <span class="o">|</span> <span class="nt">char_literal</span>
-        <span class="o">|</span> <span class="nt">boolean_literal</span> <span class="o">|</span> <span class="nt">array_literal</span> <span class="o">;</span></pre>
+        <span class="o">|</span> <span class="nt">boolean_literal</span> <span class="o">|</span> <span class="nt">array_literal</span> <span class="o">|</span> <span class="nt">unit_literal</span> <span class="o">;</span></pre>
+</div>
+<div class="card" id="literals-unit-literal">
+<div class="head">
+<a class="task" href="../../FEATURES.md#task-72">72.11</a>
+<span class="status built">built</span>
+<div class="comment">A number with its unit (72.11, D.349, D.353): no space before &#x27;&lt;&#x27; - `12.5&lt;m&gt;`, `5&lt;Mass.g&gt;`</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">unit_literal</span> <span class="o">=</span> <span class="o">(</span> <span class="nt">integer_literal</span> <span class="o">|</span> <span class="nt">float_literal</span> <span class="o">)</span> <span class="s">&quot;&lt;&quot;</span> <span class="o">[</span> <span class="o">[</span> <span class="s">&quot;Units&quot;</span> <span class="s">&quot;.&quot;</span> <span class="o">]</span> <span class="nt">identifier</span> <span class="s">&quot;.&quot;</span> <span class="o">]</span> <span class="nt">identifier</span> <span class="s">&quot;&gt;&quot;</span> <span class="o">;</span></pre>
 </div>
 <div class="card" id="literals-integer-literal">
 <div class="head">

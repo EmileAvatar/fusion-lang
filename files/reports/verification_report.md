@@ -1,13 +1,13 @@
 # Fusion Compiler Verification Report
 
-**Date:** Wed Dec 16 13:02:21 2026
-**Total Examples:** 27
+**Date:** Wed Dec 16 23:08:18 2026
+**Total Examples:** 28
 
 ## Summary
 
-- **Compilation Success:** 27/27
-- **Execution Success:** 27/27
-- **Output Matches:** 27/27
+- **Compilation Success:** 28/28
+- **Execution Success:** 28/28
+- **Output Matches:** 28/28
 
 ## Detailed Results
 
@@ -2069,6 +2069,86 @@ pool of 6
 Acme connection to db://orders
 the shop's own database
 2 Acme connections made```
+
+**Generated C Code (first 50 lines):**
+```c
+#include <math.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+// ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
+// A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
+// ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
+// maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
+// Encoding's value + 1; unit - 0 the project's, else a SizeUnit value + 1 (71.1d); the text always last - 24 bytes on a
+// 64-bit machine
+typedef struct { int len; int chars; int maxSize; uint8_t owned; uint8_t encoding; uint8_t unit; char* data; } fusion_string;
+// One character: any Unicode code point - or one byte when the project uses ascii encoding
+#ifdef FUSION_ASCII
+typedef unsigned char fusion_char;
+#else
+typedef uint32_t fusion_char;
+#endif
+// Text written in the source: never freed, costs nothing at run time. FUSION_STR is for
+// ASCII text; FUSION_STRU gives the character count of non-ASCII text
+#define FUSION_STR(lit) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (int)(sizeof(lit) - 1)})
+#define FUSION_STRU(lit, n) ((fusion_string){.data = (char*)(lit), .len = (int)(sizeof(lit) - 1), .chars = (n)})
+// A branch taken rarely - a List of your own behind a List (33.3d2): Fusion's own stays the fast path
+#define FUSION_UNLIKELY(x) __builtin_expect(!!(x), 0)
+#define FUSION_LIKELY(x) __builtin_expect(!!(x), 1)
+
+#ifdef FUSION_LEAK_CHECK
+static void** fusion_live = NULL;
+static int fusion_live_count = 0, fusion_live_cap = 0, fusion_leak_ready = 0, fusion_leak_skip = 0;
+static int fusion_objects_live = 0;   // class objects made and not yet freed (Task 32.10b)
+#define FUSION_OBJECT_MADE() (fusion_objects_live++)
+#define FUSION_OBJECT_FREED() (fusion_objects_live--)
+static inline void fusion_leak_report(void) {
+    if (fusion_objects_live > 0 && !fusion_leak_skip) {
+        fflush(stdout);
+        fprintf(stderr, "FUSION LEAK CHECK: %d object(s) were never freed\n", fusion_objects_live);
+        _Exit(5);
+    }
+    if (fusion_live_count > 0 && !fusion_leak_skip) {
+        fflush(stdout);
+        fprintf(stderr, "FUSION LEAK CHECK: %d string(s) were never freed\n", fusion_live_count);
+        _Exit(3);
+    }
+}
+#else
+#define FUSION_OBJECT_MADE() ((void)0)
+#define FUSION_OBJECT_FREED() ((void)0)
+... (truncated)
+```
+
+### units
+
+**Status:** [OK] All Checks Passed
+
+**Output:**
+```
+walk: 850 m
+drive: 12.4 km
+run: 3 mi
+total: 18.078 km
+track: 12400 m
+the drive is longer
+bolt: 40 mm
+```
+
+**Expected:**
+```
+walk: 850 m
+drive: 12.4 km
+run: 3 mi
+total: 18.078 km
+track: 12400 m
+the drive is longer
+bolt: 40 mm```
 
 **Generated C Code (first 50 lines):**
 ```c

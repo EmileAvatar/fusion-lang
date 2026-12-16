@@ -78,7 +78,7 @@ class SemanticAnalyzer:
                  errors_config=None, numbers_config=None, modules_config=None,
                  conditions_config=None, visibility_config=None, interfaces_config=None, source_config=None, memory_config=None, docs_config=None,
                  collections_config=None, arrays_config=None, generics_config=None, ranges_config=None,
-                 enums_config=None, settings_data=None, safety_mode=None):
+                 enums_config=None, settings_data=None, safety_mode=None, units_config=None):
         """Initialize the semantic analyzer with all validation passes.
 
         Args:
@@ -138,6 +138,8 @@ class SemanticAnalyzer:
         self.type_checker.range_max_step = getattr(ranges_config, 'range_max_step', 3)
         # [enums] upperCaseNames (Task 47.3, D.194): "false" / "true" (a warning) / "strict" (an error)
         self.enum_upper_case = getattr(enums_config, 'upper_case_names', 'false')
+        # [units] convert (72.11, D.355): "error" / "auto" - another unit of a kind into a fixed unit
+        self.units_convert = getattr(units_config, 'convert', 'error')
         self.control_flow_validator = ControlFlowValidator()
         self.entry_point_validator = EntryPointValidator()
 
@@ -200,7 +202,7 @@ class SemanticAnalyzer:
                    interfaces_config=c.interfaces, source_config=c.source, memory_config=c.memory,
                    docs_config=getattr(c, 'docs', None),
                    collections_config=c.collections, arrays_config=c.arrays, generics_config=c.generics,
-                   ranges_config=c.ranges, enums_config=c.enums,
+                   ranges_config=c.ranges, enums_config=c.enums, units_config=getattr(c, 'units', None),
                    settings_data=getattr(c, 'settings_data', None), safety_mode=c.safety_mode)
 
     def analyze(self, ast: ProgramNode) -> bool:
@@ -240,6 +242,11 @@ class SemanticAnalyzer:
         # The Currency module (47.2b, D.186): Currency.fusion added when money is used - first, so every
         # pass after this treats it as the program's own class
         add_currency_module(ast)
+        # Units of measure (72.11, D.347-D.356): every unit type and value lowered to plain Fusion, first
+        from .units import expand_units
+        unit_errors, unit_warnings = expand_units(ast, self.units_convert)
+        self.errors.extend(unit_errors)
+        self.warnings.extend(unit_warnings)
 
         # The null guard (Task 52.8): c?.name, c?.f(), a ?? b rewritten into `is not null`,
         # `and`, `? :` and `if` - before anything else looks at the program

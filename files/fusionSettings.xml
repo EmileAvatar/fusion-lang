@@ -247,6 +247,14 @@
     </setting>
   </section>
 
+  <section name="units" description="Units of measure (files/Research/Units/Why_explicit_units.md)">
+    <setting name="convert" type="choice" default="error" task="72.11">
+      <value>error</value>
+      <value>auto</value>
+      <description>A value in another unit of the same kind going into a fixed unit (double&lt;Units.Distance&lt;m&gt;&gt; b = 3.2&lt;km&gt;): error (the default) - a compile error, converted by hand (b = a.to(m)); auto - converted. Another kind is always an error (D.355 - the Mars Climate Orbiter, the Gimli Glider)</description>
+    </setting>
+  </section>
+
   <section name="memory" description="How values are owned (files/Ownership.md)">
     <setting name="ownership" type="choice" default="strict" task="48.11">
       <description>strict (the default, the safest): every ownership rule - Car b = a hands the object over (a can't be used until it gets a new value), one writer, a borrow never stored or returned; relaxed: Car b = a shares one object, the rules loosened - for a library with no ownership model (a GC alongside it) or manual memory. byVal copies and byRef borrows in both. Replaces assignment (move / share), still read with a warning (D.124)</description>

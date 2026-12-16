@@ -4,7 +4,7 @@
 
 Fusion's own library modules, each written in Fusion, and their classes. The core - every built-in function, the type classes and how each core type is built - is in [Builtins.md](Builtins.md).
 
-Modules: `Fusion.Currency`, `Fusion.Rules`, `Fusion.StateMachine`
+Modules: `Fusion.Currency`, `Fusion.Rules`, `Fusion.StateMachine`, `Fusion.Units`
 
 ## Module Fusion.Currency
 
@@ -312,3 +312,9 @@ Returns: Error
 Parameters:
 - `n` (string)
 - `start` (string)
+
+## Module Fusion.Units
+
+`src/stdlib/Fusion/Units/Units.fusion`
+
+Units (Task 72.11, D.347-D.356) - the scaffolding for units of measure, with one toy kind: Distance.  Why a value's unit is explicit: two systems that each "knew" their unit, and nobody checked the hand-off between them - NASA's Mars Climate Orbiter (1999) was lost when one program gave impulse in pound-force seconds and the other read newton-seconds; Air Canada 143, the Gimli Glider (1983), ran out of fuel in flight when litres, pounds and kilograms were mixed up. So the unit is written where the data is declared, and a value in another unit is never converted unless the code (.to(m)) or the project ([units] convert = "auto") says so. files/Research/Units/Why_explicit_units.md  double<Units.Distance> a = 12.5<m>          any Distance unit - the value keeps the unit written double<Units.Distance<m>> b = 12.5<m>       the unit part of the type b = a.to(m)                                 converted by hand  A kind is an enum in namespace Units, each unit with its factor to the kind's base unit (D.354). This file is read for its kinds and units only - the compiler (src/semantic/units.py) does the rest. A library adds units to a kind with `enum Imperial extends Units.Distance` (D.356), or a new kind with `enum Pressure extends Units`. A toy: the real catalogue (files/Research/Units/) comes after 1.0, with subject-matter experts (D.346). Names are ASCII (D.352): um is the micrometre.

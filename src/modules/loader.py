@@ -48,7 +48,7 @@ STDLIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 def library_modules() -> List[str]:
     """The names of Fusion's library modules - each folder of src/stdlib/Fusion/ with .fusion files, but Currency."""
     folder = os.path.join(STDLIB, 'Fusion')
-    return sorted(name for name in os.listdir(folder) if name not in FUSION_MODULES
+    return sorted(name for name in os.listdir(folder) if name not in FUSION_MODULES + ('Units',)    # built in (72.11)
                   and os.path.isdir(os.path.join(folder, name))
                   and any(f.endswith('.fusion') for f in os.listdir(os.path.join(folder, name))))
 

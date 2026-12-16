@@ -785,6 +785,17 @@
           "text": "Fusion ships two DSL packages of its own for business rules. import dsl Fusion.StateMachine lets a machine read like a drawing of one: machine \"Order\" start \"New\" { state \"New\" { on \"pay\" go \"Paid\" } }. fire(\"pay\") takes the move; an event the current state has no move for returns an Error and the state stays - never a silent nothing. A move may have a guard, when inStock - a function giving bool - and current and history say where the machine is and has been. import dsl Fusion.Rules gives decision tables: table \"Shipping\" { when func(Order o) : o.weight < 1 give 120m ... otherwise give 300m }. decide(order) goes down the rows and the first whose test is true gives the value; none - otherwise's. A table must have otherwise. States and events are text for now; enums, checked by the compiler, come later."
         },
         {
+          "title": "Fusion Units",
+          "example": "13_projects/units/main",
+          "items": [
+            {
+              "title": "Units in one file",
+              "example": "01_basics/syntax_units"
+            }
+          ],
+          "text": "A number with a unit says what it measures, so nobody has to guess. NASA lost the Mars Climate Orbiter in 1999 when one program gave pound-force seconds and the other read newton-seconds; Air Canada 143 ran out of fuel in 1983 when litres, pounds and kilograms were mixed up. In Fusion the unit is part of the type: double<Units.Distance> holds any Distance unit and keeps the one written (12.5<km> stays in km); double<Units.Distance<m>> is always metres. A value is written with its unit: 850.0<m>, 3.0<mi>. Adding and comparing work within a kind - the right side is converted to the left's unit. Putting kilometres into a metres variable is a compile error until you convert by hand with .to(m) (or the project sets [units] convert = \"auto\"); a Time into a Distance is always an error. A module adds units with enum Imperial extends Units.Distance (here ft and mi). Distance is a toy kind - the scaffolding for science and engineering libraries to come."
+        },
+        {
           "group": "Fusion Examples",
           "from": "examples/"
         }

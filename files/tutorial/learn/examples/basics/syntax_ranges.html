@@ -238,6 +238,10 @@
       <a href="../../dsls.html">Fusion DSLs</a>
       <a href="../../notation-variations.html">Fusion Notation Variations</a>
       <a href="../../state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a>
+      <details>
+        <summary><a href="../../units.html">Fusion Units</a></summary>
+        <a href="../../units-units-in-one-file.html">Units in one file</a>
+      </details>
       <div class="sidebar-group">Fusion Examples</div>
       <details open>
         <summary><a href="../../examples-basics.html">Basics</a></summary>
@@ -276,6 +280,7 @@
         <a href="../../examples/basics/syntax_number_notations.html">Writing numbers: exponents, suffixes, hex past 32 bits</a>
         <a href="../../examples/basics/syntax_overflow.html">Whole numbers: overflow and wrapping</a>
         <a class="active" href="../../examples/basics/syntax_ranges.html">Ranges: 1...10 in a loop and in a match</a>
+        <a href="../../examples/basics/syntax_units.html">Units of measure: double&lt;Units.Distance&gt;, 12.5&lt;m&gt;</a>
         <a href="../../examples/basics/syntax_variables_and_control_flow.html">Variables, constants, control flow</a>
         <a href="../../examples/basics/syntax_wide_numbers.html">Wide whole numbers: int128 and int256</a>
       </details>
@@ -439,13 +444,14 @@
         <a href="../../examples/projects/shapes.html">shapes (a project)</a>
         <a href="../../examples/projects/shop.html">shop (a project)</a>
         <a href="../../examples/projects/suppliers.html">suppliers (a project)</a>
+        <a href="../../examples/projects/units.html">units (a project)</a>
         <a href="../../examples/projects/wordcount.html">wordcount (a project)</a>
       </details>
     </aside>
 
     <main class="content">
       <h1>Ranges: 1...10 in a loop and in a match</h1>
-      <div class="pager"><a class="button" href="syntax_overflow.html">&#8249; Whole numbers: overflow and wrapping</a><a class="button next" href="syntax_variables_and_control_flow.html">Variables, constants, control flow &#8250;</a></div>
+      <div class="pager"><a class="button" href="syntax_overflow.html">&#8249; Whole numbers: overflow and wrapping</a><a class="button next" href="syntax_units.html">Units of measure: double&lt;Units.Distance&gt;, 12.5&lt;m&gt; &#8250;</a></div>
       <p><code>a...b</code> counts from a to b, both ends included - <code>range(a, b + 1)</code>; the end and the step are worked out once, before the first turn. <code>step</code> (D.170) - a word only after a range, so a variable may still be called step: only the values within the range run - <code>0...13 step 5</code> gives 0 5 10, with a warning that 5 doesn&#x27;t land on 13 (<code>[ranges] strictStep = true</code> makes it an error); a negative step counts down (<code>10...0 step -2</code>). A step of 0 is a compile error when written, a RangeError while running when it comes from a value - a loop that never ends can&#x27;t be made. Numbers written against the step&#x27;s way (<code>10...1</code>, <code>1...10 step -2</code>) are an error that says what to write; from values such a range runs no turns, as <code>range</code> does. <code>range(a, b, step)</code> leaves b out and counts down with a negative step. A case <code>0...9</code> matches whole numbers or characters from its first end to its last; it may not overlap another case.</p><p>Ranges over a float, double, decimal or money (Task 47.6) are turned on by <code>[ranges] decimals = true</code> - off, such a range is an error saying how. The range takes the widest kind of its parts (money, decimal, double, float); each value is start + n * step, worked out from its count, so <code>0.0...1.0 step 0.1</code> ends on 1.0 exactly; decimal and money ranges are exact, and money&#x27;s currencies must agree (a CurrencyError). The step must be written (<code>[ranges] stepRequired</code>; false uses <code>defaultStep</code>, 0.1), and may be no finer than <code>[ranges] rangeMaxStep</code> places (3 - 0.001): written, finer is a compile error, from a value a RangeError. A step that misses the end warns, as above. In a match on a float or double, cases are ranges only (<code>case 0.0...0.49</code>) - a test, never <code>==</code>; they may not overlap, and an else is required.</p>
       <div class="example">
         <div class="example-title">examples/01_basics/syntax_ranges.fusion</div>
@@ -515,7 +521,7 @@ R1.00
 high</div>
       <h2>Lessons it uses</h2>
       <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-comparison.html">Comparison</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../match-match.html">match</a> &middot; <a href="../../match-ranges-in-a-case.html">Ranges in a case</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../for-loop-ranges-and-step.html">Ranges and step</a> &middot; <a href="../../functions.html">Fusion Functions</a></p>
-      <div class="pager"><a class="button" href="syntax_overflow.html">&#8249; Whole numbers: overflow and wrapping</a><a class="button next" href="syntax_variables_and_control_flow.html">Variables, constants, control flow &#8250;</a></div>
+      <div class="pager"><a class="button" href="syntax_overflow.html">&#8249; Whole numbers: overflow and wrapping</a><a class="button next" href="syntax_units.html">Units of measure: double&lt;Units.Distance&gt;, 12.5&lt;m&gt; &#8250;</a></div>
     </main>
 
   </div>

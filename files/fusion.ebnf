@@ -160,7 +160,11 @@ type =
       primitive_type [ array_suffix ]
     | named_type [ array_suffix ]
     | function_type
-    | "fixed" "(" ( integer_literal | identifier ) ")" type ;   (* at most n - a string, List or Map (47.5, D.020) *)
+    | "fixed" "(" ( integer_literal | identifier ) ")" type    (* at most n - a string, List or Map (47.5, D.020) *)
+    | unit_type ;
+
+(* Units of measure (72.11, D.348, D.355): any unit of the kind, or the unit part of the type *)
+unit_type = ( "int" | "double" ) "<" "Units" "." identifier [ "<" identifier ">" ] ">" ;
 
 (* byte: 0-255 (18.3.8); short / long: 16 / 64 bits (47.1); int128 / int256: signed wide whole
    numbers (Task 47.7, D.179), never mixed with a float or double; bytes: raw binary data, a
@@ -427,7 +431,10 @@ replace_pair = ( char_literal | string_literal ) ":" ( char_literal | string_lit
 (* ========== Literals ========== *)
 
 literal = integer_literal | float_literal | string_literal | char_literal
-        | boolean_literal | array_literal ;
+        | boolean_literal | array_literal | unit_literal ;
+
+(* A number with its unit (72.11, D.349, D.353): no space before '<' - `12.5<m>`, `5<Mass.g>` *)
+unit_literal = ( integer_literal | float_literal ) "<" [ [ "Units" "." ] identifier "." ] identifier ">" ;
 
 (* "_" between digits (1_000_000); hex, binary and octal read as the bit pattern up to 32 bits
    (18.3.6d), past it as their value - a long, int128 or int256 (47.9b); past an int's range a number is a long (47.1), then an int128, then an int256 (47.7);
