@@ -4,7 +4,7 @@
 
 Fusion's own library modules, each written in Fusion, and their classes. The core - every built-in function, the type classes and how each core type is built - is in [Builtins.md](Builtins.md).
 
-Modules: `Fusion.Currency`
+Modules: `Fusion.Currency`, `Fusion.Rules`, `Fusion.StateMachine`
 
 ## Module Fusion.Currency
 
@@ -135,3 +135,174 @@ Parameters:
 - `m` (money)
 
 Returns: string
+
+## Module Fusion.Rules
+
+`src/stdlib/Fusion/Rules/Rules.fusion`
+
+Fusion.Rules (Task 72.8c, D.340, D.341) - a decision table as a DSL package: import dsl Fusion.Rules DecisionTable<Order, money> shipping = table "Shipping" { when func(Order o) : o.weight < 1 and o.country == "ZA" give 50m when func(Order o) : o.weight < 1 give 120m otherwise give 300m } money cost = shipping.decide(order)          // the first row whose test is true; none - otherwise's value A row's test is a function of the input. The first matching row wins (DMN "first"); "unique" and "collect" come later as a setting on the table (D.340). A table without `otherwise` throws an Error at its first decide - a builder can't check itself when its block ends (72.10).
+
+### class DecisionTable
+
+A decision table: rows of a test on the input and the value it gives, and the value when none is true
+
+Fields:
+- `string name`
+- `List<(I) : bool> tests`
+- `List<O> values`
+
+#### void function row((I) : bool test, O value)
+
+A row: when the test is true for the input, the table gives the value
+
+Parameters:
+- `test` ((I) : bool)
+- `value` (O)
+
+#### void function otherwise(O value)
+
+The value when no row's test is true - required
+
+Parameters:
+- `value` (O)
+
+#### bool function complete()
+
+Whether the table has its `otherwise` value
+
+Returns: bool
+
+#### int function rowFor(I input)
+
+The row that decides the input: the first whose test is true (from 0), or -1 - otherwise's
+
+Parameters:
+- `input` (I)
+
+Returns: int
+
+#### O function decide(I input)
+
+The value for the input - the first matching row's; none - otherwise's; a table without it throws an Error
+
+Parameters:
+- `input` (I)
+
+Returns: O
+
+#### constructor(string n)
+
+Parameters:
+- `n` (string)
+
+## Module Fusion.StateMachine
+
+`src/stdlib/Fusion/StateMachine/StateMachine.fusion`
+
+Fusion.StateMachine (Task 72.8b, D.338, D.339, D.341) - a state machine as a DSL package: import dsl Fusion.StateMachine StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" on "lock" go "Locked" when hasKey      // a guard: a function of no parameters giving bool } } Error err = door.fire("open")                  // an Error when the state has no move for it - the state stays States and events are strings for now (D.338); a mistake in the machine (a move to no state, a state named twice, a start naming no state) is an Error at the first fire - a builder can't check itself when its block ends (72.10).
+
+### class Move
+
+One move out of a state: an event, the state it goes to, and its guard's place in the state's tests (-1: none)
+
+Fields:
+- `string event`
+- `string target`
+- `int test`
+
+#### constructor()
+
+### class State
+
+A state of a machine and the moves out of it
+
+Fields:
+- `string name`
+- `List<Move> moves`
+- `List<() : bool> tests`
+
+#### void function on(string event, string target)
+
+A move on an event to the state named
+
+Parameters:
+- `event` (string)
+- `target` (string)
+
+#### void function onWhen(string event, string target, () : bool test)
+
+A move that is taken only when its test gives true
+
+Parameters:
+- `event` (string)
+- `target` (string)
+- `test` (() : bool)
+
+#### int function moveFor(string event)
+
+The move this state takes on the event now (its guard true), or -1
+
+Parameters:
+- `event` (string)
+
+Returns: int
+
+#### constructor()
+
+### class StateMachine
+
+A state machine: its states, the one it is in, and the states it has been in
+
+Fields:
+- `string name`
+- `string current`
+- `List<State> states`
+- `List<string> history`
+
+#### State function state(string n)
+
+A new state of this machine - its moves written in its block
+
+Parameters:
+- `n` (string)
+
+Returns: State
+
+#### bool function hasState(string n)
+
+Whether the machine has a state of this name
+
+Parameters:
+- `n` (string)
+
+Returns: bool
+
+#### bool function canFire(string event)
+
+Whether the current state has a move for the event now
+
+Parameters:
+- `event` (string)
+
+Returns: bool
+
+#### Error function validate()
+
+The machine checked once: every move goes to a state, the start is one
+
+Returns: Error
+
+#### Error function fire(string event)
+
+Take the move the current state has for the event - an Error when it has none; the state stays
+
+Parameters:
+- `event` (string)
+
+Returns: Error
+
+#### constructor(string n, string start)
+
+Parameters:
+- `n` (string)
+- `start` (string)

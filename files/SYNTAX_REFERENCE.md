@@ -3497,6 +3497,43 @@ void function main()
 - Fusion's own `'é':'e'` pairs (71.2d) are a notation of its own (`src/stdlib/Fusion/notations.fusion`) -
   `ok ? 'x' : 'y'` stays the conditional
 
+#### State machines and decision tables: `Fusion.StateMachine`, `Fusion.Rules`
+
+Fusion's first domain DSL packages, in its own library (72.8, D.338-D.341) - `import dsl Fusion.X`, nothing to copy.
+```fusion multi-file
+// main.fusion - Orders/ holds struct Order (weight, country), int stock and bool function inStock()
+import dsl Fusion.StateMachine
+import dsl Fusion.Rules
+import Orders
+
+void function main()
+    StateMachine life = machine "Order" start "New" {
+        state "New" {
+            on "pay" go "Paid"
+        }
+        state "Paid" {
+            on "ship" go "Shipped" when Orders.inStock   // a guard: a function of no parameters giving bool
+        }
+        state "Shipped" {
+        }
+    }
+    Error err = life.fire("ship")              // an Error - "Order: no move on 'ship' from 'New'"; the state stays
+    life.fire("pay")                           // life.current is "Paid"; life.history ["New", "Paid"]
+    DecisionTable<Orders.Order, money> shipping = table "Shipping" {
+        when func(Orders.Order o) : o.weight < 1 and o.country == "ZA" give 50m
+        when func(Orders.Order o) : o.weight < 1 give 120m
+        otherwise give 300m
+    }
+    money cost = shipping.decide(Orders.Order(0, "ZA"))   // 50 - the first matching row wins
+```
+- A machine: states and events are strings (D.338 - enums later); `fire(event)` returns an Error when the current
+  state has no move for it, or its guard is false - the state stays (D.339); `canFire`, `current`, `history`. A move
+  to no state, a start naming none, a state named twice - an Error at the first `fire`
+- A table: rows `when <test on the input> give <value>`, the first true one wins; `otherwise` required - without it
+  `decide` throws an Error (D.340); `rowFor(input)` - which row, -1 for otherwise. "unique" and "collect" later
+- A row's test is a lambda of the input - lambdas can't capture locals yet; a guard is a named function. A whole
+  project to try: `examples/13_projects/rules/`
+
 #### Errors: `T, Error function`, capturing an error
 
 <!-- example: syntax_errors | task: 26.2 | folder: 10_errors_and_null -->

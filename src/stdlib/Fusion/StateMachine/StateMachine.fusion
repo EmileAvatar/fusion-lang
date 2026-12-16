@@ -1,0 +1,120 @@
+// Fusion.StateMachine (Task 72.8b, D.338, D.339, D.341) - a state machine as a DSL package:
+//   import dsl Fusion.StateMachine
+//   StateMachine door = machine "Door" start "Closed" {
+//       state "Closed" {
+//           on "open" go "Open"
+//           on "lock" go "Locked" when hasKey      // a guard: a function of no parameters giving bool
+//       }
+//   }
+//   Error err = door.fire("open")                  // an Error when the state has no move for it - the state stays
+// States and events are strings for now (D.338); a mistake in the machine (a move to no state, a state named twice,
+// a start naming no state) is an Error at the first fire - a builder can't check itself when its block ends (72.10).
+notation machine {name: string} start {first: string} {block} : StateMachine(name, first) {block}
+notation state {name: string} {block} in StateMachine : state(name) {block}
+notation on {event: string} go {target: string} when {test} in State : onWhen(event, target, test)
+notation on {event: string} go {target: string} in State : on(event, target)
+
+/** One move out of a state: an event, the state it goes to, and its guard's place in the state's tests (-1: none) */
+public class Move
+    public string event = ""
+    public string target = ""
+    public int test = -1
+
+/** A state of a machine and the moves out of it */
+public class State
+    public string name = ""
+    public List<Move> moves = []
+    public List<() : bool> tests = []
+
+    /** A move on an event to the state named */
+    public void function on(string event, string target)
+        Move m = Move()
+        m.event = event
+        m.target = target
+        moves.add(m)
+
+    /** A move that is taken only when its test gives true */
+    public void function onWhen(string event, string target, () : bool test)
+        tests.add(test)
+        Move m = Move()
+        m.event = event
+        m.target = target
+        m.test = tests.length() - 1
+        moves.add(m)
+
+    /** The move this state takes on the event now (its guard true), or -1 */
+    public int function moveFor(string event)
+        for i in 0...moves.length() - 1
+            if moves[i].event == event
+                if moves[i].test < 0
+                    return i
+                () : bool t = tests[moves[i].test]
+                if t()
+                    return i
+        return -1
+
+/** A state machine: its states, the one it is in, and the states it has been in */
+public class StateMachine
+    public string name = ""
+    public string current = ""
+    public List<State> states = []
+    public List<string> history = []
+    List<string> problems = []
+    bool checked = false
+
+    public StateMachine(string n, string start)
+        name = n
+        current = start
+        history.add(start)
+
+    /** A new state of this machine - its moves written in its block */
+    public State function state(string n)
+        for other in states
+            if other.name == n
+                problems.add("state '" + n + "' is named twice")
+        State s = State()
+        s.name = n
+        states.add(s)
+        return states[states.length() - 1]
+
+    /** Whether the machine has a state of this name */
+    public bool function hasState(string n)
+        for s in states
+            if s.name == n
+                return true
+        return false
+
+    /** Whether the current state has a move for the event now */
+    public bool function canFire(string event)
+        for s in states
+            if s.name == current
+                return s.moveFor(event) >= 0
+        return false
+
+    /** The machine checked once: every move goes to a state, the start is one */
+    public Error function validate()
+        if not checked
+            checked = true
+            if not hasState(current)
+                problems.add("the start '" + current + "' names no state")
+            for s in states
+                for m in s.moves
+                    if not hasState(m.target)
+                        problems.add("'" + s.name + "' moves on '" + m.event + "' to '" + m.target + "' - no such state")
+        if problems.length() > 0
+            return Error(name + ": " + problems[0])
+
+    /** Take the move the current state has for the event - an Error when it has none; the state stays */
+    public Error function fire(string event)
+        Error wrong = validate()
+        if wrong
+            return wrong
+        for s in states
+            if s.name == current
+                int i = s.moveFor(event)
+                if i < 0
+                    return Error(name + ": no move on '" + event + "' from '" + current + "'")
+                current = s.moves[i].target
+                history.add(current)
+                return
+        return Error(name + ": no state '" + current + "'")

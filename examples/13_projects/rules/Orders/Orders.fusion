@@ -1,0 +1,10 @@
+// The shop's orders and its stock (Task 72.8) - what the rules in main.fusion decide on
+
+public struct Order
+    int weight
+    string country
+
+public int stock = 0
+
+/** Whether there is stock to ship - the guard on the order's "ship" move */
+public bool function inStock() : stock > 0

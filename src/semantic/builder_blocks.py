@@ -25,6 +25,12 @@ from src.parser.ast_nodes import (
 from .errors import SemanticError
 from .name_resolver import STD_BUILTINS
 
+
+def _base(name: str) -> str:
+    """A type's class without its type arguments: `Table<int, money>` is `Table`."""
+    return name.split('<')[0].strip()
+
+
 def _frozen(node) -> bool:
     return node.__dataclass_params__.frozen
 
@@ -69,8 +75,8 @@ class Builders:
 
     def type_of(self, decl: VarDeclStmt) -> Optional[str]:
         """The class or struct a variable holds - written (`Page p`), or the one it is made from (`let p = Page()`)."""
-        if isinstance(decl.var_type, StructType) and decl.var_type.name in self.types:
-            return decl.var_type.name
+        if isinstance(decl.var_type, StructType) and _base(decl.var_type.name) in self.types:
+            return _base(decl.var_type.name)     # a generic class by its own name - Table<int, money> (72.8)
         value = decl.initializer
         if decl.var_type is None and isinstance(value, CallExpr) and isinstance(value.callee, IdentifierExpr) \
                 and value.callee.name in self.types:
@@ -174,7 +180,7 @@ def made_by(call, owner: Optional[str], type_name: Optional[str], builders: Buil
             and callee.object.name == owner and type_name is not None:
         method = builders.method(type_name, callee.member)
         result = method.return_type if method is not None else None
-    return result.name if isinstance(result, StructType) and result.name in builders.types else None
+    return _base(result.name) if isinstance(result, StructType) and _base(result.name) in builders.types else None
 
 
 def expand_nested(block, owner, type_name, builders: Builders, outside: Set[str], errors) -> None:
@@ -252,7 +258,7 @@ def with_type(name: str, function: FunctionDecl, builders: Builders) -> Optional
     """The class or struct `with name` works on: a parameter, a local, `this`, or a field of this class."""
     for p in function.parameters:
         if p.name == name and isinstance(p.param_type, StructType):
-            return p.param_type.name
+            return _base(p.param_type.name)
     found = []
 
     def visit(node):
@@ -274,7 +280,7 @@ def with_type(name: str, function: FunctionDecl, builders: Builders) -> Optional
     if this is not None and isinstance(this.param_type, StructType) and this.param_type.name in builders.types:
         for f in builders.types[this.param_type.name].fields:
             if f.name == name and isinstance(f.field_type, StructType):
-                return f.field_type.name
+                return _base(f.field_type.name)
     return None
 
 

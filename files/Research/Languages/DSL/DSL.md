@@ -255,3 +255,7 @@ Levels 2 and 6 work now: `sugar pattern : replacement` in any module, `import ds
 - Variations built (72.15, Q.186-Q.188 - D.335-D.337, 2026-12-15): every one of A-E, places, and a quoted `':'` in a
   pattern; Fusion's own `'x':'y'` pairs are now a notation of its own (72.7, `src/stdlib/Fusion/notations.fusion`) -
   the proof the mechanism carries Fusion's own syntax. The rules and truth table: `files/spec/150-Modules.md`
+- The first domain DSL packages (72.8, Q.189-Q.192 - D.338-D.341, 2026-12-16): `import dsl Fusion.StateMachine` -
+  `machine "Door" start "Closed" { state "Closed" { on "open" go "Open" when hasKey } }`, `fire` an Error when no move;
+  `import dsl Fusion.Rules` - `table "Shipping" { when func(Order o) : ... give 50m; otherwise give 300m }`, the first
+  row wins (DMN "first"); in Fusion's own library (src/stdlib/Fusion/). The example: `examples/13_projects/rules/`

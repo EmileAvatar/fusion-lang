@@ -196,7 +196,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         """A value of `actual`'s type where a notation names `kind` - the same type or a class building on it."""
         from src.parser.parser import type_text
         text = type_text(actual)
-        if text == kind or text.split('.')[-1] == kind.split('.')[-1]:
+        own = text.split('<')[0].split('__')[0].strip()   # a generic class's copy by its own name (72.8)
+        if text == kind or own == kind or own.split('.')[-1] == kind.split('.')[-1]:
             return True
         decl, seen = self.struct_declaration(actual), set()
         while decl is not None and getattr(decl, 'parent', None) and decl.parent not in seen:

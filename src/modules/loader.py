@@ -40,6 +40,21 @@ ParseFile = Callable[[str, str], ProgramNode]   # (source text, file name) -> Pr
 # Fusion's own modules (Task 57.5, D.208, D.210) - the namespace Fusion is reserved for them; Fusion.Core (the
 # built-ins) is always there, Fusion.Currency is added when a program uses money (src/semantic/currency.py)
 FUSION_MODULES = ('Core', 'Currency')
+# Fusion's library modules (72.8a, D.341): a folder of src/stdlib/Fusion/ loaded as any module when imported -
+# `import dsl Fusion.StateMachine`; its names stay full (Fusion.StateMachine.StateMachine), unlike Core / Currency
+STDLIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'stdlib')
+
+
+def library_modules() -> List[str]:
+    """The names of Fusion's library modules - each folder of src/stdlib/Fusion/ with .fusion files, but Currency."""
+    folder = os.path.join(STDLIB, 'Fusion')
+    return sorted(name for name in os.listdir(folder) if name not in FUSION_MODULES
+                  and os.path.isdir(os.path.join(folder, name))
+                  and any(f.endswith('.fusion') for f in os.listdir(os.path.join(folder, name))))
+
+
+def all_fusion_modules() -> str:
+    return ', '.join('Fusion.' + m for m in list(FUSION_MODULES) + library_modules())
 
 _SKIP_FIELDS = ('location', 'inferred_type', 'scope', 'declaration', 'callee_declaration',
                 'resolved_arguments',
@@ -125,7 +140,8 @@ class ModuleLoader:
     def _load_imports(self, module: Module) -> None:
         for _, program in module.files:
             for imp in program.imports:
-                if imp.path[0] == 'Fusion' and imp.root is None:     # Fusion's own (57.5, D.210)
+                if imp.path[0] == 'Fusion' and imp.root is None and not (
+                        len(imp.path) > 1 and imp.path[1] in library_modules()):   # Fusion's own (57.5, D.210)
                     self._fusion_import(imp)
                     continue
                 namespace = self._namespace_import(imp)
@@ -147,8 +163,7 @@ class ModuleLoader:
         name = imp.path[1] if len(imp.path) > 1 else None
         if name not in FUSION_MODULES or imp.star or len(imp.path) > 2:
             self._error_once(f"Fusion has no module '{'.'.join(imp.path[1:]) or '?'}' - its own modules so far: "
-                             f"{', '.join('Fusion.' + m for m in FUSION_MODULES)}; the namespace Fusion is "
-                             f"reserved for them (D.210)", imp)
+                             f"{all_fusion_modules()}; the namespace Fusion is reserved for them (D.210)", imp)
         elif imp.alias is not None:
             self._error_once(f"Fusion.{name} is imported without 'as' - write Fusion.{name}.x or the name "
                              f"alone", imp)
@@ -208,6 +223,8 @@ class ModuleLoader:
         or the program's folder, then each `[libraries]` namespace it starts with."""
         if imp.root is not None:
             return [os.path.join(self.root, imp.root, *parts)]
+        if len(parts) > 1 and parts[0] == 'Fusion' and parts[1] in library_modules():
+            return [os.path.join(STDLIB, *parts)]           # Fusion's library - only there (D.210, D.341)
         places = [os.path.join(self.root, *parts)]
         for namespace, folder in self.libraries.items():
             names = namespace.split('.')
@@ -283,7 +300,8 @@ class ModuleLoader:
         if program.script:                     # a script's statements run in the file that starts it (58.1)
             self._error(f"{file_name} has statements at the top - only the file that starts the program (a "
                         f"script) runs them; put them in a function", program)
-        if parts[0] == 'Fusion':
+        if parts[0] == 'Fusion' and not os.path.normcase(os.path.abspath(path)).startswith(
+                os.path.normcase(STDLIB) + os.sep):           # Fusion's own library may (72.8a)
             self._error(f"{file_name}: the namespace Fusion is reserved for Fusion's own modules (D.210) - "
                         f"give the folder another name", program)
         if program.namespace is not None and program.namespace != namespace:
@@ -356,7 +374,8 @@ class ModuleLoader:
         direct: Dict[str, Set[str]] = {}         # unprefixed name -> internal names
         explicit: Set[str] = set()               # names from `import M.Name`
         for imp in program.imports:
-            if imp.path[0] == 'Fusion' and imp.root is None:
+            if imp.path[0] == 'Fusion' and imp.root is None and not (
+                    len(imp.path) > 1 and imp.path[1] in library_modules()):
                 continue                                 # Fusion's own - checked when loading (57.5)
             namespace = self._namespace_import(imp)
             if namespace is not None:
@@ -475,6 +494,12 @@ class ModuleLoader:
                 if not is_local(node.name, scopes):
                     node.name = lookup(node.name, node)
                 return
+            if isinstance(node, StructType) and getattr(node, 'generic_base', None):
+                node.generic_base = type_name(node.generic_base, node)  # Box<int> - its class and its types (72.8)
+                walk(node.type_args, scopes)
+                from src.parser.parser import type_text
+                node.name = f"{node.generic_base}<{', '.join(type_text(a) for a in node.type_args)}>"
+                return
             if isinstance(node, StructType):
                 node.name = type_name(node.name, node)
                 return
@@ -530,6 +555,8 @@ class ModuleLoader:
             for f in dataclass_fields(node):
                 if f.name not in _SKIP_FIELDS:
                     walk(getattr(node, f.name), scopes)
+            if getattr(node, 'builder', None) is not None and 'builder' not in {f.name for f in dataclass_fields(node)}:
+                walk(node.builder, scopes)          # `call() { ... }` - a nested builder block's names too (72.2, 72.8)
             if isinstance(node, (VarDeclStmt, TemplateDecl)) and scopes:
                 scopes[-1].add(node.name)       # visible from the next statement on
                 if node.error_name:
@@ -628,11 +655,14 @@ def fusion_names(program: ProgramNode) -> List[SemanticError]:
     A program can't declare a name Fusion of its own (the namespace is reserved - D.210), so no scope is needed."""
     errors: List[SemanticError] = []
 
+    library = library_modules()
+
     def check(parts: List[str], node) -> bool:
         if parts[1] in FUSION_MODULES:
             return True
-        errors.append(SemanticError(f"Fusion has no module '{parts[1]}' - its own modules so far: "
-                                    f"{', '.join('Fusion.' + m for m in FUSION_MODULES)}", node.location))
+        if parts[1] not in library:                      # a library module's names stay full (72.8a)
+            errors.append(SemanticError(f"Fusion has no module '{parts[1]}' - its own modules so far: "
+                                        f"{all_fusion_modules()}", node.location))
         return False
 
     def walk(node):
@@ -695,7 +725,8 @@ def make_file_parser(config=None, main_file: Optional[str] = None) -> ParseFile:
         own = []
         if folder != os.path.normcase(state['root']):        # a module's file: its module's sugar
             if folder not in state:
-                state[folder] = collect(folder, os.path.relpath(folder, state['root']).replace(os.sep, '.'), lex)
+                base = STDLIB if folder.startswith(os.path.normcase(STDLIB) + os.sep) else state['root']
+                state[folder] = collect(folder, os.path.relpath(folder, base).replace(os.sep, '.'), lex)
             own = state[folder]
         if 'source' not in state:
             state['source'] = dsl_sugar_source(os.path.join(state['root'], 'main.fusion'),
@@ -720,6 +751,9 @@ def dsl_sugar_source(main_file: str, libraries: Optional[Dict[str, str]], lex) -
         folder = finder._find(imp.path, imp)
         if finder.errors:
             raise ParserError(token, getattr(finder.errors[0], 'message', None) or str(finder.errors[0]))
+        if folder is None and imp.path[0] == 'Fusion' and imp.root is None:
+            raise ParserError(token, f"Fusion has no DSL package '{name}' - its own modules so far: "
+                                     f"{all_fusion_modules()} (D.210, D.341)")
         if folder is None:
             raise ParserError(token, f"No DSL package '{name}' - expected a folder {'/'.join(imp.path)}/ with "
                                      f".fusion files next to the main file, or in a library listed in [libraries]")

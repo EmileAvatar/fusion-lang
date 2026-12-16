@@ -1,0 +1,46 @@
+// Business rules with Fusion's own DSL packages (Task 72.8, D.338-D.341): an order's life is a state machine,
+// its shipping cost a decision table - both from Fusion's library; the shop's own module Orders holds what they
+// decide on
+import dsl Fusion.StateMachine
+import dsl Fusion.Rules
+import Orders
+
+void function main()
+    StateMachine life = machine "Order" start "New" {
+        state "New" {
+            on "pay" go "Paid"
+            on "cancel" go "Cancelled"
+        }
+        state "Paid" {
+            on "ship" go "Shipped" when Orders.inStock    // a guard: shipped only when the stock is there
+            on "refund" go "Cancelled"
+        }
+        state "Shipped" {
+            on "deliver" go "Delivered"
+        }
+        state "Delivered" {
+        }
+        state "Cancelled" {
+        }
+    }
+    DecisionTable<Orders.Order, money> shipping = table "Shipping" {
+        when func(Orders.Order o) : o.weight < 1 and o.country == "ZA" give 50m
+        when func(Orders.Order o) : o.weight < 1 give 120m
+        when func(Orders.Order o) : o.country == "ZA" give 90m
+        otherwise give 300m
+    }
+    List<Orders.Order> orders = [Orders.Order(0, "ZA"), Orders.Order(0, "UK"), Orders.Order(4, "ZA"),
+                                 Orders.Order(4, "UK")]
+    for o in orders
+        money cost = shipping.decide(o)
+        print("{o.weight} kg to {o.country}: {cost}")
+    for event in ["pay", "ship", "restock", "ship", "deliver", "refund"]
+        if event == "restock"
+            Orders.stock = 5
+            print("stock in")
+        else
+            Error err = life.fire(event)
+            if err
+                print("{err}")
+            else
+                print("{event} -> {life.current}")

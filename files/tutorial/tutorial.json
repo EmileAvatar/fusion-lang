@@ -776,6 +776,11 @@
           "text": "A notation can say more than words and holes. Where it applies: in arguments, in a List, as a statement, as a value, or in Journal - only inside a Journal's builder block; none named means anywhere. What a hole takes: {amount: money} matches money only, so debit \"cash\" 12 and debit \"cash\" 12m can be two notations; {from: literal} takes text written in quotes. A part in [ ] may be left out - stock 12 of \"chairs\" [at {shelf}] - and a part in ( )... repeats: route \"Cape Town\" then \"Worcester\" then \"Beaufort West\" gives a List of stops. {block} at the end hands the block after it to what the notation makes, so a state machine reads like a drawing of one; {amount...} takes a whole expression up to the next word. A symbol in quotes is part of the pattern ('::'); the first : not in quotes starts the replacement. The longest match wins; two that still both fit are an error naming both. Fusion's own 'x':'y' replacement pairs are a notation too, written in Fusion's own library."
         },
         {
+          "title": "Fusion State Machines and Decision Tables",
+          "example": "13_projects/rules/main",
+          "text": "Fusion ships two DSL packages of its own for business rules. import dsl Fusion.StateMachine lets a machine read like a drawing of one: machine \"Order\" start \"New\" { state \"New\" { on \"pay\" go \"Paid\" } }. fire(\"pay\") takes the move; an event the current state has no move for returns an Error and the state stays - never a silent nothing. A move may have a guard, when inStock - a function giving bool - and current and history say where the machine is and has been. import dsl Fusion.Rules gives decision tables: table \"Shipping\" { when func(Order o) : o.weight < 1 give 120m ... otherwise give 300m }. decide(order) goes down the rows and the first whose test is true gives the value; none - otherwise's. A table must have otherwise. States and events are text for now; enums, checked by the compiler, come later."
+        },
+        {
           "group": "Fusion Examples",
           "from": "examples/"
         }

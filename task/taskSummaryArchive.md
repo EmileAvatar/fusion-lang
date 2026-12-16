@@ -8954,3 +8954,42 @@ pattern). The steps below assume the suggestions (Q.186 A + D, Q.187 A); an answ
 | 11 | `{block}` notation, notations inside it `in <Type>` | each reaches the object the block builds |
 | 12 | every 71.2d-71.2d3 pair test, the pairs now a notation | passes unchanged |
 
+
+## 72.8 Decision tables and state machines - the first domain DSL package - the plan (approved 2026-12-16)
+
+**Settings:** none (the hit policy and strictness are settings on the object - `{ hit = Hit.First }` - not
+settings.toml).
+
+Decided: Q.189 C, Q.190 A, Q.191 C, Q.192 A (D.338-D.341).
+
+#### Steps
+- **72.8a `import dsl Fusion.X`** - the loader finds a Fusion module in src/stdlib/Fusion/ by `import dsl` (as
+  Fusion.Currency today, but asked for); its notations given to that file only
+- **72.8b `Fusion.StateMachine`** - classes `StateMachine`, `State`; `machine {name} start {first} {block}`,
+  `state {name} {block} in StateMachine`, `on {event} go {target} in State`, `on {event} go {target} when
+  {condition...} in State` (a guard); `fire(event)` - `Error function` (Q.190 A), `canFire`, `current`,
+  `history`; a target naming no state, a second start, a state named twice - an Error when the machine is built
+- **72.8c `Fusion.Rules` - decision tables** - `DecisionTable<I, O>`; `table {name} {block}`, `when {test...} give
+  {value...} in DecisionTable` (the test a lambda on the input), `otherwise give {value...}`; `decide(input)` - the
+  first matching row (Q.191 A); no `otherwise` - an Error when the table is built
+- **72.8d Tests** - tests/test_rules_dsl.py: each row of the truth table below; null both ways (an input of null - a
+  NullError a catch handles; `?.` in a test runs on)
+- **72.8e Example and documents** - examples/13_projects/rules/ (an order's shipping by a table, the order's life by
+  a machine); SYNTAX_REFERENCE, spec 150 (or a spec page of its own), DSL.md, Decisions, FeatureTree, showcase,
+  src/stdlib/CLAUDE.md, Library.html (`tools/library_doc.py`)
+- **72.T** a lesson: Fusion State Machines and Decision Tables
+
+#### Truth table (Rule 4c)
+| # | Case | Result |
+|---|---|---|
+| 1 | `fire("open")` - the state has the move | the new state; `history` grows |
+| 2 | `fire("lock")` - no move from here | an Error (Q.190 A), the state stays |
+| 3 | a move with `when` - the test false | as 2 - no move |
+| 4 | `go "Opne"` - no such state | an Error when the machine is built |
+| 5 | no `start`, or two | an Error when the machine is built |
+| 6 | a table: two rows match | the first wins (Q.191 A) |
+| 7 | a table: no row matches | `otherwise`'s value |
+| 8 | a table without `otherwise` | an Error when the table is built |
+| 9 | `decide(null)` | a NullError a catch handles; a test written with `?.` runs on |
+| 10 | the notations used without `import dsl Fusion.StateMachine` | ordinary Fusion's error |
+

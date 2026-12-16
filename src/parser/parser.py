@@ -2907,7 +2907,10 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
     def _type_place_seen(self, types) -> bool:
         """The innermost builder block's type is one the notation names - seen by name (D.335)."""
         here = self._builders[-1] if self._builders else None
-        return here is not None and any(here == t or here.split('.')[-1] == t.split('.')[-1] for t in types)
+        if here is None:
+            return False
+        here = here.split('<')[0].strip()           # a generic class by its own name - Table<int, money> (72.8)
+        return any(here == t or here.split('.')[-1] == t.split('.')[-1] for t in types)
 
     def _by_block_type(self, fitting):
         """Notations `in <Type>` matching alike: the one naming the block's own type, when the parser can see it."""

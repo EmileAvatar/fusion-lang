@@ -1036,7 +1036,13 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 72.6 `[dsl] allowed` (D.332, SET.032) - with 72.4 / 72.5, the first DSL module that runs while compiling
 	[DONE] 72.7 Fusion's own `'x':'y'` written as a DSL with 72.3 - proof the mechanism works (2026-12-15:
 		src/stdlib/Fusion/notations.fusion, read for every program; the parser's own pair code removed; every pair test passes)
-	[ ] 72.8 Decision tables and state machines (L6.10) as the first domain DSL package
+	[DONE] 72.8 Decision tables and state machines (L6.10) as the first domain DSL package (D.338-D.341, 2026-12-16):
+		72.8a `import dsl Fusion.X`, 72.8b Fusion.StateMachine, 72.8c Fusion.Rules, 72.8d tests/test_rules_dsl.py,
+		72.8e examples/13_projects/rules/, lesson Fusion State Machines and Decision Tables
+	[ ] 72.8f States and events as enums - `StateMachine<DoorState, DoorEvent>`, a typo a compile error (D.338)
+	[ ] 72.8g Decision tables "unique" and "collect" - a setting on the table, `{ hit = Hit.Unique }` (D.340)
+	[ ] 72.8h A machine or table checked when its block ends, not at its first use - with 72.10
+	[ ] 72.8i Methods of a class returning `T, Error` (today only functions) - `decide` could return its Error then
 	[ ] 72.9 A DSL package per domain as examples - so the code speaks the customer's language (DSL.md, R17.6), after
 		72.3: first accounting (a journal that balances), physics (units) and genetics (DNA checked text), engineering after
 	[ ] 72.10 A builder checks itself when its block ends (R17.6): a journal balances, a policy has its required fields -
@@ -1257,7 +1263,8 @@ Each time a task or section is finished, this list is checked for items the curr
 			[a real need, D.164] 45.15 RECT storage - reusing JAGG's per-row blocks
 			[a class of its own, later] 45.11b An Excel file, several files, a custom CSV or a binary file for many dimensions (D.151)
 	L7 Control flow
-		[ ] L6.10 To study with Task 72 (Task 55): decision tables and state machines for business rules
+		[DONE] L6.10 To study with Task 72 (Task 55): decision tables and state machines for business rules - built as 72.8
+			(Fusion.StateMachine, Fusion.Rules); what remains is 72.8f-72.8i
 		[DONE - 61.2] L7.2 `loop`: a `loop { }` with no break / return inside is a compile error (user, 2026-10-24);
 			kept (user, 2026-11-28) - without a sure end [safety] loopLimit is added
 		[ ] L7.4 `if` as a value: `string size = if a > 5 then "big" else "small"`

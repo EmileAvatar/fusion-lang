@@ -271,4 +271,26 @@ void function main()
 | 15 | `charge price * qty + delivery to "sales"` | `charge("sales", price * qty + delivery)` |
 | 16 | a pattern: `[` not closed, `{block}` not last, `{x...}` last, an optional hole inside an expression | an error in the package |
 
+#### Fusion's own DSL packages - `Fusion.StateMachine`, `Fusion.Rules` (72.8, D.338-D.341)
+
+- `import dsl Fusion.X` (or `import Fusion.X`) loads a folder of `src/stdlib/Fusion/` as a module - its names full
+  (`Fusion.Rules.DecisionTable`), its public names and notations without the prefix in the file importing it with
+  `dsl`; Fusion.Core and Fusion.Currency stay as before (57.5); an unknown one an error listing Fusion's modules
+- A generic class works as a builder block's object and as a notation's `in <Type>` (`DecisionTable<Order, money>`
+  is a DecisionTable); a name written inside a nested builder block is resolved like any other
+
+| # | Written | Result |
+|---|---|---|
+| 1 | `fire("open")` - the state has the move | the new state; `history` grows |
+| 2 | `fire("lock")` - no move from here | an Error, the state stays (D.339) |
+| 3 | a move `when hasKey` - the guard false | as 2 |
+| 4 | `go "Opne"` - no such state | an Error at the first fire |
+| 5 | a start naming no state; a state named twice | an Error at the first fire |
+| 6 | a table: two rows match | the first wins (D.340) |
+| 7 | a table: no row matches | `otherwise`'s value |
+| 8 | a table without `otherwise` | `decide` throws an Error |
+| 9 | `decide(x)` - x null, the test reads `c.name` / `c?.name ?? ""` | a NullError a catch handles / runs on |
+| 10 | the notations without `import dsl Fusion.StateMachine` | ordinary Fusion's error |
+| 11 | `import dsl Fusion.Machines` | an error listing Fusion's modules |
+
 [< 140 Collections](140-Collections.md) | [Index](index.md) | [160 GameExample >](160-GameExample.md) <!-- nav -->

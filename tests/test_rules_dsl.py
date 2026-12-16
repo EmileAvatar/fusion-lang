@@ -1,0 +1,200 @@
+"""Tests for Task 72.8 - Fusion's first domain DSL packages: Fusion.StateMachine and Fusion.Rules (D.338-D.341).
+
+`import dsl Fusion.X` loads a module of Fusion's own library (src/stdlib/Fusion/X/) - 72.8a. A state machine's
+states and events are strings (D.338); `fire` returns an Error when the state has no move (D.339). A decision
+table's first matching row wins, `otherwise` required (D.340). The truth table: files/taskSummary2.md 72.8 (archived
+in task/taskSummaryArchive.md). Null both ways (Rule 4b); every program runs under the leak check.
+"""
+
+from tests.test_sugar_dsl import build, main, parse_error, run
+
+MACHINE = 'import dsl Fusion.StateMachine\n\nbool key = false\nbool function hasKey() : key\n'
+
+DOOR = ('StateMachine door = machine "Door" start "Closed" {\n'
+        '    state "Closed" {\n'
+        '        on "open" go "Open"\n'
+        '        on "lock" go "Locked" when hasKey\n'
+        '    }\n'
+        '    state "Open" {\n'
+        '        on "close" go "Closed"\n'
+        '    }\n'
+        '    state "Locked" {\n'
+        '        on "unlock" go "Closed"\n'
+        '    }\n'
+        '}\n')
+
+
+def machine(tmp_path, body: str) -> list:
+    return run(tmp_path, {'main.fusion': main(DOOR + body, MACHINE)})
+
+
+def test_row_1_a_move_and_the_history(tmp_path):
+    out = machine(tmp_path, 'Error e = door.fire("open")\n'
+                            'if not e\n'
+                            '    print(door.current)\n'
+                            'door.fire("close")\n'
+                            'for h in door.history\n'
+                            '    print(h)')
+    assert out == ['Open', 'Closed', 'Open', 'Closed']
+
+
+def test_row_2_no_move_from_here_is_an_error_and_the_state_stays(tmp_path):
+    out = machine(tmp_path, 'door.fire("open")\n'
+                            'Error e = door.fire("unlock")\n'
+                            'if e\n'
+                            '    print("{e}")\n'
+                            'print(door.current)\n'
+                            'bool can = door.canFire("close")\n'
+                            'print("{can}")')
+    assert out == ["Door: no move on 'unlock' from 'Open'", 'Open', 'true']
+
+
+def test_row_3_a_guard(tmp_path):
+    out = machine(tmp_path, 'Error e = door.fire("lock")\n'
+                            'if e\n'
+                            '    print("{e}")\n'
+                            'key = true\n'
+                            'door.fire("lock")\n'
+                            'print(door.current)')
+    assert out == ["Door: no move on 'lock' from 'Closed'", 'Locked']
+
+
+def test_rows_4_5_a_move_to_no_state_and_a_start_naming_none(tmp_path):
+    out = run(tmp_path, {'main.fusion': main(
+        'StateMachine m = machine "M" start "A" {\n'
+        '    state "A" {\n'
+        '        on "go" go "Opne"\n'
+        '    }\n'
+        '}\n'
+        'Error e = m.fire("go")\n'
+        'if e\n'
+        '    print("{e}")\n'
+        'StateMachine n = machine "N" start "Z" {\n'
+        '    state "A" {\n'
+        '        on "go" go "A"\n'
+        '    }\n'
+        '}\n'
+        'Error f = n.fire("go")\n'
+        'if f\n'
+        '    print("{f}")\n'
+        'print(m.current)', MACHINE)})
+    assert out == ["M: 'A' moves on 'go' to 'Opne' - no such state", "N: the start 'Z' names no state", 'A']
+
+
+def test_a_state_named_twice(tmp_path):
+    out = run(tmp_path, {'main.fusion': main(
+        'StateMachine m = machine "M" start "A" {\n'
+        '    state "A" {\n'
+        '        on "go" go "A"\n'
+        '    }\n'
+        '    state "A" {\n'
+        '        on "stop" go "A"\n'
+        '    }\n'
+        '}\n'
+        'Error e = m.fire("go")\n'
+        'if e\n'
+        '    print("{e}")', MACHINE)})
+    assert out == ["M: state 'A' is named twice"]
+
+
+TABLE = ('import dsl Fusion.Rules\n\n'
+         'struct Order\n    int weight\n    string country\n\n'
+         'class Customer\n    public string name = ""\n\n'
+         'Customer function find(string n)\n'
+         '    if n == "Ann"\n'
+         '        Customer c = Customer()\n'
+         '        c.name = n\n'
+         '        return c\n'
+         '    return null\n')
+
+SHIPPING = ('DecisionTable<Order, money> shipping = table "Shipping" {\n'
+            '    when func(Order o) : o.weight < 1 and o.country == "ZA" give 50m\n'
+            '    when func(Order o) : o.weight < 1 give 120m\n'
+            '    otherwise give 300m\n'
+            '}\n')
+
+
+def test_rows_6_7_the_first_matching_row_wins_and_otherwise(tmp_path):
+    out = run(tmp_path, {'main.fusion': main(
+        SHIPPING +
+        'money a = shipping.decide(Order(0, "ZA"))\n'      # rows 1 and 2 both match - the first
+        'money b = shipping.decide(Order(0, "UK"))\n'
+        'money c = shipping.decide(Order(5, "ZA"))\n'      # none - otherwise
+        'int r = shipping.rowFor(Order(5, "ZA"))\n'
+        'print("{a} {b} {c} {r}")', TABLE)})
+    assert out == ['50 120 300 -1']
+
+
+def test_row_8_a_table_without_otherwise_throws(tmp_path):
+    out = run(tmp_path, {'main.fusion': main(
+        'DecisionTable<Order, int> t = table "Days" {\n'
+        '    when func(Order o) : o.country == "ZA" give 2\n'
+        '}\n'
+        'bool done = t.complete()\n'
+        'print("{done}")\n'
+        'try\n'
+        '    int d = t.decide(Order(1, "ZA"))\n'
+        '    print("{d}")\n'
+        'catch Error e\n'
+        '    print("{e}")', TABLE)})
+    assert out == ['false', "Days: the table has no 'otherwise' value"]
+
+
+def test_row_9_null_both_ways(tmp_path):
+    """Rule 4b: an input that may be null - a NullError a catch handles; a test written with `?.` runs on."""
+    out = run(tmp_path, {'main.fusion': main(
+        'DecisionTable<Customer, string> greet = table "Greet" {\n'
+        '    when func(Customer c) : c.name == "Ann" give "Hi Ann"\n'
+        '    otherwise give "Hello"\n'
+        '}\n'
+        'DecisionTable<Customer, string> safe = table "Safe" {\n'
+        '    when func(Customer c) : (c?.name ?? "") == "Ann" give "Hi Ann"\n'
+        '    otherwise give "Hello"\n'
+        '}\n'
+        'Customer nobody = find("Bob")\n'
+        'try\n'
+        '    string s = greet.decide(nobody)\n'
+        '    print(s)\n'
+        'catch NullError e\n'
+        '    print("caught")\n'
+        'string t = safe.decide(nobody)\n'
+        'print(t)', TABLE)})
+    assert out == ['caught', 'Hello']
+
+
+def test_row_10_without_import_dsl(tmp_path):
+    files = {'main.fusion': main('StateMachine door = machine "Door" start "Closed" {\n}', '')}
+    message, errors = None, None
+    try:
+        _, errors = build(tmp_path, files)
+    except Exception as e:                      # the parser stops at the unknown words
+        message = str(e)
+    assert message is not None or errors
+
+
+def test_a_guard_from_another_module_in_a_nested_block(tmp_path):
+    """A name written inside a nested builder block (`state "A" { ... }`) is renamed by the loader too."""
+    out = run(tmp_path, {
+        'Stock/Stock.fusion': 'public int count = 0\npublic bool function some() : count > 0\n',
+        'main.fusion': main('StateMachine m = machine "M" start "A" {\n'
+                            '    state "A" {\n'
+                            '        on "go" go "B" when Stock.some\n'
+                            '    }\n'
+                            '    state "B" {\n'
+                            '    }\n'
+                            '}\n'
+                            'bool before = m.canFire("go")\n'
+                            'Stock.count = 1\n'
+                            'm.fire("go")\n'
+                            'print("{before} {m.current}")', 'import dsl Fusion.StateMachine\nimport Stock\n')})
+    assert out == ['false B']
+
+
+def test_an_unknown_fusion_module(tmp_path):
+    files = {'main.fusion': main('print(1)', 'import dsl Fusion.Machines\n')}
+    try:
+        _, errors = build(tmp_path, files)
+        text = ' '.join(errors)
+    except Exception as e:
+        text = str(e)
+    assert 'Fusion.StateMachine' in text and 'Fusion.Rules' in text, text
