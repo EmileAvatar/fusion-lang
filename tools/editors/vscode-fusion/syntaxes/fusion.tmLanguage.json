@@ -179,7 +179,7 @@
         },
         {
           "name": "storage.modifier.fusion",
-          "match": "(?<![\\w.])\\b(protected|abstract|internal|override|readonly|noshare|private|service|virtual|Shared|nocopy|public|sealed|static|byRef|byVal|const|fixed|Weak|let|var)\\b"
+          "match": "(?<![\\w.])\\b(protected|abstract|internal|override|readonly|noshare|private|service|virtual|Shared|nocopy|public|sealed|static|byRef|byVal|const|exact|fixed|Weak|let|var)\\b"
         },
         {
           "name": "keyword.operator.word.fusion",

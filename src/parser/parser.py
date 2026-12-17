@@ -1052,6 +1052,12 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         Returns:
             TypeNode (PrimitiveType, or ArrayType wrapping one, for MVP)
         """
+        # `exact long id` - only a long goes in, nothing widened (72.12, Q.212)
+        if self.is_exact_start():
+            self.advance()
+            exact_type = self.parse_type()
+            exact_type.exact = True
+            return exact_type
         # `fixed(10) string`, `fixed(14) List<Person>` - at most n (Task 47.5, D.020, D.064)
         if self.check(TokenType.FIXED) and self.peek(1).type == TokenType.LPAREN:
             fixed_token = self.advance()
@@ -1553,7 +1559,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
 
         # Check if it's a variable declaration (starts with type)
         if (self.is_type_start() or self.is_function_type_declaration_start()
-                or self.is_struct_type_declaration_start()):
+                or self.is_struct_type_declaration_start() or self.is_exact_start()):
             return self.parse_var_declaration()
 
         # Otherwise, parse as expression (could be assignment)
@@ -2689,6 +2695,19 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                                       TokenType.CHAR, TokenType.BYTE, TokenType.SHORT,
                                       TokenType.LONG, TokenType.INT128, TokenType.INT256, TokenType.VOID)
 
+    def is_exact_start(self) -> bool:
+        """`exact long id` - `exact` before a type (72.12, Q.212). Not a reserved word: it counts only when a
+        type follows it - a type word, or a name followed by a name, `<`, `[` or `.`."""
+        if not (self.check(TokenType.IDENTIFIER) and self.peek().value == 'exact'):
+            return False
+        after = self.peek(1).type
+        if after in (TokenType.INT, TokenType.FLOAT, TokenType.DOUBLE, TokenType.STRING, TokenType.BOOL,
+                     TokenType.CHAR, TokenType.BYTE, TokenType.SHORT, TokenType.LONG, TokenType.INT128,
+                     TokenType.INT256):
+            return True
+        return after == TokenType.IDENTIFIER and self.peek(2).type in (
+            TokenType.IDENTIFIER, TokenType.LESS, TokenType.LBRACKET, TokenType.DOT)
+
     def readonly_result(self, parse) -> 'FunctionDecl':
         """Read `readonly`, then the declaration `parse` reads - it must be a function."""
         word = self.advance()
@@ -3376,7 +3395,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                     or self.is_error_declaration_start() or self.is_type_start()
                     or self.is_function_type_declaration_start()
                     or self.is_struct_type_declaration_start()
-                    or self.is_readonly_result_start()):
+                    or self.is_readonly_result_start() or self.is_exact_start()):
                 raise ParserError(modifier, f"'{modifier.value}' can only come before a struct, "
                                             f"an enum, a function or a module variable")
             decl = self.parse_declaration()
@@ -3474,7 +3493,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
 
         # Function declaration: <return_type> function <name>(<params>) { body }
         if (self.is_type_start() or self.is_function_type_declaration_start()
-                or self.is_struct_type_declaration_start()):
+                or self.is_struct_type_declaration_start() or self.is_exact_start()):
             return_type = self.parse_type()
 
             # `Ship, Error function` - a function that can fail (Task 26)

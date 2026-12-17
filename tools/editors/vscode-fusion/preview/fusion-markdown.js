@@ -63,6 +63,7 @@ const WORDS = {
     "byRef",
     "byVal",
     "const",
+    "exact",
     "fixed",
     "internal",
     "let",

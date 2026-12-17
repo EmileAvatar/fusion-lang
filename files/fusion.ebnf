@@ -161,6 +161,8 @@ type =
     | named_type [ array_suffix ]
     | function_type
     | "fixed" "(" ( integer_literal | identifier ) ")" type    (* at most n - a string, List or Map (47.5, D.020) *)
+    | "exact" type          (* only this type - nothing widened in; a written number still goes in (72.12, D.360);
+                               a word only here, not reserved *)
     | unit_type ;
 
 (* Units of measure (72.11, D.348, D.355): any unit of the kind, or the unit part of the type *)

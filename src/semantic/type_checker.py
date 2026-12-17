@@ -269,6 +269,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         # Exact match
         if self.types_equal(expected, actual):
             return True
+        # `exact long id` - only a long; nothing widened into it - a number as written still goes in (72.12, Q.212)
+        if getattr(expected, 'exact', False) and not getattr(actual, 'written', False):
+            return False
 
         # An error type where its parent (or Error) is expected (Task 26.9)
         if isinstance(expected, ErrorType) and isinstance(actual, ErrorType):
@@ -601,6 +604,9 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 and expected.growable and self.types_equal(expected.element_type, result.element_type):
             value.inferred_type = expected      # int:[] g = a + b - a new array, made growable (45.4, 45.5)
             return expected
+        if getattr(expected, 'exact', False) and not getattr(result, 'written', False) \
+                and not self.types_equal(expected, result):
+            return result                       # `exact money` - an int variable not widened into it (72.12, Q.212)
         self.widen_to_float(value, result, expected)
         if isinstance(expected, PrimitiveType) and expected.name == 'double':
             self.written_as_double(value)                      # double d = 0.49 - not the float 0.49f
@@ -905,6 +911,12 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         Returns:
             String representation of type
         """
+        if getattr(type_node, 'exact', False):              # `exact long` - said in messages (72.12, Q.212)
+            type_node.exact = False
+            try:
+                return 'exact ' + self.type_to_string(type_node)
+            finally:
+                type_node.exact = True
         if isinstance(type_node, PrimitiveType):
             return type_node.name
         if isinstance(type_node, FunctionType):
@@ -996,6 +1008,13 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         self.loop_depth -= 1
 
     def visit_LiteralExpr(self, node: LiteralExpr) -> TypeNode:
+        """The type of a literal - marked `written` (a number as written goes into an `exact` type, Q.212)."""
+        literal_type = self._literal_type(node)
+        if node.type_hint in ('int', 'float', 'double') or getattr(node, 'suffix', None):
+            literal_type.written = True
+        return literal_type
+
+    def _literal_type(self, node: LiteralExpr) -> TypeNode:
         """Return the type of a literal.
 
         Args:
@@ -4184,7 +4203,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             # resolver, so don't add a second, type-mismatch error (Task 18.2.3)
             if field.default_value is None or isinstance(field.field_type, (ArrayType, StructType)):
                 continue
-            default_type = self.visit(field.default_value)
+            default_type = self._visit_value_for(field.field_type, field.default_value)   # 0.00 into money (72.12)
             if not self.types_compatible(field.field_type, default_type):
                 self.errors.append(SemanticError(
                     f"Default value for field '{field.name}' of struct '{node.name}': expected "

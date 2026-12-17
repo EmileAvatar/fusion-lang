@@ -31,8 +31,8 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
-No open questions.
+No open questions - answers are in [Decisions.md](Decisions.md).
 
-Next question: Q.209.
+Next question: Q.213.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

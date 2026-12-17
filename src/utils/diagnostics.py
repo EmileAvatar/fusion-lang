@@ -46,6 +46,10 @@ class Diagnostic:
 
 # The most common messages and a hint for each - matched on the message, in order; {1}, {2} are the pattern's groups
 FIXES = [
+    (r"(?:of type|expected) exact (money|decimal)\b",
+     "an exact type takes only itself - convert the value with {1}(x)"),
+    (r"(?:of type|expected) exact (\w+)",
+     "an exact type takes only itself - convert the value with to{1:cap}(x)"),
     (r"Cannot assign (\w+) to variable of type (\w+)",
      "convert the value - to{2:cap}(x) - or declare the variable as {1}"),
     (r"Cannot assign (\w+) to (?:array element|a character|field) .*of type (\w+)",

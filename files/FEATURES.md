@@ -1068,8 +1068,14 @@ then each point is decided and solved completely. One line per section and per l
 		symbol over its ASCII name (`um` as the micro sign - D.352); `{d:km}` in interpolation
 	[POSTPONED to after 1.0] 72.11k The real catalogue of kinds and units - written with subject-matter experts
 		(D.346; ChatGPT's list and brief in files/Research/Units/)
-	[ ] 72.12 Validated domain types (R17.6 section 6.4): a type checks its own value when made - a code, an identifier,
-		a formula - while compiling when written (72.4), else an error while running; valid in form, not proved true
+	[DONE] 72.12 Values in a DSL (the user, 2026-12-17 - Q.209-Q.212, D.357-D.360): the compiler checks the type (a wrong
+		type a compile error; widening allowed); the value itself checked by the developer's own properties / functions,
+		through which a builder block sets and calls - no built-in Valid; `exact long id` takes only its own type; a money
+		field's written default (`= 0.00`) fixed - tests/test_dsl_values.py, lesson Values in a DSL
+		[ ] 72.12h A written value checked while compiling by the developer's own check (72.4, D.330 - comptime level 3)
+		[ ] 72.12i A generic interface of your own - `interface Valid<T> { bool function validate(T value) }` (today
+			only the built-in Iterator<T> / Collection<T>; the toy uses a plain one)
+		[ ] 72.12j `for c in text` - a string's characters looped over directly (today `for i in range(0, s.length())`)
 	[ ] 72.13 A DSL package and its rule sets carry a version, pinned by the build (R17.6 section 6.6; with 39.7, D.319) -
 		tax years, standards and reference data change; nothing updated online while compiling or running
 	[ ] 72.14 Template files - document first, code inside (as PHP, Razor, Jinja; the user, 2026-12-13): a template XML,

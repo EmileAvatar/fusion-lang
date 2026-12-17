@@ -554,6 +554,10 @@
             {
               "title": "Builders that check themselves",
               "example": "08_classes/syntax_builder_check"
+            },
+            {
+              "title": "Values in a DSL",
+              "example": "08_classes/syntax_dsl_values"
             }
           ]
         },

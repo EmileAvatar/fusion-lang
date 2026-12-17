@@ -42,7 +42,8 @@ Top bar
 |   +-- [Fusion Functions]            Functions (folds: blocks, module variables, templates, at the call, functions as
 |   |                                 methods), Parameters, Lambdas, Any number of values, Doc comments
 |   +-- [Fusion Classes]              Structs (folds), Classes (folds: methods, statics, getters, constants, Default,
-|   |                                 copies, as text, set-up and builder blocks, builders that check themselves),
+|   |                                 copies, as text, set-up and builder blocks, builders that check themselves,
+|   |                                 values in a DSL - exact),
 |   |                                 Interfaces, Inheritance, Properties, Events, Annotations, Enums (folds)
 |   +-- [Fusion Collections]          Lists (folds), Maps (folds), Generics (folds)
 |   +-- [Fusion Errors]               Errors (folds), try / catch, the null guard (folds)

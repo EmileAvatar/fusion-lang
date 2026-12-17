@@ -9048,3 +9048,28 @@ a toy `Units.Distance` shows it. ChatGPT's brief and list
 - **72.T** Lesson "Fusion Units" under Fusion DSLs; an example project `examples/13_projects/units/` (the toy
   Distance and the toy Imperial import); SYNTAX_REFERENCE, spec (types), fusion.ebnf, Decisions (TYP.022, D.351...),
   FeatureTree, showcase, settings docs
+
+## 72.12 Values in a DSL - the right type checked, the developer's own checks used (done 2026-12-17)
+
+**Settings:** none.
+
+Structure only (D.346). Reframed by the user (OpenQuestions Q.209-Q.211): Fusion's core gets no `Valid` interface and
+no forced `validate()`; the compiler checks a value's type, the developer checks the value with their own code, and a
+DSL must go through that code.
+- **72.12a** A wrong type in a DSL is a compile error before the program runs - a builder block's `total = 12` where
+  total is money, a notation's typed hole, a nested block's argument; check each place, fix any that slips through
+- **72.12b** A builder block sets a value through the class's own property (its setter runs - e.g. a Dna strand
+  whose bases can't be changed) and reads through its getter; a field without a property is set directly, as in
+  ordinary code
+- **72.12c** A builder block may call the class's own functions (`addLine(...)`, `check()`) - any the developer
+  writes; a struct the same where `[structs] functions` allows
+- **72.12d** Tests `tests/test_dsl_values.py` - a truth table (Rule 4c): struct / class; field / property / function;
+  right type / widened (int -> long, int -> money: allowed) / narrowed (long -> int: error) / wrong type (compile
+  error); the developer's check passes / throws (caught / not); null both ways
+- **72.12d2** A type forced to take only itself - no widening (Q.212; suggestion A: `exact long id`)
+- **72.12e** Later (FEATURES lines): a value checked while compiling when it is written (72.4, D.330); the capture
+  form `Dna d, Error err = Dna(...)` (72.8i)
+- **72.T** A toy example: `Dna` (a property that won't let TCCG be altered) and a developer's own
+  `interface Valid<T> { bool function validate(T value) }` - in the example only, not in Fusion; SYNTAX_REFERENCE,
+  lesson under Fusion DSLs; spec, Decisions (D.357...), FeatureTree, showcase, DSL.md; the FEATURES 72.12 line renamed
+

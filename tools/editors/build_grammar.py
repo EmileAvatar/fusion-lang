@@ -48,7 +48,7 @@ THIS = {'this'}
 IN_PLACE = {
     'control': ['foreach', 'step', 'fall'],      # not run: also the built-in run("program")
     'declaration': ['constructor', 'extends', 'includes', 'template'],
-    'modifier': ['byVal', 'byRef', 'readonly', 'nocopy', 'noshare'],
+    'modifier': ['byVal', 'byRef', 'readonly', 'exact', 'nocopy', 'noshare'],
     'variable': ['super'],
 }
 # Built-in type names that aren't keywords

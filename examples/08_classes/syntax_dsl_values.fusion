@@ -1,0 +1,46 @@
+interface Valid                                      // the developer's own - Fusion has none built in
+    bool function validate(string value)
+
+class BasesCheck implements Valid
+    public bool function validate(string value)
+        for i in range(0, value.length())
+            char c = value[i]
+            if c != 'A' and c != 'C' and c != 'G' and c != 'T'
+                return false
+        return value != ""
+
+class Strand
+    public exact long id = 0                         // only a long - an int variable is a compile error
+    public money cost = 0.00
+    private string bases = ""
+    property Bases: string
+        get
+            return bases
+        set                                          // the developer's check - every set goes through it
+            if bases != ""
+                throw Error("a strand's bases are never changed")
+            BasesCheck rule = BasesCheck()
+            if not rule.validate(value)
+                throw Error("'{value}' is not a strand - only A, C, G and T")
+            bases = value
+
+void function main()
+    int price = 12
+    long code = 4711
+    Strand s = Strand() {
+        id = code                                    // a long into exact long
+        cost = price                                 // an int into money - widened, nothing lost
+        Bases = "TCCG"                               // the builder block sets through the property
+    }
+    string b = s.Bases
+    print("{s.id} {s.cost} {b}")
+    try
+        s.Bases = "AAAA"                             // the property's own rule
+    catch Error e
+        print("{e}")
+    try
+        Strand bad = Strand() {
+            Bases = "TXCG"
+        }
+    catch Error e
+        print("{e}")

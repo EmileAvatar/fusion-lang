@@ -1216,6 +1216,10 @@ void function units() {
 //   class Journal implements Built { public Error function validate() { ... } }
 //   Journal j = Journal() { debit(100) }        // thrown here - the journal does not balance
 // [designed] The same check while compiling, when the values are written (72.10f, comptime level 3)
+// [built] Values in a DSL (72.12, D.357-D.360): the compiler checks the type; the value is the developer's own check
+//   Strand s = Strand() { Bases = "TCCG" }      // the builder block sets through the class's own property setter
+//   public exact long id                        // only a long - an int variable a compile error, toLong(n) the fix
+// [designed] A generic interface of your own - interface Valid<T> (72.12i)
 // [built] Units of measure - the scaffolding, a toy Units.Distance (72.11, D.347-D.356): the unit explicit
 //   double<Units.Distance> trip = 12.5<km>          any Distance unit - kept as written
 //   double<Units.Distance<m>> rope = trip.to(m)     the unit in the type; converted by hand ([units] convert)

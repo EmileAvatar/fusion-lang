@@ -38,7 +38,7 @@
 | `error_rules.py` | Errors (Task 26): turns `Error` types / `Error(...)` into error nodes (`normalize_errors`), and the type rules - fields, `if err`, `return Error(...)` (a mixin of the type checker) |
 | `collection_rules.py` | Type rules for `List<T>` and `Map<K, V>` (Tasks 18.5.1-2): literals, methods, `for x in` - a mixin of the type checker |
 | `name_resolver.py` | Registers built-ins (and their optional arguments, `BUILTIN_DEFAULTS`), structs, functions and variables; reports undefined/duplicate names and unknown types |
-| `type_checker.py` | Checks every expression and statement's types; struct, string, array and call rules; writes `inferred_type`; a notation's typed holes and `in <Type>` the parser couldn't decide (`_check_notation`, 72.15) |
+| `type_checker.py` | Checks every expression and statement's types; struct, string, array and call rules; writes `inferred_type`; a notation's typed holes and `in <Type>` the parser couldn't decide (`_check_notation`, 72.15); `exact` types (72.12, D.360) - `types_compatible` / `_visit_value_for_type` take only the same type, a written number (its type marked `written`) still goes in |
 | `control_flow_validator.py` | Checks returns on every path, and `break`/`continue` only inside loops |
 | `entry_point_validator.py` | Checks there is exactly one valid `main` function |
 | `symbol.py` | `Symbol` (a named thing) and `Scope` (one block's names) |

@@ -2704,6 +2704,66 @@ uncaught, the program stops with its text. A class that does not implement Built
 `validate` of its own. Checking written values while compiling comes later (72.10f), and so does the Error into a
 second variable instead of a throw (with 72.8i).
 
+#### Values in a DSL: the type checked, the value the developer's own - `exact`
+
+<!-- example: syntax_dsl_values | task: 72.12 | folder: 08_classes -->
+```fusion
+interface Valid                                      // the developer's own - Fusion has none built in
+    bool function validate(string value)
+
+class BasesCheck implements Valid
+    public bool function validate(string value)
+        for i in range(0, value.length())
+            char c = value[i]
+            if c != 'A' and c != 'C' and c != 'G' and c != 'T'
+                return false
+        return value != ""
+
+class Strand
+    public exact long id = 0                         // only a long - an int variable is a compile error
+    public money cost = 0.00
+    private string bases = ""
+    property Bases: string
+        get
+            return bases
+        set                                          // the developer's check - every set goes through it
+            if bases != ""
+                throw Error("a strand's bases are never changed")
+            BasesCheck rule = BasesCheck()
+            if not rule.validate(value)
+                throw Error("'{value}' is not a strand - only A, C, G and T")
+            bases = value
+
+void function main()
+    int price = 12
+    long code = 4711
+    Strand s = Strand() {
+        id = code                                    // a long into exact long
+        cost = price                                 // an int into money - widened, nothing lost
+        Bases = "TCCG"                               // the builder block sets through the property
+    }
+    string b = s.Bases
+    print("{s.id} {s.cost} {b}")
+    try
+        s.Bases = "AAAA"                             // the property's own rule
+    catch Error e
+        print("{e}")
+    try
+        Strand bad = Strand() {
+            Bases = "TXCG"
+        }
+    catch Error e
+        print("{e}")
+```
+The compiler checks a value's type before the program runs, in a builder block as anywhere: a string into money, a
+float into an int or a long into an int (narrowing) is a compile error; widening - an int into a long or into money -
+is allowed, since nothing is lost (D.357). Whether the value itself is right is the developer's own code: a builder
+block sets through the class's own property, so its setter runs, and calls the class's own functions - Fusion forces
+no check of its own (D.358); a failure is thrown where the value is set (D.359). `exact` before a field's, a
+parameter's or a variable's type takes only that type - an int variable into `exact long id` is a compile error,
+fixed with `toLong(n)` (`money(n)` for money); a number as written still goes in (D.360). `exact` is not a reserved
+word - only before a type.
+
 #### readonly parameters: read, never changed
 
 <!-- example: syntax_readonly | task: 32.2e | folder: 11_ownership -->

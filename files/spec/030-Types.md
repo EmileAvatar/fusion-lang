@@ -112,6 +112,28 @@ The scaffolding for science and engineering libraries, with a toy kind `Units.Di
 | 13 | a field, a parameter, a result | as 1-5 | either | the same rules |
 | 14 | a field of a class that may be null | `nothing.length` / with `is not null` | either | a NullError a catch handles / runs on |
 
+### Values in a DSL, and `exact` (72.12, D.357-D.360)
+
+The compiler checks a value's type - in a builder block as anywhere; whether the value itself is right is the
+developer's own code (a property's setter, their own functions, an interface of their own) - Fusion forces no check.
+`exact` before a type (a field, a parameter, a variable) takes only that type; not a reserved word.
+Tests: tests/test_dsl_values.py (one test per row or two).
+
+| # | Where | Declared | The value | Result |
+|---|---|---|---|---|
+| 1 | a builder block | `long count`, `money total` | an int variable | widened - allowed, nothing lost |
+| 2 | a builder block | `int small` / `money total` | a long / a float / a string | compile error - narrowing or a wrong type |
+| 3 | anywhere | `exact long id`, `exact money balance` | a long; `5`, `-5`, `12.50` as written | allowed |
+| 4 | a builder block, `a.id = n`, a variable | `exact long id` / `exact money` | an int variable | compile error - the fix `toLong(n)` / `money(n)` |
+| 5 | anywhere | `exact long` / `exact money` | `toLong(n)` / `money(n)` | allowed |
+| 6 | a parameter | `exact long n` | an int variable / a long / `4` | compile error / allowed / allowed |
+| 7 | a struct field | `exact long at` | an int / a long, by the constructor | compile error / allowed |
+| 8 | a builder block | a property `Bases` | a value | the property's setter runs; the class's own functions callable |
+| 9 | a builder block / later | the setter throws | a bad value / set twice | thrown where set - try / catch handles it, the old value kept |
+| 10 | a property on an object that may be null | `d.Bases = "AC"` / with `is not null` | - | a NullError a catch handles / runs on |
+| 11 | anywhere | `exact` as a name | `int function exact(int n)` | a plain name - only before a type is it the word |
+| 12 | a class field's default | `money total = 0.00` | a written number | money, as an assignment makes it |
+
 ### Nullability Rules
 
 Description: Which types can be null and how to check them.
