@@ -1055,8 +1055,15 @@ def _project_texts(data: dict, config_path: str) -> dict:
     if texts["name"] and not all(c.isascii() and (c.isalnum() or c in "_-.") for c in texts["name"]):
         raise ProjectConfigError(
             f"{config_path}: project.name {texts['name']!r} names the program's file - letters, digits, _ - . only")
-    if not all(32 <= ord(c) < 127 for c in texts["version"]):
-        raise ProjectConfigError(f"{config_path}: project.version {texts['version']!r} - printable ASCII only")
+    from src.modules.loader import VERSION_FORM     # the same form as a library's (72.13h, Q.222 A, D.363)
+    version = texts["version"]
+    if version and not VERSION_FORM.fullmatch(version):
+        parts = version.split('.')
+        fix = '.'.join(parts + ['0'] * (3 - len(parts))) if all(p.isdigit() for p in parts) and len(parts) < 3 else ""
+        hint = f' - fix: version = "{fix}"' if fix else ""
+        raise ProjectConfigError(
+            f"{config_path}: project.version {version!r} - at least major.minor.patch, then anything: "
+            f"\"1.4.2\", \"1.4.2.0-beta\"{hint}")
     return texts
 
 

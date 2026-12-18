@@ -56,14 +56,14 @@ def test_version_read_in_code_and_answered(tmp_path):
 
 
 def test_version_without_a_name_uses_the_file_name(tmp_path):
-    folder = project(tmp_path, '[project]\nversion = "0.9"\n')
+    folder = project(tmp_path, '[project]\nversion = "0.9.0"\n')
     assert compile_in(folder, 'app.fusion').returncode == 0
     out = subprocess.run([str(folder / f'app{EXE}'), '--version'], capture_output=True, text=True).stdout
-    assert out == 'app 0.9\n'
+    assert out == 'app 0.9.0\n'
 
 
 def test_no_file_builds_main(tmp_path):
-    folder = project(tmp_path, '[project]\nmain = "src/app.fusion"\nversion = "2"\n', 'src/app.fusion')
+    folder = project(tmp_path, '[project]\nmain = "src/app.fusion"\nversion = "2.0.0"\n', 'src/app.fusion')
     result = compile_in(folder)
     assert result.returncode == 0, result.stderr
     assert (folder / 'src' / f'app{EXE}').is_file()
@@ -93,3 +93,15 @@ def test_bad_values_are_errors(tmp_path):
     assert 'names the program\'s file' in compile_in(folder, 'app.fusion').stderr
     folder = project(tmp_path, '[project]\nversion = 3\n')
     assert 'project.version must be text' in compile_in(folder, 'app.fusion').stderr
+
+
+def test_the_version_has_a_library_s_form(tmp_path):
+    # 72.13h (Q.222 A, D.363): at least major.minor.patch, as a library's
+    folder = project(tmp_path, '[project]\nversion = "1.0"\n')
+    err = compile_in(folder, 'app.fusion').stderr
+    assert "project.version '1.0' - at least major.minor.patch" in err and 'fix: version = "1.0.0"' in err
+    folder = project(tmp_path, '[project]\nversion = "beta"\n')
+    err = compile_in(folder, 'app.fusion').stderr
+    assert 'at least major.minor.patch' in err and 'fix:' not in err
+    folder = project(tmp_path, '[project]\nversion = "2.0.1.0-beta"\n')
+    assert compile_in(folder, 'app.fusion').returncode == 0

@@ -1084,7 +1084,9 @@ then each point is decided and solved completely. One line per section and per l
 		[ ] 72.13g Later (files/Research/Versioning/Review.md): a version's parts read in code (major, minor, patch) and
 			an ordering - only if asked; Fusion's own libraries' versions at 0.25 (D.319); build facts (date, commit) in
 			`--version`; a minimum Fusion version a library needs; a lock file and signed packages (39.5)
-		[ ] 72.13h `[project] version` checked in the same form as a library's - OpenQuestions Q.222
+		[DONE] 72.13h `[project] version` checked in the same form as a library's (Q.222 A, D.363) - `"1.0"` an error
+			with the fix `"1.0.0"`; tests/test_project_settings.py
+		[ ] 72.13i Fusion's own libraries' versions - each its own, or Fusion's (OpenQuestions Q.223; from 0.25, D.319)
 	[ ] 72.14 Template files - document first, code inside (as PHP, Razor, Jinja; the user, 2026-12-13): a template XML,
 		HTML, report or invoice with Fusion code in it makes the output file; the code checked while compiling, values escaped
 		for the format - level 5 (D.331), with 72.5 after self-hosting (Sugar_in_other_languages.md)

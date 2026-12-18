@@ -337,5 +337,6 @@ void function main()
 | 12 | the program declares its own `Version` | - | its own - nothing added |
 | 13 | `--version` | `[project] versionLibraries = true` | the program's line, then each library and its version |
 | 14 | a `Version` held in a variable, null / `?.` | - | a NullError a catch handles / runs on (Rule 4b) |
+| 15 | `[project] version = "1.0"` | - | settings error - at least major.minor.patch, fix `"1.0.0"` (Q.222 A) |
 
 [< 140 Collections](140-Collections.md) | [Index](index.md) | [160 GameExample >](160-GameExample.md) <!-- nav -->

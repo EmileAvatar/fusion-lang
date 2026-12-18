@@ -3706,7 +3706,7 @@ void function main()
 A version tells the developer which one they work with (D.361). A library states it in a `package.toml` beside its
 code, or on its module line - both written must agree; the form is at least three numbers, major.minor.patch, then
 anything after - `1.4.2.0`, `1.4.2-beta`, `1.4.2.alpha`, `1.4.2+145` (semantic versioning where it can - D.363); it
-stays a string, as written. Fusion gives each library one `Version` - `Tax.Version.getVersion()` - and the program its
+stays a string, as written - the program's own `[project] version` too (`"1.0"` an error, fix `"1.0.0"`). Fusion gives each library one `Version` - `Tax.Version.getVersion()` - and the program its
 own, `Version.getVersion()` from `[project] version` (D.362, D.364); `""` when none is stated, never null. Fusion adds
 no ordering or matching rules - the developer's own code checks what it needs. `[libraries]` may name the version the
 build uses; another one is a compile error naming both. The built program answers `--version` with its own version,
@@ -4162,7 +4162,7 @@ saved while it runs, are its own code's job.
 fusionSettingFormat = "TOML"     # TOML / YAML / JSON / INI - change it and the next compile
                                  # rewrites the file in that format (the old one kept as .bak)
 name = ""                        # the program's file (greeter -> greeter.exe); "" the source file's name
-version = ""                     # read as Fusion.Settings.version; set, `program --version` prints "name version"
+version = ""                     # "1.2.0" - at least major.minor.patch; read as Version.getVersion(); set, `program --version` prints "name version"
 main = ""                        # the file holding main ("src/app.fusion"): `python main.py` alone builds it
 
 [indentation]

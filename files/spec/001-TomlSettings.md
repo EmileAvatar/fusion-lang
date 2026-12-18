@@ -47,7 +47,7 @@ mode = "safe"              # "strict": every warning an error
 |---|---|---|---|---|
 | `fusionSettingFormat` | `TOML` / `YAML` / `JSON` / `INI` | `TOML` | The format of this settings file. Change it and the next compile writes the settings in the new format and keeps the old file as a backup (.bak) - only one settings file is active | 31 |
 | `name` | text | `` | The program's name - its file (myapp.exe); empty: the source file's name. Letters, digits, _ - . only | 70.3 |
-| `version` | text | `` | The program's version, any text ("1.2.0"); read in the code as Version.getVersion() (72.13) or Fusion.Settings.version. Set, the built program answers --version with its name and version | 70.3 |
+| `version` | text | `` | The program's version - at least major.minor.patch, then anything ("1.2.0", "2.0.1.0-beta"), as a library's (72.13, D.363); read in the code as Version.getVersion() (72.13) or Fusion.Settings.version. Set, the built program answers --version with its name and version | 70.3 |
 | `versionLibraries` | bool | `false` | --version lists each library and its version under the program's own - for a larger app made of many libraries; false: the program's version only | 72.13 |
 | `main` | text | `` | The file that holds main, from the settings file's folder ("src/app.fusion"): python main.py with no file builds it | 70.3 |
 
