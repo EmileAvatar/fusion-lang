@@ -54,7 +54,8 @@ const WORDS = {
     "property",
     "set",
     "struct",
-    "template"
+    "template",
+    "version"
   ],
   "modifier": [
     "Shared",

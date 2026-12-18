@@ -175,7 +175,7 @@
         },
         {
           "name": "storage.type.fusion",
-          "match": "(?<![\\w.])\\b(constructor|implements|interface|namespace|function|includes|inherits|property|template|extends|import|module|struct|check|class|Enum|cast|enum|func|get|new|set)\\b"
+          "match": "(?<![\\w.])\\b(constructor|implements|interface|namespace|function|includes|inherits|property|template|extends|version|import|module|struct|check|class|Enum|cast|enum|func|get|new|set)\\b"
         },
         {
           "name": "storage.modifier.fusion",

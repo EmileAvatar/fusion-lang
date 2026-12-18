@@ -9,5 +9,4 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 ---
 
 ## Next
-- **Next Action:** Task 72 - the next open item, 72.13 versioned DSL packages (a plan first);
-  72.12h-j scheduled in FEATURES
+- **Next Action:** the user reviews 72.13 (shipped) and answers Q.222; then the next task - 72.14 template files (its syntax a Q first) or another the user picks

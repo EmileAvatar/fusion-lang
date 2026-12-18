@@ -3674,6 +3674,44 @@ Units` a new kind; a name in two kinds (`g` - gram, g-force) is decided by where
 (D.353). An int never loses a part - `int<Units.Distance<m>> x = 50<cm>` is an error. Units multiplied by units
 (`m / s`) come later. Why: `files/Research/Units/Why_explicit_units.md`; a project: `examples/13_projects/units/`.
 
+#### Versions: `Tax.Version.getVersion()`, `package.toml`, `[libraries]`
+
+```fusion multi-file
+// vendor/Acme/package.toml - a library's version beside its code
+//   [package]
+//   name = "Acme"
+//   version = "1.4.2"
+// Shop/Ledger/ledger.fusion - or on the module line
+namespace Shop
+module Ledger version "0.3.0-beta"
+
+// settings.toml - the program's own version, and the version of a library the build uses
+//   [project]
+//   version = "2.0.1"
+//   versionLibraries = true                              // --version lists the libraries too
+//   [libraries]
+//   Acme = { folder = "vendor/Acme", version = "1.4.2" }  // another version: a compile error
+
+// main.fusion
+import Acme.Tax
+import Shop.Ledger
+
+void function main()
+    print("Shop " + Version.getVersion())                 // the program's own - Help -> About
+    print("Tax " + Tax.Version.getVersion())              // a library's - "1.4.2"
+    if Tax.Version.getVersion() != "1.4.2"                // the developer's own check - Fusion adds none
+        print("built and tested with Tax 1.4.2")
+    Version held = Ledger.Version                         // interface Version { string function getVersion() }
+```
+A version tells the developer which one they work with (D.361). A library states it in a `package.toml` beside its
+code, or on its module line - both written must agree; the form is at least three numbers, major.minor.patch, then
+anything after - `1.4.2.0`, `1.4.2-beta`, `1.4.2.alpha`, `1.4.2+145` (semantic versioning where it can - D.363); it
+stays a string, as written. Fusion gives each library one `Version` - `Tax.Version.getVersion()` - and the program its
+own, `Version.getVersion()` from `[project] version` (D.362, D.364); `""` when none is stated, never null. Fusion adds
+no ordering or matching rules - the developer's own code checks what it needs. `[libraries]` may name the version the
+build uses; another one is a compile error naming both. The built program answers `--version` with its own version,
+and with `[project] versionLibraries = true` each library's too (D.365). A project: `examples/13_projects/versions/`.
+
 #### Errors: `T, Error function`, capturing an error
 
 <!-- example: syntax_errors | task: 26.2 | folder: 10_errors_and_null -->

@@ -3112,7 +3112,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         if node.name == 'main':
             version = getattr(self, 'program_version', '')
             if version:     # [project] version (70.3): `program --version` prints "name version" and ends
-                text = version.replace('\\', '\\\\').replace('"', '\\"')
+                text = version.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')   # libraries (72.13)
                 self.emit('if (argc == 2 && strcmp(argv[1], "--version") == 0) {')
                 self.emit(f'    printf("%s\\n", "{text}");')
                 self.emit('    return 0;')

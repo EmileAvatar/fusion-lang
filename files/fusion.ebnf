@@ -41,7 +41,7 @@ script_statement = statement ;      (* not return / break / continue - exit(n) e
 (* Task 57.1 (D.204): the folder gives both - SQL/Database/ is namespace SQL, module Database; the lines are
    optional, and one that doesn't match the folder is an error; the main file has neither *)
 namespace_line = "namespace" identifier { "." identifier } NEWLINE ;      (* Task 32.2h *)
-module_line = "module" identifier NEWLINE ;      (* Task 57.1 *)
+module_line = "module" identifier [ "version" string ] NEWLINE ;      (* Task 57.1; its version 72.13 - "1.4.2" at least major.minor.patch *)
 
 (* Task 18.4.2: import money / import money.Price / import money.* / import lib.utils as u.
    A module is a folder next to the main file *)

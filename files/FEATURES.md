@@ -660,8 +660,8 @@ then each point is decided and solved completely. One line per section and per l
 		may still forbid files / network
 	[ ] 39.5 Supply-chain security (was 19.5)
 	[POSTPONED - needs fusionlib.AI] 39.6 AI module input guard (was 19.7)
-	[ ] 39.7 A library's version (Task 53, files/Research/Languages/Core_lang.md - Core's module manifest): a library
-		states its version, a program the versions it accepts; checked as a library's signature is (GOL.008)
+	[DONE] 39.7 A library's version - built with 72.13 (D.361-D.365): a library states it, the build names the one it
+		uses in `[libraries]`; no ranges - the developer's own code checks (D.361)
 	[ ] 39.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-40"></a>
@@ -1076,8 +1076,15 @@ then each point is decided and solved completely. One line per section and per l
 		[ ] 72.12i A generic interface of your own - `interface Valid<T> { bool function validate(T value) }` (today
 			only the built-in Iterator<T> / Collection<T>; the toy uses a plain one)
 		[ ] 72.12j `for c in text` - a string's characters looped over directly (today `for i in range(0, s.length())`)
-	[ ] 72.13 A DSL package and its rule sets carry a version, pinned by the build (R17.6 section 6.6; with 39.7, D.319) -
-		tax years, standards and reference data change; nothing updated online while compiling or running
+	[DONE] 72.13 Versions (the user, 2026-12-18 - Q.213-Q.221, D.361-D.365): a library states its version in `package.toml`
+		or on its module line (`module Tax version "1.4.2"`); the build names it in `[libraries]` (another one a compile
+		error); `Tax.Version.getVersion()`, the program's own `Version.getVersion()`; at least major.minor.patch, a
+		string; `[project] versionLibraries` lists the libraries in `--version`; no rule sets, years or ranges -
+		tests/test_versions.py, examples/13_projects/versions/, lesson Fusion Versions
+		[ ] 72.13g Later (files/Research/Versioning/Review.md): a version's parts read in code (major, minor, patch) and
+			an ordering - only if asked; Fusion's own libraries' versions at 0.25 (D.319); build facts (date, commit) in
+			`--version`; a minimum Fusion version a library needs; a lock file and signed packages (39.5)
+		[ ] 72.13h `[project] version` checked in the same form as a library's - OpenQuestions Q.222
 	[ ] 72.14 Template files - document first, code inside (as PHP, Razor, Jinja; the user, 2026-12-13): a template XML,
 		HTML, report or invoice with Fusion code in it makes the output file; the code checked while compiling, values escaped
 		for the format - level 5 (D.331), with 72.5 after self-hosting (Sugar_in_other_languages.md)

@@ -1,0 +1,21 @@
+// Versions (Task 72.13, D.361-D.365): the program's own, each library's - Help -> About and the developer's own check
+// Run it with --version to see what a customer sees: the program's version and, with versionLibraries, each library's
+import Acme.Tax
+import Shop.Ledger
+
+void function about()
+    print("Shop " + Version.getVersion())                       // the program's own - [project] version
+    print("  " + Tax.about())
+    print("  Ledger " + Ledger.Version.getVersion())
+
+void function main()
+    about()
+    if Tax.Version.getVersion() != "1.4.2"                      // the developer's own check - Fusion adds none
+        print("built and tested with Acme Tax 1.4.2 - check the rates")
+    List<int> sales = [1200, 800, 500]
+    int income = Ledger.total(sales)
+    int due = Tax.tax(income, 15)
+    print("income {income}, tax {due}")
+    Version held = Tax.Version                                  // a Version is an object like any other
+    string text = held.getVersion()
+    print("held: {text}")

@@ -243,6 +243,7 @@
         <summary><a href="units.html">Fusion Units</a></summary>
         <a class="active" href="units-units-in-one-file.html">Units in one file</a>
       </details>
+      <a href="versions.html">Fusion Versions</a>
       <div class="sidebar-group">Fusion Examples</div>
       <details>
         <summary><a href="examples-basics.html">Basics</a></summary>
@@ -447,13 +448,14 @@
         <a href="examples/projects/shop.html">shop (a project)</a>
         <a href="examples/projects/suppliers.html">suppliers (a project)</a>
         <a href="examples/projects/units.html">units (a project)</a>
+        <a href="examples/projects/versions.html">versions (a project)</a>
         <a href="examples/projects/wordcount.html">wordcount (a project)</a>
       </details>
     </aside>
 
     <main class="content">
       <h1>Units in one file</h1>
-      <div class="pager"><a class="button" href="units.html">&#8249; Fusion Units</a><span></span></div>
+      <div class="pager"><a class="button" href="units.html">&#8249; Fusion Units</a><a class="button next" href="versions.html">Fusion Versions &#8250;</a></div>
       <p class="lead">Units of measure: <code>double&lt;Units.Distance&gt;</code>, <code>12.5&lt;m&gt;</code></p><p>Units are the scaffolding for science and engineering libraries, shown with a toy kind, <code>Units.Distance</code> (um, mm, cm, m, km - D.346: the real catalogue comes after 1.0, with experts). <code>double&lt;Units.Distance&gt;</code> holds any Distance unit and keeps the one written (D.350); <code>double&lt;Units.Distance&lt;m&gt;&gt;</code> has its unit in its type (D.355). A value is written <code>12.5&lt;m&gt;</code> - no space before <code>&lt;</code> (D.349). <code>+</code> <code>-</code> and comparisons work within a kind, the right converted to the left&#x27;s unit; <code>* number</code>, <code>/ number</code>; <code>.value</code>, <code>.unit</code>, <code>.to(km)</code>; printed <code>13.3 km</code>. Another unit into a fixed one is a compile error - <code>.to(m)</code> converts by hand - unless settings.toml has <code>[units] convert = &quot;auto&quot;</code>; another kind (<code>5&lt;s&gt;</code> into a Distance) is always an error. <code>enum Imperial extends Units.Distance</code> adds units; <code>enum Mass extends Units</code> a new kind; a name in two kinds (<code>g</code> - gram, g-force) is decided by where it goes, else written <code>&lt;Mass.g&gt;</code> (D.353). An int never loses a part - <code>int&lt;Units.Distance&lt;m&gt;&gt; x = 50&lt;cm&gt;</code> is an error. Units multiplied by units (<code>m / s</code>) come later. Why: <code>files/Research/Units/Why_explicit_units.md</code>; a project: <code>examples/13_projects/units/</code>.</p>
       <div class="example">
         <div class="example-title">Example</div>
@@ -483,7 +485,7 @@ the road is shorter
 40 mm</div>
             </div>
       <p class="source">The program <code>examples/01_basics/syntax_units.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="units.html">&#8249; Fusion Units</a><span></span></div>
+      <div class="pager"><a class="button" href="units.html">&#8249; Fusion Units</a><a class="button next" href="versions.html">Fusion Versions &#8250;</a></div>
     </main>
 
   </div>

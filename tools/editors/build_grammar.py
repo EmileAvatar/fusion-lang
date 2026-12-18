@@ -47,7 +47,7 @@ THIS = {'this'}
 # Words that are keywords only in their place (the parser reads them there) - highlighted as keywords
 IN_PLACE = {
     'control': ['foreach', 'step', 'fall'],      # not run: also the built-in run("program")
-    'declaration': ['constructor', 'extends', 'includes', 'template'],
+    'declaration': ['constructor', 'extends', 'includes', 'template', 'version'],
     'modifier': ['byVal', 'byRef', 'readonly', 'exact', 'nocopy', 'noshare'],
     'variable': ['super'],
 }

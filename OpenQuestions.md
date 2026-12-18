@@ -31,8 +31,17 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
-No open questions - answers are in [Decisions.md](Decisions.md).
+#### Q.222 The program's own version - the same form as a library's? (72.13)
+```toml
+[project]
+version = "2.0.1"      # a library's version must be major.minor.patch then anything (D.363)
+version = "1.0"        # today (70.3) any text is taken: "1.0", "2", "beta"
+```
+- **A** The same form as a library's - `"1.0"` a settings error with the fix `"1.0.0"`; the tests of 70.3 change
+- **B** Any text, as today - the program's own is the developer's business; only libraries are checked
+- **C** A warning for another form, not an error
+**Suggestion:** A - one form everywhere, and `--version` then always shows major.minor.patch.
 
-Next question: Q.213.
+Next question: Q.223.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

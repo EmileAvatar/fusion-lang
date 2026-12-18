@@ -1225,6 +1225,11 @@ void function units() {
 //   double<Units.Distance<m>> rope = trip.to(m)     the unit in the type; converted by hand ([units] convert)
 //   enum Imperial extends Units.Distance { ft(0.3048), mi(1609.344) }
 // [designed] Combined units (d / t), temperatures, logarithmic units, the bare suffix 2min (72.11g-j)
+// [built] Versions (72.13, D.361-D.365): a library states its version - package.toml or its module line
+//   module Tax version "1.4.2"                      at least major.minor.patch, then anything: 1.4.2.0-beta
+//   string v = Tax.Version.getVersion()             "" when the library states none; never null
+//   print("Shop " + Version.getVersion())           the program's own - [project] version
+// [designed] A version's parts and an ordering, build facts, a lock file (72.13g)
 
 // [built] Notations and import dsl (72.3, D.332, D.334): a module declares short forms, a file importing it with
 //         `import dsl` uses them - only that file (examples/13_projects/pricing/); `sugar` the quick word, the same

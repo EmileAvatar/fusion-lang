@@ -1,0 +1,7 @@
+# The program's own version, and the version of each library the build uses (Task 72.13)
+[project]
+version = "2.0.1"
+versionLibraries = true       # --version lists the libraries too - for an app made of many libraries
+
+[libraries]
+Acme = { folder = "vendor/Acme", version = "1.4.2" }

@@ -1,0 +1,9 @@
+// The program's own module, with its version on the module line (Task 72.13)
+namespace Shop
+module Ledger version "0.3.0-beta"
+
+public int function total(List<int> amounts)
+    int sum = 0
+    for a in amounts
+        sum = sum + a
+    return sum

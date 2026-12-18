@@ -50,7 +50,7 @@ name alone. `tools/example_files.py` knows the layout; check.py, verify_examples
   in a builder block) and `notations/` (notation variations, 72.15: a state machine with `{block}`, a repeated
   route, a whole-expression charge, an optional shelf, `'::'` in a List, Fusion's own pair) and `rules/` (72.8:
   `import dsl Fusion.StateMachine` - an order's life, a guard from the module Orders; `import dsl Fusion.Rules` - its
-  shipping cost by a decision table; a machine with a typo caught as its block ends - 72.10) and `units/` (72.11: units of measure - a toy Units.Distance, the module `Imperial` adding ft and mi, a fixed unit converted by hand). Its `.c` /
+  shipping cost by a decision table; a machine with a typo caught as its block ends - 72.10) and `units/` (72.11: units of measure - a toy Units.Distance, the module `Imperial` adding ft and mi, a fixed unit converted by hand) and `versions/` (72.13: versions - Acme's toy Tax library at 1.4.2 in `vendor/Acme/package.toml`, pinned by its `settings.toml`; the program's own module `Shop/Ledger` with its version on the module line; Help -> About and the developer's own check; run with `--version`). Its `.c` /
   `.exe` are `main.c` / `main.exe` in its folder; its expected output is keyed by the
   folder name; check.py, verify_examples and `#run.bat` include it
 - **`settings.toml`** - the same file in each topic folder 01-12 (a program finds the settings

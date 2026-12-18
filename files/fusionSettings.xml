@@ -38,7 +38,10 @@
       <description>The program's name - its file (myapp.exe); empty: the source file's name. Letters, digits, _ - . only</description>
     </setting>
     <setting name="version" type="text" default="" task="70.3">
-      <description>The program's version, any text ("1.2.0"); read in the code as Fusion.Settings.version. Set, the built program answers --version with its name and version</description>
+      <description>The program's version, any text ("1.2.0"); read in the code as Version.getVersion() (72.13) or Fusion.Settings.version. Set, the built program answers --version with its name and version</description>
+    </setting>
+    <setting name="versionLibraries" type="bool" default="false" task="72.13">
+      <description>--version lists each library and its version under the program's own - for a larger app made of many libraries; false: the program's version only</description>
     </setting>
     <setting name="main" type="text" default="" task="70.3">
       <description>The file that holds main, from the settings file's folder ("src/app.fusion"): python main.py with no file builds it</description>
@@ -180,7 +183,7 @@
     </setting>
   </section>
 
-  <section name="libraries" description="The external libraries the project imports (Task 57.3): a namespace and its folder, one per line - SQL = &quot;C:/vendor/SQL&quot;; a relative folder is from this file's folder. Then: import SQL.Database">
+  <section name="libraries" description="The external libraries the project imports (Task 57.3): a namespace and its folder, one per line - SQL = &quot;C:/vendor/SQL&quot;; a relative folder is from this file's folder. Then: import SQL.Database. With the version the build uses (72.13): Tax = { folder = &quot;libs/Tax&quot;, version = &quot;1.4.2&quot; } - another version of the library is a compile error">
   </section>
 
   <section name="collections" description="Arrays, Lists, Maps and collection classes">

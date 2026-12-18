@@ -9073,3 +9073,29 @@ DSL must go through that code.
   `interface Valid<T> { bool function validate(T value) }` - in the example only, not in Fusion; SYNTAX_REFERENCE,
   lesson under Fusion DSLs; spec, Decisions (D.357...), FeatureTree, showcase, DSL.md; the FEATURES 72.12 line renamed
 
+## 72.13 Versions - a library states its version, Fusion gives each one `Version` (done 2026-12-18; Q.213-Q.221 -> D.361-D.365)
+
+**Settings:** `[libraries]` - a library's entry may name the version the build uses
+(`Tax = { folder = "libs/Tax", version = "1.4.2.0" }`); `[project] version` (70.3) unchanged - files/fusionSettings.xml,
+spec 001.
+
+Structure only (D.346), as answered (Q.213-Q.217): the version tells the developer which one they work with; Fusion
+adds no matching rules - the developer's own code checks what it needs. Covers 39.7 (any library, not only a DSL's).
+- **72.13a** A library states its version - `package.toml` (`[package] version`) or its module line
+  (`module Tax version "1.4.2.0"`); both written must agree; the form checked - `x.x.x.x`, a string (Q.218)
+- **72.13b** The built-in `interface Version { string function getVersion() }` (Q.219), added when used; each
+  library gets one static `Version` - `Tax.Version.getVersion()`; `""` when it states none
+- **72.13c** The program's own (Q.220): `Version.getVersion()` from `[project] version`, stored in the built program;
+  `--version` (70.3) as today
+- **72.13d** `[libraries]` may name the version the build uses - a library of another version is a compile error
+  naming both and where each was written
+- **72.13e** Tests `tests/test_versions.py` - a truth table (Rule 4c): stated in package.toml / the module line /
+  both (agree / not) / neither; pinned / not; match / not; the program's own set / not; a bad form; null both ways
+  (a Version held in a variable that may be null)
+- **72.13f** `--version` on the built program (Q.221)
+- **72.13g** Later (FEATURES lines, files/Research/Versioning/Review.md): a version's parts, a label
+  (`-beta`), the compiler's own version (0.25, D.319), build facts (number, target), a minimum Fusion
+  version (`[language] version`), a lock file with checksums and signed libraries (39)
+- **72.T** A toy example `examples/13_projects/versions/` - a `Tax` library at 1.4.2.0 and the app's Help -> About
+  text; SYNTAX_REFERENCE; lesson; spec 150, Decisions (D.361...), FeatureTree, showcase, fusion.toml, DSL.md;
+  FEATURES 39.7 done with it

@@ -196,7 +196,7 @@ class SemanticAnalyzer:
         if project_config is None:
             return cls()
         c = project_config
-        return cls(structs_config=c.structs, strings_config=c.strings, stdlib_config=c.stdlib,
+        analyzer = cls(structs_config=c.structs, strings_config=c.strings, stdlib_config=c.stdlib,
                    errors_config=c.errors, numbers_config=c.numbers, modules_config=c.modules,
                    conditions_config=c.conditions, visibility_config=c.visibility,
                    interfaces_config=c.interfaces, source_config=c.source, memory_config=c.memory,
@@ -204,6 +204,8 @@ class SemanticAnalyzer:
                    collections_config=c.collections, arrays_config=c.arrays, generics_config=c.generics,
                    ranges_config=c.ranges, enums_config=c.enums, units_config=getattr(c, 'units', None),
                    settings_data=getattr(c, 'settings_data', None), safety_mode=c.safety_mode)
+        analyzer.app_version = getattr(c, 'project_version', '') or ''    # Version.getVersion() (72.13, D.364)
+        return analyzer
 
     def analyze(self, ast: ProgramNode) -> bool:
         """Analyze the AST and return True if no errors.
@@ -264,6 +266,8 @@ class SemanticAnalyzer:
         # A generic class building on a generic one (33.3b): its copies made now, before inheritance
         from .builder_blocks import add_built_interface
         add_built_interface(ast)                 # interface Built - a builder that checks itself, when used (72.10)
+        from .versions import add_versions       # interface Version and the Version objects read (72.13)
+        add_versions(ast, getattr(self, 'app_version', ''))
         from .generics import instantiate_early
         self.errors.extend(instantiate_early(ast, self.shared_statics))
         parent_errors, parent_warnings = expand_struct_parents(ast)

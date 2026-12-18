@@ -45,6 +45,15 @@ FUSION_MODULES = ('Core', 'Currency')
 STDLIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'stdlib')
 
 
+# A library's version (72.13, D.361, D.363): package.toml beside its code; at least major.minor.patch, then anything
+# after - "1.4.2", "1.4.2.0", "1.4.2.0-beta", "1.4.2.alpha", "1.4.2+145"; kept as written, a string
+PACKAGE_FILE = 'package.toml'
+PACKAGE_KEYS = {'name', 'version'}
+VERSION_FORM = __import__('re').compile(r'\d+\.\d+\.\d+(?:[.+-][0-9A-Za-z][0-9A-Za-z.+-]*)?')
+VERSION_NAME = 'Version'          # `Tax.Version` - the library's; `Version` alone in the program - its own (D.362, D.364)
+APP_VERSION = 'Fusion.App.Version'   # the program's own Version object's internal name
+
+
 def library_modules() -> List[str]:
     """The names of Fusion's library modules - each folder of src/stdlib/Fusion/ with .fusion files, but Currency."""
     folder = os.path.join(STDLIB, 'Fusion')
@@ -106,7 +115,8 @@ class Module:
 class ModuleLoader:
     """Loads a program and everything it imports; see the module docstring."""
 
-    def __init__(self, main_file: str, parse_file: ParseFile, libraries: Optional[Dict[str, str]] = None):
+    def __init__(self, main_file: str, parse_file: ParseFile, libraries: Optional[Dict[str, str]] = None,
+                 library_versions: Optional[Dict[str, str]] = None):
         self.main_file = main_file
         self.root = os.path.dirname(os.path.abspath(main_file))
         self.parse_file = parse_file
@@ -114,6 +124,9 @@ class ModuleLoader:
         self.errors: List[SemanticError] = []
         # `[libraries]` (Task 57.3, D.206, D.213): a namespace -> its folder, searched after the program's own
         self.libraries = {ns: os.path.join(self.root, folder) for ns, folder in (libraries or {}).items()}
+        self.library_versions = dict(library_versions or {})   # namespace -> the version the build uses (72.13)
+        self.module_versions: Dict[str, str] = {}   # module id -> its stated version, "" none (72.13, D.361)
+        self.version_uses: Set[str] = set()         # module ids whose Version is used; '' the program's own (D.362)
         self.folders: Dict[str, str] = {}       # module id -> the folder it was loaded from
         self.wants_currency = False             # `import Fusion.Currency` (57.5)
         self.ignored_settings: list = []        # (file, location) of a Fusion.Settings block not used (58.2)
@@ -135,7 +148,11 @@ class ModuleLoader:
             for _, program in module.files:
                 declarations.extend(program.declarations)
         declarations.extend(main_program.declarations)
-        return ProgramNode(location=main_program.location, declarations=declarations)
+        merged = ProgramNode(location=main_program.location, declarations=declarations)
+        # 72.13 (D.361-D.365): each library's stated version, and which Version objects the code uses
+        merged.module_versions = {m: v for m, v in self.module_versions.items() if not m.startswith('Fusion.')}
+        merged.version_uses = {m: self.module_versions.get(m, '') for m in self.version_uses}
+        return merged
 
     def _load_imports(self, module: Module) -> None:
         for _, program in module.files:
@@ -281,11 +298,90 @@ class ModuleLoader:
             self._check_lines(module_id, path, program)
         module = Module(module_id, files)
         self.modules[module_id] = module   # registered before its own imports: no loops
+        self._read_version(module, imp)    # 72.13 (D.361-D.363)
         if 'main' in module.names:
             self._error(f"Module '{module_id}' can't have a main function - only the program's "
                         f"main file can", module.names['main'])
         self._check_public_types(module)
         self._load_imports(module)
+
+    # ------------------------------------------------------------------ versions (72.13, D.361-D.365)
+
+    def _library_of(self, folder: str) -> Optional[str]:
+        """The `[libraries]` namespace a module's folder was found under, or None."""
+        here = os.path.normcase(os.path.abspath(folder))
+        for namespace, root in self.libraries.items():
+            root = os.path.normcase(os.path.abspath(root))
+            if here == root or here.startswith(root + os.sep):
+                return namespace
+        return None
+
+    def _read_version(self, module: Module, imp: ImportDecl) -> None:
+        """A library's version (D.361): its module line (`module Tax version "1.4.2"`) and / or a package.toml in its
+        folder (else in its `[libraries]` folder) - both written must agree; the form checked (D.363); a version the
+        build pins in `[libraries]` must be the one stated."""
+        folder = self.folders[module.id]
+        stated: List[Tuple[str, str]] = []                 # (version, where it is written)
+        for path, program in module.files:
+            if getattr(program, 'module_version', None) is not None:
+                stated.append((program.module_version, f"{'/'.join(module.id.split('.'))}/{os.path.basename(path)}"))
+        library = self._library_of(folder)
+        package = os.path.join(folder, PACKAGE_FILE)
+        if not os.path.isfile(package) and library is not None:
+            package = os.path.join(self.libraries[library], PACKAGE_FILE)
+        if os.path.isfile(package):
+            version = self._package_version(package, imp)
+            if version is not None:
+                stated.append((version, self._shown(package)))
+        for version, where in stated:
+            if not VERSION_FORM.fullmatch(version):
+                self._error_once(f"{where}: version \"{version}\" - a version is at least three numbers, major.minor."
+                                 f"patch (\"1.4.2\"), then anything after (\"1.4.2.0\", \"1.4.2-beta\", \"1.4.2+145\") "
+                                 f"- semantic versioning where it can (D.363)", imp)
+                return
+        if len({version for version, _ in stated}) > 1:
+            listed = ' and '.join(f"\"{version}\" ({where})" for version, where in stated)
+            self._error_once(f"Module '{module.id}' states two versions: {listed} - write one", imp)
+            return
+        version = stated[0][0] if stated else ''
+        self.module_versions[module.id] = version
+        pinned = self.library_versions.get(library) if library is not None else None
+        if pinned is not None and pinned != version:
+            stated_text = f"is \"{version}\" ({stated[0][1]})" if version else "states no version"
+            self._error_once(f"Module '{module.id}' {stated_text}, but settings.toml's [libraries] {library} "
+                             f"builds with \"{pinned}\" - use that version of the library, or change the setting",
+                             imp)
+
+    def _shown(self, path: str) -> str:
+        """A file as a message shows it - from the program's folder, with / (no machine's folders when it can)."""
+        try:
+            path = os.path.relpath(path, self.root)
+        except ValueError:                       # another drive
+            pass
+        return path.replace(os.sep, '/')
+
+    def _package_version(self, path: str, imp: ImportDecl) -> Optional[str]:
+        """`[package] version = "1.4.2"` from a package.toml (D.361); None (and an error) when it can't be read."""
+        import tomllib
+        shown = self._shown(path)
+        try:
+            with open(path, 'rb') as f:
+                data = tomllib.load(f)
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            self._error_once(f"{shown}: can't be read - {e}", imp)
+            return None
+        package = data.get('package')
+        unknown = sorted(set(data) - {'package'}) + sorted(set(package or {}) - PACKAGE_KEYS) \
+            if isinstance(package, dict) else []
+        if not isinstance(package, dict) or unknown:
+            self._error_once(f"{shown}: expected [package] with {', '.join(sorted(PACKAGE_KEYS))}"
+                             + (f" - not {', '.join(unknown)}" if unknown else ""), imp)
+            return None
+        version = package.get('version')
+        if version is not None and not isinstance(version, str):
+            self._error_once(f"{shown}: [package] version is text - version = \"1.4.2\"", imp)
+            return None
+        return version
 
     def _check_lines(self, module_id: str, path: str, program: ProgramNode) -> None:
         """A file's `namespace` / `module` lines must match its folder, which gives both: SQL/Database/ is
@@ -513,6 +609,23 @@ class ModuleLoader:
             path = _member_path(node) if isinstance(node, MemberExpr) else None
             found = module_of(path) if path and not is_local(path[0], scopes) \
                 and path[0] not in module.names else None
+            if found is not None and found[1] == len(path) - 1 and node.member == VERSION_NAME \
+                    and VERSION_NAME not in self.modules[found[0]].names:
+                target = self.modules[found[0]]          # `Tax.Version` - the library's version (72.13, D.362)
+                self.version_uses.add(target.id)
+                replacement = IdentifierExpr(location=node.location, name=target.qualify(VERSION_NAME))
+                node.__class__ = IdentifierExpr
+                node.__dict__.clear()
+                node.__dict__.update(replacement.__dict__)
+                return
+            if module.id and isinstance(node, MemberExpr) and isinstance(node.object, IdentifierExpr) \
+                    and node.object.name == VERSION_NAME and not is_local(VERSION_NAME, scopes) \
+                    and VERSION_NAME not in module.names and VERSION_NAME not in direct:
+                # `Version.getVersion()` in a library - its own version (D.364); the program's own is
+                # src/semantic/versions.py's (a program may import nothing)
+                self.version_uses.add(module.id)
+                node.object.name = module.qualify(VERSION_NAME)
+                return
             if found is not None and found[1] == len(path) - 1:
                 target = self.modules[found[0]]
                 if node.member not in target.names:
@@ -629,7 +742,8 @@ def _dotted_uses(program: ProgramNode, prefix: str) -> List[List[str]]:
 
 
 def load_program(main_file: str, main_program: ProgramNode, parse_file: ParseFile,
-                 libraries: Optional[Dict[str, str]] = None) -> Tuple[ProgramNode, List[SemanticError]]:
+                 libraries: Optional[Dict[str, str]] = None,
+                 library_versions: Optional[Dict[str, str]] = None) -> Tuple[ProgramNode, List[SemanticError]]:
     """The whole program - the main file plus every module it imports - as one ProgramNode,
     with any import errors. A program without imports comes back unchanged."""
     if main_program.namespace is not None or main_program.module is not None:
@@ -640,7 +754,7 @@ def load_program(main_file: str, main_program: ProgramNode, parse_file: ParseFil
             f"written in it; a module is a folder of files next to it (D.204)", main_program.location)]
     if not main_program.imports:
         return main_program, fusion_names(main_program)
-    loader = ModuleLoader(main_file, parse_file, libraries)
+    loader = ModuleLoader(main_file, parse_file, libraries, library_versions)
     program = loader.load(main_program)
     program.wants_currency = loader.wants_currency
     # every module file it was built from - `run` rebuilds a script when one changes (Task 58.3)
@@ -770,7 +884,8 @@ def load_program_file(main_file: str, config=None) -> Tuple[ProgramNode, List[st
     parse = make_file_parser(config)
     with open(main_file, encoding='utf-8') as f:
         program = parse(f.read(), main_file)
-    program, errors = load_program(main_file, program, parse, config.libraries if config is not None else None)
+    program, errors = load_program(main_file, program, parse, config.libraries if config is not None else None,
+                                   config.library_versions if config is not None else None)
     return program, [str(e) for e in errors]
 
 

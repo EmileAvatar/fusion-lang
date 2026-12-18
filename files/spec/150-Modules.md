@@ -314,4 +314,28 @@ void function main()
 | 10 | - | `bool function validate()` | - | compile error (the interface's) |
 | 11 | `validate` reads `owner.name` - owner null / `owner?.name ?? ""` | implements Built | - | a NullError a catch handles / runs on (Rule 4b) |
 
+#### Versions - `Tax.Version.getVersion()` (72.13, D.361-D.365)
+
+- A library states its version in `package.toml` (`[package] name, version` - the module's folder, else its
+  library's root) and / or on its module line: `module Tax version "1.4.2"`; the program's own is `[project] version`
+- The form: at least major.minor.patch, then anything (`1.4.2`, `1.4.2.0-beta`, `1.4.2.alpha`, `1.4.2+145`) - a
+  string, kept as written; no ordering, no ranges - the developer's own code checks (tests/test_versions.py)
+
+| # | Stated | `[libraries]` names | Result |
+|---|---|---|---|
+| 1 | module line `"1.4.2"` | - | `Tax.Version.getVersion()` is `"1.4.2"` |
+| 2 | package.toml `"1.4.2"` | - | the same |
+| 3 | both, the same | - | the same |
+| 4 | both, different | - | compile error naming both places |
+| 5 | none | - | `""` - never null |
+| 6 | `"1.4"`, `"v1.4.2"`, `"1.4.2-"` | - | compile error - at least major.minor.patch |
+| 7 | `"1.4.2"` | `version = "1.4.2"` | builds |
+| 8 | `"1.4.3"` | `version = "1.4.2"` | compile error - the build names another |
+| 9 | none | `version = "1.4.2"` | compile error - the library states no version |
+| 10 | package.toml with another key | - | compile error - name, version only |
+| 11 | `Version.getVersion()` in the program | - | `[project] version`; in a library, the library's own |
+| 12 | the program declares its own `Version` | - | its own - nothing added |
+| 13 | `--version` | `[project] versionLibraries = true` | the program's line, then each library and its version |
+| 14 | a `Version` held in a variable, null / `?.` | - | a NullError a catch handles / runs on (Rule 4b) |
+
 [< 140 Collections](140-Collections.md) | [Index](index.md) | [160 GameExample >](160-GameExample.md) <!-- nav -->

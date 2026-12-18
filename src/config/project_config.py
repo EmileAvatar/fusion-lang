@@ -414,6 +414,8 @@ class ProjectConfig:
     modules: ModulesConfig = field(default_factory=ModulesConfig)
     # `[libraries]` (Task 57.3, D.206, D.213): a namespace -> its folder, relative to the settings file's folder
     libraries: Dict[str, str] = field(default_factory=dict)
+    # `[libraries] Tax = { folder = "...", version = "1.4.2" }` (72.13, D.361): the version the build uses, by namespace
+    library_versions: Dict[str, str] = field(default_factory=dict)
     visibility: VisibilityConfig = field(default_factory=VisibilityConfig)
     interfaces: InterfacesConfig = field(default_factory=InterfacesConfig)
     docs: DocsConfig = field(default_factory=DocsConfig)
@@ -435,6 +437,7 @@ class ProjectConfig:
     settings_format: str = "TOML"   # [project] fusionSettingFormat (Task 31)
     project_name: str = ""          # [project] name - the program's file name; "" the source file's (70.3)
     project_version: str = ""       # [project] version - "" none; set, the program answers --version (70.3)
+    version_libraries: bool = False   # [project] versionLibraries - --version lists each library's too (72.13, D.365)
     project_main: str = ""          # [project] main - the file `python main.py` builds when given none (70.3)
     messages: list = field(default_factory=list)   # created / converted - main.py prints them
     warnings: list = field(default_factory=list)   # main.py prints them (errors in strict mode)
@@ -649,12 +652,31 @@ def _load_modules_section(data: dict, config_path: str) -> ModulesConfig:
     return modules
 
 
-def _load_libraries_section(data: dict, config_path: str) -> Dict[str, str]:
+def _load_libraries_section(data: dict, config_path: str, versions: Optional[Dict[str, str]] = None) -> Dict[str, str]:
     """Parse the [libraries] section (Task 57.3, D.206, D.213): each external library the project imports - its
-    namespace and its folder (`SQL = "C:/vendor/SQL"`); a relative folder is from the settings file's folder."""
+    namespace and its folder (`SQL = "C:/vendor/SQL"`); a relative folder is from the settings file's folder. A
+    library may also name the version the build uses (72.13): `{ folder = "...", version = "1.4.2" }` - into
+    `versions`."""
     section = _require_table(data, "libraries", config_path)
     libraries = {}
     for namespace, folder in section.items():
+        if isinstance(folder, dict):          # `Tax = { folder = "libs/Tax", version = "1.4.2" }` (72.13, D.361)
+            unknown = sorted(set(folder) - {'folder', 'version'})
+            version = folder.get('version')
+            if unknown or 'folder' not in folder:
+                raise ProjectConfigError(
+                    f"{config_path}: libraries.{namespace} - a library is its folder, or {{ folder = \"...\", "
+                    f"version = \"1.4.2\" }}" + (f" - not {', '.join(unknown)}" if unknown else ""))
+            if version is not None:
+                from src.modules.loader import VERSION_FORM
+                if not isinstance(version, str) or not VERSION_FORM.fullmatch(version):
+                    raise ProjectConfigError(
+                        f"{config_path}: libraries.{namespace}.version = {version!r} - a version is at least three "
+                        f"numbers, major.minor.patch (\"1.4.2\"), then anything after (\"1.4.2.0\", \"1.4.2-beta\") "
+                        f"(D.363)")
+                if versions is not None:
+                    versions[namespace] = version
+            folder = folder['folder']
         if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*', namespace):
             raise ProjectConfigError(
                 f"{config_path}: libraries.{namespace} - a library is named by its namespace, as SQL or "
@@ -1017,7 +1039,7 @@ def _folded(name: str) -> str:
     return name.replace("_", "").replace(" ", "").lower()
 
 
-_PROJECT_KEYS = ["fusionSettingFormat", "name", "version", "main"]
+_PROJECT_KEYS = ["fusionSettingFormat", "name", "version", "main", "versionLibraries"]
 
 
 def _project_texts(data: dict, config_path: str) -> dict:
@@ -1216,6 +1238,7 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
             )
         backend = target
 
+    library_versions: Dict[str, str] = {}               # [libraries] X = { folder, version } (72.13)
     config = ProjectConfig(
         indentation=indentation,
         source=source,
@@ -1224,7 +1247,8 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
         stdlib=_load_stdlib_section(data, config_path),
         errors=_load_errors_section(data, config_path),
         modules=_load_modules_section(data, config_path),
-        libraries=_load_libraries_section(data, config_path),
+        libraries=_load_libraries_section(data, config_path, library_versions),
+        library_versions=library_versions,
         visibility=_load_visibility_section(data, config_path),
         interfaces=_load_interfaces_section(data, config_path),
         docs=_load_docs_section(data, config_path),
@@ -1254,6 +1278,10 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
             f"move checks")
     texts = _project_texts(data, config_path)          # [project] name / version / main (70.3)
     config.project_name, config.project_version, config.project_main = texts["name"], texts["version"], texts["main"]
+    listed = (data.get("project", {}) or {}).get("versionLibraries", False)   # --version lists libraries (72.13)
+    if not isinstance(listed, bool):
+        raise ProjectConfigError(f"{config_path}: project.versionLibraries must be true or false, got {listed!r}")
+    config.version_libraries = listed
     config.settings_data = data                        # Fusion.Settings.name in the code (61.4, D.232)
     if wanted_format is not None and not from_block and wanted_format != format_of(config_path):
         # fusionSettingFormat names another format: write the settings in it, keep the old

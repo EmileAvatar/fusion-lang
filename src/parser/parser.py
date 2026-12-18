@@ -2777,11 +2777,19 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
 
         # `module Database` - after the namespace line, before the imports (Task 57.1, D.204)
         module = None
+        module_version = None
         if self.match(TokenType.MODULE):
             module = self.consume(TokenType.IDENTIFIER, "Expected the module's name after 'module'").value
             if self.check(TokenType.DOT):
                 raise ParserError(self.peek(), "A module's name is one word - the folders above it are "
                                                "its namespace: write 'namespace A' then 'module B'")
+            # `module Tax version "1.4.2"` - the library's version (72.13, D.361)
+            if self.check(TokenType.IDENTIFIER) and self.peek().value == 'version':
+                self.advance()
+                token = self.consume(TokenType.STRING_LIT, 'Expected the version as text after '
+                                                           '\'version\': module Tax version "1.4.2"')
+                parts = json.loads(token.value)               # the lexer's [["STRING_PART", text], ...]
+                module_version = ''.join(p[1] if p[0] == 'STRING_PART' else '{' + str(p[1]) + '}' for p in parts)
             if not (self.check(TokenType.NEWLINE) or self.is_at_end()):
                 raise ParserError(self.peek(), "Expected the end of the line after the module's name")
             while self.match(TokenType.NEWLINE):
@@ -2860,6 +2868,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             imports=imports,
             namespace=namespace,
             module=module,
+            module_version=module_version,
             script=bool(script)
         )
 

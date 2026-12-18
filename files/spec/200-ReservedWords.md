@@ -55,7 +55,7 @@ what it is kept for: `'check' is reserved for loop safety checks (Task 56) - cho
   `macro`, `type`, `record`, `trait`, `impl`
 
 **4. Built, recognised only where they are used** - names everywhere else, not in the lexer: `super`,
-`extends`, `byVal`, `byRef`, `readonly`, `foreach`, `typeOf`, `exact` (before a type - 72.12, D.360)
+`extends`, `byVal`, `byRef`, `readonly`, `foreach`, `typeOf`, `exact` (before a type - 72.12, D.360), `version` (on the module line - 72.13, D.361)
 
 **Other languages' code (user, 2026-11-21):** these lists are Fusion's own. A `Lang.<language>.Fusion` module
 (Task 49) reads that language with its own keywords, so a Java or Python name such as `type` or `service`

@@ -113,7 +113,7 @@ order. Input, not decisions (Rule 3c). What it agrees with, what we take, where 
 - Fusion builds the scaffolding that makes DSLs possible - the domain packages in R17.6 are out of scope for now and
   need subject-matter experts
 - From R17.6 section 6, scheduled: units (72.11, D.333), a builder checking itself (72.10), values in a DSL - the type
-  checked, the value the developer's own, `exact` (72.12 built, D.357-D.360), versioned packages and rule sets (72.13), time types (43.1); data-format adapters (43.2); provenance - an idea
+  checked, the value the developer's own, `exact` (72.12 built, D.357-D.360), versions (72.13 built, D.361-D.365), time types (43.1); data-format adapters (43.2); provenance - an idea
 - Units in `<>` as ChatGPT wrote them (`100.0<m>`, `12000.00<ZAR>`) besides Fusion's suffixes, mapped to the domain's
   enums; a variable declared with its kind of unit (`int<Units.Distance> length` - after the type, as generics, Q.184 A) is a struct of its value and its unit,
   so a unit of another kind is an error - only where the domain needs it; a plain int stays an int (D.333)
@@ -269,3 +269,6 @@ Levels 2 and 6 work now: `sugar pattern : replacement` in any module, `import ds
   `double<Units.Distance<km>> range = 3.2<km>`, the unit explicit so nobody guesses (the Mars Climate Orbiter, the
   Gimli Glider - files/Research/Units/Why_explicit_units.md); a library adds units (`enum Imperial extends
   Units.Distance`) or a kind (`extends Units`); the real catalogue after 1.0, with experts (D.346)
+- Versions (72.13, Q.213-Q.221 - D.361-D.365, 2026-12-18): a DSL package - any library - states its version in
+  `package.toml` or on its module line; the build names the one it uses in `[libraries]`; `Tax.Version.getVersion()`;
+  no rule sets or years in packages - those are data; no ranges - the developer's own code checks

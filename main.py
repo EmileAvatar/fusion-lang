@@ -127,7 +127,8 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     # Modules (Task 18.4): load every imported module folder once and merge them in - every program goes
     # through it, for the main file's checks and Fusion's own full names (Fusion.Core.print - 57.5)
     had_imports = bool(ast.imports)
-    ast, import_errors = load_program(source_path, ast, file_parser, project_config.libraries)
+    ast, import_errors = load_program(source_path, ast, file_parser, project_config.libraries,
+                                      project_config.library_versions)       # [libraries] versions (72.13)
     LAST_BUILD['files'] = list(getattr(ast, 'source_files', []))
     LAST_BUILD['settings'] = project_config.source_path if project_config.source_path and \
         os.path.isfile(project_config.source_path) else None
@@ -182,6 +183,11 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     program_name = project_config.project_name or os.path.splitext(os.path.basename(source_path))[0]
     generator.program_version = (f'{program_name} {project_config.project_version}'
                                  if project_config.project_version else '')
+    if generator.program_version and project_config.version_libraries:    # [project] versionLibraries (72.13, D.365)
+        stated = getattr(ast, 'module_versions', None) or {}
+        width = max((len(m) for m in stated), default=0)
+        generator.program_version += ''.join(f'\n  {m.ljust(width)}  {v or "(no version)"}'
+                                             for m, v in sorted(stated.items()))
     try:
         c_code = generator.generate(ast)
     except Exception as e:

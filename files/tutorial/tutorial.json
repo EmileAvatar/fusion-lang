@@ -800,6 +800,11 @@
           "text": "A number with a unit says what it measures, so nobody has to guess. NASA lost the Mars Climate Orbiter in 1999 when one program gave pound-force seconds and the other read newton-seconds; Air Canada 143 ran out of fuel in 1983 when litres, pounds and kilograms were mixed up. In Fusion the unit is part of the type: double<Units.Distance> holds any Distance unit and keeps the one written (12.5<km> stays in km); double<Units.Distance<m>> is always metres. A value is written with its unit: 850.0<m>, 3.0<mi>. Adding and comparing work within a kind - the right side is converted to the left's unit. Putting kilometres into a metres variable is a compile error until you convert by hand with .to(m) (or the project sets [units] convert = \"auto\"); a Time into a Distance is always an error. A module adds units with enum Imperial extends Units.Distance (here ft and mi). Distance is a toy kind - the scaffolding for science and engineering libraries to come."
         },
         {
+          "title": "Fusion Versions",
+          "example": "13_projects/versions/main",
+          "text": "A version tells you which one you are working with - the program's own, and each library's. A library states it in a package.toml beside its code ([package] version = \"1.4.2\") or on its module line (module Ledger version \"0.3.0-beta\"); both written must agree. A version is at least three numbers - major.minor.patch, as semantic versioning - then anything after: 1.4.2.0, 1.4.2-beta, 1.4.2+145. The program's own is [project] version in settings.toml. In the code, Tax.Version.getVersion() gives a library's version as text, and Version.getVersion() alone the program's - for a Help -> About box; \"\" when none is stated, never null. Fusion adds no rules about versions: your own code checks what it needs. The build can name the version it uses - [libraries] Acme = { folder = \"vendor/Acme\", version = \"1.4.2\" } - and another version of the library is a compile error. The built program answers --version with its own version, and with [project] versionLibraries = true each library's too."
+        },
+        {
           "group": "Fusion Examples",
           "from": "examples/"
         }

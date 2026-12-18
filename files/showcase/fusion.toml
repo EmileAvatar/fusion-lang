@@ -22,6 +22,8 @@
 name = "showcase"
 version = "0.1.0"
 main = "Fusion_showcase.fusion"
+# [built] --version lists each library and its version under the program's (72.13, D.365)
+versionLibraries = false
 # [built] The format of this file: TOML | YAML | JSON | INI - change it and the next compile
 # rewrites the file in that format, keeping the old one as a .bak (Task 31)
 fusionSettingFormat = "TOML"
@@ -310,6 +312,8 @@ variables = true
 # then `import SQL.Database`. Not listed: import "C:/vendor".SQL.Database
 SQL = "C:/vendor/SQL"
 "com.example.SQL" = "../libs/com/example/SQL"
+# [built] The version the build uses - the library states another: a compile error (72.13, D.361)
+Tax = { folder = "../libs/Tax", version = "1.4.2" }
 # [designed] Libraries must declare what they may do (files, network, ...) (Task 39)
 requireCapabilities = true
 

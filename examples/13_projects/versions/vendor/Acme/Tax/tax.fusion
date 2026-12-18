@@ -1,0 +1,11 @@
+// A toy tax library - an illustration of versions, not tax law (Task 72.13)
+// Its version is in Acme/package.toml; a module line may say it too: module Tax version "1.4.2"
+// The rates are data - a real library reads them from a database or a file, never one package per year
+namespace Acme
+module Tax
+
+public int function tax(int income, int ratePercent)
+    return income * ratePercent / 100
+
+public string function about()
+    return "Acme Tax " + Version.getVersion()        // a library's own version, inside it

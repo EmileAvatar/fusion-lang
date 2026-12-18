@@ -98,14 +98,15 @@ def compile_fusion_to_c(fusion_file: Path) -> tuple[bool, str, list[str]]:
         # Lexing and parsing - plus, for a project, every module it imports (Task 18.4.4)
         try:
             from src.config import load_project_config      # its [libraries] (Task 57.3)
-            ast, import_errors = load_program_file(str(fusion_file), load_project_config(str(fusion_file)))
+            config = load_project_config(str(fusion_file))
+            ast, import_errors = load_program_file(str(fusion_file), config)
         except ValueError as e:   # lexer errors
             return False, "", [str(e)]
         if import_errors:
             return False, "", import_errors
 
-        # Semantic analysis
-        analyzer = SemanticAnalyzer()
+        # Semantic analysis - with the project's settings, as main.py (its [project] version - 72.13)
+        analyzer = SemanticAnalyzer.for_project(config)
         success = analyzer.analyze(ast)
 
         if not success:
@@ -390,6 +391,7 @@ EXPECTED_OUTPUTS = {
               "Return: 'Asked' moves on 'accept' to 'Acepted' - no such state"),
     'units': ("walk: 850 m\ndrive: 12.4 km\nrun: 3 mi\ntotal: 18.078 km\ntrack: 12400 m\nthe drive is longer\n"
               "bolt: 40 mm"),
+    'versions': "Shop 2.0.1\n  Acme Tax 1.4.2\n  Ledger 0.3.0-beta\nincome 2500, tax 375\nheld: 1.4.2",
     'suppliers':"Acme connection to db://stock\nthe shop's own database\npool of 6\nAcme connection to db://orders\nthe shop's own database\n2 Acme connections made",
     'wordcount': '17 words, 10 different\nthe.....   4\nbrown...   2\ndog.....   2\nfox.....   2\nquick...   2',
     'generics_demo': 'bolt (2); gear (15); \n1 1\ngear costs 15\n2 15 24\n2.250000\n  bolt\n  2\n  true',
