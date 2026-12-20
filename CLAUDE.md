@@ -220,7 +220,11 @@ document and file goes in `files/` (old debug scripts: `debug/`); tests in `test
 `docs/` folder until the compiler goes live. `Notes/` is for
 our internal discussion (reviews, sources); `files/` is for developers who need to understand
 the language and its code (user, 2026-10-29). `files/Research/<topic>/` holds research for a task,
-listed in FEATURES "Research" (user, 2026-11-16). Files the user drops in the root (from the Mac) are
+listed in FEATURES "Research" (user, 2026-11-16). **Other languages kept for review (user, 2026-12-20):**
+`C:\Programming Projects\<name>` holds clones of other programming languages' repositories - for research only: Fusion
+never imports, builds, links or copies code from them, and nothing there is committed here; the review goes in
+`files/Research/` - `rattle/` (Anthropic's Rattle, R21; four files Windows can't name left out by its sparse checkout,
+`git pull` to update). Files the user drops in the root (from the Mac) are
 reviewed, then moved. Planned: `files/Notes/Random/<topic>/` for topic notes kept together; the more
 important ones stay in `Notes/`.
 
@@ -346,3 +350,9 @@ When a language feature or spec changes, update every affected file without aski
   user's 4 x 1000 in one allocation, a record read by its index while SIMD runs along a row; the physical layout may be
   fixed on purpose for high-performance code; any struct, particles only the example - R11.19
   (`files/Research/Memory/FSMA/DataStructures/Fusion_FSMA_Unified_Particle_Storage_AoS_SoA_AoSoA.md`)
+- **Notes of 2026-12-20 (user)**: for HIDL - Tiny Tapeout (a small real chip on a shared shuttle; its HDL guides) so
+  the user learns how chips are made, and a Linear Distributed Processor Module proposal (an upright CPU with
+  spread-out cores, Gemini's picture) - R20, 41.12 (`files/Research/Hardware/`); the aim: Fusion and HIDL cater for
+  our own hardware with instructions other than a PC's - HIDL describes it, Fusion produces its code (R20.6, 41.13);
+  Rattle, Anthropic's verified systems language (github.com/anthropics/rattle) - reviewed, R21
+  (`files/Research/Languages/Rattle/Review.md`)

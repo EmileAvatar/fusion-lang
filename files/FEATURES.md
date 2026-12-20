@@ -253,7 +253,7 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] R9.11 ChatGPT's notes on features, domains and DSLs (Task 55 - files/Research/Languages/ChatGPT_features_and_domains.md): each idea built,
 		decided, scheduled, a question or discarded - Q.172-Q.177 (contracts, domain profiles, --settings, units of
 		measure, a requirements toolchain, DSLs) - answered: D.320-D.325
-	[ ] R9.12 Languages for what the main ones don't show (Task 55): Dafny / SPARK (proof), Chapel (parallel), Eiffel
+	[ ] R9.12 Languages for what the main ones don't show (Task 55): Dafny / SPARK / Rattle (proof - R21), Chapel (parallel), Eiffel
 		(contracts), D, Odin (data-oriented), Smalltalk (messages), APL / J (arrays), Prolog (logic)
 	[ ] R9.13 Code Archaeology's encyclopedia of programming languages, by status (the user, 2026-12-13 -
 		https://codearchaeology.dev/languages/encyclopedia/#by_status): a list to look through later for languages to study
@@ -522,6 +522,41 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R19.8 Reading: The Essence of Entity Component System (Tasnim, Zhao - SAC '26); EnTT, Flecs, Bevy ECS,
 		Unity Entities; Data Locality (Game Programming Patterns); Mike Acton's Data-Oriented Design
 
+#### R20 Hardware: how chips are made, HDLs and Tiny Tapeout - for Task 41 (user, 2026-12-20) [ ] [index](#index)
+	Files: [files/Research/Hardware/TinyTapeout.md](Research/Hardware/TinyTapeout.md) (Tiny Tapeout and its HDL guides -
+	notes, the steps from Verilog to silicon, ideas for HIDL), [Review.md](Research/Hardware/Review.md) (the user's
+	Linear Distributed Processor Module proposal and Gemini's picture beside it - an upright, spread-out CPU)
+	[ ] R20.1 The learning path for the user (TinyTapeout.md section 5): gates and flops, Verilog (HDLBits), a CPU in
+		Ripes, the OSS CAD Suite, a Tiny Tapeout template, a small design of our own
+	[ ] R20.2 The HDL ideas for HIDL (section 4): a fixed port block (Maia's DUT, 41.10), widths in the type, reset
+		before use, unused logic warned about, synthesis warnings as errors, cocotb-style tests
+	[ ] R20.3 Languages that generate Verilog - Chisel (Scala), Amaranth (Python), SpinalHDL, Clash (Haskell): how
+		each describes hardware and what HIDL would take (as Fusion to C, HIDL to Verilog)
+	[ ] R20.4 Whether HIDL ever describes the hardware itself (an HDL), or only the hardware a program talks to (41.1)
+		- a Q when Task 41 starts (D.161)
+	[ ] R20.5 The LDPM proposal as a sample: its two-worker prototype (coordinator, workers, a bus, shared memory -
+		its section 16) described and simulated, once HIDL can; its coordinator and workers mapped to services (Task 42)
+	[ ] R20.6 Fusion on custom hardware (user, 2026-12-20 - TinyTapeout.md section 6): the chip, the board and the
+		software as three layers; a processor's instruction set, registers and memory map described in HIDL; a backend
+		for it from the IR (40.1) - RISC-V with custom instructions first (GCC already targets it), a wholly new
+		instruction set later; a tiny CPU on a Tiny Tapeout tile as the first target
+
+#### R21 Rattle - Anthropic's verified systems language (user, 2026-12-20) [ ] [index](#index)
+	File: [files/Research/Languages/Rattle/Review.md](Research/Languages/Rattle/Review.md) - Claude's review of
+	github.com/anthropics/rattle (released 2026-12-17, Apache-2.0, a research preview): Rust-like, contracts and proofs
+	in AnTT, a verified backend down to an x86 model; what Fusion can take (its section 6) and what not
+	[ ] R21.1 Contracts (D.320, L5.11): short marks (`total`, never fails), `old` / `new` for a changed value, a check
+		the compiler proves left out of the build - contracts kept in Fusion itself, not a second language
+	[ ] R21.2 Deadlock freedom by lock levels - each lock a level, the order checked while compiling, where
+		`[concurrency] locks = true` (D.125, Task 42)
+	[ ] R21.3 A dialect as a record of settings, the passes reading only the settings - the pattern for Precepts (Task 54)
+	[ ] R21.4 A threat model for Fusion - what it guarantees, trusts and leaves open (with R13.6)
+	[ ] R21.5 A byte-for-byte self-build - the Fusion-written compiler built twice, the two identical (Task 35)
+	[ ] R21.6 The x86 model as the shape of a processor description - for HIDL's custom processors (R20.6, 41.13)
+	[ ] R21.7 Values that must be used exactly once (a file to close, a transaction to commit) - an option, not the
+		default (Task 48, D.120)
+	[ ] R21.8 Named implementations - one type, an interface done two ways (`impl Ord for Point as ByX`)
+
 ---
 
 <a id="phase-2"></a>
@@ -692,6 +727,11 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 41.9 Docs & examples
 	[ ] 41.10 Hardware testing ideas from Maia (maia-eda.net): a DUT block, drive / expect vectors,
 		clocks, bit widths - in the HIDL library, not the core (files/FutureFeatures.md "HIDL Library")
+	[ ] 41.12 Real chips (user, 2026-12-20 - R20): what HIDL needs to reach Tiny Tapeout's flow (Verilog out, its fixed
+		ports, cocotb tests) - files/Research/Hardware/TinyTapeout.md
+	[ ] 41.13 Custom hardware (user, 2026-12-20 - R20.6): HIDL describes a processor with instructions other than a PC's
+		(its instructions and encodings, registers, memory map, pins) so Fusion produces code that runs on it as normal -
+		with Task 40's backends; RISC-V custom instructions as functions the compiler turns into one instruction
 	[ ] 41.11 Sizes on small or restricted targets (user, 2026-11-24) - recheck every size decided for a full machine:
 		older CPUs and restricted environments may have only 8 or 16 bytes or less for a value, or no heap at all, so
 		the compiler may override the sizes depending on the final output
@@ -1086,7 +1126,9 @@ then each point is decided and solved completely. One line per section and per l
 			`--version`; a minimum Fusion version a library needs; a lock file and signed packages (39.5)
 		[DONE] 72.13h `[project] version` checked in the same form as a library's (Q.222 A, D.363) - `"1.0"` an error
 			with the fix `"1.0.0"`; tests/test_project_settings.py
-		[ ] 72.13i Fusion's own libraries' versions - each its own, or Fusion's (OpenQuestions Q.223; from 0.25, D.319)
+		[POSTPONED to 0.25] 72.13i Fusion's own libraries' versions (Q.223 C, D.366): those shipped with the compiler
+			the language's version, one installed on its own its own version and the lowest Fusion it needs - no versions
+			before full self-hosting (D.319)
 	[ ] 72.14 Template files - document first, code inside (as PHP, Razor, Jinja; the user, 2026-12-13): a template XML,
 		HTML, report or invoice with Fusion code in it makes the output file; the code checked while compiling, values escaped
 		for the format - level 5 (D.331), with 72.5 after self-hosting (Sugar_in_other_languages.md)

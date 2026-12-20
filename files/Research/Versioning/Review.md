@@ -4,8 +4,15 @@ The proposal: [Fusion_Versioning_and_Manifest_Proposal.md](Fusion_Versioning_and
 Task 72.13). Input, not a decision (CLAUDE.md Rule 3c) - where it differs from the user's answers (OpenQuestions
 Q.213-Q.217), the user's answers stand.
 
+**The sources, kept in full (user, 2026-12-18)** - the proposal links them but kept none of their text:
+- Semantic Versioning 2.0.0 - <https://semver.org/spec/v2.0.0.html> - [Sources/semver-2.0.0.md](Sources/semver-2.0.0.md)
+  (CC BY 3.0); the form D.363 follows where it can: major.minor.patch, `-` a pre-release, `+` build data
+- The Cargo manifest format - <https://doc.rust-lang.org/cargo/reference/manifest.html> -
+  [Sources/cargo-manifest.md](Sources/cargo-manifest.md) (MIT / Apache-2.0); `[package] name, version`, the model
+  for `package.toml`; its other fields (`rust-version`, `license`, `authors` ...) the later lines below
+
 #### Where it differs from Fusion's design
-- **A structured SemVer type with `>=` comparisons** - the user (2026-12-18): a version stays a string, `x.x.x.x`;
+- **A structured SemVer type with `>=` comparisons** - the user (2026-12-18): a version stays a string - at least major.minor.patch, then anything (D.363);
   Fusion adds no matching rules - the developer's own code checks what it needs (Q.216). A string compared with `>`
   would put `1.10` before `1.9` (the proposal's warning) - so Fusion gives no ordering on it; the parts are a later
   line (72.13f)

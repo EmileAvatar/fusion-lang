@@ -25,6 +25,8 @@ Kept unchanged, for the project's non-commercial research, as their licences all
 | Paper | Authors | Published | Licence | In the repository |
 |---|---|---|---|---|
 | When Lifetimes Liberate: A Type System for Arenas with Higher-Order Reachability Tracking | Siyuan He, Songlin Jia, Yuyan Bao, Tiark Rompf | Proc. ACM Program. Lang. 10 (OOPSLA1), 2026 - [doi:10.1145/3798254](https://doi.org/10.1145/3798254) | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) - the paper's own notice: "Copyright held by the owner/author(s)" | `files/Research/Memory/FSMA/Papers/When_Lifetimes_Liberate_OOPSLA2026.pdf` |
+| Semantic Versioning 2.0.0 (a specification) | Tom Preston-Werner | [semver.org/spec/v2.0.0.html](https://semver.org/spec/v2.0.0.html) - source [github.com/semver/semver](https://github.com/semver/semver) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | `files/Research/Versioning/Sources/semver-2.0.0.md` (saved 2026-12-18) |
+| The Cargo Book - The Manifest Format | the Rust Project Developers | [doc.rust-lang.org/cargo/reference/manifest.html](https://doc.rust-lang.org/cargo/reference/manifest.html) | MIT or [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) (the Cargo repository's licence) | `files/Research/Versioning/Sources/cargo-manifest.md` (saved 2026-12-18, converted from the page's HTML) |
 | Spegion: Implicit and Non-Lexical Regions with Sized Allocations | Jack Hughes, Michael Vollmer, Mark Batty | ECOOP 2025, LIPIcs vol. 333, article 15 - [doi:10.4230/LIPIcs.ECOOP.2025.15](https://doi.org/10.4230/LIPIcs.ECOOP.2025.15) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | `files/Research/Memory/FSMA/Papers/Spegion_ECOOP2025.pdf` |
 
 ---
@@ -47,6 +49,11 @@ Linked, not copied. Each one's authors and links are in the file named.
   https://doi.org/10.1145/3748522.3779910); EnTT (Michele Caini), Flecs (Sander Mertens), Bevy ECS, Unity Entities;
   Robert Nystrom's Game Programming Patterns ("Data Locality"); Mike Acton, "Data-Oriented Design and C++":
   `files/Research/Paradigms/Fusion_OOP_ECS_DOD_Research.md` (section 15, 18)
+- **Tiny Tapeout** (tinytapeout.com - Matt Venn and the Tiny Tapeout team; "Testing your design" first written by
+  Tholin) - its "Working with HDLs" guides, summarised in our own words, not copied (the site states no licence for
+  its text): `files/Research/Hardware/TinyTapeout.md`; the tools and courses it names (Yosys, OpenLane / LibreLane,
+  cocotb, GTKWave, 8bitworkshop, HDLBits, Ripes, Zero to ASIC) linked there and in
+  `files/Research/Hardware/Linear_Distributed_Processor_Module_Proposal.md` section 12
 
 ---
 
@@ -76,6 +83,10 @@ to their creators.
 
 - **Goose** (Wouter van Oortmerssen) - data stacks, compiling through C; and his earlier **Lobster** - FSMA (R11)
 - **Maia** ([maia-eda.net](https://maia-eda.net/)) - testbench ideas for HIDL (Task 41)
+- **Chisel, Amaranth, SpinalHDL, Clash** - languages that generate Verilog, to compare for HIDL (R20.3)
+- **Rattle, AnTT and x86-model** ([github.com/anthropics/rattle](https://github.com/anthropics/rattle) - Anthropic PBC,
+  Apache-2.0, 2026) - a verified Rust-like language, its proof assistant and a formal x86 model; reviewed, nothing
+  copied: `files/Research/Languages/Rattle/Review.md` (R21)
 - **Core** ([core-lang.dev](https://core-lang.dev), [code](https://codeberg.org/core-lang/core) - EUPL-1.2, from
   Dora by dinfuehr, MIT) - its principles compared with Fusion's (Task 53, files/Research/Languages/Core_lang.md)
 - **Rust, Zig, Go, Python, C, C#, Java, VB.NET** - the ideas README's "What Fusion takes from each" lists

@@ -31,32 +31,6 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
-#### Q.223 Fusion's own libraries - a version each, or Fusion's? (72.13i)
-Today (D.319) Fusion has no version numbers until the compiler is fully self-hosted (0.25); until then
-`Fusion.IO.Version.getVersion()` is `""`. The mechanism (72.13) already lets any library have its own - a
-`package.toml` in its folder. The question is what Fusion's own do from 0.25:
-```text
-A  every Fusion library its own version, independent of the language
-     Fusion.Core      0.25.0         (the compiler / language)
-     Fusion.IO        1.3.0
-     Fusion.Database  0.8.2          - released when it changes, as NuGet / npm packages
-
-B  every Fusion library the language's version - one number for all (as Python, Go, Rust's std)
-     Fusion.Core      0.25.0
-     Fusion.IO        0.25.0
-     Fusion.Database  0.25.0
-
-C  what ships with the compiler (Fusion.Core, IO, strings, collections) takes the language's version (B);
-   a library installed on its own (Fusion.Database, the fusionlib modules) has its own (A) and states the
-   lowest Fusion version it needs (72.13g)
-     Fusion.Core      0.25.0
-     Fusion.IO        0.25.0         - ships with 0.25
-     Fusion.Database  0.8.2          - its own; needs Fusion 0.25 or later
-```
-**Suggestion:** C - what most languages do (.NET: the runtime's libraries with the runtime, the rest as packages);
-the core always matches the compiler it came with, and a large library such as Database moves at its own pace.
-Decided now or when the first Fusion library ships on its own (D.161 - defer until built).
-
 Next question: Q.224.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->
