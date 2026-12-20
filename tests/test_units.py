@@ -158,7 +158,7 @@ def test_row_11_a_number_without_its_unit_and_a_unit_into_a_plain_number(tmp_pat
 
 def test_row_12_units_times_units_no_kind_names_is_an_error(tmp_path):
     text = errors_of(tmp_path, source('double<Units.Time> t = 5.0<s>\n'          # Time * Time - no kind (D.369)
-                                      'print(t * t)'))
+                                      'print(t * t)', TIME + 'enum Speed extends Units\n    per(Distance, Time)\n\n'))
     assert 'no kind of unit is made of them' in text and 'Units.Speed = Distance / Time' in text, text
 
 

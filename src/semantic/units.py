@@ -442,7 +442,7 @@ class Lowering:
             if left.base != 'double' or right.base != 'double':
                 self.errors.append(SemanticError(f"Units.{left.kind} {op} Units.{right.kind} - combined units take "
                                                  f"double values (D.369)", where))
-                return node
+                return LiteralExpr(location=where, value=0.0, type_hint='double')     # said - checking goes on
             if direct and left.unit is not None and right.unit is not None:
                 if op == '/':
                     right_number = self.number(node.right, right)
@@ -452,9 +452,15 @@ class Lowering:
             first, second = self.kinds[left.kind].base_unit(), self.kinds[right.kind].base_unit()
             base = self.kinds[kind].base_unit()
             if first is None or second is None or base is None:
-                self.errors.append(SemanticError(f"Units.{left.kind} {op} Units.{right.kind} - a kind without a unit "
-                                                 f"of factor 1 can't be combined", where))
-                return node
+                missing = [k for k, u in ((left.kind, first), (right.kind, second), (kind, base)) if u is None]
+                missing.sort(key=lambda k: self.kinds[k].formula is not None)   # the root: Time, not Speed
+                roots = [p for k in missing if self.kinds[k].formula for p in self.kinds[k].formula[1:]
+                         if self.kinds[p].base_unit() is None]
+                missing = roots + missing
+                self.errors.append(SemanticError(
+                    f"Units.{left.kind} {op} Units.{right.kind} - Units.{missing[0]} has no unit of factor 1.0 (its "
+                    f"base unit, as m or s) to work in; declare one (D.369)", where))
+                return LiteralExpr(location=where, value=0.0, type_hint='double')
             value = BinaryExpr(location=where, left=self.as_fixed(node.left, left, first, where), operator=op,
                                right=self.as_fixed(node.right, right, second, where))
             if left.unit is not None and right.unit is not None:

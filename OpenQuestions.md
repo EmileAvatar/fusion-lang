@@ -31,30 +31,6 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
-#### Q.230 Where the toy kinds live - Time, Speed, Area, Temperature (72.11g, 72.11h; D.346, D.369, D.370)
-72.11g / 72.11h put the toy kinds Time, Speed, Area, Temperature and TemperatureChange beside Distance in
-`src/stdlib/Fusion/Units/Units.fusion` - Fusion's own units file, read whenever a program uses units, no import.
-D.346 says the real kinds come in libraries after 1.0. The compiler already reads `per`, `times`, `changeOf` and an
-offset in a program's or a library's own `enum X extends Units`, so the kinds can live anywhere.
-```fusion
-// A - keep them in the built-in file as toys, as Distance is (today): every program has them
-double<Units.Speed> v = 90.0<km/h>
-
-// B - the built-in file keeps only Distance; the others in a toy library imported by hand
-import Fusion.Units.Toy                // Time, Speed, Area, Temperature, TemperatureChange
-double<Units.Speed> v = 90.0<km/h>
-
-// C - the built-in file keeps only Distance; each example and lesson declares what it needs
-enum Time extends Units
-    s(1.0)
-    h(3600.0)
-enum Speed extends Units
-    per(Distance, Time)
-```
-**Suggestion:** B - the built-in file stays the scaffolding (one kind, Distance), the toys sit in a library that is
-plainly a toy and is imported, so nothing looks like the real catalogue; C shows how a library adds a kind, but every
-lesson repeats the same lines.
-
 Next question: Q.231.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

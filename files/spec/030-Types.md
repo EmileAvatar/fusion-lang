@@ -94,6 +94,8 @@ The scaffolding for science and engineering libraries, with a toy kind `Units.Di
 - `[units] convert`: "error" (default) / "auto" (D.355)
 - Lowered to plain Fusion before names are resolved (src/semantic/units.py) - a fixed unit is the number itself, any
   unit a struct of the value and its unit
+- Only Distance is built in; every other kind is declared by the code that uses it - a toy example, later a library
+  (D.373). Without its declaration `Units.Speed` is not a kind (row 7)
 - Combined kinds (72.11g, D.369): `enum Speed` `per(Distance, Time)`, `enum Area` `times(Distance, Distance)` - their
   units made from the parts (`km/h`, `m2`); Distance / Time, Speed * Time, Distance / Speed, Distance * Distance, Area
   / Distance; a result no kind names an error. Rows 15-19; tests/test_units_combined.py

@@ -52,8 +52,9 @@ Top bar
 |   +-- [Fusion Programs]             Modules and imports, Namespaces, Scripts, Files, Running programs, Settings in
 |   |                                 the code (folds: seeing the settings), DSLs (notation / sugar, import dsl),
 |   |                                 Notation variations (places, typed / optional / repeated holes, a block),
-|   |                                 State machines and decision tables (Fusion.StateMachine, Fusion.Rules),
-|   |                                 Units (double<Units.Distance<m>>, 12.5<m>), Versions (Tax.Version.getVersion())
+|   |                                 State machines and decision tables (Fusion.StateMachine, Fusion.Rules - the methods
+|   |                                 in normal code, then the DSL; enums, hit rules), Units (double<Units.Distance<m>>,
+|   |                                 12.5<m>; km/h, m2, degC), Versions (Tax.Version.getVersion())
 |   +-- [Fusion Examples]             a page per topic folder of examples/ (Basics ... Projects), and a page per
 |                                     program - its code, output and the lessons it uses (Section B, 65.2b)
 |

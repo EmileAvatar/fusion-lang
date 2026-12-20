@@ -3810,6 +3810,26 @@ below. Why: `files/Research/Units/Why_explicit_units.md`; a project: `examples/1
 
 <!-- example: syntax_units_combined | task: 72.11g | folder: 01_basics -->
 ```fusion
+// Toy kinds - Fusion holds only Distance; the code that uses a kind declares it (D.373)
+enum Time extends Units
+    s(1.0)                                                // the base unit - factor 1.0
+    min(60.0)
+    h(3600.0)
+
+enum Speed extends Units                                  // a combined kind: its units made from its parts
+    per(Distance, Time)
+
+enum Area extends Units
+    times(Distance, Distance)
+
+enum Temperature extends Units                            // a point: a factor and an offset to kelvin
+    K(1.0)
+    degC(1.0, 273.15)
+    degF(0.5555555555555556, 255.3722222222222)
+
+enum TemperatureChange extends Units                      // the difference of two points - no offset
+    changeOf(Temperature)
+
 void function main()
     double<Units.Distance<km>> d = 150.0<km>
     double<Units.Time<h>> t = 2.0<h>
@@ -3828,7 +3848,7 @@ void function main()
     double<Units.TemperatureChange<degC>> rise = later - today  // two points make a change: 5 degC
     print(rise.to(degF))                                  // 9 degF - a change has no offset
 ```
-- Combined kinds are named in Units.fusion (D.369): `enum Speed` `per(Distance, Time)`, `enum Area`
+- Combined kinds are declared by the code that uses them (D.369, D.373): `enum Speed` `per(Distance, Time)`, `enum Area`
   `times(Distance, Distance)` - their units made from the parts (`km/h`, `m/s`, `mi/h` once a library adds `mi`,
   `m2`, `km2`), written in `<>` and in `.to(km/h)`
 - Distance / Time a Speed; Speed * Time, and Area / Distance, a Distance; Distance / Speed a Time; Distance *

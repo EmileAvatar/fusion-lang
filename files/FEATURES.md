@@ -1106,7 +1106,7 @@ then each point is decided and solved completely. One line per section and per l
 		error; `[units] convert` "error" / "auto"; `enum X extends Units.Distance` / `extends Units`; an int never cut -
 		src/semantic/units.py, tests/test_units.py, examples/13_projects/units/, lesson Fusion Units. Why: the Mars
 		Climate Orbiter and the Gimli Glider (files/Research/Units/Why_explicit_units.md)
-	[DONE] 72.11g Combined units (D.369): named kinds `enum Speed per(Distance, Time)`, `enum Area times(Distance,
+	[DONE] 72.11g Combined units (D.369; the toy kinds in the examples only - D.373): named kinds `enum Speed per(Distance, Time)`, `enum Area times(Distance,
 		Distance)` - units from the parts (`km/h`, `m2`, a library's `mi/h`); `d / t`, `v * t`, `d / v`, `w * l`, `a / w`;
 		a result no kind names an error; `.to(km/h)` - units.py, tests/test_units_combined.py, syntax_units_combined
 	[DONE] 72.11h Temperatures (D.370): `Units.Temperature` a point with an offset (K, degC, degF), `TemperatureChange`

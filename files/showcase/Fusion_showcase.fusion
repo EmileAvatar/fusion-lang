@@ -1225,7 +1225,7 @@ void function units() {
 //   double<Units.Distance> trip = 12.5<km>          any Distance unit - kept as written
 //   double<Units.Distance<m>> rope = trip.to(m)     the unit in the type; converted by hand ([units] convert)
 //   enum Imperial extends Units.Distance { ft(0.3048), mi(1609.344) }
-// [built] Combined units and temperatures (72.11g-h, D.369, D.370)
+// [built] Combined units and temperatures (72.11g-h, D.369, D.370) - the kinds declared by the code using them (D.373)
 //   double<Units.Speed<km/h>> v = d / t             Distance / Time a Speed; v * t a Distance; w * l an Area (m2)
 //   print(v.to(m/s))                                units made from the parts; t * t (no kind) a compile error
 //   double<Units.Temperature<degC>> later = today + 5.0<degC>   a point plus a change; a - b a TemperatureChange

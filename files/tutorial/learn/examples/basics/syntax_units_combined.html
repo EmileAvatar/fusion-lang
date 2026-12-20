@@ -468,10 +468,30 @@
     <main class="content">
       <h1>Combined units and temperatures: 90.0&lt;km/h&gt;, d / t, 20.0&lt;degC&gt;</h1>
       <div class="pager"><a class="button" href="syntax_units.html">&#8249; Units of measure: double&lt;Units.Distance&gt;, 12.5&lt;m&gt;</a><a class="button next" href="syntax_variables_and_control_flow.html">Variables, constants, control flow &#8250;</a></div>
-      <p>- Combined kinds are named in Units.fusion (D.369): <code>enum Speed</code> <code>per(Distance, Time)</code>, <code>enum Area</code> <code>times(Distance, Distance)</code> - their units made from the parts (<code>km/h</code>, <code>m/s</code>, <code>mi/h</code> once a library adds <code>mi</code>, <code>m2</code>, <code>km2</code>), written in <code>&lt;&gt;</code> and in <code>.to(km/h)</code> - Distance / Time a Speed; Speed * Time, and Area / Distance, a Distance; Distance / Speed a Time; Distance * Distance an Area - the units fixed in the type: <code>km / h</code> gives <code>km/h</code>; any unit: worked in the base units (m/s, m2) - A result no kind names (<code>t * t</code>, <code>v * v</code>) is a compile error listing the kinds; combined units take double - <code>Units.Temperature</code> (K, degC, degF) is a point with an offset (D.370), <code>Units.TemperatureChange</code> the difference: a point + a change a point, a point - a point a change, a point + a point a compile error (&quot;20 degC + 20 degC isn&#x27;t 40 degC&quot;); a written value added to a temperature is a change - Toy conversions: a scientifically tested Temperature library comes later; months and years belong to dates; logarithmic units (dB, pH) after 1.0</p>
+      <p>- Combined kinds are declared by the code that uses them (D.369, D.373): <code>enum Speed</code> <code>per(Distance, Time)</code>, <code>enum Area</code> <code>times(Distance, Distance)</code> - their units made from the parts (<code>km/h</code>, <code>m/s</code>, <code>mi/h</code> once a library adds <code>mi</code>, <code>m2</code>, <code>km2</code>), written in <code>&lt;&gt;</code> and in <code>.to(km/h)</code> - Distance / Time a Speed; Speed * Time, and Area / Distance, a Distance; Distance / Speed a Time; Distance * Distance an Area - the units fixed in the type: <code>km / h</code> gives <code>km/h</code>; any unit: worked in the base units (m/s, m2) - A result no kind names (<code>t * t</code>, <code>v * v</code>) is a compile error listing the kinds; combined units take double - <code>Units.Temperature</code> (K, degC, degF) is a point with an offset (D.370), <code>Units.TemperatureChange</code> the difference: a point + a change a point, a point - a point a change, a point + a point a compile error (&quot;20 degC + 20 degC isn&#x27;t 40 degC&quot;); a written value added to a temperature is a change - Toy conversions: a scientifically tested Temperature library comes later; months and years belong to dates; logarithmic units (dB, pH) after 1.0</p>
       <div class="example">
         <div class="example-title">examples/01_basics/syntax_units_combined.fusion</div>
-<pre class="fusion"><code><span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
+<pre class="fusion"><code><span class="com">// Toy kinds - Fusion holds only Distance; the code that uses a kind declares it (D.373)</span>
+<span class="kw">enum</span> <span class="type">Time</span> extends <span class="type">Units</span>
+    <span class="fn">s</span>(<span class="num">1.0</span>)                                                <span class="com">// the base unit - factor 1.0</span>
+    <span class="fn">min</span>(<span class="num">60.0</span>)
+    <span class="fn">h</span>(<span class="num">3600.0</span>)
+
+<span class="kw">enum</span> <span class="type">Speed</span> extends <span class="type">Units</span>                                  <span class="com">// a combined kind: its units made from its parts</span>
+    <span class="fn">per</span>(<span class="type">Distance</span>, <span class="type">Time</span>)
+
+<span class="kw">enum</span> <span class="type">Area</span> extends <span class="type">Units</span>
+    <span class="fn">times</span>(<span class="type">Distance</span>, <span class="type">Distance</span>)
+
+<span class="kw">enum</span> <span class="type">Temperature</span> extends <span class="type">Units</span>                            <span class="com">// a point: a factor and an offset to kelvin</span>
+    <span class="type">K</span>(<span class="num">1.0</span>)
+    <span class="fn">degC</span>(<span class="num">1.0</span>, <span class="num">273.15</span>)
+    <span class="fn">degF</span>(<span class="num">0.5555555555555556</span>, <span class="num">255.3722222222222</span>)
+
+<span class="kw">enum</span> <span class="type">TemperatureChange</span> extends <span class="type">Units</span>                      <span class="com">// the difference of two points - no offset</span>
+    <span class="fn">changeOf</span>(<span class="type">Temperature</span>)
+
+<span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
     <span class="type">double</span>&lt;<span class="type">Units</span>.<span class="type">Distance</span>&lt;km&gt;&gt; d = <span class="num">150.0</span>&lt;km&gt;
     <span class="type">double</span>&lt;<span class="type">Units</span>.<span class="type">Time</span>&lt;h&gt;&gt; t = <span class="num">2.0</span>&lt;h&gt;
     <span class="type">double</span>&lt;<span class="type">Units</span>.<span class="type">Speed</span>&lt;km/h&gt;&gt; v = d / t                   <span class="com">// Distance / Time is a Speed: 75 km/h</span>
@@ -496,7 +516,7 @@
 212 degF
 9 degF</div>
       <h2>Lessons it uses</h2>
-      <p><a href="../../operators-arithmetic.html">Arithmetic</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../units-combined-units-and-temperatures.html">Combined units and temperatures</a></p>
+      <p><a href="../../operators-arithmetic.html">Arithmetic</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../enums.html">Fusion Enums</a> &middot; <a href="../../units-combined-units-and-temperatures.html">Combined units and temperatures</a></p>
       <div class="pager"><a class="button" href="syntax_units.html">&#8249; Units of measure: double&lt;Units.Distance&gt;, 12.5&lt;m&gt;</a><a class="button next" href="syntax_variables_and_control_flow.html">Variables, constants, control flow &#8250;</a></div>
     </main>
 
