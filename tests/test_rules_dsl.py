@@ -278,3 +278,107 @@ def test_72_8g_null_both_ways(tmp_path):
         'List<string> t = safe.decideAll(nobody)\n'
         'print(t[0])', TABLE)})
     assert out == ['caught', 'guest']
+
+
+# ---- 72.8f states and events as enums (D.368), one class with default type arguments (D.372) --------------------
+
+ENUMS = ('import dsl Fusion.StateMachine\n\n'
+         'enum DoorState\n    Closed\n    Open\n    Locked\n\n'
+         'enum DoorEvent\n    Open\n    Close\n    Lock\n    Unlock\n\n'
+         'bool key = true\nbool function hasKey() : key\n')
+
+LIFT = ('StateMachine<DoorState, DoorEvent> door = machine "Door" start Closed {\n'
+        '    state Closed {\n'
+        '        on DoorEvent.Open go DoorState.Open\n'          # Open is in both enums - written in full
+        '        on Lock go Locked when hasKey\n'
+        '    }\n'
+        '    state DoorState.Open {\n'
+        '        on Close go Closed\n'
+        '    }\n'
+        '    state Locked {\n'
+        '        on Unlock go Closed\n'
+        '    }\n'
+        '}\n')
+
+
+def test_72_8f_an_enum_machine_with_short_names(tmp_path):
+    out = run(tmp_path, {'main.fusion': main(LIFT +
+                                             'door.fire(DoorEvent.Open)\n'
+                                             'print("{door.current}")\n'
+                                             'Error e = door.fire(DoorEvent.Lock)\n'
+                                             'if e\n'
+                                             '    print("{e}")\n'
+                                             'door.fire(DoorEvent.Close)\n'
+                                             'door.fire(DoorEvent.Lock)\n'
+                                             'if door.current == DoorState.Locked\n'
+                                             '    print("locked")\n'
+                                             'for h in door.history\n'
+                                             '    print("{h}")', ENUMS)})
+    assert out == ['Open', "Door: no move on 'Lock' from 'Open'", 'locked', 'Closed', 'Open', 'Closed', 'Locked']
+
+
+def test_72_8f_a_name_in_both_enums_must_be_written_in_full(tmp_path):
+    _, errors = build(tmp_path, {'main.fusion': main(LIFT.replace('on DoorEvent.Open go', 'on Open go'), ENUMS)})
+    assert any("'Open' is a DoorState and a DoorEvent - write which: DoorState.Open or DoorEvent.Open" in str(e)
+               for e in errors), errors
+
+
+def test_72_8f_a_typo_and_the_wrong_enum_are_compile_errors(tmp_path):
+    _, errors = build(tmp_path, {'main.fusion': main(LIFT.replace('on Close go Closed', 'on Clos go Closed'),
+                                                     ENUMS)})
+    assert any('Clos' in str(e) for e in errors), errors
+    _, errors = build(tmp_path, {'main.fusion': main(LIFT.replace('on Unlock go Closed', 'on Unlock go Lock'),
+                                                     ENUMS)})
+    assert errors, 'an event where a state goes must not compile'
+
+
+def test_72_8f_full_names_outside_the_block(tmp_path):
+    _, errors = build(tmp_path, {'main.fusion': main(LIFT + 'door.fire(Lock)', ENUMS)})
+    assert errors, 'a short name outside the machine block must not compile'
+
+
+def test_72_8f_the_string_machine_is_the_default(tmp_path):
+    """StateMachine alone is StateMachine<string, string> (D.372) - today's code unchanged."""
+    out = machine(tmp_path, 'StateMachine<string, string> same = door\n'
+                            'same.fire("open")\n'
+                            'print(same.current)')
+    assert out == ['Open']
+
+
+def test_72_8f_default_type_arguments_on_a_class_of_your_own(tmp_path):
+    out = run(tmp_path, {'main.fusion': (
+        'class Box<T = string, U = int>\n'
+        '    public T first\n'
+        '    public U count\n'
+        '    public Box(T f, U c)\n'
+        '        first = f\n'
+        '        count = c\n\n'
+        'void function main()\n'
+        '    Box b = Box("a", 2)\n'
+        '    print(b.first)\n'
+        '    Box<bool> c = Box<bool>(true, 3)\n'
+        '    print("{c.first} {c.count}")\n')})
+    assert out == ['a', 'true 3']
+
+
+def test_72_8f_a_default_before_a_parameter_without_one_is_an_error(tmp_path):
+    message = parse_error(tmp_path, {'main.fusion': 'class Pair<A = int, B>\n    public A a\n\n'
+                                                    'void function main()\n    print("x")\n'})
+    assert 'has no default after one with a default' in message
+
+
+def test_72_8f_null_both_ways(tmp_path):
+    """Rule 4b: a machine that may be null - a NullError a catch handles; with a check it runs on."""
+    out = run(tmp_path, {'main.fusion': (
+        ENUMS + '\nStateMachine<DoorState, DoorEvent> function none()\n    return null\n\n'
+        'void function main()\n'
+        '    StateMachine<DoorState, DoorEvent> door = none()\n'
+        '    try\n'
+        '        door.fire(DoorEvent.Lock)\n'
+        '    catch NullError e\n'
+        '        print("caught")\n'
+        '    if door is not null\n'
+        '        door.fire(DoorEvent.Lock)\n'
+        '    else\n'
+        '        print("none")\n')})
+    assert out == ['caught', 'none']

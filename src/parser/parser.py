@@ -3700,6 +3700,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         name_token = self.consume(TokenType.IDENTIFIER, "Expected struct name after 'struct'")
         # struct Pair<A, B> - a generic struct (Task 33.2b, D.166)
         type_params, conditions = self._type_parameters() if self.check(TokenType.LESS) else (None, {})
+        type_defaults = getattr(self, 'last_type_defaults', None) if type_params else None
+        self.last_type_defaults = {}
 
         # The struct it builds on (Task 32.8): implements, or extends / includes (not keywords)
         parent = None
@@ -3770,6 +3772,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                             parent=parent)
         struct.type_params = type_params
         struct.type_conditions = conditions
+        struct.type_defaults = type_defaults or {}
         self.attach_methods(struct, methods)
         return struct
 
@@ -3792,6 +3795,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         name = self.consume(TokenType.IDENTIFIER, "Expected the class name after 'class'").value
         # class Box<T> - a generic class (Task 33.2c, D.166)
         type_params, conditions = self._type_parameters() if self.check(TokenType.LESS) else (None, {})
+        type_defaults = getattr(self, 'last_type_defaults', None) if type_params else None
+        self.last_type_defaults = {}
         interfaces, parent, parent_args = [], None, None
         self.list_element = None                   # implements List<T> (33.3d1)
         while True:
@@ -3977,6 +3982,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         decl.class_parent_args = parent_args
         decl.type_params = type_params
         decl.type_conditions = conditions
+        decl.type_defaults = type_defaults or {}
         list_element, self.list_element = getattr(self, 'list_element', None), None
         if list_element is not None:
             decl.list_element = list_element
@@ -4829,6 +4835,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         (and digits) - `<T implements Comparable, K>` starts K. Returns (names, {name: (extends, [interfaces])})."""
         self.consume(TokenType.LESS, "Expected '<'")
         names, conditions = [], {}
+        self.last_type_defaults = {}             # <S = string> - a default type argument (72.8f, D.372)
         while True:
             token = self.consume(TokenType.IDENTIFIER, "Expected a type parameter's name - <T>, <K, V>")
             if token.value in names:
@@ -4851,6 +4858,11 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                                                f"<{token.value} extends Vehicle implements Comparable>")
             if extends is not None or interfaces:
                 conditions[token.value] = (extends, interfaces)
+            if self.match(TokenType.ASSIGN):
+                self.last_type_defaults[token.value] = self.parse_type()
+            elif self.last_type_defaults:
+                raise ParserError(token, f"'{token.value}' has no default after one with a default - a default "
+                                         f"type is written after every parameter without one (D.372)")
             if not self.match(TokenType.COMMA):
                 break
         self.consume(TokenType.GREATER, "Expected '>' after the type parameters")

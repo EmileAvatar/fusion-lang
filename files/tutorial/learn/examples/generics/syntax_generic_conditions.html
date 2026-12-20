@@ -198,6 +198,7 @@
       <details>
         <summary><a href="../../generics.html">Fusion Generics</a></summary>
         <a href="../../generics-generic-conditions.html">Generic conditions</a>
+        <a href="../../generics-default-type-arguments.html">Default type arguments</a>
         <a href="../../generics-generic-parents.html">Generic parents</a>
         <a href="../../generics-generic-statics.html">Generic statics</a>
         <a href="../../generics-a-pack-of-values.html">A pack of values</a>
@@ -240,6 +241,8 @@
       <a href="../../notation-variations.html">Fusion Notation Variations</a>
       <details>
         <summary><a href="../../state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a></summary>
+        <a href="../../state-machines-and-decision-tables-the-methods-in-normal-code.html">The methods, in normal code</a>
+        <a href="../../state-machines-and-decision-tables-the-dsl-on-top-a-machine-of-enums.html">The DSL on top - a machine of enums</a>
         <a href="../../state-machines-and-decision-tables-a-table-s-hit-rule.html">A table&#x27;s hit rule</a>
       </details>
       <details>
@@ -280,6 +283,8 @@
         <a href="../../examples/basics/syntax_loop.html">loop: no condition of its own</a>
         <a href="../../examples/basics/syntax_loop_checks.html">Loop checks and labels</a>
         <a href="../../examples/basics/syntax_loop_counter.html">loopCounter: every loop&#x27;s pass count</a>
+        <a href="../../examples/basics/syntax_machine_enums.html">syntax machine enums</a>
+        <a href="../../examples/basics/syntax_machine_methods.html">syntax machine methods</a>
         <a href="../../examples/basics/syntax_module_variables.html">Module variables and constants: shared by a module&#x27;s functions</a>
         <a href="../../examples/basics/syntax_money.html">Money: money</a>
         <a href="../../examples/basics/syntax_number_conditions.html">Numbers as conditions: if count ([conditions] numbers)</a>
@@ -408,6 +413,7 @@
         <summary><a href="../../examples-generics.html">Generics</a></summary>
         <a href="../../examples/generics/generics_demo.html">generics demo</a>
         <a class="active" href="../../examples/generics/syntax_generic_conditions.html">Generic conditions: what a type parameter may be</a>
+        <a href="../../examples/generics/syntax_generic_defaults.html">Default type arguments: class Box&lt;T = string, U = int&gt;</a>
         <a href="../../examples/generics/syntax_generic_parents.html">A generic class on a generic parent or interface: inherits Box&lt;T&gt;, implements Collection&lt;T&gt;</a>
         <a href="../../examples/generics/syntax_generic_statics.html">Statics on a generic class: one set per copy</a>
         <a href="../../examples/generics/syntax_generics.html">Generic functions: one function for many types</a>
@@ -461,7 +467,7 @@
 
     <main class="content">
       <h1>Generic conditions: what a type parameter may be</h1>
-      <div class="pager"><a class="button" href="generics_demo.html">&#8249; generics demo</a><a class="button next" href="syntax_generic_parents.html">A generic class on a generic parent or interface: inherits Box&lt;T&gt;, implements Collection&lt;T&gt; &#8250;</a></div>
+      <div class="pager"><a class="button" href="generics_demo.html">&#8249; generics demo</a><a class="button next" href="syntax_generic_defaults.html">Default type arguments: class Box&lt;T = string, U = int&gt; &#8250;</a></div>
       <p>A condition sits where the type parameter is named (D.167): <code>T extends Vehicle</code> (or <code>T : Vehicle</code>) - Vehicle or a child of it; <code>T extends Number</code> - any number type; <code>T extends int</code> - only int; <code>T implements Printable</code> - only a type that implements it; several interfaces <code>&lt;T implements Comparable, Printable&gt;</code>; both, extends first <code>&lt;T extends Vehicle implements Comparable&gt;</code>. A type that doesn&#x27;t meet one is a compile error at the use, naming the type and the condition - <code>park(Aircraft(&quot;x&quot;))</code>: &quot;&#x27;park&#x27; &lt;T extends Vehicle&gt;: Aircraft is not Vehicle or a child of it&quot;; <code>Box&lt;Aircraft&gt;</code> the same. After <code>implements</code>, a name after a comma is one more interface unless it is one capital letter (with digits) - <code>&lt;T implements Comparable, K&gt;</code> starts K. <code>where</code> stays reserved. <code>[generics] enabled = false</code> turns them off (D.168).</p>
       <div class="example">
         <div class="example-title">examples/09_generics/syntax_generic_conditions.fusion</div>
@@ -514,7 +520,7 @@ car mini
 car cab</div>
       <h2>Lessons it uses</h2>
       <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../classes.html">Fusion Classes</a> &middot; <a href="../../interfaces.html">Fusion Interfaces</a> &middot; <a href="../../inheritance.html">Fusion Inheritance</a> &middot; <a href="../../lists.html">Fusion Lists</a> &middot; <a href="../../generics.html">Fusion Generics</a> &middot; <a href="../../generics-generic-conditions.html">Generic conditions</a></p>
-      <div class="pager"><a class="button" href="generics_demo.html">&#8249; generics demo</a><a class="button next" href="syntax_generic_parents.html">A generic class on a generic parent or interface: inherits Box&lt;T&gt;, implements Collection&lt;T&gt; &#8250;</a></div>
+      <div class="pager"><a class="button" href="generics_demo.html">&#8249; generics demo</a><a class="button next" href="syntax_generic_defaults.html">Default type arguments: class Box&lt;T = string, U = int&gt; &#8250;</a></div>
     </main>
 
   </div>

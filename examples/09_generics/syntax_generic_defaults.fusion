@@ -1,0 +1,12 @@
+class Box<T = string, U = int>                  // a default after every parameter without one
+    public T first
+    public U count
+    public Box(T f, U c)
+        first = f
+        count = c
+
+void function main()
+    Box b = Box("a", 2)                         // Box alone is Box<string, int>
+    print(b.first)
+    Box<bool> c = Box<bool>(true, 3)            // T written, U its default - Box<bool, int>
+    print("{c.first} {c.count}")

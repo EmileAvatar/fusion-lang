@@ -117,6 +117,17 @@ def builtin_defaults(name: str, parameter_count: int) -> list:
     return [None] * (parameter_count - len(literals)) + literals
 
 
+
+def _holds_generic(type_node) -> bool:
+    """Does a List / Map type hold a generic class written with its types (List<Item<string>>)?"""
+    if isinstance(type_node, StructType):
+        return bool(getattr(type_node, 'generic_base', None))
+    if isinstance(type_node, ListType):
+        return _holds_generic(type_node.element_type)
+    if isinstance(type_node, MapType):
+        return _holds_generic(type_node.key_type) or _holds_generic(type_node.value_type)
+    return False
+
 class NameResolver:
     """Resolves names and populates the symbol table.
 
@@ -556,6 +567,8 @@ class NameResolver:
                 self.resolve_type(field_type)
             elif isinstance(field_type, StructType):
                 self.resolve_type(field_type)
+            elif isinstance(field_type, (ListType, MapType)) and _holds_generic(field_type):
+                self.resolve_type(field_type)      # List<Item<T>> in a generic class's copy - Item<string> made (72.8f)
 
             # an object field starts as null - a value (an object, a Default one - 32.5b) is fine
             is_object = getattr(getattr(field_type, 'declaration', None), 'is_class', False)

@@ -1,0 +1,31 @@
+import dsl Fusion.StateMachine
+
+enum DoorState
+    Closed
+    Open
+    Locked
+
+enum DoorEvent
+    Open
+    Close
+    Lock
+
+bool function hasKey() : true
+
+void function main()
+    StateMachine<DoorState, DoorEvent> door = machine "Door" start Closed {
+        state Closed {
+            on DoorEvent.Open go DoorState.Open           // Open is a state and an event - written in full
+            on Lock go Locked when hasKey
+        }
+        state DoorState.Open {
+            on Close go Closed
+        }
+        state Locked {
+        }
+    }
+    door.fire(DoorEvent.Open)                   // outside the block: full names
+    print("{door.current}")                     // Open
+    Error e = door.fire(DoorEvent.Lock)
+    if e
+        print("{e}")                            // Door: no move on 'Lock' from 'Open'

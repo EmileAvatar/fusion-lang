@@ -84,4 +84,18 @@ ages.put("Alice", 30)
 int age = ages.get("Alice")
 ```
 
+### Default type arguments (72.8f, D.372)
+
+`class StateMachine<S = string, E = string>` - a type parameter may name its default; one without a default may not
+follow one with (a parse error). Filled in before anything else looks at the types (`fill_type_defaults`,
+src/semantic/generics.py).
+
+| # | Written | Result |
+|---|---|---|
+| 1 | `Box b` / `Box("a", 2)` of `Box<T = string, U = int>` | `Box<string, int>`; the call's types worked out first |
+| 2 | `Box<bool>` | `Box<bool, int>` - the rest take their defaults |
+| 3 | `class Pair<A = int, B>` | parse error - B has no default after one with a default |
+| 4 | `Box<T, U>` - no defaults, `Box` alone | as before - an error |
+| 5 | a generic class holding `List<Item<T>>` | its copy holds `List<Item<string>>` - the copy made (fixed 72.8f) |
+
 [< 100 Concurrency](100-Concurrency.md) | [Index](index.md) | [120 Errors >](120-Errors.md) <!-- nav -->

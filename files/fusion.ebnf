@@ -150,7 +150,8 @@ passing = "byVal" | "byValue" | "byRef" ;          (* words, special only before
    extends first. After implements, a name after a comma starts the next type parameter when it
    is one capital letter (and digits): <T implements Comparable, K> *)
 type_parameters = "<" type_parameter { "," type_parameter } ">" ;
-type_parameter = identifier [ ( "extends" | ":" ) type ] [ "implements" identifier { "," identifier } ] ;
+type_parameter = identifier [ ( "extends" | ":" ) type ] [ "implements" identifier { "," identifier } ]
+                 [ "=" type ] ;                    (* a default type argument - classes and structs (D.372) *)
 
 (* The entry point: `void function main()` or `void function main(string... args)` *)
 

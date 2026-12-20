@@ -8,24 +8,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ---
 
-## Task 72's smaller items - 72.15g, 72.8g, 72.8f, 72.11g-j (plan - 2026-12-20; Q.224-Q.228 -> D.367-D.371)
-
-**Settings:** none (a table's hit rule is a property on the table, not a project setting).
-
-- **72.15g** A typed hole that repeats - `route {stop: string} (then {stop})...`: the repeat shares the first's type,
-  every value checked; two different types on one name a parse error (built - 3 tests)
-- **72.8g** Decision tables (Q.224): `hit = Hit.Unique` in the table's block - two rows true an Error from `decide`;
-  `Hit.Collect` - every matching row's value; `Hit.First` the default (as now). `Hit` an enum in Fusion.Rules; tests
-  (each hit rule, otherwise / none, null both ways); the rules example and lesson
-- **72.8f** States and events as enums (Q.225): `StateMachine<DoorState, DoorEvent>` beside today's strings (kept);
-  a state or event that isn't the enum's a compile error; `fire(DoorEvent.Open)`; tests, example, lesson
-- **72.11g** Combined units (Q.226): `d / t` a speed, `w * l` an area - a kind made of others, worked out while
-  compiling; another kind still an error
-- **72.11h** Temperatures (Q.227): a temperature (a point) and a temperature change (a difference) as two kinds;
-  months / years left to dates (43.1); logarithmic units after 1.0
-- **72.11i / 72.11j** postponed (D.371): after 1.0, and with the IDE / method calls in interpolation
-- **72.T** Lessons: Notation Variations, Rules, Units updated; SYNTAX_REFERENCE, spec 150 / 030 truth tables,
-  Decisions, FeatureTree, showcase
-
 ## Next
-- **Next Action:** 72.8f (D.368) - waits for Q.229 (one name for the enum machine and the string one); 72.8g, 72.11g, 72.11h shipped
+- **Next Action:** choose Task 72's next item with the user - 72.8i (`T, Error` from a method), 72.12i (a generic interface of your own), 72.12j (`for c in text`), 72.14 (template files); Q.230 (where the toy unit kinds live) open

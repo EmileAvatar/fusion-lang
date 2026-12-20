@@ -73,7 +73,8 @@ Types
    - FusionType               every type described: FusionType.INT.max, .size, .kind, .canBeNull
    - Generics                 functions, structs, classes; conditions (extends / : / Number / int / implements);
                               T... items - of one type, or a pack show(1, "two", car);
-                              types from the left - Garage<Car> g = Garage(); a parent / interfaces (Box<T>, Collection<T>); statics per copy
+                              types from the left - Garage<Car> g = Garage(); a parent / interfaces (Box<T>, Collection<T>); statics per copy;
+                              default type arguments - class StateMachine<S = string, E = string> (72.8f)
 
 Strings
    - Strings as values        freed automatically; changed in place s[i] = c
@@ -153,7 +154,7 @@ Modules
    - Fusion's own             the namespace Fusion reserved; Fusion.Core always there, Fusion.Currency
    - Notations, import dsl    notation (or sugar) {percent}% over {over} : Discount(...); import dsl com.org.Name (72.3)
    - Notation variations      in Journal / in arguments; {amount: money}, [memo {n}], (then {s})..., {block}, {x...}, '::' (72.15)
-   - State machines, tables   import dsl Fusion.StateMachine / Fusion.Rules: machine ... { state ... { on "x" go "Y" } }, table ... { when ... give ... }; hit = Hit.Unique / Collect, decideAll (72.8)
+   - State machines, tables   import dsl Fusion.StateMachine / Fusion.Rules: machine ... { state ... { on "x" go "Y" } }, table ... { when ... give ... }; hit = Hit.Unique / Collect, decideAll; StateMachine<DoorState, DoorEvent> - short names in the block (72.8)
    - Versions                 package.toml or module Tax version "1.4.2"; Tax.Version.getVersion(); [libraries] Tax = { folder, version } (72.13)
 
 Memory

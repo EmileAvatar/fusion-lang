@@ -216,15 +216,15 @@ Parameters:
 
 `src/stdlib/Fusion/StateMachine/StateMachine.fusion`
 
-Fusion.StateMachine (Task 72.8b, D.338, D.339, D.341) - a state machine as a DSL package: import dsl Fusion.StateMachine StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" on "lock" go "Locked" when hasKey      // a guard: a function of no parameters giving bool } } Error err = door.fire("open")                  // an Error when the state has no move for it - the state stays States and events are strings for now (D.338); a mistake in the machine (a move to no state, a state named twice, a start naming no state) is thrown as its block ends - StateMachine implements Built (72.10, D.342); a machine made without a block is checked at its first fire.
+Fusion.StateMachine (Task 72.8b, D.338, D.339, D.341) - a state machine as a DSL package: import dsl Fusion.StateMachine StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" on "lock" go "Locked" when hasKey      // a guard: a function of no parameters giving bool } } Error err = door.fire("open")                  // an Error when the state has no move for it - the state stays States and events are strings, or enums (72.8f, D.368, D.372) - one class with default type arguments: StateMachine<DoorState, DoorEvent> lift = machine "Lift" start Closed { state Closed { on Lock go Locked                      // short names inside the machine's block; full names where a }                                          // name is in both enums (DoorEvent.Open) and outside the block } A mistake in the machine (a move to no state, a state named twice, a start naming no state) is thrown as its block ends - StateMachine implements Built (72.10, D.342); a machine made without a block is checked at its first fire.
 
 ### class Move
 
 One move out of a state: an event, the state it goes to, and its guard's place in the state's tests (-1: none)
 
 Fields:
-- `string event`
-- `string target`
+- `E event`
+- `S target`
 - `int test`
 
 #### constructor()
@@ -234,33 +234,33 @@ Fields:
 A state of a machine and the moves out of it
 
 Fields:
-- `string name`
-- `List<Move> moves`
+- `S name`
+- `List<Move<S, E>> moves`
 - `List<() : bool> tests`
 
-#### void function on(string event, string target)
+#### void function on(E event, S target)
 
 A move on an event to the state named
 
 Parameters:
-- `event` (string)
-- `target` (string)
+- `event` (E)
+- `target` (S)
 
-#### void function onWhen(string event, string target, () : bool test)
+#### void function onWhen(E event, S target, () : bool test)
 
 A move that is taken only when its test gives true
 
 Parameters:
-- `event` (string)
-- `target` (string)
+- `event` (E)
+- `target` (S)
 - `test` (() : bool)
 
-#### int function moveFor(string event)
+#### int function moveFor(E event)
 
 The move this state takes on the event now (its guard true), or -1
 
 Parameters:
-- `event` (string)
+- `event` (E)
 
 Returns: int
 
@@ -272,34 +272,34 @@ A state machine: its states, the one it is in, and the states it has been in
 
 Fields:
 - `string name`
-- `string current`
-- `List<State> states`
-- `List<string> history`
+- `S current`
+- `List<State<S, E>> states`
+- `List<S> history`
 
-#### State function state(string n)
+#### State<S, E> function state(S n)
 
 A new state of this machine - its moves written in its block
 
 Parameters:
-- `n` (string)
+- `n` (S)
 
-Returns: State
+Returns: State<S, E>
 
-#### bool function hasState(string n)
+#### bool function hasState(S n)
 
 Whether the machine has a state of this name
 
 Parameters:
-- `n` (string)
+- `n` (S)
 
 Returns: bool
 
-#### bool function canFire(string event)
+#### bool function canFire(E event)
 
 Whether the current state has a move for the event now
 
 Parameters:
-- `event` (string)
+- `event` (E)
 
 Returns: bool
 
@@ -309,20 +309,20 @@ The machine checked once: every move goes to a state, the start is one
 
 Returns: Error
 
-#### Error function fire(string event)
+#### Error function fire(E event)
 
 Take the move the current state has for the event - an Error when it has none; the state stays
 
 Parameters:
-- `event` (string)
+- `event` (E)
 
 Returns: Error
 
-#### constructor(string n, string start)
+#### constructor(string n, S start)
 
 Parameters:
 - `n` (string)
-- `start` (string)
+- `start` (S)
 
 ## Module Fusion.Units
 

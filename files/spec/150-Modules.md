@@ -292,6 +292,13 @@ void function main()
 | 9 | `decide(x)` - x null, the test reads `c.name` / `c?.name ?? ""` | a NullError a catch handles / runs on |
 | 10 | the notations without `import dsl Fusion.StateMachine` | ordinary Fusion's error |
 | 11 | `import dsl Fusion.Machines` | an error listing Fusion's modules |
+| 12 | `StateMachine<DoorState, DoorEvent>`, `state Closed { on Lock go Locked }` | short names in the block - the enum values (D.368) |
+| 13 | `on Open go ...` - Open a state and an event | compile error - write DoorState.Open or DoorEvent.Open |
+| 14 | `on Clos go ...` (a typo); `go Lock` (an event where a state goes) | compile error |
+| 15 | `door.fire(Lock)` outside the block | compile error - full names outside (D.199) |
+| 16 | `StateMachine` alone | `StateMachine<string, string>` - the string machine (D.372) |
+| 17 | `hit = Hit.Unique` - two rows true / `Hit.Collect` - `decide` / `decideAll` | an Error naming both rows / an Error / every match (D.367) |
+| 18 | a machine of enums that may be null - `fire` / with `is not null` | a NullError a catch handles / runs on |
 
 #### A builder that checks itself - `implements Built` (72.10, D.342-D.345)
 

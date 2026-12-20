@@ -1,0 +1,32 @@
+import dsl Fusion.StateMachine                  // a plain import gives the full names: Fusion.StateMachine.State
+import dsl Fusion.Rules
+
+enum DoorState
+    Closed
+    Open
+    Locked
+
+enum DoorEvent
+    Open
+    Close
+    Lock
+
+bool function isHeavy(int kg) : kg > 10
+
+void function main()
+    StateMachine<DoorState, DoorEvent> door = StateMachine<DoorState, DoorEvent>("Door", DoorState.Closed)
+    State<DoorState, DoorEvent> closed = door.state(DoorState.Closed)    // a state, and the moves out of it
+    closed.on(DoorEvent.Open, DoorState.Open)
+    closed.on(DoorEvent.Lock, DoorState.Locked)
+    State<DoorState, DoorEvent> open = door.state(DoorState.Open)
+    open.on(DoorEvent.Close, DoorState.Closed)
+    door.state(DoorState.Locked)
+    door.fire(DoorEvent.Open)
+    print("{door.current}")                     // Open
+    DecisionTable<int, string> fees = DecisionTable<int, string>("Fees")
+    fees.hit = Hit.Collect
+    fees.row(isHeavy, "heavy")                  // a row: a test of the input, and its value
+    fees.row(func(int kg) : kg > 20, "oversize")
+    fees.otherwise("standard")
+    for fee in fees.decideAll(25)               // heavy, oversize
+        print(fee)

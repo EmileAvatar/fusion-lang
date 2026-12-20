@@ -268,7 +268,10 @@ class SemanticAnalyzer:
         add_built_interface(ast)                 # interface Built - a builder that checks itself, when used (72.10)
         from .versions import add_versions       # interface Version and the Version objects read (72.13)
         add_versions(ast, getattr(self, 'app_version', ''))
-        from .generics import instantiate_early
+        from .generics import instantiate_early, fill_type_defaults
+        self.errors.extend(fill_type_defaults(ast))      # StateMachine is StateMachine<string, string> (D.372)
+        from .builder_blocks import short_enum_names
+        self.errors.extend(short_enum_names(ast))        # state Closed in a machine's block (D.368)
         self.errors.extend(instantiate_early(ast, self.shared_statics))
         parent_errors, parent_warnings = expand_struct_parents(ast)
         self.errors.extend(parent_errors)

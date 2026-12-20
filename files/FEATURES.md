@@ -1061,6 +1061,9 @@ then each point is decided and solved completely. One line per section and per l
 	Designed (research R17, files/Research/Languages/DSL/DSL.md): Fusion is itself a kind of DSL - readable text turned into binary code; crucial for
 	`Lang.<language>.Fusion` (Task 49), and for developers who add their own DSL on top of Fusion so their domain is
 	handled better - as `money` and `decimal` do
+	Tutorials of a DSL task (user, 2026-12-20): a lesson shows the regular methods in normal code first - how the class
+	is used without the DSL, the full program - then the DSL on top of it, the same work written with the notation; a
+	few examples of each. For DSL tasks only, for now
 	[DONE 2026-12-13] 72.1 Discussed: six levels, a DSL package imported (Q.179-Q.183 -> D.328-D.332; DSL.md, the example)
 	[DONE 2026-12-13] 72.2 Builder blocks (level 3, D.329): a set-up block or `with obj { }` - the object's fields and
 		methods without its name; a name on both the object and outside a compile error; `page { }` calls page();
@@ -1079,7 +1082,10 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] 72.8 Decision tables and state machines (L6.10) as the first domain DSL package (D.338-D.341, 2026-12-16):
 		72.8a `import dsl Fusion.X`, 72.8b Fusion.StateMachine, 72.8c Fusion.Rules, 72.8d tests/test_rules_dsl.py,
 		72.8e examples/13_projects/rules/, lesson Fusion State Machines and Decision Tables
-	[ ] 72.8f States and events as enums - `StateMachine<DoorState, DoorEvent>`, a typo a compile error (D.338)
+	[DONE] 72.8f States and events as enums (D.368): `StateMachine<DoorState, DoorEvent>`, short names in the
+		machine's block (a name in both enums in full), a typo a compile error; one class with default type arguments,
+		`StateMachine<S = string, E = string>` (D.372); fixed: a generic class holding List<Item<T>> -
+		tests/test_rules_dsl.py, syntax_machine_methods, syntax_machine_enums, syntax_generic_defaults
 	[DONE] 72.8g Decision tables' hit rule (D.367): `hit = Hit.First` (default) / `Hit.Unique` (two true rows an Error
 		naming both) / `Hit.Collect` (`decideAll` - every match, the otherwise when none; `decide` an Error) -
 		Rules.fusion, tests/test_rules_dsl.py, syntax_rules_hit

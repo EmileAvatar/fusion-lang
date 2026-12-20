@@ -289,9 +289,13 @@ def expand_nested(block, owner, type_name, builders: Builders, outside: Set[str]
             continue
         _count[0] += 1
         name = f"__built{_count[0]}"
-        holder = VarDeclStmt(location=statement.location, var_type=StructType(location=statement.location,
-                                                                                name=made),
-                             name=name, initializer=call)
+        if getattr(builders.types[made], 'type_params', None):     # State<S, E> - its type from the call (72.8f)
+            holder = VarDeclStmt(location=statement.location, var_type=None, name=name, initializer=call,
+                                 inferred='let')
+        else:
+            holder = VarDeclStmt(location=statement.location, var_type=StructType(location=statement.location,
+                                                                                    name=made),
+                                 name=name, initializer=call)
         bind(inner, lambda where, n=name: IdentifierExpr(location=where, name=n), name, made, builders,
              outside, errors)
         replacement = BlockStmt(location=statement.location, statements=[holder, inner])
@@ -384,3 +388,85 @@ def bind_with(block, function: FunctionDecl, builders: Builders, errors: List[Se
     if target.name == 'this':
         outside -= builders.members(type_name)      # `with this` - the method's own members are the same object's
     bind(block, lambda where: copy.deepcopy(target), target.name, type_name, builders, outside, errors)
+
+
+def short_enum_names(program) -> List[SemanticError]:
+    """Short names in a DSL's block (72.8f, D.368): in a declaration whose generic type takes enums -
+    `StateMachine<DoorState, DoorEvent> door = machine "Door" start Closed { state Closed { on Lock go Locked } }` -
+    a bare name that is a value of one of those enums is that value (`DoorState.Closed`), an exception to D.199 as a
+    match's case is. A name in both enums must be written in full (`DoorEvent.Open`); outside the declaration, full
+    names as anywhere. A local, a parameter or a function of that name keeps it."""
+    from src.parser.ast_nodes import EnumDecl, FunctionDecl, MemberExpr, ParameterDecl, VarDeclStmt
+    errors: List[SemanticError] = []
+    enums = {d.name: [v.name for v in d.variants] for d in program.declarations if isinstance(d, EnumDecl)}
+    if not enums:
+        return errors
+    functions = {d.name for d in program.declarations if isinstance(d, FunctionDecl)}
+
+    def declared(node, found: Set[str]) -> Set[str]:
+        if isinstance(node, list):
+            for item in node:
+                declared(item, found)
+        elif is_dataclass(node) and not isinstance(node, type):
+            if isinstance(node, (VarDeclStmt, ParameterDecl)):
+                found.add(node.name)
+            for f in dataclass_fields(node):
+                declared(getattr(node, f.name), found)
+        return found
+
+    def shorten(node, names: Dict[str, List[str]], kept: Set[str]):
+        if isinstance(node, list):
+            for i, item in enumerate(node):
+                node[i] = shorten(item, names, kept)
+            return node
+        if isinstance(node, IdentifierExpr) and node.name in names and node.name not in kept \
+                and not getattr(node, 'type_args', None):
+            owners = names[node.name]
+            if len(owners) > 1:
+                errors.append(SemanticError(
+                    f"'{node.name}' is a {' and a '.join(owners)} - write which: "
+                    f"{' or '.join(o + '.' + node.name for o in owners)} (D.368)", node.location))
+                return node
+            return MemberExpr(location=node.location, object=IdentifierExpr(location=node.location, name=owners[0]),
+                              member=node.name)
+        if isinstance(node, MemberExpr):                  # DoorState.Open - the member is a name, not a value
+            node.object = shorten(node.object, names, kept)
+            return node
+        if is_dataclass(node) and not isinstance(node, type):
+            for f in dataclass_fields(node):
+                if f.name in ('location', 'declaration', 'callee_declaration', 'var_type'):
+                    continue
+                value = getattr(node, f.name)
+                if isinstance(value, list) or (is_dataclass(value) and not isinstance(value, type)):
+                    setattr(node, f.name, shorten(value, names, kept))
+            builder = getattr(node, 'builder', None)       # a nested block kept outside the dataclass fields
+            if builder is not None:
+                node.builder = shorten(builder, names, kept)
+        return node
+
+    def visit(node, kept: Set[str]):
+        if isinstance(node, list):
+            for item in node:
+                visit(item, kept)
+            return
+        if not is_dataclass(node) or isinstance(node, type):
+            return
+        if isinstance(node, FunctionDecl):
+            kept = declared(node.parameters, set()) | declared(node.body, set()) | functions
+        if isinstance(node, VarDeclStmt) and isinstance(node.var_type, StructType) \
+                and getattr(node.var_type, 'type_args', None):
+            names: Dict[str, List[str]] = {}
+            for arg in node.var_type.type_args:
+                enum = getattr(arg, 'name', None)
+                for value in enums.get(enum, []):
+                    if enum not in names.setdefault(value, []):
+                        names[value].append(enum)
+            if names:
+                node.initializer = shorten(node.initializer, names, kept)
+                node.setup = shorten(node.setup, names, kept)
+                return
+        for f in dataclass_fields(node):
+            visit(getattr(node, f.name), kept)
+
+    visit(program.declarations, set())
+    return errors

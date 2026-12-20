@@ -198,6 +198,7 @@
       <details open>
         <summary><a class="active" href="generics.html">Fusion Generics</a></summary>
         <a href="generics-generic-conditions.html">Generic conditions</a>
+        <a href="generics-default-type-arguments.html">Default type arguments</a>
         <a href="generics-generic-parents.html">Generic parents</a>
         <a href="generics-generic-statics.html">Generic statics</a>
         <a href="generics-a-pack-of-values.html">A pack of values</a>
@@ -240,6 +241,8 @@
       <a href="notation-variations.html">Fusion Notation Variations</a>
       <details>
         <summary><a href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a></summary>
+        <a href="state-machines-and-decision-tables-the-methods-in-normal-code.html">The methods, in normal code</a>
+        <a href="state-machines-and-decision-tables-the-dsl-on-top-a-machine-of-enums.html">The DSL on top - a machine of enums</a>
         <a href="state-machines-and-decision-tables-a-table-s-hit-rule.html">A table&#x27;s hit rule</a>
       </details>
       <details>
@@ -280,6 +283,8 @@
         <a href="examples/basics/syntax_loop.html">loop: no condition of its own</a>
         <a href="examples/basics/syntax_loop_checks.html">Loop checks and labels</a>
         <a href="examples/basics/syntax_loop_counter.html">loopCounter: every loop&#x27;s pass count</a>
+        <a href="examples/basics/syntax_machine_enums.html">syntax machine enums</a>
+        <a href="examples/basics/syntax_machine_methods.html">syntax machine methods</a>
         <a href="examples/basics/syntax_module_variables.html">Module variables and constants: shared by a module&#x27;s functions</a>
         <a href="examples/basics/syntax_money.html">Money: money</a>
         <a href="examples/basics/syntax_number_conditions.html">Numbers as conditions: if count ([conditions] numbers)</a>
@@ -408,6 +413,7 @@
         <summary><a href="examples-generics.html">Generics</a></summary>
         <a href="examples/generics/generics_demo.html">generics demo</a>
         <a href="examples/generics/syntax_generic_conditions.html">Generic conditions: what a type parameter may be</a>
+        <a href="examples/generics/syntax_generic_defaults.html">Default type arguments: class Box&lt;T = string, U = int&gt;</a>
         <a href="examples/generics/syntax_generic_parents.html">A generic class on a generic parent or interface: inherits Box&lt;T&gt;, implements Collection&lt;T&gt;</a>
         <a href="examples/generics/syntax_generic_statics.html">Statics on a generic class: one set per copy</a>
         <a href="examples/generics/syntax_generics.html">Generic functions: one function for many types</a>
@@ -463,7 +469,7 @@
       <h1>Fusion Generics</h1>
       <div class="pager"><a class="button" href="maps-map-entries.html">&#8249; Map entries</a><a class="button next" href="generics-generic-conditions.html">Generic conditions &#8250;</a></div>
       <p class="lead">Generic functions: one function for many types</p><p>A generic function names its types in <code>&lt;...&gt;</code> after its name, or uses T, K, V (Type, Key, Value - and T1, K2 ...) in its signature (D.166); a struct, class or enum can&#x27;t be named T, K or V. At a call the types come from the arguments, or are written - <code>first&lt;int&gt;(numbers)</code>; where they can&#x27;t be worked out the error says to write them. One C function is made for each set of types used (<code>first__int</code>, <code>first__string</code>) - no run-time cost. Without a condition a T can be stored, passed, returned, compared with <code>==</code> and printed. A generic struct (<code>struct Pair&lt;A, B&gt;</code>) is made once per set of types used too - <code>Pair&lt;int, string&gt;</code>; its types come from the values given, or are written; it works as any struct (copies, <code>==</code>, a field of another struct, <code>List&lt;Pair&lt;int, string&gt;&gt;</code>). A generic class (<code>class Box&lt;T&gt;</code>) and a generic struct&#x27;s methods are copied with it - <code>Box&lt;int&gt;</code> gets its own <code>take</code>, <code>put</code> and constructors; the types come from the constructor&#x27;s values, or are written (<code>Box&lt;string&gt;(&quot;hat&quot;)</code>); inside its own methods <code>Box(...)</code> and <code>Box&lt;T&gt;</code> mean this copy. A generic class may have a parent and interfaces that don&#x27;t name T (<code>class Tag&lt;T&gt; inherits Named implements Printable</code>) - each copy builds on them; one naming T (<code>inherits Box&lt;T&gt;</code>) - the next section; statics come later (33.3c). Stored where its type is written - a variable, a field, a parameter, a result - a generic class or struct takes its types from there: <code>Garage&lt;string&gt; g = Garage()</code> (D.171); the arguments are then checked against them (<code>Box&lt;Car&gt; b = Box(&quot;hat&quot;)</code> - expected Car, got string). With <code>var</code> / <code>let</code> there is no type on the left: write it.</p>
-      <ul class="lesson-list"><li><a href="generics-generic-conditions.html">Generic conditions</a></li><li><a href="generics-generic-parents.html">Generic parents</a></li><li><a href="generics-generic-statics.html">Generic statics</a></li><li><a href="generics-a-pack-of-values.html">A pack of values</a></li></ul>
+      <ul class="lesson-list"><li><a href="generics-generic-conditions.html">Generic conditions</a></li><li><a href="generics-default-type-arguments.html">Default type arguments</a></li><li><a href="generics-generic-parents.html">Generic parents</a></li><li><a href="generics-generic-statics.html">Generic statics</a></li><li><a href="generics-a-pack-of-values.html">A pack of values</a></li></ul>
       <div class="example">
         <div class="example-title">Example</div>
 <pre class="fusion"><code><span class="type">T</span> <span class="kw">function</span> first&lt;<span class="type">T</span>&gt;(<span class="type">List</span>&lt;<span class="type">T</span>&gt; items) : items[<span class="num">0</span>]               <span class="com">// the type parameters after the name</span>

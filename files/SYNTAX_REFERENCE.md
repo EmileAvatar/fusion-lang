@@ -830,6 +830,27 @@ type and the condition - `park(Aircraft("x"))`: "'park' <T extends Vehicle>: Air
 letter (with digits) - `<T implements Comparable, K>` starts K. `where` stays reserved.
 `[generics] enabled = false` turns them off (D.168).
 
+#### Default type arguments: `class Box<T = string, U = int>`
+
+<!-- example: syntax_generic_defaults | task: 72.8f | folder: 09_generics -->
+```fusion
+class Box<T = string, U = int>                  // a default after every parameter without one
+    public T first
+    public U count
+    public Box(T f, U c)
+        first = f
+        count = c
+
+void function main()
+    Box b = Box("a", 2)                         // Box alone is Box<string, int>
+    print(b.first)
+    Box<bool> c = Box<bool>(true, 3)            // T written, U its default - Box<bool, int>
+    print("{c.first} {c.count}")
+```
+- A type parameter may name its default (D.372); one without a default may not follow one with - a parse error
+- The class written with fewer types takes the defaults for the rest; a call works its types out as before, and one it
+  can't takes its default - so `StateMachine` (strings) and `StateMachine<DoorState, DoorEvent>` are one class
+
 #### Any number of values: `int... numbers`, `T... items`
 
 <!-- example: syntax_variadic | task: 33.2e | folder: 02_functions -->
@@ -3630,7 +3651,7 @@ void function main()
     }
     money cost = shipping.decide(Orders.Order(0, "ZA"))   // 50 - the first matching row wins
 ```
-- A machine: states and events are strings (D.338 - enums later); `fire(event)` returns an Error when the current
+- A machine: states and events are strings, or enums - below (D.338, D.368); `fire(event)` returns an Error when the current
   state has no move for it, or its guard is false - the state stays (D.339); `canFire`, `current`, `history`. A move
   to no state, a start naming none, a state named twice - an Error thrown as the machine's block ends (72.10)
 - A table: rows `when <test on the input> give <value>`, the first true one wins; `otherwise` required - without it
@@ -3668,6 +3689,87 @@ void function main()
   naming both ("rows 1 and 2 are both true"); `Hit.Collect` - `decideAll(input)` gives every match in order, the
   otherwise when none; `decide` on a Collect table is an Error - it has many answers
 - `decideAll` works on any table - on a First or Unique table it lists the rows that are true
+
+#### A state machine of enums - the methods first, then the DSL
+
+The DSL is a short way to call a class's own methods. First the methods, in normal code - each line one call:
+
+<!-- example: syntax_machine_methods | task: 72.8f | folder: 01_basics -->
+```fusion
+import dsl Fusion.StateMachine                  // a plain import gives the full names: Fusion.StateMachine.State
+import dsl Fusion.Rules
+
+enum DoorState
+    Closed
+    Open
+    Locked
+
+enum DoorEvent
+    Open
+    Close
+    Lock
+
+bool function isHeavy(int kg) : kg > 10
+
+void function main()
+    StateMachine<DoorState, DoorEvent> door = StateMachine<DoorState, DoorEvent>("Door", DoorState.Closed)
+    State<DoorState, DoorEvent> closed = door.state(DoorState.Closed)    // a state, and the moves out of it
+    closed.on(DoorEvent.Open, DoorState.Open)
+    closed.on(DoorEvent.Lock, DoorState.Locked)
+    State<DoorState, DoorEvent> open = door.state(DoorState.Open)
+    open.on(DoorEvent.Close, DoorState.Closed)
+    door.state(DoorState.Locked)
+    door.fire(DoorEvent.Open)
+    print("{door.current}")                     // Open
+    DecisionTable<int, string> fees = DecisionTable<int, string>("Fees")
+    fees.hit = Hit.Collect
+    fees.row(isHeavy, "heavy")                  // a row: a test of the input, and its value
+    fees.row(func(int kg) : kg > 20, "oversize")
+    fees.otherwise("standard")
+    for fee in fees.decideAll(25)               // heavy, oversize
+        print(fee)
+```
+The same machine with the DSL on top - `machine`, `state`, `on ... go` call those methods; inside the machine's
+block a state or event is written short:
+
+<!-- example: syntax_machine_enums | task: 72.8f | folder: 01_basics -->
+```fusion
+import dsl Fusion.StateMachine
+
+enum DoorState
+    Closed
+    Open
+    Locked
+
+enum DoorEvent
+    Open
+    Close
+    Lock
+
+bool function hasKey() : true
+
+void function main()
+    StateMachine<DoorState, DoorEvent> door = machine "Door" start Closed {
+        state Closed {
+            on DoorEvent.Open go DoorState.Open           // Open is a state and an event - written in full
+            on Lock go Locked when hasKey
+        }
+        state DoorState.Open {
+            on Close go Closed
+        }
+        state Locked {
+        }
+    }
+    door.fire(DoorEvent.Open)                   // outside the block: full names
+    print("{door.current}")                     // Open
+    Error e = door.fire(DoorEvent.Lock)
+    if e
+        print("{e}")                            // Door: no move on 'Lock' from 'Open'
+```
+- `StateMachine<S = string, E = string>` (D.372): `StateMachine` alone is the string machine; with enums a typo or an
+  event where a state goes is a compile error (D.368)
+- Short names inside the declaration's block only; a name in both enums (`Open`) must be written in full - a compile
+  error says which; a local, a parameter or a function of that name keeps it
 
 #### Units of measure: `double<Units.Distance>`, `12.5<m>`
 

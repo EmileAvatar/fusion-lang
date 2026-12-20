@@ -197,13 +197,13 @@ a unique table throws when two rows are true, a collect table always (its answer
 </ul>
 <h2>Module Fusion.StateMachine</h2>
 <p><code>src/stdlib/Fusion/StateMachine/StateMachine.fusion</code></p>
-<p>Fusion.StateMachine (Task 72.8b, D.338, D.339, D.341) - a state machine as a DSL package: import dsl Fusion.StateMachine StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" on "lock" go "Locked" when hasKey      // a guard: a function of no parameters giving bool } } Error err = door.fire("open")                  // an Error when the state has no move for it - the state stays States and events are strings for now (D.338); a mistake in the machine (a move to no state, a state named twice, a start naming no state) is thrown as its block ends - StateMachine implements Built (72.10, D.342); a machine made without a block is checked at its first fire.</p>
+<p>Fusion.StateMachine (Task 72.8b, D.338, D.339, D.341) - a state machine as a DSL package: import dsl Fusion.StateMachine StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" on "lock" go "Locked" when hasKey      // a guard: a function of no parameters giving bool } } Error err = door.fire("open")                  // an Error when the state has no move for it - the state stays States and events are strings, or enums (72.8f, D.368, D.372) - one class with default type arguments: StateMachine&lt;DoorState, DoorEvent&gt; lift = machine "Lift" start Closed { state Closed { on Lock go Locked                      // short names inside the machine's block; full names where a }                                          // name is in both enums (DoorEvent.Open) and outside the block } A mistake in the machine (a move to no state, a state named twice, a start naming no state) is thrown as its block ends - StateMachine implements Built (72.10, D.342); a machine made without a block is checked at its first fire.</p>
 <h3>class Move</h3>
 <p>One move out of a state: an event, the state it goes to, and its guard's place in the state's tests (-1: none)</p>
 <p>Fields:</p>
 <ul>
-  <li><code>string event</code></li>
-  <li><code>string target</code></li>
+  <li><code>E event</code></li>
+  <li><code>S target</code></li>
   <li><code>int test</code></li>
 </ul>
 <h4>constructor()</h4>
@@ -211,30 +211,30 @@ a unique table throws when two rows are true, a collect table always (its answer
 <p>A state of a machine and the moves out of it</p>
 <p>Fields:</p>
 <ul>
-  <li><code>string name</code></li>
-  <li><code>List&lt;Move&gt; moves</code></li>
+  <li><code>S name</code></li>
+  <li><code>List&lt;Move&lt;S, E&gt;&gt; moves</code></li>
   <li><code>List&lt;() : bool&gt; tests</code></li>
 </ul>
-<h4>void function on(string event, string target)</h4>
+<h4>void function on(E event, S target)</h4>
 <p>A move on an event to the state named</p>
 <p>Parameters:</p>
 <ul>
-  <li><code>event</code> (string)</li>
-  <li><code>target</code> (string)</li>
+  <li><code>event</code> (E)</li>
+  <li><code>target</code> (S)</li>
 </ul>
-<h4>void function onWhen(string event, string target, () : bool test)</h4>
+<h4>void function onWhen(E event, S target, () : bool test)</h4>
 <p>A move that is taken only when its test gives true</p>
 <p>Parameters:</p>
 <ul>
-  <li><code>event</code> (string)</li>
-  <li><code>target</code> (string)</li>
+  <li><code>event</code> (E)</li>
+  <li><code>target</code> (S)</li>
   <li><code>test</code> (() : bool)</li>
 </ul>
-<h4>int function moveFor(string event)</h4>
+<h4>int function moveFor(E event)</h4>
 <p>The move this state takes on the event now (its guard true), or -1</p>
 <p>Parameters:</p>
 <ul>
-  <li><code>event</code> (string)</li>
+  <li><code>event</code> (E)</li>
 </ul>
 <p>Returns: int</p>
 <h4>constructor()</h4>
@@ -243,46 +243,46 @@ a unique table throws when two rows are true, a collect table always (its answer
 <p>Fields:</p>
 <ul>
   <li><code>string name</code></li>
-  <li><code>string current</code></li>
-  <li><code>List&lt;State&gt; states</code></li>
-  <li><code>List&lt;string&gt; history</code></li>
+  <li><code>S current</code></li>
+  <li><code>List&lt;State&lt;S, E&gt;&gt; states</code></li>
+  <li><code>List&lt;S&gt; history</code></li>
 </ul>
-<h4>State function state(string n)</h4>
+<h4>State&lt;S, E&gt; function state(S n)</h4>
 <p>A new state of this machine - its moves written in its block</p>
 <p>Parameters:</p>
 <ul>
-  <li><code>n</code> (string)</li>
+  <li><code>n</code> (S)</li>
 </ul>
-<p>Returns: State</p>
-<h4>bool function hasState(string n)</h4>
+<p>Returns: State&lt;S, E&gt;</p>
+<h4>bool function hasState(S n)</h4>
 <p>Whether the machine has a state of this name</p>
 <p>Parameters:</p>
 <ul>
-  <li><code>n</code> (string)</li>
+  <li><code>n</code> (S)</li>
 </ul>
 <p>Returns: bool</p>
-<h4>bool function canFire(string event)</h4>
+<h4>bool function canFire(E event)</h4>
 <p>Whether the current state has a move for the event now</p>
 <p>Parameters:</p>
 <ul>
-  <li><code>event</code> (string)</li>
+  <li><code>event</code> (E)</li>
 </ul>
 <p>Returns: bool</p>
 <h4>Error function validate()</h4>
 <p>The machine checked once: every move goes to a state, the start is one</p>
 <p>Returns: Error</p>
-<h4>Error function fire(string event)</h4>
+<h4>Error function fire(E event)</h4>
 <p>Take the move the current state has for the event - an Error when it has none; the state stays</p>
 <p>Parameters:</p>
 <ul>
-  <li><code>event</code> (string)</li>
+  <li><code>event</code> (E)</li>
 </ul>
 <p>Returns: Error</p>
-<h4>constructor(string n, string start)</h4>
+<h4>constructor(string n, S start)</h4>
 <p>Parameters:</p>
 <ul>
   <li><code>n</code> (string)</li>
-  <li><code>start</code> (string)</li>
+  <li><code>start</code> (S)</li>
 </ul>
 <h2>Module Fusion.Units</h2>
 <p><code>src/stdlib/Fusion/Units/Units.fusion</code></p>

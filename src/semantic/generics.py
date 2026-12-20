@@ -151,11 +151,12 @@ def _replace_types(node, bindings: dict, memo: dict):
     for name in ('type_args',):                      # Collection<T> written in the copy (32.4)
         if getattr(node, name, None):
             setattr(node, name, _replace_types(getattr(node, name), bindings, memo))
-    if isinstance(node, StructType) and getattr(node, 'type_args', None) and '<' in node.name \
-            and not getattr(node, 'generic_base', None):
-        # Fusion's own Collection<T> / Iterator<T>: its name says its types - Collection<int> in the copy (33.3b)
+    if isinstance(node, StructType) and getattr(node, 'type_args', None) and '<' in node.name:
+        # Fusion's own Collection<T> / Iterator<T>: its name says its types - Collection<int> in the copy (33.3b);
+        # a generic class of the program's own too - List<Move<S, E>> in a copy is List<Move<string, string>> (72.8f)
         from src.parser.parser import type_text
-        node.name = f"{node.name.split('<', 1)[0]}<{', '.join(type_text(a) for a in node.type_args)}>"
+        base = getattr(node, 'generic_base', None) or node.name.split('<', 1)[0]
+        node.name = f"{base}<{', '.join(type_text(a) for a in node.type_args)}>"
     return node
 
 
@@ -215,6 +216,66 @@ def _has_statics(decl) -> bool:
 def _static_names(decl) -> set:
     return {f.name for f in getattr(decl, 'static_fields', None) or []} | \
         {m.method_name for m in getattr(decl, 'static_methods', None) or []}
+
+
+def fill_type_defaults(program) -> List[SemanticError]:
+    """Default type arguments (72.8f, D.372): `class StateMachine<S = string, E = string>` - the class written with
+    fewer types (`StateMachine`, `StateMachine<DoorState>`) gets the defaults for the rest, before anything else
+    looks at its types. A call's types are worked out as before; one that can't be takes its default."""
+    from src.parser.parser import type_text
+    generics = {d.name: d for d in program.declarations
+                if isinstance(d, StructDecl) and getattr(d, 'type_params', None) and getattr(d, 'type_defaults', None)}
+    errors: List[SemanticError] = []
+    if not generics:
+        return errors
+
+    def filled(decl, written, where):
+        params, defaults = decl.type_params, decl.type_defaults
+        if len(written) > len(params):
+            return None
+        missing = params[len(written):]
+        if any(p not in defaults for p in missing):
+            needed = [p for p in missing if p not in defaults]
+            errors.append(SemanticError(
+                f"'{decl.name}' needs {', '.join(needed)} - only {', '.join(defaults)} "
+                f"{'has a default' if len(defaults) == 1 else 'have defaults'} (D.372)", where))
+            return None
+        return list(written) + [copy.deepcopy(defaults[p]) for p in missing]
+
+    def walk(node, inside):
+        if isinstance(node, list):
+            for item in node:
+                walk(item, inside)
+            return
+        if not is_dataclass(node):
+            return
+        if isinstance(node, StructDecl) and node.name in generics or \
+                isinstance(node, FunctionDecl) and getattr(node, 'method_of', None) in generics:
+            inside = node.name                       # the class's own code names its parameters
+        if isinstance(node, StructType) and inside is None:
+            base = getattr(node, 'generic_base', None) or node.name
+            written = getattr(node, 'type_args', None)
+            if base in generics and (written is None and node.name == base
+                                     or written is not None and len(written) < len(generics[base].type_params)):
+                args = filled(generics[base], written or [], node.location)
+                if args is not None:
+                    node.type_args, node.generic_base = args, base
+                    node.name = f"{base}<{', '.join(type_text(a) for a in args)}>"
+        if isinstance(node, CallExpr) and inside is None and isinstance(node.callee, IdentifierExpr) \
+                and node.callee.name in generics and getattr(node, 'type_args', None) \
+                and len(node.type_args) < len(generics[node.callee.name].type_params):
+            args = filled(generics[node.callee.name], node.type_args, node.location)
+            if args is not None:
+                node.type_args = args
+        for f in fields(node):
+            walk(getattr(node, f.name), inside)
+        for extra in ('type_args', 'methods', 'static_methods', 'properties'):
+            value = getattr(node, extra, None)
+            if isinstance(value, list) and extra not in {f.name for f in fields(node)}:
+                walk(value, inside)
+
+    walk(program.declarations, None)
+    return errors
 
 
 def instantiate_early(program, shared_statics: bool = False) -> List[SemanticError]:
@@ -651,6 +712,11 @@ class GenericsMixin:
                 if left is not True:
                     return left                    # the wrong generic - said; taken as the type expected
 
+            for p in params:
+                if p not in bindings and p in (getattr(generic, 'type_defaults', None) or {}):
+                    default = copy.deepcopy(generic.type_defaults[p])      # D.372
+                    self.generic_host.name_resolver.resolve_type(default)
+                    bindings[p] = default
             missing = [p for p in params if p not in bindings]
             if missing:                    # stored where its type is written, the types came from there (D.171)
                 left = f", or on the left: {generic.name}<...> x = {generic.name}(...) (D.166, D.171)" \

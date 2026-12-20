@@ -648,6 +648,10 @@
               "example": "09_generics/syntax_generic_conditions"
             },
             {
+              "title": "Default type arguments",
+              "example": "09_generics/syntax_generic_defaults"
+            },
+            {
               "title": "Generic parents",
               "example": "09_generics/syntax_generic_parents"
             },
@@ -786,8 +790,16 @@
         {
           "title": "Fusion State Machines and Decision Tables",
           "example": "13_projects/rules/main",
-          "text": "Fusion ships two DSL packages of its own for business rules. import dsl Fusion.StateMachine lets a machine read like a drawing of one: machine \"Order\" start \"New\" { state \"New\" { on \"pay\" go \"Paid\" } }. fire(\"pay\") takes the move; an event the current state has no move for returns an Error and the state stays - never a silent nothing. A move may have a guard, when inStock - a function giving bool - and current and history say where the machine is and has been. import dsl Fusion.Rules gives decision tables: table \"Shipping\" { when func(Order o) : o.weight < 1 give 120m ... otherwise give 300m }. decide(order) goes down the rows and the first whose test is true gives the value; none - otherwise's. A table must have otherwise. States and events are text for now; enums, checked by the compiler, come later. A table says how many rows may be true: hit = Hit.First (the default, the first true row wins), Hit.Unique (two true rows are an Error naming both) or Hit.Collect - decideAll(input) then gives every match, in order.",
+          "text": "Fusion ships two DSL packages of its own for business rules. import dsl Fusion.StateMachine lets a machine read like a drawing of one: machine \"Order\" start \"New\" { state \"New\" { on \"pay\" go \"Paid\" } }. fire(\"pay\") takes the move; an event the current state has no move for returns an Error and the state stays - never a silent nothing. A move may have a guard, when inStock - a function giving bool - and current and history say where the machine is and has been. import dsl Fusion.Rules gives decision tables: table \"Shipping\" { when func(Order o) : o.weight < 1 give 120m ... otherwise give 300m }. decide(order) goes down the rows and the first whose test is true gives the value; none - otherwise's. A table must have otherwise. States and events are text for now; enums, checked by the compiler, come later. A table says how many rows may be true: hit = Hit.First (the default, the first true row wins), Hit.Unique (two true rows are an Error naming both) or Hit.Collect - decideAll(input) then gives every match, in order. The DSL is a short way to call the classes' own methods: door.state(DoorState.Closed) makes a state, closed.on(DoorEvent.Open, DoorState.Open) a move, fees.row(test, value) a row - the first example writes them in normal code, the second the same machine with the DSL. States and events may be enums: StateMachine<DoorState, DoorEvent>, and inside the machine's block they are written short (state Closed, on Lock go Locked); a name that is both a state and an event is written in full. StateMachine alone is the string machine - a default type argument, class StateMachine<S = string, E = string>.",
           "items": [
+            {
+              "title": "The methods, in normal code",
+              "example": "01_basics/syntax_machine_methods"
+            },
+            {
+              "title": "The DSL on top - a machine of enums",
+              "example": "01_basics/syntax_machine_enums"
+            },
             {
               "title": "A table's hit rule",
               "example": "01_basics/syntax_rules_hit"

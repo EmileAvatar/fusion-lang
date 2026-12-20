@@ -31,26 +31,30 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
-#### Q.229 The enum machine and today's string machine - one name for both (72.8f, D.368)
-Fusion allows one class per name, generic or not - `StateMachine` (strings, built) and
-`StateMachine<DoorState, DoorEvent>` (D.368) can't both be declared. (Found on the way and fixed: a class of your
-own could not take an enum as its type - `Box<DoorState>` was "Unknown type".)
+#### Q.230 Where the toy kinds live - Time, Speed, Area, Temperature (72.11g, 72.11h; D.346, D.369, D.370)
+72.11g / 72.11h put the toy kinds Time, Speed, Area, Temperature and TemperatureChange beside Distance in
+`src/stdlib/Fusion/Units/Units.fusion` - Fusion's own units file, read whenever a program uses units, no import.
+D.346 says the real kinds come in libraries after 1.0. The compiler already reads `per`, `times`, `changeOf` and an
+offset in a program's or a library's own `enum X extends Units`, so the kinds can live anywhere.
 ```fusion
-// A - default type arguments (as TypeScript, C++, Rust): one generic class
-public class StateMachine<S = string, E = string>
-StateMachine door = machine "Door" start "Closed" { ... }                    // StateMachine<string, string>
-StateMachine<DoorState, DoorEvent> lift = machine "Lift" start Closed { ... }
+// A - keep them in the built-in file as toys, as Distance is (today): every program has them
+double<Units.Speed> v = 90.0<km/h>
 
-// B - a name declared once plain and once generic (as C#'s Action / Action<T>)
-public class StateMachine                    // strings
-public class StateMachine<S, E>              // enums
+// B - the built-in file keeps only Distance; the others in a toy library imported by hand
+import Fusion.Units.Toy                // Time, Speed, Area, Temperature, TemperatureChange
+double<Units.Speed> v = 90.0<km/h>
 
-// C - the enum machine under a name of its own
-EnumMachine<DoorState, DoorEvent> lift = machine "Lift" start Closed { ... }
+// C - the built-in file keeps only Distance; each example and lesson declares what it needs
+enum Time extends Units
+    s(1.0)
+    h(3600.0)
+enum Speed extends Units
+    per(Distance, Time)
 ```
-**Suggestion:** A - one class, today's code unchanged, and a small general feature (`DecisionTable<I, O = bool>` could
-use it too); a default written after every parameter without one.
+**Suggestion:** B - the built-in file stays the scaffolding (one kind, Distance), the toys sit in a library that is
+plainly a toy and is imported, so nothing looks like the real catalogue; C shows how a library adds a kind, but every
+lesson repeats the same lines.
 
-Next question: Q.230.
+Next question: Q.231.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->
