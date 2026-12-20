@@ -315,9 +315,13 @@ def _read_items(tokens: List[Token], k: int, end: int, word: str, holes: Dict[st
                 hole.kind = 'block'
             if name in holes:
                 first = holes[name]
-                if not (repeated or first.repeated) or first.kind != hole.kind or first.type != hole.type:
+                if not (repeated or first.repeated) or first.kind != hole.kind:
                     raise ParserError(inner[0], f"The hole {{{name}}} is named twice in this pattern - give each "
                                                 f"hole its own name (only a repeated part may name one again)")
+                if first.type and hole.type and first.type != hole.type:      # 72.15g
+                    raise ParserError(inner[0], f"The hole {{{name}}} is given two types - {first.type} and "
+                                                f"{hole.type}; write the type once, the repeat shares it")
+                first.type = first.type or hole.type          # a repeat shares its first's type (72.15g)
                 first.repeated = True
             else:
                 holes[name] = hole

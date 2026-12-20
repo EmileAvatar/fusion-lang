@@ -1143,8 +1143,8 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] 72.15 Notation variations (the user, 2026-12-15 - Q.186-Q.188, D.335-D.337): typed holes, optional and repeated
 		parts, a block, a whole-expression hole; a quoted symbol in a pattern (`':'`); where a notation applies -
 		tests/test_notation_variations.py, examples/13_projects/notations/, lesson Fusion Notation Variations
-	[ ] 72.15g A typed hole that also repeats (`route {stop: string} (then {stop})...`) - today a typed first and an
-		untyped repeat count as two holes; let the repeat share the first's type
+	[DONE] 72.15g A typed hole that also repeats (`route {stop: string} (then {stop})...`): the repeat shares the
+		first's type, every value checked; two types on one name a parse error - tests/test_notation_variations.py
 	[ ] 72.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-74"></a>

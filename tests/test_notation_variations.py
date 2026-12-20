@@ -177,6 +177,33 @@ def test_quoted_symbol_and_a_place_in_a_list(tmp_path):
     assert run(tmp_path, files) == ['2 4']
 
 
+TYPED_ROUTES = {'Travel/Travel.fusion': ROUTES['Travel/Travel.fusion'].replace(
+    'notation route {stop} (then {stop})...', 'notation route {stop: string} (then {stop})...')}
+
+
+def test_a_typed_hole_that_repeats(tmp_path):
+    # 72.15g: the repeat shares the first's type - every stop is a string
+    out = run(tmp_path, {**TYPED_ROUTES, 'main.fusion': main(
+        'Route r = route "Cape Town" then "Worcester" then "Beaufort West"\n'
+        'print(r.text())', 'import dsl Travel\n')})
+    assert out == ['Cape Town;Worcester;Beaufort West;']
+
+
+def test_a_typed_hole_that_repeats_checks_every_value(tmp_path):
+    files = {**TYPED_ROUTES, 'main.fusion': main('Route r = route "Cape Town" then 42\nprint(r.text())',
+                                                   'import dsl Travel\n')}
+    _, errors = build(tmp_path, files)
+    err = ' '.join(errors)
+    assert 'string' in err and 'int' in err, errors
+
+
+def test_a_repeated_hole_given_two_types_is_an_error(tmp_path):
+    files = {'P/P.fusion': 'public int function g(List<int> x) : 0\n'
+                           'notation f {x: int} (and {x: string})... : g(x)\n',
+             'main.fusion': main('print(1)', 'import dsl P\n')}
+    assert 'is given two types - int and string' in parse_error(tmp_path, files)
+
+
 @pytest.mark.parametrize('pattern, message', [
     ('notation {x} [ : f(x)', "without its closing one"),
     ('notation f {block} {x} : f(x) {block}', "{block} comes last"),
