@@ -94,6 +94,12 @@ The scaffolding for science and engineering libraries, with a toy kind `Units.Di
 - `[units] convert`: "error" (default) / "auto" (D.355)
 - Lowered to plain Fusion before names are resolved (src/semantic/units.py) - a fixed unit is the number itself, any
   unit a struct of the value and its unit
+- Combined kinds (72.11g, D.369): `enum Speed` `per(Distance, Time)`, `enum Area` `times(Distance, Distance)` - their
+  units made from the parts (`km/h`, `m2`); Distance / Time, Speed * Time, Distance / Speed, Distance * Distance, Area
+  / Distance; a result no kind names an error. Rows 15-19; tests/test_units_combined.py
+- Temperatures (72.11h, D.370): a point with an offset (`degC(1.0, 273.15)`), `enum TemperatureChange`
+  `changeOf(Temperature)` its difference; point + change = point, point - point = change, point + point an error.
+  Rows 20-22
 
 | # | Declared | The value | `convert` | Result |
 |---|---|---|---|---|
@@ -103,14 +109,22 @@ The scaffolding for science and engineering libraries, with a toy kind `Units.Di
 | 4 | `double<Units.Distance<m>> b` | `3.2<km>` / `a` (any unit) | auto | converted - `3200 m` |
 | 5 | `double<Units.Distance<m>> b` | `a` (a unit known only while running) | error | compile error - `.to(m)` |
 | 6 | any Distance | `5<s>`; `d + t` | either | compile error - another kind, always |
-| 7 | any | `5<parsec>`; `Units.Speed` | either | compile error - no such unit / kind |
+| 7 | any | `5<parsec>`; `Units.Volume` | either | compile error - no such unit / kind |
 | 8 | `Units.Mass` / `Units.Acceleration` | `5<g>` | either | the place decides; with none - compile error `<Mass.g>`; the overlap a warning |
 | 9 | any Distance | `3<mi>` after `enum Imperial extends Units.Distance` | either | a Distance unit; a unit named again - compile error |
 | 10 | `int<Units.Distance>` | `2<m> + 300<cm>` / `+ 7<mm>` | either | `5 m` / an Error while running - never cut; a written one a compile error |
 | 11 | `double<Units.Distance> d` / `double x` | `5.0` / `5.0<m>`; `e + 2.0` | either | compile error - the unit missing, or a unit into a plain number |
-| 12 | any | `d * d` | either | compile error - combined units later (D.347) |
+| 12 | any | `t * t`, `v * v` (no kind names it) | either | compile error - the combined kinds listed (D.369) |
 | 13 | a field, a parameter, a result | as 1-5 | either | the same rules |
 | 14 | a field of a class that may be null | `nothing.length` / with `is not null` | either | a NullError a catch handles / runs on |
+| 15 | `Units.Speed` | `90.0<km/h>`, `.to(m/s)`; `60.0<mi/h>` (a library's mi) | either | units made from the parts - `25 m/s` |
+| 16 | `Units.Speed<km/h>` | `d / t` (km, h) | either | a Speed - `75 km/h`; any unit: in m/s (D.369) |
+| 17 | `Units.Distance` / `Units.Time` | `v * t` / `d / v`; `Area / Distance` | either | the inverses - a Distance / a Time |
+| 18 | `Units.Area<m2>` | `w * l` (m, m) | either | `1000 m2`; `2.0<km2>` to m2 - `2e+06 m2` |
+| 19 | `int<...>` | `d / t` | either | compile error - combined units take double |
+| 20 | `Units.Temperature` | `100.0<degC>.to(degF)`; `32.0<degF>` into degC | auto | `212 degF`; `0 degC` - the offset kept (D.370) |
+| 21 | `Units.Temperature` | `a + rise` / `a + 3.0<degC>` / `a - b` / `a + b` | either | a point / a point / a change / compile error |
+| 22 | `Units.TemperatureChange` | `a` (a point) | either | compile error - another kind |
 
 ### Values in a DSL, and `exact` (72.12, D.357-D.360)
 

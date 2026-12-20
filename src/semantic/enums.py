@@ -110,6 +110,9 @@ def normalize_enums(program: ProgramNode) -> List[SemanticError]:
                 setattr(node, f.name, new)
                 value = new
             walk(value)
+        args = getattr(node, 'type_args', None)      # Box<DoorState> - kept outside the dataclass fields (72.8f)
+        if isinstance(args, list):
+            walk(args)
 
     walk(program.declarations)
     return errors

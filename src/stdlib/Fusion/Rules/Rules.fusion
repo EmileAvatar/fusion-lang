@@ -6,16 +6,24 @@
 //       otherwise give 300m
 //   }
 //   money cost = shipping.decide(order)          // the first row whose test is true; none - otherwise's value
-// A row's test is a function of the input. The first matching row wins (DMN "first"); "unique" and "collect" come
-// later as a setting on the table (D.340). A table without `otherwise` is thrown as its block ends - DecisionTable
-// implements Built (72.10, D.342); one made without a block throws at its first decide.
+// A row's test is a function of the input. The first matching row wins (DMN "first") unless the table's block says
+// otherwise (72.8g, D.367): `hit = Hit.Unique` - two rows true an Error; `hit = Hit.Collect` - every match, read with
+// decideAll. A table without `otherwise` is thrown as its block ends - DecisionTable implements Built (72.10, D.342);
+// one made without a block throws at its first decide.
 notation table {name: string} {block} : DecisionTable(name) {block}
 notation when {test...} give {value} in DecisionTable : row(test, value)
 notation otherwise give {value} in DecisionTable : otherwise(value)
 
+/** Which rows of a decision table give the answer (D.367) */
+public enum Hit
+    First
+    Unique
+    Collect
+
 /** A decision table: rows of a test on the input and the value it gives, and the value when none is true */
 public class DecisionTable<I, O> implements Built
     public string name = ""
+    public Hit hit = Hit.First
     public List<(I) : bool> tests = []
     public List<O> values = []
     List<O> fallback = []
@@ -48,11 +56,34 @@ public class DecisionTable<I, O> implements Built
                 return i
         return -1
 
-    /** The value for the input - the first matching row's; none - otherwise's; a table without it throws an Error */
+    /** The value for the input - the first matching row's; none - otherwise's; a table without it throws an Error;
+        a unique table throws when two rows are true, a collect table always (its answer is decideAll's) */
     public O function decide(I input)
         if fallback.length() == 0
             throw Error(name + ": the table has no 'otherwise' value")
+        if hit == Hit.Collect
+            throw Error(name + ": a collect table gives every match - read it with decideAll")
         int i = rowFor(input)
         if i < 0
             return fallback[0]
+        if hit == Hit.Unique
+            for j in i + 1...tests.length() - 1
+                (I) : bool t = tests[j]
+                if t(input)
+                    int a = i + 1
+                    int b = j + 1
+                    throw Error(name + ": rows " + a.toString() + " and " + b.toString() + " are both true - a unique table allows one")
         return values[i]
+
+    /** Every matching row's value, in order; none - otherwise's value alone (any table - D.367) */
+    public List<O> function decideAll(I input)
+        if fallback.length() == 0
+            throw Error(name + ": the table has no 'otherwise' value")
+        List<O> found = []
+        for i in 0...tests.length() - 1
+            (I) : bool t = tests[i]
+            if t(input)
+                found.add(values[i])
+        if found.length() == 0
+            found.add(fallback[0])
+        return found

@@ -1149,6 +1149,9 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             if self.peek(i + 1).type != TokenType.DOT:
                 break
             i += 2
+        if names and self.peek(i + 1).type == TokenType.DIVIDE and self.peek(i + 2).type == TokenType.IDENTIFIER:
+            names[-1] += '/' + self.peek(i + 2).value          # <km/h> - a combined unit (72.11g, D.369)
+            i += 2
         if not names or len(names) > 3 or self.peek(i + 1).type != TokenType.GREATER \
                 or self.peek(i + 1).location.line != token.location.line:
             return literal
@@ -1170,6 +1173,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         unit = None
         if self.match(TokenType.LESS):
             unit = self.consume(TokenType.IDENTIFIER, f"Expected a unit of {kind} - Units.{kind}<m>").value
+            if self.match(TokenType.DIVIDE):                         # Units.Speed<km/h> (72.11g, D.369)
+                unit += '/' + self.consume(TokenType.IDENTIFIER, f"Expected a unit after '/' - {unit}/h").value
             self.consume(TokenType.GREATER, f"Expected '>' after the unit - Units.{kind}<{unit}>")
         self.consume(TokenType.GREATER, f"Expected '>' after Units.{kind}")
         return UnitType(location=base_type.location, base=base_type, kind=kind, unit=unit)

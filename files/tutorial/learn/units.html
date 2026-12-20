@@ -238,10 +238,14 @@
       </details>
       <a href="dsls.html">Fusion DSLs</a>
       <a href="notation-variations.html">Fusion Notation Variations</a>
-      <a href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a>
+      <details>
+        <summary><a href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a></summary>
+        <a href="state-machines-and-decision-tables-a-table-s-hit-rule.html">A table&#x27;s hit rule</a>
+      </details>
       <details open>
         <summary><a class="active" href="units.html">Fusion Units</a></summary>
         <a href="units-units-in-one-file.html">Units in one file</a>
+        <a href="units-combined-units-and-temperatures.html">Combined units and temperatures</a>
       </details>
       <a href="versions.html">Fusion Versions</a>
       <div class="sidebar-group">Fusion Examples</div>
@@ -282,7 +286,9 @@
         <a href="examples/basics/syntax_number_notations.html">Writing numbers: exponents, suffixes, hex past 32 bits</a>
         <a href="examples/basics/syntax_overflow.html">Whole numbers: overflow and wrapping</a>
         <a href="examples/basics/syntax_ranges.html">Ranges: 1...10 in a loop and in a match</a>
+        <a href="examples/basics/syntax_rules_hit.html">A table&#x27;s hit rule: hit = Hit.Unique, decideAll</a>
         <a href="examples/basics/syntax_units.html">Units of measure: double&lt;Units.Distance&gt;, 12.5&lt;m&gt;</a>
+        <a href="examples/basics/syntax_units_combined.html">Combined units and temperatures: 90.0&lt;km/h&gt;, d / t, 20.0&lt;degC&gt;</a>
         <a href="examples/basics/syntax_variables_and_control_flow.html">Variables, constants, control flow</a>
         <a href="examples/basics/syntax_wide_numbers.html">Wide whole numbers: int128 and int256</a>
       </details>
@@ -455,9 +461,9 @@
 
     <main class="content">
       <h1>Fusion Units</h1>
-      <div class="pager"><a class="button" href="state-machines-and-decision-tables.html">&#8249; Fusion State Machines and Decision Tables</a><a class="button next" href="units-units-in-one-file.html">Units in one file &#8250;</a></div>
-      <p>A number with a unit says what it measures, so nobody has to guess. NASA lost the Mars Climate Orbiter in 1999 when one program gave pound-force seconds and the other read newton-seconds; Air Canada 143 ran out of fuel in 1983 when litres, pounds and kilograms were mixed up. In Fusion the unit is part of the type: double&lt;Units.Distance&gt; holds any Distance unit and keeps the one written (12.5&lt;km&gt; stays in km); double&lt;Units.Distance&lt;m&gt;&gt; is always metres. A value is written with its unit: 850.0&lt;m&gt;, 3.0&lt;mi&gt;. Adding and comparing work within a kind - the right side is converted to the left&#x27;s unit. Putting kilometres into a metres variable is a compile error until you convert by hand with .to(m) (or the project sets [units] convert = &quot;auto&quot;); a Time into a Distance is always an error. A module adds units with enum Imperial extends Units.Distance (here ft and mi). Distance is a toy kind - the scaffolding for science and engineering libraries to come.</p>
-      <ul class="lesson-list"><li><a href="units-units-in-one-file.html">Units in one file</a></li></ul>
+      <div class="pager"><a class="button" href="state-machines-and-decision-tables-a-table-s-hit-rule.html">&#8249; A table&#x27;s hit rule</a><a class="button next" href="units-units-in-one-file.html">Units in one file &#8250;</a></div>
+      <p>A number with a unit says what it measures, so nobody has to guess. NASA lost the Mars Climate Orbiter in 1999 when one program gave pound-force seconds and the other read newton-seconds; Air Canada 143 ran out of fuel in 1983 when litres, pounds and kilograms were mixed up. In Fusion the unit is part of the type: double&lt;Units.Distance&gt; holds any Distance unit and keeps the one written (12.5&lt;km&gt; stays in km); double&lt;Units.Distance&lt;m&gt;&gt; is always metres. A value is written with its unit: 850.0&lt;m&gt;, 3.0&lt;mi&gt;. Adding and comparing work within a kind - the right side is converted to the left&#x27;s unit. Putting kilometres into a metres variable is a compile error until you convert by hand with .to(m) (or the project sets [units] convert = &quot;auto&quot;); a Time into a Distance is always an error. A module adds units with enum Imperial extends Units.Distance (here ft and mi). Distance is a toy kind - the scaffolding for science and engineering libraries to come. Units combine: Distance / Time is a Speed, written 90.0&lt;km/h&gt; and converted with .to(m/s); Speed * Time is a Distance again, Distance * Distance an Area (m2). A result no kind names, like a time times a time, does not compile. A temperature is a point with an offset - 100.0&lt;degC&gt; is 212 degF - and the difference of two is a TemperatureChange: a point plus a change is a point, but 20 degC plus 20 degC is not 40 degC, so adding two points is an error.</p>
+      <ul class="lesson-list"><li><a href="units-units-in-one-file.html">Units in one file</a></li><li><a href="units-combined-units-and-temperatures.html">Combined units and temperatures</a></li></ul>
       <div class="example">
         <div class="example-title">Example</div>
 <pre class="fusion"><code><span class="com">// Units of measure - the scaffolding with a toy kind, Units.Distance (Task 72.11, D.347-D.356).</span>
@@ -511,7 +517,7 @@ the drive is longer
 bolt: 40 mm</div>
             </div>
       <p class="source">The program <code>examples/13_projects/units/main.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="state-machines-and-decision-tables.html">&#8249; Fusion State Machines and Decision Tables</a><a class="button next" href="units-units-in-one-file.html">Units in one file &#8250;</a></div>
+      <div class="pager"><a class="button" href="state-machines-and-decision-tables-a-table-s-hit-rule.html">&#8249; A table&#x27;s hit rule</a><a class="button next" href="units-units-in-one-file.html">Units in one file &#8250;</a></div>
     </main>
 
   </div>

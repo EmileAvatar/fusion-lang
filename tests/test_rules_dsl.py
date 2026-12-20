@@ -204,3 +204,77 @@ def test_an_unknown_fusion_module(tmp_path):
     except Exception as e:
         text = str(e)
     assert 'Fusion.StateMachine' in text and 'Fusion.Rules' in text, text
+
+
+# 72.8g (D.367): the other hit rules - unique and collect; decideAll on any table
+FEES = ('DecisionTable<Order, money> fees = table "Fees" {\n'
+        '    hit = Hit.Collect\n'
+        '    when func(Order o) : o.weight > 10 give 50m\n'
+        '    when func(Order o) : o.country != "ZA" give 120m\n'
+        '    otherwise give 0m\n'
+        '}\n')
+
+
+def test_72_8g_a_collect_table_gives_every_match(tmp_path):
+    out = run(tmp_path, {'main.fusion': main(
+        FEES +
+        'List<money> both = fees.decideAll(Order(20, "UK"))\n'
+        'List<money> one = fees.decideAll(Order(20, "ZA"))\n'
+        'List<money> none = fees.decideAll(Order(1, "ZA"))\n'
+        'int nb = both.length()\n'
+        'int no = one.length()\n'
+        'int nn = none.length()\n'
+        'print("{nb} {no} {nn}")\n'
+        'for m in both\n'
+        '    print("{m}")\n'
+        'try\n'
+        '    money x = fees.decide(Order(20, "UK"))\n'
+        'catch Error e\n'
+        '    print("{e}")', TABLE)})
+    assert out == ['2 1 1', '50', '120', 'Fees: a collect table gives every match - read it with decideAll']
+
+
+def test_72_8g_a_unique_table(tmp_path):
+    out = run(tmp_path, {'main.fusion': main(
+        SHIPPING.replace('table "Shipping" {\n', 'table "Shipping" {\n    hit = Hit.Unique\n') +
+        'money b = shipping.decide(Order(0, "UK"))\n'       # one row true - its value
+        'money c = shipping.decide(Order(5, "ZA"))\n'       # none - otherwise
+        'print("{b} {c}")\n'
+        'try\n'
+        '    money a = shipping.decide(Order(0, "ZA"))\n'   # rows 1 and 2 both true
+        'catch Error e\n'
+        '    print("{e}")', TABLE)})
+    assert out == ['120 300', 'Shipping: rows 1 and 2 are both true - a unique table allows one']
+
+
+def test_72_8g_decide_all_on_a_first_table_and_the_default(tmp_path):
+    out = run(tmp_path, {'main.fusion': main(
+        SHIPPING +
+        'List<money> all = shipping.decideAll(Order(0, "ZA"))\n'
+        'Hit h = shipping.hit\n'
+        'int n = all.length()\n'
+        'print("{n} {h}")', TABLE)})
+    assert out == ['2 First']
+
+
+def test_72_8g_null_both_ways(tmp_path):
+    """Rule 4b on a collect table: a test reading a null input - a NullError a catch handles; `?.` runs on."""
+    out = run(tmp_path, {'main.fusion': main(
+        'DecisionTable<Customer, string> tags = table "Tags" {\n'
+        '    hit = Hit.Collect\n'
+        '    when func(Customer c) : c.name == "Ann" give "friend"\n'
+        '    otherwise give "guest"\n'
+        '}\n'
+        'DecisionTable<Customer, string> safe = table "Safe" {\n'
+        '    hit = Hit.Collect\n'
+        '    when func(Customer c) : (c?.name ?? "") == "Ann" give "friend"\n'
+        '    otherwise give "guest"\n'
+        '}\n'
+        'Customer nobody = find("Bob")\n'
+        'try\n'
+        '    List<string> s = tags.decideAll(nobody)\n'
+        'catch NullError e\n'
+        '    print("caught")\n'
+        'List<string> t = safe.decideAll(nobody)\n'
+        'print(t[0])', TABLE)})
+    assert out == ['caught', 'guest']

@@ -238,10 +238,14 @@
       </details>
       <a href="dsls.html">Fusion DSLs</a>
       <a href="notation-variations.html">Fusion Notation Variations</a>
-      <a href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a>
+      <details>
+        <summary><a href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a></summary>
+        <a href="state-machines-and-decision-tables-a-table-s-hit-rule.html">A table&#x27;s hit rule</a>
+      </details>
       <details open>
         <summary><a href="units.html">Fusion Units</a></summary>
         <a class="active" href="units-units-in-one-file.html">Units in one file</a>
+        <a href="units-combined-units-and-temperatures.html">Combined units and temperatures</a>
       </details>
       <a href="versions.html">Fusion Versions</a>
       <div class="sidebar-group">Fusion Examples</div>
@@ -282,7 +286,9 @@
         <a href="examples/basics/syntax_number_notations.html">Writing numbers: exponents, suffixes, hex past 32 bits</a>
         <a href="examples/basics/syntax_overflow.html">Whole numbers: overflow and wrapping</a>
         <a href="examples/basics/syntax_ranges.html">Ranges: 1...10 in a loop and in a match</a>
+        <a href="examples/basics/syntax_rules_hit.html">A table&#x27;s hit rule: hit = Hit.Unique, decideAll</a>
         <a href="examples/basics/syntax_units.html">Units of measure: double&lt;Units.Distance&gt;, 12.5&lt;m&gt;</a>
+        <a href="examples/basics/syntax_units_combined.html">Combined units and temperatures: 90.0&lt;km/h&gt;, d / t, 20.0&lt;degC&gt;</a>
         <a href="examples/basics/syntax_variables_and_control_flow.html">Variables, constants, control flow</a>
         <a href="examples/basics/syntax_wide_numbers.html">Wide whole numbers: int128 and int256</a>
       </details>
@@ -455,8 +461,8 @@
 
     <main class="content">
       <h1>Units in one file</h1>
-      <div class="pager"><a class="button" href="units.html">&#8249; Fusion Units</a><a class="button next" href="versions.html">Fusion Versions &#8250;</a></div>
-      <p class="lead">Units of measure: <code>double&lt;Units.Distance&gt;</code>, <code>12.5&lt;m&gt;</code></p><p>Units are the scaffolding for science and engineering libraries, shown with a toy kind, <code>Units.Distance</code> (um, mm, cm, m, km - D.346: the real catalogue comes after 1.0, with experts). <code>double&lt;Units.Distance&gt;</code> holds any Distance unit and keeps the one written (D.350); <code>double&lt;Units.Distance&lt;m&gt;&gt;</code> has its unit in its type (D.355). A value is written <code>12.5&lt;m&gt;</code> - no space before <code>&lt;</code> (D.349). <code>+</code> <code>-</code> and comparisons work within a kind, the right converted to the left&#x27;s unit; <code>* number</code>, <code>/ number</code>; <code>.value</code>, <code>.unit</code>, <code>.to(km)</code>; printed <code>13.3 km</code>. Another unit into a fixed one is a compile error - <code>.to(m)</code> converts by hand - unless settings.toml has <code>[units] convert = &quot;auto&quot;</code>; another kind (<code>5&lt;s&gt;</code> into a Distance) is always an error. <code>enum Imperial extends Units.Distance</code> adds units; <code>enum Mass extends Units</code> a new kind; a name in two kinds (<code>g</code> - gram, g-force) is decided by where it goes, else written <code>&lt;Mass.g&gt;</code> (D.353). An int never loses a part - <code>int&lt;Units.Distance&lt;m&gt;&gt; x = 50&lt;cm&gt;</code> is an error. Units multiplied by units (<code>m / s</code>) come later. Why: <code>files/Research/Units/Why_explicit_units.md</code>; a project: <code>examples/13_projects/units/</code>.</p>
+      <div class="pager"><a class="button" href="units.html">&#8249; Fusion Units</a><a class="button next" href="units-combined-units-and-temperatures.html">Combined units and temperatures &#8250;</a></div>
+      <p class="lead">Units of measure: <code>double&lt;Units.Distance&gt;</code>, <code>12.5&lt;m&gt;</code></p><p>Units are the scaffolding for science and engineering libraries, shown with a toy kind, <code>Units.Distance</code> (um, mm, cm, m, km - D.346: the real catalogue comes after 1.0, with experts). <code>double&lt;Units.Distance&gt;</code> holds any Distance unit and keeps the one written (D.350); <code>double&lt;Units.Distance&lt;m&gt;&gt;</code> has its unit in its type (D.355). A value is written <code>12.5&lt;m&gt;</code> - no space before <code>&lt;</code> (D.349). <code>+</code> <code>-</code> and comparisons work within a kind, the right converted to the left&#x27;s unit; <code>* number</code>, <code>/ number</code>; <code>.value</code>, <code>.unit</code>, <code>.to(km)</code>; printed <code>13.3 km</code>. Another unit into a fixed one is a compile error - <code>.to(m)</code> converts by hand - unless settings.toml has <code>[units] convert = &quot;auto&quot;</code>; another kind (<code>5&lt;s&gt;</code> into a Distance) is always an error. <code>enum Imperial extends Units.Distance</code> adds units; <code>enum Mass extends Units</code> a new kind; a name in two kinds (<code>g</code> - gram, g-force) is decided by where it goes, else written <code>&lt;Mass.g&gt;</code> (D.353). An int never loses a part - <code>int&lt;Units.Distance&lt;m&gt;&gt; x = 50&lt;cm&gt;</code> is an error. Units multiplied by units: below. Why: <code>files/Research/Units/Why_explicit_units.md</code>; a project: <code>examples/13_projects/units/</code>.</p>
       <div class="example">
         <div class="example-title">Example</div>
 <pre class="fusion"><code><span class="com">// The unit is explicit, so nobody guesses: the Mars Climate Orbiter was lost to pound-force seconds read as</span>
@@ -485,7 +491,7 @@ the road is shorter
 40 mm</div>
             </div>
       <p class="source">The program <code>examples/01_basics/syntax_units.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="units.html">&#8249; Fusion Units</a><a class="button next" href="versions.html">Fusion Versions &#8250;</a></div>
+      <div class="pager"><a class="button" href="units.html">&#8249; Fusion Units</a><a class="button next" href="units-combined-units-and-temperatures.html">Combined units and temperatures &#8250;</a></div>
     </main>
 
   </div>

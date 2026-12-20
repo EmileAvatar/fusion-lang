@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-18
+Updated: 2026-12-20
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -141,7 +141,7 @@ Classes
    - Builders that check        class X implements Built - validate() run as each builder block ends, a failure thrown (72.10)
    - Values in a DSL          the type checked by the compiler, the value by the developer's own setters; exact long id
                               takes only its own type (72.12)
-   - Units of measure         double<Units.Distance<m>> b = 12.5<m> - the unit explicit, another kind an error; a toy Distance (72.11)
+   - Units of measure         double<Units.Distance<m>> b = 12.5<m> - the unit explicit, another kind an error; toy kinds; d / t a Speed (km/h), an Area (m2); temperatures a point and its change (72.11)
 
 Modules
    - import                   a folder = a module; module variables and constants
@@ -153,7 +153,7 @@ Modules
    - Fusion's own             the namespace Fusion reserved; Fusion.Core always there, Fusion.Currency
    - Notations, import dsl    notation (or sugar) {percent}% over {over} : Discount(...); import dsl com.org.Name (72.3)
    - Notation variations      in Journal / in arguments; {amount: money}, [memo {n}], (then {s})..., {block}, {x...}, '::' (72.15)
-   - State machines, tables   import dsl Fusion.StateMachine / Fusion.Rules: machine ... { state ... { on "x" go "Y" } }, table ... { when ... give ... } (72.8)
+   - State machines, tables   import dsl Fusion.StateMachine / Fusion.Rules: machine ... { state ... { on "x" go "Y" } }, table ... { when ... give ... }; hit = Hit.Unique / Collect, decideAll (72.8)
    - Versions                 package.toml or module Tax version "1.4.2"; Tax.Version.getVersion(); [libraries] Tax = { folder, version } (72.13)
 
 Memory

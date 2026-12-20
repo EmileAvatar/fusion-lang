@@ -109,8 +109,8 @@ def test_row_6_another_kind_is_always_an_error(tmp_path):
 
 def test_row_7_an_unknown_unit_and_a_kind_that_does_not_exist(tmp_path):
     text = errors_of(tmp_path, source('double<Units.Distance> d = 5.0<parsec>\n'
-                                      'double<Units.Speed> s = 1.0<m>'))
-    assert "'parsec' is not a unit of any kind" in text and 'Units.Speed is not a kind' in text, text
+                                      'double<Units.Volume> s = 1.0<m>'))
+    assert "'parsec' is not a unit of any kind" in text and 'Units.Volume is not a kind' in text, text
 
 
 def test_row_8_a_name_in_two_kinds(tmp_path):
@@ -156,10 +156,10 @@ def test_row_11_a_number_without_its_unit_and_a_unit_into_a_plain_number(tmp_pat
     assert 'without its unit' in text and 'with none' in text and 'give the number its unit' in text, text
 
 
-def test_row_12_units_times_units_come_later(tmp_path):
-    text = errors_of(tmp_path, source('double<Units.Distance> d = 5.0<m>\n'
-                                      'print(d * d)'))
-    assert 'combined units come later' in text, text
+def test_row_12_units_times_units_no_kind_names_is_an_error(tmp_path):
+    text = errors_of(tmp_path, source('double<Units.Time> t = 5.0<s>\n'          # Time * Time - no kind (D.369)
+                                      'print(t * t)'))
+    assert 'no kind of unit is made of them' in text and 'Units.Speed = Distance / Time' in text, text
 
 
 def test_row_13_fields_parameters_and_results(tmp_path):

@@ -1,0 +1,17 @@
+void function main()
+    double<Units.Distance<km>> d = 150.0<km>
+    double<Units.Time<h>> t = 2.0<h>
+    double<Units.Speed<km/h>> v = d / t                   // Distance / Time is a Speed: 75 km/h
+    print(v)
+    double<Units.Speed> any = v
+    print(any.to(m/s))                                    // 20.8333 m/s
+    double<Units.Distance> half = v * 30.0<min>           // Speed * Time is a Distance: 37.5 km
+    print(half.to(km))
+    double<Units.Area<m2>> room = 4.0<m> * 5.0<m>         // Distance * Distance is an Area: 20 m2
+    print(room)
+    double<Units.Temperature> boil = 100.0<degC>          // a temperature is a point - with an offset
+    print(boil.to(degF))                                  // 212 degF
+    double<Units.Temperature<degC>> today = 20.0<degC>
+    double<Units.Temperature<degC>> later = today + 5.0<degC>   // a point plus a change: 25 degC
+    double<Units.TemperatureChange<degC>> rise = later - today  // two points make a change: 5 degC
+    print(rise.to(degF))                                  // 9 degF - a change has no offset

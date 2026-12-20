@@ -1080,7 +1080,9 @@ then each point is decided and solved completely. One line per section and per l
 		72.8a `import dsl Fusion.X`, 72.8b Fusion.StateMachine, 72.8c Fusion.Rules, 72.8d tests/test_rules_dsl.py,
 		72.8e examples/13_projects/rules/, lesson Fusion State Machines and Decision Tables
 	[ ] 72.8f States and events as enums - `StateMachine<DoorState, DoorEvent>`, a typo a compile error (D.338)
-	[ ] 72.8g Decision tables "unique" and "collect" - a setting on the table, `{ hit = Hit.Unique }` (D.340)
+	[DONE] 72.8g Decision tables' hit rule (D.367): `hit = Hit.First` (default) / `Hit.Unique` (two true rows an Error
+		naming both) / `Hit.Collect` (`decideAll` - every match, the otherwise when none; `decide` an Error) -
+		Rules.fusion, tests/test_rules_dsl.py, syntax_rules_hit
 	[DONE] 72.8h A machine or table checked when its block ends, not at its first use - built with 72.10
 	[ ] 72.8i Methods of a class returning `T, Error` (today only functions) - `decide` could return its Error then
 	[POSTPONED to after 1.0] 72.9 Domain DSL packages (accounting, physics, genetics, engineering ...) - written by
@@ -1098,14 +1100,17 @@ then each point is decided and solved completely. One line per section and per l
 		error; `[units] convert` "error" / "auto"; `enum X extends Units.Distance` / `extends Units`; an int never cut -
 		src/semantic/units.py, tests/test_units.py, examples/13_projects/units/, lesson Fusion Units. Why: the Mars
 		Climate Orbiter and the Gimli Glider (files/Research/Units/Why_explicit_units.md)
-	[ ] 72.11g Combined units - `d / t` a speed, `m * m` an area: dimensions worked out while compiling (D.347; the
-		brief, files/Research/Units/ section 8)
-	[ ] 72.11h Units that are not a plain factor - temperatures (an offset; absolute against difference), months and
-		years (no fixed length), logarithmic units (dB, Np, pH) - the brief section 7
-	[ ] 72.11i One dimension with different meanings kept apart (metres of cable, metres of height), a measured
-		value's uncertainty (R17.6)
-	[ ] 72.11j The bare suffix `2min` read by the variable's kind (D.349 - with the IDE); the IDE showing a unit's
-		symbol over its ASCII name (`um` as the micro sign - D.352); `{d:km}` in interpolation
+	[DONE] 72.11g Combined units (D.369): named kinds `enum Speed per(Distance, Time)`, `enum Area times(Distance,
+		Distance)` - units from the parts (`km/h`, `m2`, a library's `mi/h`); `d / t`, `v * t`, `d / v`, `w * l`, `a / w`;
+		a result no kind names an error; `.to(km/h)` - units.py, tests/test_units_combined.py, syntax_units_combined
+	[DONE] 72.11h Temperatures (D.370): `Units.Temperature` a point with an offset (K, degC, degF), `TemperatureChange`
+		its difference - point + change, point - point, point + point an error; toy conversions (a tested library
+		later). Months and years belong to dates (Task 43); logarithmic units (dB, pH) after 1.0 - with 72.11k
+	[POSTPONED to after 1.0] 72.11i One dimension with different meanings kept apart (metres of cable, metres of
+		height), a measured value's uncertainty (R17.6) - with the catalogue (D.371)
+	[POSTPONED to 36] 72.11j The bare suffix `2min` read by the variable's kind (D.349 - with the IDE); the IDE showing
+		a unit's symbol over its ASCII name (`um` as the micro sign - D.352); a unit in printed text waits for method
+		calls in interpolation, `{d.to(km)}` - no `{d:km}` (D.371)
 	[POSTPONED to after 1.0] 72.11k The real catalogue of kinds and units - written with subject-matter experts
 		(D.346; ChatGPT's list and brief in files/Research/Units/)
 	[DONE] 72.12 Values in a DSL (the user, 2026-12-17 - Q.209-Q.212, D.357-D.360): the compiler checks the type (a wrong

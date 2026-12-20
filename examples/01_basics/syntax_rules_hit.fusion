@@ -1,0 +1,20 @@
+import dsl Fusion.Rules
+
+void function main()
+    DecisionTable<int, string> fees = table "Fees" {     // the default: Hit.First - the first true row wins
+        hit = Hit.Collect                                 // every true row, in order
+        when func(int kg) : kg > 10 give "heavy"
+        when func(int kg) : kg > 20 give "oversize"
+        otherwise give "standard"
+    }
+    for fee in fees.decideAll(25)                         // heavy, oversize
+        print(fee)
+    for fee in fees.decideAll(2)                          // standard - none true: the otherwise
+        print(fee)
+    DecisionTable<int, string> band = table "Band" {
+        hit = Hit.Unique                                  // at most one row may be true
+        when func(int age) : age < 18 give "child"
+        when func(int age) : age >= 18 give "adult"
+        otherwise give "?"
+    }
+    print(band.decide(30))                                // adult

@@ -238,10 +238,14 @@
       </details>
       <a href="dsls.html">Fusion DSLs</a>
       <a href="notation-variations.html">Fusion Notation Variations</a>
-      <a href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a>
+      <details>
+        <summary><a href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a></summary>
+        <a href="state-machines-and-decision-tables-a-table-s-hit-rule.html">A table&#x27;s hit rule</a>
+      </details>
       <details>
         <summary><a href="units.html">Fusion Units</a></summary>
         <a href="units-units-in-one-file.html">Units in one file</a>
+        <a href="units-combined-units-and-temperatures.html">Combined units and temperatures</a>
       </details>
       <a class="active" href="versions.html">Fusion Versions</a>
       <div class="sidebar-group">Fusion Examples</div>
@@ -282,7 +286,9 @@
         <a href="examples/basics/syntax_number_notations.html">Writing numbers: exponents, suffixes, hex past 32 bits</a>
         <a href="examples/basics/syntax_overflow.html">Whole numbers: overflow and wrapping</a>
         <a href="examples/basics/syntax_ranges.html">Ranges: 1...10 in a loop and in a match</a>
+        <a href="examples/basics/syntax_rules_hit.html">A table&#x27;s hit rule: hit = Hit.Unique, decideAll</a>
         <a href="examples/basics/syntax_units.html">Units of measure: double&lt;Units.Distance&gt;, 12.5&lt;m&gt;</a>
+        <a href="examples/basics/syntax_units_combined.html">Combined units and temperatures: 90.0&lt;km/h&gt;, d / t, 20.0&lt;degC&gt;</a>
         <a href="examples/basics/syntax_variables_and_control_flow.html">Variables, constants, control flow</a>
         <a href="examples/basics/syntax_wide_numbers.html">Wide whole numbers: int128 and int256</a>
       </details>
@@ -455,7 +461,7 @@
 
     <main class="content">
       <h1>Fusion Versions</h1>
-      <div class="pager"><a class="button" href="units-units-in-one-file.html">&#8249; Units in one file</a><span></span></div>
+      <div class="pager"><a class="button" href="units-combined-units-and-temperatures.html">&#8249; Combined units and temperatures</a><span></span></div>
       <p>A version tells you which one you are working with - the program&#x27;s own, and each library&#x27;s. A library states it in a package.toml beside its code ([package] version = &quot;1.4.2&quot;) or on its module line (module Ledger version &quot;0.3.0-beta&quot;); both written must agree. A version is at least three numbers - major.minor.patch, as semantic versioning - then anything after: 1.4.2.0, 1.4.2-beta, 1.4.2+145. The program&#x27;s own is [project] version in settings.toml. In the code, Tax.Version.getVersion() gives a library&#x27;s version as text, and Version.getVersion() alone the program&#x27;s - for a Help -&gt; About box; &quot;&quot; when none is stated, never null. Fusion adds no rules about versions: your own code checks what it needs. The build can name the version it uses - [libraries] Acme = { folder = &quot;vendor/Acme&quot;, version = &quot;1.4.2&quot; } - and another version of the library is a compile error. The built program answers --version with its own version, and with [project] versionLibraries = true each library&#x27;s too.</p>
       <div class="example">
         <div class="example-title">Example</div>
@@ -487,7 +493,7 @@ income 2500, tax 375
 held: 1.4.2</div>
             </div>
       <p class="source">The program <code>examples/13_projects/versions/main.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="units-units-in-one-file.html">&#8249; Units in one file</a><span></span></div>
+      <div class="pager"><a class="button" href="units-combined-units-and-temperatures.html">&#8249; Combined units and temperatures</a><span></span></div>
     </main>
 
   </div>

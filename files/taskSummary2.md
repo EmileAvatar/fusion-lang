@@ -8,7 +8,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 
 ---
 
-## Task 72's smaller items - 72.15g, 72.8g, 72.8f, 72.11g-j (plan - 2026-12-20, waiting for Q.224-Q.228)
+## Task 72's smaller items - 72.15g, 72.8g, 72.8f, 72.11g-j (plan - 2026-12-20; Q.224-Q.228 -> D.367-D.371)
 
 **Settings:** none (a table's hit rule is a property on the table, not a project setting).
 
@@ -23,10 +23,9 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
   compiling; another kind still an error
 - **72.11h** Temperatures (Q.227): a temperature (a point) and a temperature change (a difference) as two kinds;
   months / years left to dates (43.1); logarithmic units after 1.0
-- **72.11i** One dimension, different meanings (Q.228)
-- **72.11j** `{d:km}` in interpolation (Q.228); the bare suffix `2min` stays with the IDE (D.349 - Task 36)
+- **72.11i / 72.11j** postponed (D.371): after 1.0, and with the IDE / method calls in interpolation
 - **72.T** Lessons: Notation Variations, Rules, Units updated; SYNTAX_REFERENCE, spec 150 / 030 truth tables,
   Decisions, FeatureTree, showcase
 
 ## Next
-- **Next Action:** the user answers Q.224-Q.228; then 72.8g, 72.8f, 72.11g-j in that order (72.15g built)
+- **Next Action:** 72.8f (D.368) - waits for Q.229 (one name for the enum machine and the string one); 72.8g, 72.11g, 72.11h shipped

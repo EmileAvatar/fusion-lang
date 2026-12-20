@@ -42,12 +42,31 @@ class Kind:
         self.name = name
         self.units: Dict[str, float] = {}
         self.origin: Dict[str, str] = {}
+        self.offsets: Dict[str, float] = {}           # a point's offset to the base (degC 273.15 - 72.11h, D.370)
+        self.formula = None                          # ('/', 'Distance', 'Time') - a combined kind (72.11g, D.369)
+        self.change_of: Optional[str] = None         # TemperatureChange: the point kind it is the change of
+        self.change: Optional[str] = None            # Temperature: its change kind
 
     def index(self, unit: str) -> int:
         return list(self.units).index(unit)
 
+    def offset(self, unit: str) -> float:
+        return self.offsets.get(unit, 0.0)
+
+    def affine(self) -> bool:
+        return any(self.offsets.values())
+
+    def base_unit(self) -> Optional[str]:
+        """The unit every other is converted through - factor 1, no offset (m, s, m/s, m2, K)."""
+        for unit, factor in self.units.items():
+            if abs(factor - 1.0) < 1e-12 and not self.offset(unit):
+                return unit
+        return None
+
     def scales(self) -> Optional[List[int]]:
         """Each unit as a whole number of the smallest - for int values; None when a ratio isn't whole."""
+        if self.affine() or self.formula or not self.units:      # combined kinds take double (D.369)
+            return None
         smallest = min(self.units.values())
         found = []
         for factor in self.units.values():
@@ -74,6 +93,16 @@ def _number(node) -> Optional[float]:
     if isinstance(node, UnaryExpr) and node.operator == '-':
         inner = _number(node.operand)
         return None if inner is None else -inner
+    return None
+
+
+def _unit_arg(node) -> Optional[str]:
+    """The unit named in .to(...): km, or km/h (72.11g)."""
+    if isinstance(node, IdentifierExpr):
+        return node.name
+    if isinstance(node, BinaryExpr) and node.operator == '/' and isinstance(node.left, IdentifierExpr) \
+            and isinstance(node.right, IdentifierExpr):
+        return f"{node.left.name}/{node.right.name}"
     return None
 
 
@@ -133,6 +162,73 @@ def _read_enum(decl, kind: Kind, errors, warnings, kinds: Dict[str, Kind]) -> No
                     variant.location))
         kind.units[variant.name] = factor
         kind.origin[variant.name] = decl.name
+        offset = _number(args[1]) if len(args) > 1 else None
+        if offset:
+            kind.offsets[variant.name] = offset
+
+
+MARKERS = {'per': 2, 'times': 2, 'changeOf': 1}
+
+
+def _marker(decl):
+    """`per(Distance, Time)`, `times(Distance, Distance)`, `changeOf(Temperature)` - a kind made of others."""
+    if len(decl.variants) != 1 or decl.variants[0].name not in MARKERS:
+        return None
+    args = decl.variants[0].arguments or []
+    if len(args) != MARKERS[decl.variants[0].name] or not all(isinstance(a, IdentifierExpr) for a in args):
+        return None
+    return decl.variants[0].name, [a.name for a in args]
+
+
+def _new_kind(decl, name: str, kinds: Dict[str, Kind], errors, warnings) -> None:
+    kind = kinds[name] = Kind(name)
+    marker = _marker(decl)
+    if marker is None:
+        _read_enum(decl, kind, errors, warnings, kinds)
+    elif marker[0] == 'changeOf':
+        kind.change_of = marker[1][0]
+    else:
+        kind.formula = ('/' if marker[0] == 'per' else '*', marker[1][0], marker[1][1])
+    kind.location = decl.location
+
+
+def _derive(kinds: Dict[str, Kind], errors) -> None:
+    """The units of the kinds made of others - after every unit is read, so a library's own count too."""
+    for kind in kinds.values():
+        if kind.change_of is not None:
+            point = kinds.get(kind.change_of)
+            if point is None or point.formula or point.change_of:
+                errors.append(SemanticError(f"Units.{kind.name} is changeOf({kind.change_of}) - no such kind of unit",
+                                            kind.location))
+                continue
+            kind.units = dict(point.units)                  # the same names and factors, no offset
+            kind.origin = {u: kind.name for u in kind.units}
+            point.change = kind.name
+    for kind in kinds.values():
+        if kind.formula is None:
+            continue
+        op, a, b = kind.formula
+        first, second = kinds.get(a), kinds.get(b)
+        if first is None or second is None or first.formula or second.formula:
+            errors.append(SemanticError(f"Units.{kind.name} is made of {a} and {b} - each must be a kind of its own "
+                                        f"units", kind.location))
+            continue
+        if first.affine() or second.affine():
+            errors.append(SemanticError(f"Units.{kind.name}: a kind with an offset ({a if first.affine() else b}) "
+                                        f"can't be combined", kind.location))
+            continue
+        if op == '/':
+            for ua, fa in first.units.items():
+                for ub, fb in second.units.items():
+                    kind.units[f"{ua}/{ub}"] = fa / fb
+        elif a == b:
+            for ua, fa in first.units.items():
+                kind.units[f"{ua}2"] = fa * fa
+        else:
+            errors.append(SemanticError(f"Units.{kind.name} = {a} * {b} - a kind times another isn't built yet; "
+                                        f"times(X, X) is", kind.location))
+            continue
+        kind.origin = {u: kind.name for u in kind.units}
 
 
 def load_kinds(program, errors, warnings) -> Dict[str, Kind]:
@@ -145,8 +241,7 @@ def load_kinds(program, errors, warnings) -> Dict[str, Kind]:
         builtin = Parser(Lexer(f.read(), 'Units.fusion').tokenize()).parse_program()
     for decl in builtin.declarations:
         if isinstance(decl, EnumDecl):
-            kinds[decl.name] = Kind(decl.name)
-            _read_enum(decl, kinds[decl.name], errors, warnings, kinds)
+            _new_kind(decl, decl.name, kinds, errors, warnings)
     own = [d for d in program.declarations if isinstance(d, EnumDecl) and _unit_parent(d)]
     for decl in own:                                         # new kinds first, so units may be added to them
         if decl.parent == 'Units':
@@ -155,8 +250,7 @@ def load_kinds(program, errors, warnings) -> Dict[str, Kind]:
                 errors.append(SemanticError(f"Units.{name} is already a kind - add units to it with "
                                             f"'enum {decl.name} extends Units.{name}' (D.356)", decl.location))
                 continue
-            kinds[name] = Kind(name)
-            _read_enum(decl, kinds[name], errors, warnings, kinds)
+            _new_kind(decl, name, kinds, errors, warnings)
     for decl in own:
         if decl.parent != 'Units':
             name = decl.parent[len('Units.'):]
@@ -164,7 +258,12 @@ def load_kinds(program, errors, warnings) -> Dict[str, Kind]:
                 errors.append(SemanticError(f"'{decl.name}' extends {decl.parent} - there is no such kind of unit; "
                                             f"the kinds: {', '.join('Units.' + k for k in kinds)}", decl.location))
                 continue
+            if kinds[name].formula or kinds[name].change_of:
+                errors.append(SemanticError(f"Units.{name}'s units are made from its parts - add a unit to them "
+                                            f"instead", decl.location))
+                continue
             _read_enum(decl, kinds[name], errors, warnings, kinds)
+    _derive(kinds, errors)
     program.declarations = [d for d in program.declarations if d not in own]
     return kinds
 
@@ -252,18 +351,162 @@ class Lowering:
             callee = node.callee
             if isinstance(callee, MemberExpr) and callee.member == 'to':
                 inner = self.desc(callee.object)
-                if inner is not None and len(node.arguments) == 1 and isinstance(node.arguments[0], IdentifierExpr):
-                    return Desc(inner.kind, node.arguments[0].name, inner.base)
+                if inner is not None and len(node.arguments) == 1 and _unit_arg(node.arguments[0]):
+                    return Desc(inner.kind, _unit_arg(node.arguments[0]), inner.base)
             function = self.function_of(callee)
             if function is not None:
                 return self.desc_of_type(function.return_type)
             return None
         if isinstance(node, BinaryExpr) and node.operator in ('+', '-', '*', '/'):
             left, right = self.desc(node.left), self.desc(node.right)
+            made = self.result_desc(node.operator, left, right)
+            if made is not None:
+                return made
             if node.operator in ('+', '-'):
                 return left
             return left or (right if node.operator == '*' else None)
         return None
+
+    # ---- combined kinds (72.11g, D.369) and points with their change (72.11h, D.370) ---------------------------
+
+    def combine(self, op: str, a: Optional[str], b: Optional[str]):
+        """(the result's kind, whether it is the kind's own formula) for `a op b` - None when no kind names it."""
+        for kind in self.kinds.values():
+            if kind.formula is None or a is None or b is None:
+                continue
+            f, x, y = kind.formula
+            if f == '/':
+                if op == '/' and a == x and b == y:
+                    return kind.name, True                           # Distance / Time - a Speed
+                if op == '*' and ((a == kind.name and b == y) or (a == y and b == kind.name)):
+                    return x, False                                  # Speed * Time - a Distance
+                if op == '/' and a == x and b == kind.name:
+                    return y, False                                  # Distance / Speed - a Time
+            else:
+                if op == '*' and ((a == x and b == y) or (a == y and b == x)):
+                    return kind.name, True                           # Distance * Distance - an Area
+                if op == '/' and a == kind.name and b in (x, y):
+                    return (y if b == x else x), False               # Area / Distance - a Distance
+        return None
+
+    def _pick(self, d: Optional[Desc], prefer: Optional[str]) -> Optional[Desc]:
+        if d is None or d.kind is not None:
+            return d
+        if prefer is not None and prefer in d.candidates:
+            return Desc(prefer, d.unit, d.base, literal=True)
+        return None
+
+    def result_desc(self, op: str, left: Optional[Desc], right: Optional[Desc]) -> Optional[Desc]:
+        """What `left op right` holds when it makes another kind - a combined one, or a point and its change."""
+        if left is None or right is None:
+            return None
+        if op in ('*', '/'):
+            made = self.combine(op, left.kind, right.kind)
+            if made is None:
+                return None
+            kind, direct = made
+            if left.unit is None or right.unit is None:
+                return Desc(kind, None, 'double')
+            if direct:
+                return Desc(kind, self._combined_unit(op, left, right), 'double')
+            return Desc(kind, self.kinds[kind].base_unit(), 'double')
+        point = self.kinds.get(left.kind) if left.kind else None
+        if point is not None and point.change is not None:
+            right = self._pick(right, point.change)
+            if right is not None and right.kind == point.change:
+                return Desc(point.name, left.unit, left.base)              # a point and a change - a point
+            if right is not None and right.kind == point.name and op == '-':
+                return Desc(point.change, left.unit, left.base)            # two points - their change
+        change = self.kinds.get(left.kind) if left.kind else None
+        if change is not None and change.change_of is not None and op == '+':
+            right = self._pick(right, change.change_of)
+            if right is not None and right.kind == change.change_of:
+                return Desc(right.kind, right.unit, right.base)            # a change and a point - a point
+        return None
+
+    def _combined_unit(self, op: str, left: Desc, right: Desc) -> str:
+        if op == '/':
+            return f"{left.unit}/{right.unit}"
+        return f"{left.unit}2"
+
+    def lower_combined(self, node, left: Desc, right: Desc):
+        """`d / t`, `w * l`, `today - yesterday`, `today + rise` - None when the operands make no other kind."""
+        op, where = node.operator, node.location
+        if op in ('*', '/'):
+            if left.kind is None or right.kind is None:
+                return None
+            made = self.combine(op, left.kind, right.kind)
+            if made is None:
+                return None
+            kind, direct = made
+            if left.base != 'double' or right.base != 'double':
+                self.errors.append(SemanticError(f"Units.{left.kind} {op} Units.{right.kind} - combined units take "
+                                                 f"double values (D.369)", where))
+                return node
+            if direct and left.unit is not None and right.unit is not None:
+                if op == '/':
+                    right_number = self.number(node.right, right)
+                else:
+                    right_number = self.as_fixed(node.right, right, left.unit, where)   # m * cm - in m first
+                return BinaryExpr(location=where, left=self.number(node.left, left), operator=op, right=right_number)
+            first, second = self.kinds[left.kind].base_unit(), self.kinds[right.kind].base_unit()
+            base = self.kinds[kind].base_unit()
+            if first is None or second is None or base is None:
+                self.errors.append(SemanticError(f"Units.{left.kind} {op} Units.{right.kind} - a kind without a unit "
+                                                 f"of factor 1 can't be combined", where))
+                return node
+            value = BinaryExpr(location=where, left=self.as_fixed(node.left, left, first, where), operator=op,
+                               right=self.as_fixed(node.right, right, second, where))
+            if left.unit is not None and right.unit is not None:
+                return value
+            self.needed.add((kind, 'double'))
+            return self.call(self.helper(kind, 'double', 'Of'), [value, self.unit_number(kind, base, where)], where)
+        # + and - : a point and its change (72.11h, D.370)
+        if left.kind is None and right.kind is not None:
+            other = self.kinds[right.kind]
+            left = self._pick(left, other.change or other.change_of) or self.settle(left, right.kind, where)
+            if left is None:
+                return node
+        point = self.kinds.get(left.kind) if left.kind else None
+        if point is None or (point.change is None and point.change_of is None):
+            return None
+        if point.change_of is not None:                       # a change first
+            right = self._pick(right, point.change_of) or right
+            if right.kind == point.change_of:
+                if op == '-':
+                    self.errors.append(SemanticError(
+                        f"A Units.{left.kind} minus a Units.{right.kind} - a change minus a point means nothing; write "
+                        f"the point first (D.370)", where))
+                    return node
+                swapped = BinaryExpr(location=where, left=node.right, operator='+', right=node.left)
+                return self.lower_combined(swapped, right, left)
+            return None
+        right = self._pick(right, point.change) or right
+        if right.kind is None:
+            right = self.settle(right, point.change, where)
+            if right is None:
+                return node
+        if right.kind == point.name and op == '+':
+            self.errors.append(SemanticError(
+                f"Two Units.{point.name} values added - a point plus a point means nothing (20 degC + 20 degC isn't "
+                f"40 degC); add a Units.{point.change} (D.370)", where))
+            return node
+        if right.kind not in (point.name, point.change):
+            return None
+        if left.base != 'double' or right.base != 'double':
+            self.errors.append(SemanticError(f"Units.{point.name} takes double values (an offset loses a part)", where))
+            return node
+        result = point.change if right.kind == point.name else point.name
+        if left.unit is not None:
+            return BinaryExpr(location=where, left=self.number(node.left, left), operator=op,
+                              right=self.as_fixed(node.right, right, left.unit, where))
+        self.needed.update({(point.name, 'double'), (right.kind, 'double'), (result, 'double')})
+        lowered = self.lower(node.left)
+        unit = MemberExpr(location=where, object=lowered, member='unit')
+        other = self.call(self.helper(right.kind, 'double', 'In'), [self.as_any(node.right, right, where), unit], where)
+        value = BinaryExpr(location=where, left=MemberExpr(location=where, object=lowered, member='value'),
+                           operator=op, right=other)
+        return self.call(self.helper(result, 'double', 'Of'), [value, unit], where)
 
     def class_of(self, node) -> Optional[str]:
         """The class or struct an expression is - a variable, parameter or `this` with its type written, or an
@@ -332,6 +575,17 @@ class Lowering:
         if d.unit == to_unit:
             return expr
         kind = self.kinds[d.kind]
+        if d.base == 'double' and (kind.offset(d.unit) or kind.offset(to_unit)):     # a point: degC -> degF
+            fa, fb = kind.units[d.unit], kind.units[to_unit]
+            shift = (kind.offset(d.unit) - kind.offset(to_unit)) / fb
+            value = _number(expr)
+            if value is not None:
+                folded = round(value * fa / fb + shift, 10) + 0.0     # 32 degF is 0 degC, not 7e-15
+                return LiteralExpr(location=where, value=folded, type_hint='double')
+            scaled = BinaryExpr(location=where, left=expr, operator='*',
+                                right=LiteralExpr(location=where, value=fa / fb, type_hint='double'))
+            return BinaryExpr(location=where, left=scaled, operator='+',
+                              right=LiteralExpr(location=where, value=shift, type_hint='double'))
         if d.base == 'double':
             ratio = kind.units[d.unit] / kind.units[to_unit]
             value = _number(expr)
@@ -493,13 +747,14 @@ class Lowering:
         if isinstance(callee, MemberExpr) and callee.member == 'to':
             d = self.desc(callee.object)
             if d is not None:
-                if len(node.arguments) != 1 or not isinstance(node.arguments[0], IdentifierExpr):
-                    self.errors.append(SemanticError("to(...) takes the unit - a.to(km) (D.355)", node.location))
+                if len(node.arguments) != 1 or not _unit_arg(node.arguments[0]):
+                    self.errors.append(SemanticError("to(...) takes the unit - a.to(km), v.to(km/h) (D.355)",
+                                                     node.location))
                     return node
                 d = self.settle(d, None, node.location)
                 if d is None:
                     return node
-                unit = node.arguments[0].name
+                unit = _unit_arg(node.arguments[0])
                 if unit not in self.kinds[d.kind].units:
                     self.errors.append(SemanticError(self._unknown(unit, d.kind), node.location))
                     return node
@@ -536,15 +791,19 @@ class Lowering:
             node.left, node.right = self.lower(node.left), self.lower(node.right)
             return node
         op, where = node.operator, node.location
+        if left is not None and right is not None:
+            made = self.lower_combined(node, left, right)
+            if made is not None:
+                return made
         if op in ('*', '/'):
             if left is not None and right is not None:
                 self.errors.append(SemanticError(
-                    f"Units multiplied or divided by units (Units.{left.kind or '?'} {op} Units.{right.kind or '?'}) "
-                    f"- combined units come later (D.347); use .value", where))
+                    f"Units.{left.kind or '?'} {op} Units.{right.kind or '?'} - no kind of unit is made of them; the "
+                    f"combined kinds: {self._combined_list()} (D.369)", where))
                 return node
             if left is None and op == '/':
-                self.errors.append(SemanticError("A number divided by a unit value - combined units come later "
-                                                 "(D.347)", where))
+                self.errors.append(SemanticError("A number divided by a unit value - no kind of unit is a number "
+                                                 "over one (D.369); use .value", where))
                 return node
             d, value, number = (left, node.left, node.right) if left is not None else (right, node.right, node.left)
             d = self.settle(d, None, where)
@@ -593,6 +852,11 @@ class Lowering:
                                MemberExpr(location=where, object=self.lower(node.left), member='unit')], where)
         return BinaryExpr(location=where, left=MemberExpr(location=where, object=lowered_left, member='value'),
                           operator=op, right=same_unit)
+
+    def _combined_list(self) -> str:
+        made = [f"Units.{k.name} = {k.formula[1]} {k.formula[0]} {k.formula[2]}" for k in self.kinds.values()
+                if k.formula]
+        return ', '.join(made) or 'none'
 
     def lower_statement(self, node):
         if isinstance(node, VarDeclStmt):
@@ -742,6 +1006,11 @@ class Lowering:
             lines += [f"    if u == {i}\n        return {repr(float(kind.units[n]))}" for i, n in enumerate(names)]
             lines.append("    return 1.0")
             parts.append('\n'.join(lines))
+            lines = [f"double function units{kind_name}Offset(int u)"]          # a point's offset (72.11h)
+            lines += [f"    if u == {i}\n        return {repr(float(kind.offset(n)))}" for i, n in enumerate(names)
+                      if kind.offset(n)]
+            lines.append("    return 0.0")
+            parts.append('\n'.join(lines))
             scales = kind.scales()
             if scales is not None:
                 lines = [f"int function units{kind_name}Scale(int u)"]
@@ -777,7 +1046,7 @@ STRUCT function PREOf(double v, int u)
 double function PREIn(STRUCT q, int u)
     if q.unit == u
         return q.value
-    return q.value * unitsKINDFactor(q.unit) / unitsKINDFactor(u)
+    return (q.value * unitsKINDFactor(q.unit) + unitsKINDOffset(q.unit) - unitsKINDOffset(u)) / unitsKINDFactor(u)
 
 STRUCT function PREAdd(STRUCT a, STRUCT b)
     return STRUCT(a.value + PREIn(b, a.unit), a.unit)

@@ -3634,10 +3634,40 @@ void function main()
   state has no move for it, or its guard is false - the state stays (D.339); `canFire`, `current`, `history`. A move
   to no state, a start naming none, a state named twice - an Error thrown as the machine's block ends (72.10)
 - A table: rows `when <test on the input> give <value>`, the first true one wins; `otherwise` required - without it
-  an Error thrown as its block ends (D.340, 72.10); `rowFor(input)` - which row, -1 for otherwise. "unique" and
-  "collect" later
+  an Error thrown as its block ends (D.340, 72.10); `rowFor(input)` - which row, -1 for otherwise. `hit` - how many
+  rows may be true (D.367, below)
 - A row's test is a lambda of the input - lambdas can't capture locals yet; a guard is a named function. A whole
   project to try: `examples/13_projects/rules/`
+
+#### A table's hit rule: `hit = Hit.Unique`, `decideAll`
+
+<!-- example: syntax_rules_hit | task: 72.8g | folder: 01_basics -->
+```fusion
+import dsl Fusion.Rules
+
+void function main()
+    DecisionTable<int, string> fees = table "Fees" {     // the default: Hit.First - the first true row wins
+        hit = Hit.Collect                                 // every true row, in order
+        when func(int kg) : kg > 10 give "heavy"
+        when func(int kg) : kg > 20 give "oversize"
+        otherwise give "standard"
+    }
+    for fee in fees.decideAll(25)                         // heavy, oversize
+        print(fee)
+    for fee in fees.decideAll(2)                          // standard - none true: the otherwise
+        print(fee)
+    DecisionTable<int, string> band = table "Band" {
+        hit = Hit.Unique                                  // at most one row may be true
+        when func(int age) : age < 18 give "child"
+        when func(int age) : age >= 18 give "adult"
+        otherwise give "?"
+    }
+    print(band.decide(30))                                // adult
+```
+- `hit` (D.367): `Hit.First` (the default) - the first true row wins; `Hit.Unique` - two true rows an Error thrown,
+  naming both ("rows 1 and 2 are both true"); `Hit.Collect` - `decideAll(input)` gives every match in order, the
+  otherwise when none; `decide` on a Collect table is an Error - it has many answers
+- `decideAll` works on any table - on a First or Unique table it lists the rows that are true
 
 #### Units of measure: `double<Units.Distance>`, `12.5<m>`
 
@@ -3671,8 +3701,42 @@ unit; `* number`, `/ number`; `.value`, `.unit`, `.to(km)`; printed `13.3 km`. A
 compile error - `.to(m)` converts by hand - unless settings.toml has `[units] convert = "auto"`; another kind
 (`5<s>` into a Distance) is always an error. `enum Imperial extends Units.Distance` adds units; `enum Mass extends
 Units` a new kind; a name in two kinds (`g` - gram, g-force) is decided by where it goes, else written `<Mass.g>`
-(D.353). An int never loses a part - `int<Units.Distance<m>> x = 50<cm>` is an error. Units multiplied by units
-(`m / s`) come later. Why: `files/Research/Units/Why_explicit_units.md`; a project: `examples/13_projects/units/`.
+(D.353). An int never loses a part - `int<Units.Distance<m>> x = 50<cm>` is an error. Units multiplied by units:
+below. Why: `files/Research/Units/Why_explicit_units.md`; a project: `examples/13_projects/units/`.
+
+#### Combined units and temperatures: `90.0<km/h>`, `d / t`, `20.0<degC>`
+
+<!-- example: syntax_units_combined | task: 72.11g | folder: 01_basics -->
+```fusion
+void function main()
+    double<Units.Distance<km>> d = 150.0<km>
+    double<Units.Time<h>> t = 2.0<h>
+    double<Units.Speed<km/h>> v = d / t                   // Distance / Time is a Speed: 75 km/h
+    print(v)
+    double<Units.Speed> any = v
+    print(any.to(m/s))                                    // 20.8333 m/s
+    double<Units.Distance> half = v * 30.0<min>           // Speed * Time is a Distance: 37.5 km
+    print(half.to(km))
+    double<Units.Area<m2>> room = 4.0<m> * 5.0<m>         // Distance * Distance is an Area: 20 m2
+    print(room)
+    double<Units.Temperature> boil = 100.0<degC>          // a temperature is a point - with an offset
+    print(boil.to(degF))                                  // 212 degF
+    double<Units.Temperature<degC>> today = 20.0<degC>
+    double<Units.Temperature<degC>> later = today + 5.0<degC>   // a point plus a change: 25 degC
+    double<Units.TemperatureChange<degC>> rise = later - today  // two points make a change: 5 degC
+    print(rise.to(degF))                                  // 9 degF - a change has no offset
+```
+- Combined kinds are named in Units.fusion (D.369): `enum Speed` `per(Distance, Time)`, `enum Area`
+  `times(Distance, Distance)` - their units made from the parts (`km/h`, `m/s`, `mi/h` once a library adds `mi`,
+  `m2`, `km2`), written in `<>` and in `.to(km/h)`
+- Distance / Time a Speed; Speed * Time, and Area / Distance, a Distance; Distance / Speed a Time; Distance *
+  Distance an Area - the units fixed in the type: `km / h` gives `km/h`; any unit: worked in the base units (m/s, m2)
+- A result no kind names (`t * t`, `v * v`) is a compile error listing the kinds; combined units take double
+- `Units.Temperature` (K, degC, degF) is a point with an offset (D.370), `Units.TemperatureChange` the difference: a
+  point + a change a point, a point - a point a change, a point + a point a compile error ("20 degC + 20 degC isn't
+  40 degC"); a written value added to a temperature is a change
+- Toy conversions: a scientifically tested Temperature library comes later; months and years belong to dates;
+  logarithmic units (dB, pH) after 1.0
 
 #### Versions: `Tax.Version.getVersion()`, `package.toml`, `[libraries]`
 

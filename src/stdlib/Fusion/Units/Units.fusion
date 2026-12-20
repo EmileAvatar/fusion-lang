@@ -1,4 +1,5 @@
-// Units (Task 72.11, D.347-D.356) - the scaffolding for units of measure, with one toy kind: Distance.
+// Units (Task 72.11, D.347-D.356, D.369, D.370) - the scaffolding for units of measure, with toy kinds: Distance,
+// Time, Speed and Area (made of them), Temperature and TemperatureChange.
 //
 // Why a value's unit is explicit: two systems that each "knew" their unit, and nobody checked the hand-off between
 // them - NASA's Mars Climate Orbiter (1999) was lost when one program gave impulse in pound-force seconds and the
@@ -16,6 +17,14 @@
 // kind with `enum Imperial extends Units.Distance` (D.356), or a new kind with `enum Pressure extends Units`.
 // A toy: the real catalogue (files/Research/Units/) comes after 1.0, with subject-matter experts (D.346).
 // Names are ASCII (D.352): um is the micrometre.
+//
+// A combined kind (72.11g, D.369) is made of two others - `per(Distance, Time)` (Speed: d / t), `times(Distance,
+// Distance)` (Area: w * l). Its units are made from theirs: km/h (1000 / 3600), m/s, m2 (1), km2 (1000000) - a unit a
+// library adds to Distance (mi) gives mi/h too. A result no kind names (d * t) is a compile error.
+// A temperature (72.11h, D.370) is a point - converted with a factor and an offset to kelvin: degC(1.0, 273.15).
+// Its change is a kind of its own, `changeOf(Temperature)` - the same unit names, no offset: a point minus a point is
+// a change, a point plus a change a point, two points added a compile error. These conversions are a toy - a future
+// temperature library gives scientifically tested ones (D.370).
 
 enum Distance
     um(0.000001)
@@ -25,3 +34,27 @@ enum Distance
     km(1000.0)
 
     public const double factor
+
+enum Time
+    s(1.0)
+    min(60.0)
+    h(3600.0)
+
+    public const double factor
+
+enum Speed
+    per(Distance, Time)
+
+enum Area
+    times(Distance, Distance)
+
+enum Temperature
+    K(1.0)
+    degC(1.0, 273.15)
+    degF(0.5555555555555556, 255.3722222222222)
+
+    public const double factor
+    public const double offset
+
+enum TemperatureChange
+    changeOf(Temperature)

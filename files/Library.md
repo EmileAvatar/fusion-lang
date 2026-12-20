@@ -140,7 +140,7 @@ Returns: string
 
 `src/stdlib/Fusion/Rules/Rules.fusion`
 
-Fusion.Rules (Task 72.8c, D.340, D.341) - a decision table as a DSL package: import dsl Fusion.Rules DecisionTable<Order, money> shipping = table "Shipping" { when func(Order o) : o.weight < 1 and o.country == "ZA" give 50m when func(Order o) : o.weight < 1 give 120m otherwise give 300m } money cost = shipping.decide(order)          // the first row whose test is true; none - otherwise's value A row's test is a function of the input. The first matching row wins (DMN "first"); "unique" and "collect" come later as a setting on the table (D.340). A table without `otherwise` is thrown as its block ends - DecisionTable implements Built (72.10, D.342); one made without a block throws at its first decide.
+Fusion.Rules (Task 72.8c, D.340, D.341) - a decision table as a DSL package: import dsl Fusion.Rules DecisionTable<Order, money> shipping = table "Shipping" { when func(Order o) : o.weight < 1 and o.country == "ZA" give 50m when func(Order o) : o.weight < 1 give 120m otherwise give 300m } money cost = shipping.decide(order)          // the first row whose test is true; none - otherwise's value A row's test is a function of the input. The first matching row wins (DMN "first") unless the table's block says otherwise (72.8g, D.367): `hit = Hit.Unique` - two rows true an Error; `hit = Hit.Collect` - every match, read with decideAll. A table without `otherwise` is thrown as its block ends - DecisionTable implements Built (72.10, D.342); one made without a block throws at its first decide.
 
 ### class DecisionTable
 
@@ -148,6 +148,7 @@ A decision table: rows of a test on the input and the value it gives, and the va
 
 Fields:
 - `string name`
+- `Hit hit`
 - `List<(I) : bool> tests`
 - `List<O> values`
 
@@ -189,12 +190,22 @@ Returns: int
 
 #### O function decide(I input)
 
-The value for the input - the first matching row's; none - otherwise's; a table without it throws an Error
+The value for the input - the first matching row's; none - otherwise's; a table without it throws an Error;
+a unique table throws when two rows are true, a collect table always (its answer is decideAll's)
 
 Parameters:
 - `input` (I)
 
 Returns: O
+
+#### List<O> function decideAll(I input)
+
+Every matching row's value, in order; none - otherwise's value alone (any table - D.367)
+
+Parameters:
+- `input` (I)
+
+Returns: List<O>
 
 #### constructor(string n)
 
@@ -317,4 +328,4 @@ Parameters:
 
 `src/stdlib/Fusion/Units/Units.fusion`
 
-Units (Task 72.11, D.347-D.356) - the scaffolding for units of measure, with one toy kind: Distance.  Why a value's unit is explicit: two systems that each "knew" their unit, and nobody checked the hand-off between them - NASA's Mars Climate Orbiter (1999) was lost when one program gave impulse in pound-force seconds and the other read newton-seconds; Air Canada 143, the Gimli Glider (1983), ran out of fuel in flight when litres, pounds and kilograms were mixed up. So the unit is written where the data is declared, and a value in another unit is never converted unless the code (.to(m)) or the project ([units] convert = "auto") says so. files/Research/Units/Why_explicit_units.md  double<Units.Distance> a = 12.5<m>          any Distance unit - the value keeps the unit written double<Units.Distance<m>> b = 12.5<m>       the unit part of the type b = a.to(m)                                 converted by hand  A kind is an enum in namespace Units, each unit with its factor to the kind's base unit (D.354). This file is read for its kinds and units only - the compiler (src/semantic/units.py) does the rest. A library adds units to a kind with `enum Imperial extends Units.Distance` (D.356), or a new kind with `enum Pressure extends Units`. A toy: the real catalogue (files/Research/Units/) comes after 1.0, with subject-matter experts (D.346). Names are ASCII (D.352): um is the micrometre.
+Units (Task 72.11, D.347-D.356, D.369, D.370) - the scaffolding for units of measure, with toy kinds: Distance, Time, Speed and Area (made of them), Temperature and TemperatureChange.  Why a value's unit is explicit: two systems that each "knew" their unit, and nobody checked the hand-off between them - NASA's Mars Climate Orbiter (1999) was lost when one program gave impulse in pound-force seconds and the other read newton-seconds; Air Canada 143, the Gimli Glider (1983), ran out of fuel in flight when litres, pounds and kilograms were mixed up. So the unit is written where the data is declared, and a value in another unit is never converted unless the code (.to(m)) or the project ([units] convert = "auto") says so. files/Research/Units/Why_explicit_units.md  double<Units.Distance> a = 12.5<m>          any Distance unit - the value keeps the unit written double<Units.Distance<m>> b = 12.5<m>       the unit part of the type b = a.to(m)                                 converted by hand  A kind is an enum in namespace Units, each unit with its factor to the kind's base unit (D.354). This file is read for its kinds and units only - the compiler (src/semantic/units.py) does the rest. A library adds units to a kind with `enum Imperial extends Units.Distance` (D.356), or a new kind with `enum Pressure extends Units`. A toy: the real catalogue (files/Research/Units/) comes after 1.0, with subject-matter experts (D.346). Names are ASCII (D.352): um is the micrometre.  A combined kind (72.11g, D.369) is made of two others - `per(Distance, Time)` (Speed: d / t), `times(Distance, Distance)` (Area: w * l). Its units are made from theirs: km/h (1000 / 3600), m/s, m2 (1), km2 (1000000) - a unit a library adds to Distance (mi) gives mi/h too. A result no kind names (d * t) is a compile error. A temperature (72.11h, D.370) is a point - converted with a factor and an offset to kelvin: degC(1.0, 273.15). Its change is a kind of its own, `changeOf(Temperature)` - the same unit names, no offset: a point minus a point is a change, a point plus a change a point, two points added a compile error. These conversions are a toy - a future temperature library gives scientifically tested ones (D.370).
