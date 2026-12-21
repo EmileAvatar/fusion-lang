@@ -278,6 +278,7 @@ Decided (in `Decisions.md`, a design document or `files/FEATURES.md`), not built
 | Setting | Values | Default | What it does | Decision / task |
 |---|---|---|---|---|
 | `nullChecks` | `strict` / ... | `strict` | Strict mode: null checks forced, `Weak<T>` an error, callbacks limited | files/fusion-strict.md |
+| `runsContinuously` | `true` / `false` | `false` | A program built to run without stopping (a server, a power station, a factory line): no pass limit on any loop - `maxIterations` and `loopLimit` not added; each loop still needs its way out (a stop signal) | D.380, files/Loops.md |
 
 #### [memory]
 | Setting | Values | Default | What it does | Decision / task |

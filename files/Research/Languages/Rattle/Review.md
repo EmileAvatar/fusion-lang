@@ -151,3 +151,55 @@ compression, kernels), Fusion for code that should be easy to write and read. It
 deadlock freedom by lock levels, contracts that let the compiler remove checks, and the confirmation that a
 language's variants are best a record of settings. Worth watching - and the x86 model is worth reading when HIDL
 reaches custom processors.
+
+#### 9. The video "Rattle vs Rust" - the user's two notes (2026-12-21)
+
+The video, its summary and transcript: [Rattle_vs_Rust.md](Rattle_vs_Rust.md). It adds nothing new about Rattle
+itself (sections 1-4 hold); two notes of the user's are answered here.
+
+**Note 1 - "the contract sounds interesting, but to me the function signature is the contract."**
+- Fusion already says so: D.016 - the called function's signature is the contract; a caller (and a library) counts
+  on the signature only, never the body
+- What a signature says today: each parameter's and the result's type, `readonly`, `exact` (D.360), null or not, a
+  unit (`double<Units.Distance<m>>`), `T, Error` for a failure
+- What it can't say yet: a relation between values - "index is smaller than items.length()". Rattle writes that as
+  `requires` above the function; Fusion has the same planned (D.320, L5.11, R21.1): proved while compiling where it
+  can be, else checked while running in a debug build, left out of a release
+- The two views meet if the condition is written in the signature itself - a parameter's type that carries its
+  range, so the signature stays the whole contract. A sketch only, for when L5.11 is built (D.161):
+```fusion
+T function at(List<T> items, int index requires index < items.length())   // the condition on the parameter
+int function percent(int value in 0...100)                                // a range in the signature
+```
+
+**Note 2 - "how does Fusion handle index loops? how is the size calculated when we do somearray.len() in a loop?"**
+Checked in the generated C (2026-12-21) for this program:
+```fusion
+List<int> scores = [7, 8, 9]
+for i in 0...scores.length() - 1        // an index loop
+    total = total + scores[i]
+for s in scores                         // a for-each loop
+    total = total + s
+```
+- **The size is never counted.** A List, an array and a string each keep their length in their own struct (`len`),
+  so `length()` / `len()` reads one number - no walk to a terminator, as in C (R9.8)
+- **The end is worked out once.** `0...scores.length() - 1` reads the length one time, before the loop starts
+  (`int fusion_end_1 = len - 1`), not on every turn - the same for `range(a, b)` and a step
+- **Every index is checked, every time.** `scores[i]` checks `0 <= i < len` on each access; outside, an IndexError
+  with the place: "index 3 is outside the array (length 3)" - a `catch IndexError` handles it. Bounds checks can't be
+  turned off, even in unsafe code (COL.001, COL.010)
+- **A for-each loop needs no index check** - it reads the elements directly; instead it checks the List wasn't
+  changed while the loop went over it (a ModifiedWhileLoopingError)
+- **The off-by-one in the video happens in Fusion too** - `...` includes its end, so `for i in 0...scores.length()`
+  (without `- 1`) reads one past the end; Fusion stops it while running, as Rust does - a test of that input finds
+  it, a user may meet it first
+- So today Fusion is where Rust is: safe, but the bug is found while running. Rattle's step is to find it while
+  compiling and then drop the check. Two things Fusion could do without proofs written by hand:
+  - **A loop whose end is the length, `...`, and an index of the same List** (`for i in 0...xs.length()` reading
+    `xs[i]`) - always one past the end: a compile error naming the fix (`- 1`, `..<`, or `for x in xs`)
+  - **An index the compiler knows is in range** - `i` from `0...xs.length() - 1`, the List not changed in the loop -
+    needs no check: the check left out, faster, the same safety (the step towards contracts, R21.1)
+
+The rest of the video: the zlib speed (1.9x zlib-rs) is Anthropic's own preliminary benchmark, not checked by anyone
+else; compile time and memory have no numbers; the proofs cost 2.5 to 9 lines per line of code - why Fusion keeps
+proof optional and the checks automatic (section 7).

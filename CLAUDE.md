@@ -356,3 +356,6 @@ When a language feature or spec changes, update every affected file without aski
   our own hardware with instructions other than a PC's - HIDL describes it, Fusion produces its code (R20.6, 41.13);
   Rattle, Anthropic's verified systems language (github.com/anthropics/rattle) - reviewed, R21
   (`files/Research/Languages/Rattle/Review.md`)
+- **Notes of 2026-12-21 (user)**: Rattle vs Rust (a video) - reviewed in R21 (`files/Research/Languages/Rattle/Rattle_vs_Rust.md`,
+  Review.md section 9): the signature is the contract (D.016) - a value's condition could sit in the signature
+  (L5.11); index loops - the length is stored and read once, every index checked

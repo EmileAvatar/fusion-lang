@@ -220,6 +220,9 @@ maxIterations = 0
 # [built] The passes a `loop` without a sure end may make (only break / return, or checks that may never be
 #         true) - past it a LoopLimitError; 0 = no limit; the smaller of it and maxIterations (Task 61.2, D.230)
 loopLimit = 1000000
+# [designed] A program built to run without stopping - a server, a power station, a factory line: no pass limit
+#         on any loop (maxIterations, loopLimit not added); each loop keeps its way out - a stop signal (D.380)
+runsContinuously = false
 
 [memory]
 # [designed] ownership (one owner, moves, borrows - the default) | gc | manual (Task 38, 48).
