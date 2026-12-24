@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-20
+Updated: 2026-12-24
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -154,6 +154,7 @@ Modules
    - Fusion's own             the namespace Fusion reserved; Fusion.Core always there, Fusion.Currency
    - Notations, import dsl    notation (or sugar) {percent}% over {over} : Discount(...); import dsl com.org.Name (72.3)
    - Notation variations      in Journal / in arguments; {amount: money}, [memo {n}], (then {s})..., {block}, {x...}, '::' (72.15)
+   - Notation errors          a wrong type in a hole named by the notation and hole, "it became: ..." (72.16a)
    - State machines, tables   import dsl Fusion.StateMachine / Fusion.Rules: machine ... { state ... { on "x" go "Y" } }, table ... { when ... give ... }; hit = Hit.Unique / Collect, decideAll; StateMachine<DoorState, DoorEvent> - short names in the block (72.8)
    - Versions                 package.toml or module Tax version "1.4.2"; Tax.Version.getVersion(); [libraries] Tax = { folder, version } (72.13)
 

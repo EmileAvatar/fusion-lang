@@ -3621,6 +3621,13 @@ void function main()
 - `'::'` - a quoted symbol is a pattern symbol, `:` too; the first `:` not quoted ends the pattern
 - Fusion's own `'é':'e'` pairs (71.2d) are a notation of its own (`src/stdlib/Fusion/notations.fusion`) -
   `ok ? 'x' : 'y'` stays the conditional
+- A wrong type in a hole is said in the notation's words (72.16a, D.385) - the notation, its package and the hole, at
+  the value; the Fusion it became on a second line:
+```text
+Discount d = "ten"% over 100m
+main.fusion:4:18: the sugar '{percent} % over {over}' (com.myshop.Pricing): {percent} takes an int - got string
+    it became: Discount("ten", 100m)
+```
 
 #### State machines and decision tables: `Fusion.StateMachine`, `Fusion.Rules`
 

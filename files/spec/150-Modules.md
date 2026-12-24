@@ -271,6 +271,25 @@ void function main()
 | 15 | `charge price * qty + delivery to "sales"` | `charge("sales", price * qty + delivery)` |
 | 16 | a pattern: `[` not closed, `{block}` not last, `{x...}` last, an optional hole inside an expression | an error in the package |
 
+#### A notation's errors - in the words the user wrote (72.16a, D.385)
+
+A type error in a hole's value names the notation, its package and the hole, at the value's own place; a second line
+shows the Fusion it became. Any other error (a name not found, an error in the notation's own code) is said as usual.
+```text
+Discount d = "ten"% over 100m
+main.fusion:4:18: the sugar '{percent} % over {over}' (com.myshop.Pricing): {percent} takes an int - got string
+    it became: Discount("ten", 100m)
+```
+
+| # | Written | Error |
+|---|---|---|
+| 1 | a hole given a value of the wrong type (an argument, a named argument, a List element) | the notation and its hole, at the value; `it became: ...` |
+| 2 | a repeated hole - one value wrong (`route "a" then 6`) | at that value only |
+| 3 | a whole-expression hole (`charge a + "y" to "sales"`) | the hole; the expression as written in `it became` |
+| 4 | a name not found in a hole | as usual - the name |
+| 5 | a typed hole the type checker refuses (`{amount: money}` given a call giving int) | as before - "takes {amount: money} - here it is int" |
+| 6 | a hole given an object that is null - no check / `?? Box()` | a NullError a catch handles / runs on (Rule 4b) |
+
 #### Fusion's own DSL packages - `Fusion.StateMachine`, `Fusion.Rules` (72.8, D.338-D.341)
 
 - `import dsl Fusion.X` (or `import Fusion.X`) loads a folder of `src/stdlib/Fusion/` as a module - its names full

@@ -977,6 +977,20 @@ class ProgramNode(ASTNode):
     module: Optional[str] = None      # `module Database` (Task 57.1) - checked against the folder (D.204)
     module_version: Optional[str] = None   # `module Tax version "1.4.2"` (72.13, D.361)
     script: bool = False             # statements at the top - a script's own main made of them (Task 58.1, D.222)
+    notation_uses: List['NotationUse'] = field(default_factory=list)   # 72.16 (D.385, D.386)
+
+
+@dataclass
+class NotationUse:
+    """One notation used in the source (72.16, D.385, D.386) - plain text, never compiled: `named` - the notation
+    as messages name it, `package` - where it was declared, `written` - the source matched, `became` - the Fusion it
+    became, `holes` - each hole value's location (as text) and the hole's name."""
+    named: str
+    package: str
+    location: object
+    written: str
+    became: str
+    holes: dict
 
 
 @dataclass

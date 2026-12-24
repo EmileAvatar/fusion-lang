@@ -149,6 +149,9 @@ class ModuleLoader:
                 declarations.extend(program.declarations)
         declarations.extend(main_program.declarations)
         merged = ProgramNode(location=main_program.location, declarations=declarations)
+        for module in list(self.modules.values()) + [main]:       # each notation used (72.16)
+            for _, program in module.files:
+                merged.notation_uses.extend(getattr(program, 'notation_uses', ()))
         # 72.13 (D.361-D.365): each library's stated version, and which Version objects the code uses
         merged.module_versions = {m: v for m, v in self.module_versions.items() if not m.startswith('Fusion.')}
         merged.version_uses = {m: self.module_versions.get(m, '') for m in self.version_uses}

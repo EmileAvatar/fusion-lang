@@ -67,6 +67,17 @@ def _token_text(token) -> str:
     return str(token.value)
 
 
+def _written(value, tokens):
+    """A hole's value marked with its text as written - for messages and `--expand` (72.16)."""
+    if value is not None:
+        from src.parser.unparse import tokens_text
+        try:
+            value.sugar_written = tokens_text(tokens)
+        except (AttributeError, TypeError):
+            pass
+    return value
+
+
 def _holes_in(items) -> set:
     """Every hole named in a notation's items (an optional part left out - D.336 B)."""
     found = set()
@@ -144,6 +155,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         self.tokens = tokens
         self.sugar_source = sugar_source
         self.sugars = (builtin_rules() if builtin else []) + list(sugars or [])
+        self.notation_uses = []     # each notation used - what was written, what it became (72.16, D.385, D.386)
         self._place = None          # where the next expression starts - arguments / list / value (D.335)
         self._builders = []         # the builder blocks being read - each its type's name, or None (D.335)
         self._local_types = {}      # a function's names and their written types - a typed hole (D.336 A)
@@ -2874,7 +2886,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             namespace=namespace,
             module=module,
             module_version=module_version,
-            script=bool(script)
+            script=bool(script),
+            notation_uses=self.notation_uses
         )
 
     # ------------------------------------------------------------------ sugar (72.3, D.332)
@@ -2963,7 +2976,21 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             expanded.sugar_in = (types, rule.named())   # in <Type> - checked once the block's object is known
         if rule.has_block:
             expanded.sugar_block = True
+        self._record_use(rule, values, start, end, location, expanded)
         return expanded
+
+    def _record_use(self, rule, values: dict, start: int, end: int, location, expanded) -> None:
+        """One notation used - kept for its error messages and `--expand` (72.16, D.385, D.386): what was written,
+        what it became, and where each hole's value sits."""
+        from src.parser.unparse import tokens_text, to_fusion
+        holes = {}
+        for name, value in values.items():
+            for item in (value.elements if rule.hole_info[name].repeated else [value]):
+                if getattr(item, 'location', None) is not None:
+                    holes[str(item.location)] = name
+        self.notation_uses.append(NotationUse(
+            named=rule.named(), package=rule.package, location=location,
+            written=tokens_text(self.tokens[start:end]), became=to_fusion(expanded), holes=holes))
 
     def _place_allows(self, rule, place) -> bool:
         """Whether a notation may match here (D.335): no places named - anywhere; else one of its places is this
@@ -3056,12 +3083,14 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         if self.peek().type in _SUGAR_ENDS or self.peek().type in (TokenType.COMMA, TokenType.RPAREN,
                                                                      TokenType.RBRACKET, TokenType.COLON):
             return None
+        start = self.current
         if hole.kind == 'expr':                               # {amount...} (D.336 E)
-            return self._expression_until(following)
+            return _written(self._expression_until(following), self.tokens[start:self.current])
         try:
             value = self.parse_call()                         # one simple value (72.3d)
         except ParserError:
             return None
+        _written(value, self.tokens[start:self.current])
         if hole.type == LITERAL:                              # written text only (D.336 A) - 'x' as text
             if not (isinstance(value, LiteralExpr) and value.type_hint in ('string', 'char')):
                 return value                                  # refused by _holes_refuse - its message

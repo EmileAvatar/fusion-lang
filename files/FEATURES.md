@@ -1156,6 +1156,13 @@ then each point is decided and solved completely. One line per section and per l
 		tests/test_notation_variations.py, examples/13_projects/notations/, lesson Fusion Notation Variations
 	[DONE] 72.15g A typed hole that also repeats (`route {stop: string} (then {stop})...`): the repeat shares the
 		first's type, every value checked; two types on one name a parse error - tests/test_notation_variations.py
+	[ ] 72.16 A DSL's errors and tools (Scaffolding_Review.md G1-G5, the user 2026-12-24) - what a DSL's user and author
+		see when something goes wrong
+		[DONE] 72.16a A type error inside a notation names the notation and its hole, at the hole's value (Q.236 A, D.385) - src/semantic/notation_errors.py, tests/test_notation_errors.py
+		[ ] 72.16b `--expand` - each notation and builder block used, and the Fusion it became (Q.237 A, D.386)
+		[ ] 72.16c A builder with several problems reports them all - an optional `List<Error> function problems()` (Q.238 B, D.387)
+		[ ] 72.16d `@deprecated("use ...")` on a notation - a warning at each use (69.1's annotation)
+		[ ] 72.16e Tests for a DSL's author - an expansion or an error checked against what is expected - `--expand --expect` now, a Fusion helper once Fusion has tests; never in the exe (Q.239 C, D.388)
 	[ ] 72.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-74"></a>

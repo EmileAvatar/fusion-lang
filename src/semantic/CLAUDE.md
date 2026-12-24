@@ -49,5 +49,6 @@
 | `annotations.py` | Annotations (69.1, D.280): after properties are lowered, `check_deprecated` - a warning at each use of something `@deprecated` (a call, a constructor, a field, a module or class const, a type written), never inside it or its own class; one per name per line |
 | `copies.py` | `copy(x)` / `copyDeep(x)` (Task 70.1, D.033): before names are resolved, each call becomes `byVal x` - `copy` marked `shallow` under `[memory] copy = "shallow"` (the C writer's `shallow_code`); a function of the program's own named copy keeps its name |
 | `null_checks.py` | Strict mode's null checks (Task 70.5, SET.022 A, D.272): after type checking, a flow of what is known not null per path (`car`, `car.engine`) - a new object, `this`, inside `if x is not null` ...; `.` on an object that may be null with no check first is an error with a fix line; a call that gets an object forgets its fields; never Fusion's library code |
+| `notation_errors.py` | A notation's errors in the words written (72.16a, D.385): `reword` - a type mismatch at a hole's value (from the parser's `notation_uses`) names the notation, its package and the hole, with `it became: ...` |
 | `errors.py` | `SemanticError`, used for both errors and warnings |
 | `__init__.py` | Exports `SemanticAnalyzer` |

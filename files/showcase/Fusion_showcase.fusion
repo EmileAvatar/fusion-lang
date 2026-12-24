@@ -1247,6 +1247,12 @@ void function units() {
 //   notation machine {name} {block} : StateMachine(name) {block}
 //   sugar charge {amount...} to {account} as a statement : charge(account, amount)
 //   notation {a} '::' {b} in a List : Ratio(a, b)
+// [built] A notation's errors in its own words (72.16a, D.385): the notation, its package and the hole, at the value
+//   Discount d = "ten"% over 100m   // ... (com.myshop.Pricing): {percent} takes an int - got string
+//                                   //     it became: Discount("ten", 100m)
+// [designed] --expand - each notation used and the Fusion it became (72.16b, D.386); problems() - every problem of a
+//         Built class at once (72.16c, D.387); @deprecated on a notation (72.16d); --expand --expect for a DSL's
+//         tests - never in the program built (72.16e, D.388)
 // [built] State machines and decision tables - Fusion's own DSL packages (72.8, D.338-D.341)
 //   import dsl Fusion.StateMachine
 //   StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" when hasKey } }

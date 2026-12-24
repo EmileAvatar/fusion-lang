@@ -52,6 +52,7 @@ from .name_resolver import NameResolver
 from .type_checker import TypeChecker
 from .control_flow_validator import ControlFlowValidator
 from .entry_point_validator import EntryPointValidator
+from .notation_errors import reword as reword_notation_errors
 
 
 class SemanticAnalyzer:
@@ -534,7 +535,7 @@ class SemanticAnalyzer:
             elif where in template_spots and where not in follow_on and str(error) not in seen:
                 seen.add(str(error))
                 kept.append(error)
-        self.errors[:] = kept
+        self.errors[:] = reword_notation_errors(kept, getattr(ast, 'notation_uses', None))   # 72.16a (D.385)
         self._generic_names_as_written(ast)
         return len(self.errors) == 0
 
