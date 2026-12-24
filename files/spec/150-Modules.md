@@ -290,6 +290,20 @@ main.fusion:4:18: the sugar '{percent} % over {over}' (com.myshop.Pricing): {per
 | 5 | a typed hole the type checker refuses (`{amount: money}` given a call giving int) | as before - "takes {amount: money} - here it is int" |
 | 6 | a hole given an object that is null - no check / `?? Box()` | a NullError a catch handles / runs on (Rule 4b) |
 
+#### `--expand` - what each notation became (72.16b, D.386)
+
+`python main.py main.fusion --expand` checks the program as a build does, then prints one line per notation and per
+builder block - file and line, what was written, the Fusion it became - sorted by place; nothing is built. Fusion's own
+library files are left out. With errors the list is printed, then the errors, and it ends with 1.
+
+| # | Used | Line |
+|---|---|---|
+| 1 | `10% over 100m` | `main.fusion:4   10% over 100m   ->  Discount(10, 100m)` |
+| 2 | `[5% over 50m, 20% over 500m]` | one line per element, once each |
+| 3 | `Store s = Store() { stock 12 of "chairs" }` | `block building s (Shop.Store) -> s.add`, then the notation's own line |
+| 4 | a nested block (`state "Closed" { ... }`) | `block building a Machines.State -> <the new Machines.State>.on` |
+| 5 | none | `No notations or builder blocks` |
+
 #### Fusion's own DSL packages - `Fusion.StateMachine`, `Fusion.Rules` (72.8, D.338-D.341)
 
 - `import dsl Fusion.X` (or `import Fusion.X`) loads a folder of `src/stdlib/Fusion/` as a module - its names full

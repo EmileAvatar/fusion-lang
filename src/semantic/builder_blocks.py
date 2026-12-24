@@ -112,6 +112,7 @@ class Builders:
         self.module_vars = {d.name for d in program.declarations if isinstance(d, VarDeclStmt)}
         self.interfaces: Dict[str, StructDecl] = {d.name: d for d in program.declarations
                                                   if isinstance(d, StructDecl) and d.is_interface}
+        self.uses: list = []      # each block bound - (where, object, its type, the names it made obj.name) - 72.16b
 
     def checks_itself(self, type_name: str) -> bool:
         """Whether a class implements Built - itself, through a parent, or through an interface that builds on it
@@ -201,6 +202,7 @@ def bind(block, make_object, owner: str, type_name: str, builders: Builders, out
          errors: List[SemanticError]) -> None:
     """Make each bare member name in the block `obj.name`; a name also found outside - a compile error."""
     members = builders.members(type_name) - {owner}
+    bound: List[str] = []
 
     def transform(node):
         if isinstance(node, list):
@@ -215,6 +217,8 @@ def bind(block, make_object, owner: str, type_name: str, builders: Builders, out
                     f"'{node.name}' is {type_name}'s and also a name here - write {owner}.{node.name} for "
                     f"{type_name}'s, or rename the other (D.329)", node.location))
                 return node
+            if node.name not in bound:
+                bound.append(node.name)
             return MemberExpr(location=node.location, object=make_object(node.location), member=node.name)
         for f in dataclass_fields(node):
             if f.name not in _SKIP:
@@ -226,6 +230,7 @@ def bind(block, make_object, owner: str, type_name: str, builders: Builders, out
             statement.expression = CallExpr(location=statement.expression.location,
                                             callee=statement.expression, arguments=[])
     block.statements = transform(block.statements)
+    builders.uses.append((block.location, owner, type_name, bound))      # --expand (72.16b, D.386)
     expand_nested(block, owner, type_name, builders, outside, errors)
     if builders.checks_itself(type_name):           # the object checks itself as its block ends (72.10, D.342-D.344)
         block.statements = list(block.statements) + check_statements(make_object, block.location)

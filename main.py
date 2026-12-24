@@ -33,7 +33,7 @@ LAST_BUILD = {'files': [], 'settings': None}
 ERRORS_MODE = {'mode': 'text'}
 
 
-def compile_file(source_path: str, out_base: str = None) -> int:
+def compile_file(source_path: str, out_base: str = None, expand_only: bool = False) -> int:
     """Compile a Fusion source file.
 
     Args:
@@ -144,6 +144,9 @@ def compile_file(source_path: str, out_base: str = None) -> int:
     analyzer = SemanticAnalyzer.for_project(project_config)
     success = analyzer.analyze(ast)
 
+    if expand_only:                                     # --expand (72.16b, D.386): what each notation became
+        from src.modules.expand import expansion_lines
+        print('\n'.join(expansion_lines(ast, source_path)))
     report.errors(analyzer.get_errors(), 'semantic')
     report.warnings(analyzer.get_warnings(), 'semantic')          # warnings even on success
     if not success or analyzer.get_warnings():
@@ -161,6 +164,8 @@ def compile_file(source_path: str, out_base: str = None) -> int:
             return 1
 
     print(f"  [OK] Semantic analysis passed", file=sys.stderr)
+    if expand_only:
+        return 0
 
     # Code generation
     print(f"[4/5] Code generation...", file=sys.stderr)
@@ -329,6 +334,8 @@ def main():
               "(its documentation, from its doc comments: <source>.docs.md)", file=sys.stderr)
         print("       fusion <source.fusion> --todo                 "
               "(every TODO comment, @todo and @deprecated, with file and line)", file=sys.stderr)
+        print("       fusion <source.fusion> --expand               "
+              "(each notation and builder block used, and the Fusion it became)", file=sys.stderr)
         print("       fusion <source.fusion> --settings             "
               "(every setting in force and where it came from; --diff only those changed)", file=sys.stderr)
         return 1
@@ -354,6 +361,8 @@ def main():
         return print_todo(source_path)
     if '--settings' in sys.argv[2:] or '--diff' in sys.argv[2:]:
         return print_settings(source_path, only_changed='--diff' in sys.argv[2:])
+    if '--expand' in sys.argv[2:]:
+        return compile_file(source_path, expand_only=True)
     return compile_file(source_path)
 
 

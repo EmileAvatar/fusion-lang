@@ -1250,8 +1250,9 @@ void function units() {
 // [built] A notation's errors in its own words (72.16a, D.385): the notation, its package and the hole, at the value
 //   Discount d = "ten"% over 100m   // ... (com.myshop.Pricing): {percent} takes an int - got string
 //                                   //     it became: Discount("ten", 100m)
-// [designed] --expand - each notation used and the Fusion it became (72.16b, D.386); problems() - every problem of a
-//         Built class at once (72.16c, D.387); @deprecated on a notation (72.16d); --expand --expect for a DSL's
+// [built] --expand - each notation and builder block used and the Fusion it became (72.16b, D.386)
+//   python main.py main.fusion --expand    // main.fusion:6   10% over 1000m   ->  Discount(10, 1000m)
+// [designed] problems() - every problem of a Built class at once (72.16c, D.387); @deprecated on a notation (72.16d); --expand --expect for a DSL's
 //         tests - never in the program built (72.16e, D.388)
 // [built] State machines and decision tables - Fusion's own DSL packages (72.8, D.338-D.341)
 //   import dsl Fusion.StateMachine

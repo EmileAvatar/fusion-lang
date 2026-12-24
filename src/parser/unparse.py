@@ -13,14 +13,22 @@ _NO_SPACE_AFTER = {'(', '[', '.'}
 
 
 def tokens_text(tokens) -> str:
-    """Tokens joined as written - `f(x, y)`, `price * qty`, `"chairs"`."""
+    """Tokens joined as written - `f(x, y)`, `price * qty`, `10% over 100m`: a space where the source has one (by
+    the tokens' columns), else where it reads best."""
     from src.parser.parser import _token_text
-    out = ''
+    out, end = '', None
     for token in tokens:
         text = _token_text(token)
-        if out and text not in _NO_SPACE_BEFORE and out[-1:] not in _NO_SPACE_AFTER:
-            out += ' '
+        where = getattr(token, 'location', None)
+        if out:
+            if end is not None and where is not None and where.line == end[0]:
+                space = where.column > end[1]
+            else:
+                space = text not in _NO_SPACE_BEFORE and out[-1:] not in _NO_SPACE_AFTER
+            if space:
+                out += ' '
         out += text
+        end = (where.line, where.column + len(text)) if where is not None else None
     return out
 
 

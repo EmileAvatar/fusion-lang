@@ -29,4 +29,4 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 - **72.T:** lessons - "When a notation goes wrong" (the message, `--expand`) and "Testing a DSL"; per the DSL tutorial rule, normal code first, then the DSL
 
 ## Next
-- **Next Action:** 72.16a - mark hole values in `sugar.expand`, then the type checker's messages
+- **Next Action:** 72.16c `problems()` - builder_blocks.check_statements calls it when the class has it

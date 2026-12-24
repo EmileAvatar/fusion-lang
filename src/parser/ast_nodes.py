@@ -978,6 +978,7 @@ class ProgramNode(ASTNode):
     module_version: Optional[str] = None   # `module Tax version "1.4.2"` (72.13, D.361)
     script: bool = False             # statements at the top - a script's own main made of them (Task 58.1, D.222)
     notation_uses: List['NotationUse'] = field(default_factory=list)   # 72.16 (D.385, D.386)
+    builder_uses: list = field(default_factory=list)   # each builder block bound - (where, object, type, names) - 72.16b
 
 
 @dataclass

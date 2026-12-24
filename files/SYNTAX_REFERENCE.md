@@ -3628,6 +3628,13 @@ Discount d = "ten"% over 100m
 main.fusion:4:18: the sugar '{percent} % over {over}' (com.myshop.Pricing): {percent} takes an int - got string
     it became: Discount("ten", 100m)
 ```
+- `python main.py main.fusion --expand` lists each notation and builder block the program uses and the Fusion it
+  became, by file and line - nothing is built (72.16b, D.386):
+```text
+main.fusion:6    10% over 1000m                         ->  Discount(10, 1000m)
+main.fusion:13   block building sale (Ledger.Journal)   ->  sale.debit, sale.credit
+main.fusion:14   debit "cash" 1350m                     ->  debit("cash", 1350m)
+```
 
 #### State machines and decision tables: `Fusion.StateMachine`, `Fusion.Rules`
 

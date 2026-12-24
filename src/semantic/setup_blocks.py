@@ -106,6 +106,7 @@ def expand_setup_blocks(program) -> List[SemanticError]:
         visit(function.body)
         _walk([function.body], visit)
         expand_nested(function.body, None, None, builders, _outside(function, builders), errors)   # 72.2e
+    program.builder_uses = builders.uses          # each builder block bound - for --expand (72.16b, D.386)
     return errors
 
 
