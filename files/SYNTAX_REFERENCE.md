@@ -2596,7 +2596,7 @@ void function main()
     s.sail()                       // @todo warns nothing - python main.py prog.fusion --todo lists it
 ```
 An annotation goes right before a declaration - a function, class, struct, enum, field, method, constructor,
-property or constant (D.280). `@deprecated("why")` (the text optional) gives a warning at each use, naming why -
+property or constant (D.280); `@deprecated` also before a notation (72.16d - see Notations). `@deprecated("why")` (the text optional) gives a warning at each use, naming why -
 never inside the deprecated thing itself or its own class; `@todo("what")` marks work still to do. Built-in ones
 only for now: any other `@name`, or one before a statement, is an error that lists the known ones.
 
@@ -3682,6 +3682,19 @@ main.fusion:4:18: the sugar '{percent} % over {over}' (com.myshop.Pricing): {per
 main.fusion:6    10% over 1000m                         ->  Discount(10, 1000m)
 main.fusion:13   block building sale (Ledger.Journal)   ->  sale.debit, sale.credit
 main.fusion:14   debit "cash" 1350m                     ->  debit("cash", 1350m)
+```
+- `@deprecated("use ...")` on the line above a notation (72.16d, 69.1's annotation) - a warning at each use, naming the
+  notation, its package and why; one per notation per line; never inside its own module, which may still use it; the
+  program builds and runs as before. Only `@deprecated` goes on a notation - `@todo` there is an error:
+```text
+// Shop/Shop.fusion
+@deprecated("use ship ... to ... instead")
+notation send {box...} to {place} as a statement : send(box, place)
+notation ship {box...} to {place} as a statement : send(box, place)
+
+// main.fusion
+send b to "Paris"
+main.fusion:5:5: warning: the notation 'send {box} to {place}' from Shop is deprecated: use ship ... to ... instead
 ```
 
 #### State machines and decision tables: `Fusion.StateMachine`, `Fusion.Rules`

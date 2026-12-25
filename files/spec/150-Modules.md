@@ -309,6 +309,22 @@ library files are left out. With errors the list is printed, then the errors, an
 | 4 | a nested block (`state "Closed" { ... }`) | `block building a Machines.State -> <the new Machines.State>.on` |
 | 5 | none | `No notations or builder blocks` |
 
+#### `@deprecated` on a notation (72.16d, 69.1's annotation, D.280)
+
+`@deprecated("why")` on the line above a `notation` / `sugar` line - the text optional, written as it is (no `{...}`).
+Read with the rule from tokens (`deprecated_before`, sugar.py), so a package's notations carry it when imported.
+
+| # | Case | Result |
+|---|---|---|
+| 1 | a use in another file | `warning: the notation 'send {box} to {place}' from Shop is deprecated: use ...` at the use |
+| 2 | no text given | the warning ends at `is deprecated` |
+| 3 | two uses on one line / on two lines | one warning / two |
+| 4 | a use inside the notation's own module (its folder) | no warning - the module may still use it |
+| 5 | the notation it points to | no warning |
+| 6 | `@todo` (or another) before a notation | a parse error: only `@deprecated` goes on a notation |
+| 7 | the program | builds and runs as before - a warning, never an error |
+| 8 | a hole given null - no check / `?? Box()` | a NullError a catch handles / runs on, still warned (Rule 4b) |
+
 #### Fusion's own DSL packages - `Fusion.StateMachine`, `Fusion.Rules` (72.8, D.338-D.341)
 
 - `import dsl Fusion.X` (or `import Fusion.X`) loads a folder of `src/stdlib/Fusion/` as a module - its names full

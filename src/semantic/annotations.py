@@ -6,6 +6,7 @@ constant (a class's static too), or a type written (`Ship s`). Never inside the 
 nor inside its own class - as Java. One warning per name per line.
 """
 
+import os
 from typing import List
 
 from src.parser.annotations import annotation_of
@@ -30,6 +31,11 @@ def _display(decl) -> str:
     if name == 'new' or name.startswith('new_'):
         return f"{owner}'s constructor"
     return f'{owner}.{name}' if owner else name
+
+
+def _folder(path: str) -> str:
+    """A file's module folder, written one way whatever the case or form of its path."""
+    return os.path.dirname(os.path.normcase(os.path.abspath(path)))
 
 
 def check_deprecated(program) -> List[SemanticError]:
@@ -103,6 +109,18 @@ def check_deprecated(program) -> List[SemanticError]:
         elif isinstance(d, StructDecl):
             for f in d.fields:
                 visit(f.field_type, f, d.name, set())
+    for use in getattr(program, 'notation_uses', None) or ():     # a notation marked @deprecated (72.16d)
+        if use.deprecated is None or use.location is None:
+            continue
+        here = str(getattr(use.location, 'filename', '') or '')
+        if here and use.declared_in and _folder(here) == _folder(use.declared_in):
+            continue                                               # its own module uses it freely
+        key = (use.named, here, use.location.line)
+        if key in seen:
+            continue
+        seen.add(key)
+        why = f": {use.deprecated}" if use.deprecated else ""
+        warnings.append(SemanticError(f"{use.named} from {use.package} is deprecated{why}", use.location))
     return warnings
 
 

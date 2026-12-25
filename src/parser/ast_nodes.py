@@ -985,13 +985,16 @@ class ProgramNode(ASTNode):
 class NotationUse:
     """One notation used in the source (72.16, D.385, D.386) - plain text, never compiled: `named` - the notation
     as messages name it, `package` - where it was declared, `written` - the source matched, `became` - the Fusion it
-    became, `holes` - each hole value's location (as text) and the hole's name."""
+    became, `holes` - each hole value's location (as text) and the hole's name; `deprecated` - the notation's
+    `@deprecated` text ('' with none given), None when it isn't (72.16d), `declared_in` - its file."""
     named: str
     package: str
     location: object
     written: str
     became: str
     holes: dict
+    deprecated: Optional[str] = None
+    declared_in: str = ''
 
 
 @dataclass

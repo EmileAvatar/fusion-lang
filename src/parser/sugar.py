@@ -82,6 +82,7 @@ class SugarRule:
     hole_info: Dict[str, Hole] = field(default_factory=dict)
     places: List[str] = field(default_factory=list)      # D.335 - [] anywhere
     has_block: bool = False  # `{block}` last (D.336 D)
+    deprecated: Optional[str] = None   # `@deprecated("use ...")` above it - its text, '' with none (72.16d)
 
     def named(self) -> str:
         """`the notation '{percent} % over {over}'` - for messages."""
@@ -271,9 +272,44 @@ def read_rule(tokens: List[Token], start: int, package: str, module: Optional[st
                                      f"call - debit(account, amount, memo = {name}) - so it can be left out")
     location = sugar.location
     rule = SugarRule(pattern=pattern, replacement=replacement, holes=list(holes), package=package, text=text,
-                     key=(str(getattr(location, 'filename', '')), location.line), location=location, module=module,
-                     word=word, hole_info=holes, places=places, has_block=has_block)
+                     key=(_same_file(str(getattr(location, 'filename', ''))), location.line), location=location,
+                     module=module,
+                     word=word, hole_info=holes, places=places, has_block=has_block,
+                     deprecated=deprecated_before(tokens, start))
     return rule, i
+
+
+def _same_file(name: str) -> str:
+    """A file named one way in the module loader and another in the file's own parser is one file - a module using
+    its own notation inside itself had it twice, 'matches two patterns' (found with 72.16d)."""
+    return os.path.normcase(os.path.abspath(name)) if os.path.isfile(name) else name
+
+
+_LINE_BREAKS = (TokenType.NEWLINE, TokenType.INDENT, TokenType.DEDENT)
+
+
+def deprecated_before(tokens: List[Token], start: int) -> Optional[str]:
+    """The `@deprecated("why")` on the annotation lines right above the declaration at tokens[start] (72.16d) - its
+    text, '' when it gives none, None when there is none. The file's own parser checks the annotations themselves
+    (read_annotations); this only reads them, from tokens, as `collect` must."""
+    import json
+    found, j = None, start - 1
+    while True:
+        while j >= 0 and tokens[j].type in _LINE_BREAKS:
+            j -= 1
+        end = j
+        while j >= 0 and tokens[j].type not in _LINE_BREAKS:
+            j -= 1
+        line = tokens[j + 1:end + 1]
+        if not line or line[0].type != TokenType.AT:
+            return found
+        for k, token in enumerate(line):
+            if token.type == TokenType.AT and k + 1 < len(line) and line[k + 1].value == 'deprecated':
+                text = ''
+                if k + 3 < len(line) and line[k + 2].type == TokenType.LPAREN \
+                        and line[k + 3].type == TokenType.STRING_LIT:
+                    text = ''.join(part for _, part in json.loads(line[k + 3].value))
+                found = text
 
 
 def _read_items(tokens: List[Token], k: int, end: int, word: str, holes: Dict[str, Hole], optional: bool,

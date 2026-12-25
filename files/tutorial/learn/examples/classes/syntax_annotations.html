@@ -470,7 +470,7 @@
     <main class="content">
       <h1>Annotations: @deprecated and @todo</h1>
       <div class="pager"><a class="button" href="classes_demo.html">&#8249; classes demo</a><a class="button next" href="syntax_builder_blocks.html">Builder blocks: the object&#x27;s own names without its name &#8250;</a></div>
-      <p>An annotation goes right before a declaration - a function, class, struct, enum, field, method, constructor, property or constant (D.280). <code>@deprecated(&quot;why&quot;)</code> (the text optional) gives a warning at each use, naming why - never inside the deprecated thing itself or its own class; <code>@todo(&quot;what&quot;)</code> marks work still to do. Built-in ones only for now: any other <code>@name</code>, or one before a statement, is an error that lists the known ones.</p>
+      <p>An annotation goes right before a declaration - a function, class, struct, enum, field, method, constructor, property or constant (D.280); <code>@deprecated</code> also before a notation (72.16d - see Notations). <code>@deprecated(&quot;why&quot;)</code> (the text optional) gives a warning at each use, naming why - never inside the deprecated thing itself or its own class; <code>@todo(&quot;what&quot;)</code> marks work still to do. Built-in ones only for now: any other <code>@name</code>, or one before a statement, is an error that lists the known ones.</p>
       <div class="example">
         <div class="example-title">examples/08_classes/syntax_annotations.fusion</div>
 <pre class="fusion"><code>@<span class="fn">deprecated</span>(<span class="str">&quot;use area() instead&quot;</span>)

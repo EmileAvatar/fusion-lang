@@ -2845,6 +2845,12 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                     pass
                 continue
             annotations = self.read_annotations()          # @deprecated("why") (69.1, D.280)
+            if annotations and is_sugar_line(self.tokens, self.current):    # @deprecated on a notation (72.16d) -
+                for a in annotations:                                       # read with the rule (sugar.py)
+                    if a.name != 'deprecated':
+                        raise ParserError(self.tokens[self.current], f"'@{a.name}' doesn't go on a "
+                                          f"{self.peek().value} - only @deprecated(\"use ...\") does")
+                continue
             if annotations and (self.is_at_end() or self._top_level_statement_start()):
                 self.annotation_misplaced(annotations, "a statement or the end of the file")
             if self.check(TokenType.IDENTIFIER) and self.peek().value == 'Fusion' \
@@ -2999,7 +3005,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                     holes[str(item.location)] = name
         self.notation_uses.append(NotationUse(
             named=rule.named(), package=rule.package, location=location,
-            written=tokens_text(self.tokens[start:end]), became=to_fusion(expanded), holes=holes))
+            written=tokens_text(self.tokens[start:end]), became=to_fusion(expanded), holes=holes,
+            deprecated=rule.deprecated, declared_in=rule.key[0]))
 
     def _place_allows(self, rule, place) -> bool:
         """Whether a notation may match here (D.335): no places named - anywhere; else one of its places is this

@@ -1254,8 +1254,10 @@ void function units() {
 //   python main.py main.fusion --expand    // main.fusion:6   10% over 1000m   ->  Discount(10, 1000m)
 // [built] problems() - every problem of a Built class at once (72.16c, D.387): List<Error> function problems() - one
 //         thrown as it is, several in one Error ("2 problems:" and a line each), empty - valid
-// [designed] @deprecated on a notation (72.16d); --expand --expect for a DSL's tests - never in the program built
-//         (72.16e, D.388)
+// [built] @deprecated on a notation (72.16d): a warning at each use, never inside its own module
+//   @deprecated("use ship ... to ... instead")
+//   notation send {box...} to {place} as a statement : send(box, place)
+// [designed] --expand --expect for a DSL's tests - never in the program built (72.16e, D.388)
 // [built] State machines and decision tables - Fusion's own DSL packages (72.8, D.338-D.341)
 //   import dsl Fusion.StateMachine
 //   StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" when hasKey } }
