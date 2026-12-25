@@ -260,6 +260,11 @@ def compile_c_to_executable(c_file: str, exe_file: str, report=None) -> int:
         )
 
         if result.returncode != 0:
+            if 'FUSION_NEEDS_GCC14' in result.stderr:          # HP.1: a GCC without _BitInt - one clear line
+                _gcc_error(report, f"Fusion needs GCC 14 or newer (C23 _BitInt, for int256 and decimal) - "
+                                   f"found GCC {_gcc_version()}", c_file,
+                           "install GCC 14 or newer and put it on PATH (CLAUDE.md: Setting up a new machine)")
+                return 1
             # The C Fusion wrote didn't compile - a compiler bug: GCC's own messages follow
             _gcc_error(report, f"GCC could not compile the C code - a compiler bug, please report it:\n"
                                f"{result.stderr.rstrip()}", c_file)
@@ -277,6 +282,15 @@ def compile_c_to_executable(c_file: str, exe_file: str, report=None) -> int:
     except Exception as e:
         _gcc_error(report, f"Can't run GCC: {e}", c_file)
         return 1
+
+
+def _gcc_version() -> str:
+    """The GCC on PATH, as `gcc -dumpfullversion` gives it ('13.3.0'); '?' when it can't say."""
+    try:
+        found = subprocess.run(['gcc', '-dumpfullversion'], capture_output=True, text=True, timeout=10)
+        return found.stdout.strip() or '?'
+    except Exception:
+        return '?'
 
 
 def _gcc_error(report, message: str, c_file: str, fix: str = None) -> None:

@@ -1291,6 +1291,10 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 	[DONE 2026-12-14] 73.4 The pages written, checked; FEATURES, Main.md, the tutorial's CLAUDE.md
 
 <a id="task-31"></a>
+#### HP High Priority List - finished items
+	[DONE 2026-12-25] HP.1 GCC 13 can't compile any Fusion program (review C6): `runtime/fusion_runtime.h` declares `_BitInt(256)`
+		(int256) unguarded, and GCC before 14 has no `_BitInt` - Q.246 A, D.390: the runtime stops at one line on a GCC without `_BitInt`, the build shows it naming the GCC found
+
 #### 31 Settings file formats - the rest (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [DONE 2026-12-15] [index](#index)
 	[DONE 2026-12-15 - settings_report.py, tests/test_settings_report.py] 31.7 `--settings` - every setting in force and where it came from; `--diff` - only those changed from
 		their default (D.322, SET.030)

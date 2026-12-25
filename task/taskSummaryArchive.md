@@ -9144,3 +9144,36 @@ adds no matching rules - the developer's own code checks what it needs. Covers 3
 - **72.T:** lessons - "When a notation goes wrong" (the message, `--expand`) and "Testing a DSL"; per the DSL tutorial rule, normal code first, then the DSL
 
 (completed 2026-12-25: 72.16a-72.16e, 72.16g - Q.236-Q.240 -> D.385-D.389; 72.16f postponed by the user; 72.T's part - the lesson Fusion DSL Errors and Tests, examples/13_projects/dsl_tests)
+
+## HP.1 GCC 13 can't compile any Fusion program (the review's C6 - plan, waiting for the user)
+
+**Settings:** none.
+
+**What is wrong:**
+- Every generated `.c` carries the whole runtime (`RUNTIME_PRELUDE`, `src/codegen/c_memory.py:755`), int256 included:
+  `typedef _BitInt(256) fusion_int256` (`src/codegen/c_wide.py:106`)
+- `_BitInt` came with GCC 14, so GCC 13 (Ubuntu 24.04's default) fails on every program, even hello world - the
+  reviewer's 1771 failed tests
+- `decimal` / `money` also need it: `* /`, rounding and division each work in int256 (`src/codegen/c_decimal.py`)
+- Here: GCC 16.2, so nothing showed
+
+**The choice (Q.246, asked with this plan):**
+- A: GCC 14 or newer is required - the runtime checks `__BITINT_MAXWIDTH__ >= 256` and stops with one clear line
+  (`#error "Fusion needs GCC 14 or newer (C23 _BitInt) - found GCC 13.3"`), the build shows that line, not GCC's 40
+  errors; README Requirements and CLAUDE.md "a new machine" say GCC 14+ - about 45 min (suggested: small, honest)
+- B: GCC 13 builds every program that doesn't use int256 or decimal arithmetic; those two parts are left out of the C
+  (`#if FUSION_HAS_INT256`), and a program using them on GCC 13 gets the clear line naming GCC 14 - about 1.5 h
+- C: GCC 13 builds everything but the int256 type itself - decimal's 256-bit steps on two 128-bit halves when
+  `_BitInt` is missing (multiply 128 x 128, divide 256 / 128) - about 3 h, a sub-task of 47.8 rather than HP
+
+**Steps (A):**
+1. `c_wide.py`: before the int256 part, `#if !defined(FUSION_NO_BITINT) && defined(__BITINT_MAXWIDTH__) &&
+   __BITINT_MAXWIDTH__ >= 256` - else the `#error`, with `__GNUC__` / `__GNUC_MINOR__` named in it;
+   `FUSION_NO_BITINT` a switch for the tests only (no GCC 13 here)
+2. `main.py` / the build: when GCC's output holds that line, print it alone as the error (`--errors json` too)
+3. `python check.py --runtime`; README Requirements "GCC 14 or newer (C23 `_BitInt`), tested with GCC 16"; CLAUDE.md
+   "Setting up a new machine" the same
+4. Tests (`tests/test_gcc_version.py`): hello world built with `-DFUSION_NO_BITINT` gives exactly the one line and
+   exit 1; built without it, runs as before; `--errors json` gives it as one error
+5. `python check.py --full`, commit and push; HP.1 to `task/featuresArchive.md`
+6. HP.1.T: no lesson (no language feature) - the Learn page "Getting started" names GCC 14 if it names a version

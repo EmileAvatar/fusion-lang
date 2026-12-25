@@ -2367,9 +2367,16 @@ static inline short fusion_int128_toShort(fusion_int128 n, const char* where) {
     return (short)n;
 }
 
+#if !defined(FUSION_NO_BITINT) && defined(__BITINT_MAXWIDTH__) && __BITINT_MAXWIDTH__ >= 256
+#define FUSION_INT256_CTYPE _BitInt(256)
+#else
+#error "FUSION_NEEDS_GCC14: Fusion needs GCC 14 or newer (C23 _BitInt, for int256 and decimal)"
+#define FUSION_INT256_CTYPE __int128
+#endif
+
 // ---- int256 (47.7): 256 bits, signed ----
-typedef _BitInt(256) fusion_int256;
-typedef unsigned _BitInt(256) fusion_uint256;
+typedef FUSION_INT256_CTYPE fusion_int256;
+typedef unsigned FUSION_INT256_CTYPE fusion_uint256;
 #define FUSION_int256_MAX ((fusion_int256)(((fusion_uint256)1 << (256 - 1)) - 1))
 #define FUSION_int256_MIN (-FUSION_int256_MAX - 1)
 typedef struct { char bytes[88]; } fusion_int256_buf;

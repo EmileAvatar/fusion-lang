@@ -6,7 +6,7 @@
 | `c_memory.py` | The C runtime embedded in every program (strings, UTF-8, run-time errors, leak check) and the rules for copying/freeing strings, lists and class objects (per class: `__make`, `__retain`, `__release`, `__set` - Task 32.10b) |
 | `c_equality.py` | Lowers `==` `!=` `===` `!==` per type; generates struct / array comparison helpers on demand |
 | `c_strings.py` | C for the versatile string functions (Task 18.3.6), appended to the runtime prelude |
-| `c_wide.py` | C for `int128` / `int256` (Task 47.7): __int128 and _BitInt(256) - checked + - * / % and minus, wrapping, text (a buffer, nothing allocated), reading from text, checked narrowing; `widest_whole` - the kind whole-number arithmetic is done in |
+| `c_wide.py` | C for `int128` / `int256` (Task 47.7): __int128 and _BitInt(256) (GCC 14+: an older GCC stops at one `#error` line, which main.py shows alone - HP.1) - checked + - * / % and minus, wrapping, text (a buffer, nothing allocated), reading from text, checked narrowing; `widest_whole` - the kind whole-number arithmetic is done in |
 | `c_decimal.py` | C for `decimal` (Task 47.8): an int128 and its scale - exact + - *, a division rounded once, round / divide by the five modes, every step in int256; text through a buffer, reading from text |
 | `c_money.py` | C for `money` (Task 47.2): the 16-byte struct - checked + - * and comparing, the currency rules (CurrencyError), the fields, text with the symbol |
 | `c_ranges.py` | C for ranges over decimals and money (Task 47.6): the loop counts n and works each value out as start + n * step (no drift); the last count worked out once - exact for decimal and money, a step of 0 or too fine a RangeError |

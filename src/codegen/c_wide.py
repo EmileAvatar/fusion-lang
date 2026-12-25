@@ -103,7 +103,20 @@ static inline short fusion_NAME_toShort(fusion_NAME n, const char* where) {
 }
 '''
 
-_WIDTHS = {'int128': ('__int128', 128, 48), 'int256': ('_BitInt(256)', 256, 88)}
+_WIDTHS = {'int128': ('__int128', 128, 48), 'int256': ('FUSION_INT256_CTYPE', 256, 88)}
+
+# HP.1 (Q.246 A): int256 is C23's _BitInt(256) - GCC 14 and newer. An older GCC stops at one clear line (main.py shows
+# it alone, with the GCC found); __int128 stands in after it only so GCC adds no errors of its own. FUSION_NO_BITINT:
+# a switch for the tests, which have no older GCC to run.
+BITINT_MARK = 'FUSION_NEEDS_GCC14'
+INT256_GUARD = r'''
+#if !defined(FUSION_NO_BITINT) && defined(__BITINT_MAXWIDTH__) && __BITINT_MAXWIDTH__ >= 256
+#define FUSION_INT256_CTYPE _BitInt(256)
+#else
+#error "FUSION_NEEDS_GCC14: Fusion needs GCC 14 or newer (C23 _BitInt, for int256 and decimal)"
+#define FUSION_INT256_CTYPE __int128
+#endif
+'''
 
 
 def _one(name: str) -> str:
@@ -113,7 +126,7 @@ def _one(name: str) -> str:
             .replace('NAME', name).replace('CTYPE', ctype).replace('BITS', str(bits)).replace('DIGITS', str(digits)))
 
 
-WIDE_LIBRARY = _one('int128') + _one('int256') + r'''
+WIDE_LIBRARY = _one('int128') + INT256_GUARD + _one('int256') + r'''
 static inline fusion_int128 fusion_int128_toInt128(fusion_int128 n, const char* where) { (void)where; return n; }
 static inline fusion_int256 fusion_int256_toInt256(fusion_int256 n, const char* where) { (void)where; return n; }
 static inline fusion_int256 fusion_int128_toInt256(fusion_int128 n, const char* where) { (void)where; return n; }
