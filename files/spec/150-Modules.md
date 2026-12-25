@@ -245,8 +245,8 @@ void function main()
   part of the pattern - matched against the tokens written, in a row
 - **Holes** (D.336): `{amount: money}` typed - a value of another type doesn't match (the parser decides what it can
   see - a literal, a typed local; the type checker the rest); `{from: literal}` - text written in the source only;
-  `[memo {note}]` optional - its holes passed straight to a call, dropped when missing; `(then {stop})...` repeated -
-  the hole a List; `{block}` last - the replacement ends with `{block}` and the block after the match builds what it
+  `[memo {note}]` optional - its holes passed straight to a call, dropped when missing; `(then {stop})...` / `(, {stop})...`
+  repeated - the hole a List (a comma list stops before an item that doesn't fit - 72.16g, D.389); `{block}` last - the replacement ends with `{block}` and the block after the match builds what it
   makes; `{amount...}` - a whole expression, up to the pattern's next word
 - **The longest match wins**; two left - an error naming both (and, with typed holes, "give the value a declared type")
 - **Fusion's own pairs** (72.7): `notation {from: literal} ':' {to: literal} in arguments, in a List, as a value :
@@ -269,6 +269,11 @@ void function main()
 | 13 | `[memo {note}]` left out / given | the call without / with `memo = note` |
 | 14 | `route "A" then "B" then "C"` / `route "A"` | `Route(["A", "B", "C"])` / `Route(["A"])` |
 | 15 | `charge price * qty + delivery to "sales"` | `charge("sales", price * qty + delivery)` |
+| 14b | `route "A", "B", "C"` - `(, {stop})...` (72.16g, D.389) | `Route(["A", "B", "C"])` |
+| 14c | `[route "A", "B", route "C"]` - the next item starts a notation | two Routes - the list stops before `route` |
+| 14d | `plan(route "A", "B", 5)` - `{stop: string}` | 5 doesn't fit - plan's own second argument |
+| 14e | the same with `{stop}` untyped | 5 read as a stop (its type error); `plan((route "A", "B"), 5)` ends it |
+| 14f | `route "A" then 42` - a word, not a comma | 42 is the notation's - the error names `{stop}` |
 | 16 | a pattern: `[` not closed, `{block}` not last, `{x...}` last, an optional hole inside an expression | an error in the package |
 
 #### A notation's errors - in the words the user wrote (72.16a, D.385)

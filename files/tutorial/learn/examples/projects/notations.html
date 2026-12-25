@@ -489,7 +489,7 @@
     <span class="kw">for</span> s <span class="kw">in</span> door.states
         <span class="kw">for</span> m <span class="kw">in</span> s.moves
             <span class="fn">print</span>(<span class="str">&quot;{door.name} {s.name}: {m}&quot;</span>)
-    <span class="type">Route</span> trip = route <span class="str">&quot;Cape Town&quot;</span> then <span class="str">&quot;Worcester&quot;</span> then <span class="str">&quot;Beaufort West&quot;</span>   <span class="com">// (then {stop})... - a List of three</span>
+    <span class="type">Route</span> trip = route <span class="str">&quot;Cape Town&quot;</span>, <span class="str">&quot;Worcester&quot;</span>, <span class="str">&quot;Beaufort West&quot;</span>   <span class="com">// (, {stop})... - a List of three</span>
     <span class="kw">for</span> stop <span class="kw">in</span> trip.stops
         <span class="fn">print</span>(<span class="str">&quot;stop {stop}&quot;</span>)
     <span class="type">money</span> price = <span class="num">10m</span>
@@ -536,7 +536,7 @@ notation on {event: <span class="type">string</span>} <span class="kw">go</span>
         <div class="example-title">examples/13_projects/notations/Shop/Shop.fusion</div>
 <pre class="fusion"><code><span class="com">// Shop words (Task 72.15, D.335-D.337): a repeated part, a whole-expression hole, typed holes with an optional part,</span>
 <span class="com">// a place and a quoted symbol</span>
-notation route {stop} (then {stop})... : <span class="type">Route</span>(stop)
+notation route {stop: <span class="type">string</span>} (, {stop})... : <span class="type">Route</span>(stop)     <span class="com">// a list by commas (72.16g, D.389)</span>
 sugar charge {amount...} to {account} as a statement : <span class="fn">charge</span>(account, amount)
 notation stock {count: <span class="type">int</span>} of {item: <span class="type">string</span>} [at {shelf}] <span class="kw">in</span> <span class="type">Store</span> : <span class="fn">add</span>(item, count, shelf = shelf)
 notation {a} <span class="str">&#x27;::&#x27;</span> {b} <span class="kw">in</span> a <span class="type">List</span> : <span class="type">Ratio</span>(a, b)

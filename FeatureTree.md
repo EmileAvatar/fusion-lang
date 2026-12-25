@@ -156,6 +156,7 @@ Modules
    - Notation variations      in Journal / in arguments; {amount: money}, [memo {n}], (then {s})..., {block}, {x...}, '::' (72.15)
    - Notation errors          a wrong type in a hole named by the notation and hole, "it became: ..." (72.16a)
    - --expand                 each notation and builder block used, and the Fusion it became (72.16b)
+   - Lists by commas          route "A", "B" - stops before an item that doesn't fit (72.16g)
    - State machines, tables   import dsl Fusion.StateMachine / Fusion.Rules: machine ... { state ... { on "x" go "Y" } }, table ... { when ... give ... }; hit = Hit.Unique / Collect, decideAll; StateMachine<DoorState, DoorEvent> - short names in the block (72.8)
    - Versions                 package.toml or module Tax version "1.4.2"; Tax.Version.getVersion(); [libraries] Tax = { folder, version } (72.13)
 

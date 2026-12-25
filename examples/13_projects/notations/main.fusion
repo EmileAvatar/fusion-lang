@@ -16,7 +16,7 @@ void function main()
     for s in door.states
         for m in s.moves
             print("{door.name} {s.name}: {m}")
-    Route trip = route "Cape Town" then "Worcester" then "Beaufort West"   // (then {stop})... - a List of three
+    Route trip = route "Cape Town", "Worcester", "Beaufort West"   // (, {stop})... - a List of three
     for stop in trip.stops
         print("stop {stop}")
     money price = 10m

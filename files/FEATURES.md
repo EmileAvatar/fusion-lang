@@ -1165,6 +1165,9 @@ then each point is decided and solved completely. One line per section and per l
 		[ ] 72.16f Recheck later (the user, 2026-12-24 - a small space is ok for now): a pattern's text in messages has a space
 			the author didn't write - `'{percent} % over {over}'` for `{percent}% over {over}` (sugar.py `_pattern_text`
 			joins every item with a space); existing tests expect it
+		[DONE] 72.16g A list in a notation by commas (Q.240 B, D.389): `(, {stop})...` - `route "Cape Town", "Worcester"`;
+			in a call or a List it stops before an item that doesn't fit (another notation's word, a wrong type for a typed
+			hole); `then` still possible; the examples use the comma
 		[ ] 72.16e Tests for a DSL's author - an expansion or an error checked against what is expected - `--expand --expect` now, a Fusion helper once Fusion has tests; never in the exe (Q.239 C, D.388)
 	[ ] 72.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 

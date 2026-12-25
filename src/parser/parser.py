@@ -89,6 +89,15 @@ def _holes_in(items) -> set:
     return found
 
 
+def _starts_with_comma(items) -> bool:
+    """A repeated part written `(, {stop})...` or `(',' {stop})...` - its comma may be a call's or a List's own
+    (72.16g, D.389)."""
+    if not items:
+        return False
+    first = items[0]
+    return (first[0] == 'text' and first[1] == TokenType.COMMA) or (first[0] == 'quoted' and first[1] == ',')
+
+
 def _made_type(expr) -> Optional[str]:
     """The type a builder block builds, when the parser can see it: `Journal() { }` - a constructor (a name
     starting with a capital), else None (D.335)."""
@@ -3029,8 +3038,27 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         finally:
             self.current, self.sugars, self._place = start, sugars, place
 
-    def _match_items(self, rule, items, values: dict, missing: set) -> bool:
-        """Whether the items match from here (the parser moved past them), the holes' values filled in."""
+    def _repeat_fits(self, rule, inner: dict, starts: list) -> bool:
+        """Whether one more round of a repeated part belongs to it (72.16g, D.389): it stops before a round whose
+        value starts another notation (`[route "A", "B", route "C"]`) or doesn't fit its typed hole
+        (`{stop: string}` stops before `5`) - that comma is the call's or the List's own. Only a part starting with
+        a comma (`(, {stop})...`): after a word of its own (`then 42`) the value is the notation's - a wrong one an
+        error naming the hole."""
+        firsts = {(r.pattern[0][1], r.pattern[0][2]) for r in self.sugars if r.pattern and r.pattern[0][0] == 'text'}
+        if any((self.tokens[k].type, self.tokens[k].value) in firsts for k in starts):
+            return False
+        for name, found in inner.items():
+            kind = rule.hole_info[name].type
+            for value in (found if isinstance(found, list) else [found]):
+                if kind not in (None, LITERAL) and self._hole_fits(kind, value) is False:
+                    return False
+                if kind == LITERAL and not (isinstance(value, LiteralExpr) and value.type_hint == 'string'):
+                    return False
+        return True
+
+    def _match_items(self, rule, items, values: dict, missing: set, starts: Optional[list] = None) -> bool:
+        """Whether the items match from here (the parser moved past them), the holes' values filled in; `starts`
+        collects where each hole's value began (a repeated part's check - _repeat_fits)."""
         for n, item in enumerate(items):
             kind = item[0]
             if kind == 'text':
@@ -3049,15 +3077,16 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                     self.advance()
             elif kind == 'opt':                               # [memo {note}] (D.336 B)
                 here, inner = self.current, {}
-                if self._match_items(rule, item[1], inner, missing):
+                if self._match_items(rule, item[1], inner, missing, starts):
                     self._merge(rule, values, inner)
                 else:
                     self.current = here
                     missing.update(_holes_in(item[1]))
-            elif kind == 'rep':                               # (then {stop})... (D.336 C)
+            elif kind == 'rep':                               # (then {stop})... / (, {stop})... (D.336 C)
                 while True:
-                    here, inner = self.current, {}
-                    if not self._match_items(rule, item[1], inner, set()) or self.current == here:
+                    here, inner, starts = self.current, {}, []
+                    if not self._match_items(rule, item[1], inner, set(), starts) or self.current == here \
+                            or (_starts_with_comma(item[1]) and not self._repeat_fits(rule, inner, starts)):
                         self.current = here
                         break
                     self._merge(rule, values, inner)
@@ -3065,6 +3094,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 hole = rule.hole_info[item[1]]
                 if hole.kind == 'block':                      # {block} - left for the block after (D.336 D)
                     continue
+                if starts is not None:
+                    starts.append(self.current)
                 value = self._hole_value(hole, items[n + 1] if n + 1 < len(items) else None)
                 if value is None:
                     return False

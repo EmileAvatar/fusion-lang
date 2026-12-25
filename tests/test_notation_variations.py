@@ -197,6 +197,76 @@ def test_a_typed_hole_that_repeats_checks_every_value(tmp_path):
     assert 'string' in err and 'int' in err, errors
 
 
+COMMA_ROUTES = {'Travel/Travel.fusion': ROUTES['Travel/Travel.fusion'].replace(
+    'notation route {stop} (then {stop})... : Route(stop)',
+    'notation route {stop} (, {stop})... : Route(stop)\n'
+    'notation trip {stop: string} (\',\' {stop})... : Route(stop)\n'
+    'public string function show(Route r) : r.text()\n'
+    'public string function plan(Route r, int days) : r.text() + " {days} days"\n')}
+
+
+def comma_routes(body: str) -> dict:
+    return {**COMMA_ROUTES, 'main.fusion': main(body, 'import dsl Travel\n')}
+
+
+def test_a_list_by_commas(tmp_path):
+    # 72.16g (D.389): a comma list - as a value, in a call, one stop, a quoted ','
+    out = run(tmp_path, comma_routes(
+        'Route r = route "Cape Town", "Worcester", "Beaufort West"\n'
+        'print(r.text())\n'
+        'print(show(route "A", "B"))\n'
+        'print(show(route "Durban"))\n'
+        'Route t = trip "X", "Y"\n'
+        'print(t.text())'))
+    assert out == ['Cape Town;Worcester;Beaufort West;', 'A;B;', 'Durban;', 'X;Y;']
+
+
+def test_a_comma_list_stops_before_another_notation(tmp_path):
+    # in a List: the comma before `route` is the List's own
+    out = run(tmp_path, comma_routes(
+        'List<Route> rs = [route "A", "B", route "C"]\n'
+        'int n = rs.length()\n'
+        'print("{n}")\n'
+        'print(rs[0].text())\n'
+        'print(rs[1].text())'))
+    assert out == ['2', 'A;B;', 'C;']
+
+
+def test_a_comma_list_stops_before_a_value_that_does_not_fit(tmp_path):
+    # {stop: string} stops before 5 - the call's own second argument
+    out = run(tmp_path, comma_routes('print(plan(trip "A", "B", 5))'))
+    assert out == ['A;B; 5 days']
+
+
+def test_an_untyped_comma_list_takes_every_comma(tmp_path):
+    # untyped: 5 is read as a stop (as Q.240 B says) - brackets end it early
+    _, errors = build(tmp_path, comma_routes('print(plan(route "A", "B", 5))'))
+    assert errors
+    out = run(tmp_path, comma_routes('print(plan((route "A", "B"), 5))'))
+    assert out == ['A;B; 5 days']
+
+
+def test_then_still_works_with_a_wrong_value_named(tmp_path):
+    # a word of its own (then 42) - the value is the notation's, an error naming the hole, not a stop
+    files = {**TYPED_ROUTES, 'main.fusion': main('Route r = route "A" then 42', 'import dsl Travel\n')}
+    _, errors = build(tmp_path, files)
+    assert any('{stop' in e for e in errors), errors
+
+
+def test_a_comma_list_null_both_ways(tmp_path):
+    """Rule 4b: a Route held as null - a NullError a catch handles; `?.` runs on."""
+    out = run(tmp_path, comma_routes(
+        'Route r = null\n'
+        'try\n'
+        '    print(r.text())\n'
+        'catch NullError e\n'
+        '    print("caught")\n'
+        'Route s = null\n'
+        'string t = s?.text() ?? (route "A", "B").text()\n'
+        'print(t)'))
+    assert out == ['caught', 'A;B;']
+
+
 def test_a_repeated_hole_given_two_types_is_an_error(tmp_path):
     files = {'P/P.fusion': 'public int function g(List<int> x) : 0\n'
                            'notation f {x: int} (and {x: string})... : g(x)\n',

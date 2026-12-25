@@ -3583,7 +3583,7 @@ still both fit are an error naming both.
 notation debit {account: string} {amount: money} [memo {note}] in Journal : debit(account, amount, memo = note)
 notation debit {account: string} {count: int} of {item: string} in Journal : debitStock(account, count, item)
 sugar charge {amount...} to {account} as a statement : charge(account, amount)
-notation route {stop} (then {stop})... : Route(stop)
+notation route {stop: string} (, {stop})... : Route(stop)
 notation machine {name} {block} : StateMachine(name) {block}
 notation state {name} {block} in StateMachine : state(name) {block}
 notation on {event} go {target} in State : on(event, target)
@@ -3600,7 +3600,8 @@ void function main()
         debit "stock" 12 of "chairs"             // an int and `of` - the second
     }
     charge price * qty + delivery to "sales"     // {amount...} - the whole expression, up to `to`
-    Route r = route "Cape Town" then "Worcester" then "Beaufort West"   // stop: a List of three
+    Route r = route "Cape Town", "Worcester", "Beaufort West"   // stop: a List of three
+    List<Route> trips = [route "A", "B", route "C"]             // two Routes - the list stops before `route`
     StateMachine door = machine "Door" {
         state "Closed" {
             on "open" go "Open"
@@ -3615,7 +3616,10 @@ void function main()
   hole took what); `{from: literal}` - text written in the source only, never a variable
 - `[memo {note}]` - may be left out; its holes passed straight to a call's arguments, dropped when it is missing
   (the parameter's default is used)
-- `(then {stop})...` - repeats, none or more times; the hole is a List of every value
+- `(, {stop})...` or `(then {stop})...` - repeats, none or more times; the hole is a List of every value. A list by
+  commas (72.16g, D.389) - in a call or a List it stops before a comma whose next item doesn't fit: a word starting
+  another notation, or a value of the wrong type for a typed hole (`plan(route "A", "B", 5)` with `{stop: string}` -
+  5 is plan's own); untyped, it takes every comma - brackets end it early: `plan((route "A", "B"), 5)`
 - `{block}` - last in the pattern and the replacement: the block after it builds what the replacement makes
 - `{amount...}` - a whole expression, read up to the pattern's next word
 - `'::'` - a quoted symbol is a pattern symbol, `:` too; the first `:` not quoted ends the pattern

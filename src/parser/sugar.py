@@ -22,7 +22,8 @@ The pattern (D.336, D.337) - its items:
     a typed hole            {amount: money}         only that kind of value; {text: literal} - text in quotes
     a whole expression      {amount...}             up to the pattern's next word or symbol
     an optional part        [memo {note}]           left out, the calls' arguments it fills are left out
-    a repeated part         (then {stop})...        the hole a List of every value
+    a repeated part         (then {stop})...        the hole a List of every value; `(, {stop})...` a list by
+                                                    commas - stops before an item that doesn't fit (72.16g, D.389)
     a block                 {block}                 last - the block written after the match builds the object
 Places after the pattern (D.335): `in arguments`, `in a List`, `as a statement`, `as a value` (a declaration's,
 an assignment's or a return's value), `in <Type>` (inside a builder block of that type); none - wherever a value or

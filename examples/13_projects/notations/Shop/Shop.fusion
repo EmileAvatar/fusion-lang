@@ -1,6 +1,6 @@
 // Shop words (Task 72.15, D.335-D.337): a repeated part, a whole-expression hole, typed holes with an optional part,
 // a place and a quoted symbol
-notation route {stop} (then {stop})... : Route(stop)
+notation route {stop: string} (, {stop})... : Route(stop)     // a list by commas (72.16g, D.389)
 sugar charge {amount...} to {account} as a statement : charge(account, amount)
 notation stock {count: int} of {item: string} [at {shelf}] in Store : add(item, count, shelf = shelf)
 notation {a} '::' {b} in a List : Ratio(a, b)

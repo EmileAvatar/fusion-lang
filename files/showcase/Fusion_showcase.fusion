@@ -1243,7 +1243,7 @@ void function units() {
 // [built] Notation variations (72.15, D.335-D.337): places, typed / optional / repeated / block / whole-expression
 //         holes, a quoted symbol; Fusion's own 'x':'y' pairs a notation too (72.7)
 //   notation debit {account: string} {amount: money} [memo {note}] in Journal : debit(account, amount, memo = note)
-//   notation route {stop} (then {stop})... : Route(stop)
+//   notation route {stop: string} (, {stop})... : Route(stop)   // route "A", "B" - a list by commas (72.16g, D.389)
 //   notation machine {name} {block} : StateMachine(name) {block}
 //   sugar charge {amount...} to {account} as a statement : charge(account, amount)
 //   notation {a} '::' {b} in a List : Ratio(a, b)
