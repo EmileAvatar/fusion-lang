@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -322,6 +322,9 @@ Settings & tooling
    - IDE module [design]
    - config.fusion writes settings [postponed]
    - One console tool build / run / test [postponed]
+   - Packages and toolchains [research]   source by default, a lock file with hashes, a package's permissions checked, swappable parts (R22)
+   - GUI framework [research]        HTML / CSS by default, builder blocks as an option, services for the slow work (R23)
+   - HIDL instruction sets [research]   registers, encodings, each instruction's meaning - code for any future device (41.14, R20.7)
    - Precepts [postponed]            ready-made settings so a project behaves like C, Java, Python
 ```
 

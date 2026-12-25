@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 744" width="1000" height="744" font-family="Segoe UI, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<rect width="1000" height="744" fill="#ffffff"/>
+<text x="500" y="34" font-size="22" fill="#1f2933" text-anchor="middle" font-weight="bold">Fusion: library layers</text>
+<text x="500" y="56" font-size="13" fill="#52606d" text-anchor="middle">Each layer builds on the layers below it</text>
+<rect x="20" y="74" width="960" height="54" rx="8" fill="#f1f3f5" stroke="#495057"/>
+<text x="500" y="97" font-size="16" fill="#1f2933" text-anchor="middle" font-weight="bold">Your application</text>
+<text x="500" y="116" font-size="12" fill="#1f2933" text-anchor="middle">HTML + CSS + behaviour. Uses Layer 2, or Layer 1 directly for full control</text>
+<rect x="20" y="144" width="960" height="162" rx="8" fill="#e6f4ea" stroke="#2f855a"/>
+<text x="36" y="168" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">Layer 2: Extension libraries (complete, robust features with the boilerplate done, like Vue.js)</text>
+<rect x="40" y="182" width="176" height="108" rx="8" fill="#ffffff" stroke="#2f855a"/>
+<text x="128.0" y="204" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">UI Kit</text>
+<text x="128.0" y="230" font-size="12" fill="#1f2933" text-anchor="middle">Components, forms</text>
+<text x="128.0" y="251" font-size="12" fill="#1f2933" text-anchor="middle">Themes, navigation</text>
+<text x="128.0" y="272" font-size="12" fill="#1f2933" text-anchor="middle">Data binding</text>
+<rect x="226" y="182" width="176" height="108" rx="8" fill="#ffffff" stroke="#2f855a"/>
+<text x="314.0" y="204" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">Data Explorer</text>
+<text x="314.0" y="230" font-size="12" fill="#1f2933" text-anchor="middle">Virtual tables</text>
+<text x="314.0" y="251" font-size="12" fill="#1f2933" text-anchor="middle">Log viewer</text>
+<text x="314.0" y="272" font-size="12" fill="#1f2933" text-anchor="middle">SQL browser</text>
+<rect x="412" y="182" width="176" height="108" rx="8" fill="#ffffff" stroke="#2f855a"/>
+<text x="500.0" y="204" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">Media Player</text>
+<text x="500.0" y="230" font-size="12" fill="#1f2933" text-anchor="middle">Player controls</text>
+<text x="500.0" y="251" font-size="12" fill="#1f2933" text-anchor="middle">Playlists, subtitles</text>
+<text x="500.0" y="272" font-size="12" fill="#1f2933" text-anchor="middle">Fullscreen</text>
+<rect x="598" y="182" width="176" height="108" rx="8" fill="#ffffff" stroke="#2f855a"/>
+<text x="686.0" y="204" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">App Shell</text>
+<text x="686.0" y="230" font-size="12" fill="#1f2933" text-anchor="middle">Startup, windows</text>
+<text x="686.0" y="251" font-size="12" fill="#1f2933" text-anchor="middle">Menus, dialogs</text>
+<text x="686.0" y="272" font-size="12" fill="#1f2933" text-anchor="middle">Packaging, updates</text>
+<rect x="784" y="182" width="176" height="108" rx="8" fill="#ffffff" stroke="#2f855a"/>
+<text x="872.0" y="204" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">Game Kit 2D</text>
+<text x="872.0" y="230" font-size="12" fill="#1f2933" text-anchor="middle">Game loop</text>
+<text x="872.0" y="251" font-size="12" fill="#1f2933" text-anchor="middle">Sprites, input</text>
+<text x="872.0" y="272" font-size="12" fill="#1f2933" text-anchor="middle">Sound effects</text>
+<rect x="20" y="322" width="960" height="228" rx="8" fill="#e7f0fb" stroke="#2b6cb0"/>
+<text x="36" y="346" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">Layer 1: Raw Fusion libraries (single purpose, modular, include only what you need)</text>
+<rect x="40" y="360" width="176" height="174" rx="8" fill="#ffffff" stroke="#2b6cb0"/>
+<text x="128.0" y="381" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">Fusion.GUI</text>
+<text x="128.0" y="406" font-size="12" fill="#1f2933" text-anchor="middle">.Core</text>
+<text x="128.0" y="428" font-size="12" fill="#1f2933" text-anchor="middle">.Desktop</text>
+<text x="128.0" y="450" font-size="12" fill="#1f2933" text-anchor="middle">.Web</text>
+<text x="128.0" y="472" font-size="12" fill="#1f2933" text-anchor="middle">.Accessibility</text>
+<text x="128.0" y="494" font-size="12" fill="#1f2933" text-anchor="middle">.Diagnostics</text>
+<text x="128.0" y="516" font-size="12" fill="#1f2933" text-anchor="middle">.Editor</text>
+<rect x="226" y="360" width="176" height="174" rx="8" fill="#ffffff" stroke="#2b6cb0"/>
+<text x="314.0" y="381" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">Fusion.Data</text>
+<text x="314.0" y="406" font-size="12" fill="#1f2933" text-anchor="middle">.Core</text>
+<text x="314.0" y="428" font-size="12" fill="#1f2933" text-anchor="middle">.Files</text>
+<text x="314.0" y="450" font-size="12" fill="#1f2933" text-anchor="middle">.Text</text>
+<text x="314.0" y="472" font-size="12" fill="#1f2933" text-anchor="middle">.Logs</text>
+<text x="314.0" y="494" font-size="12" fill="#1f2933" text-anchor="middle">.SQL</text>
+<text x="314.0" y="516" font-size="12" fill="#1f2933" text-anchor="middle">.Virtual</text>
+<rect x="412" y="360" width="176" height="174" rx="8" fill="#ffffff" stroke="#2b6cb0"/>
+<text x="500.0" y="381" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">Fusion.Media</text>
+<text x="500.0" y="406" font-size="12" fill="#1f2933" text-anchor="middle">.Core</text>
+<text x="500.0" y="428" font-size="12" fill="#1f2933" text-anchor="middle">.Audio</text>
+<text x="500.0" y="450" font-size="12" fill="#1f2933" text-anchor="middle">.Video</text>
+<text x="500.0" y="472" font-size="12" fill="#1f2933" text-anchor="middle">.Streaming</text>
+<rect x="598" y="360" width="176" height="174" rx="8" fill="#ffffff" stroke="#2b6cb0"/>
+<text x="686.0" y="381" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">Fusion.Platform</text>
+<text x="686.0" y="406" font-size="12" fill="#1f2933" text-anchor="middle">.Core</text>
+<text x="686.0" y="428" font-size="12" fill="#1f2933" text-anchor="middle">.Windows</text>
+<text x="686.0" y="450" font-size="12" fill="#1f2933" text-anchor="middle">.MacOS</text>
+<text x="686.0" y="472" font-size="12" fill="#1f2933" text-anchor="middle">.Linux</text>
+<text x="686.0" y="494" font-size="12" fill="#1f2933" text-anchor="middle">.Browser</text>
+<rect x="784" y="360" width="176" height="174" rx="8" fill="#ffffff" stroke="#2b6cb0"/>
+<text x="872.0" y="381" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">Fusion.Render</text>
+<text x="872.0" y="406" font-size="12" fill="#1f2933" text-anchor="middle">.Core</text>
+<text x="872.0" y="428" font-size="12" fill="#1f2933" text-anchor="middle">.Canvas</text>
+<text x="872.0" y="450" font-size="12" fill="#1f2933" text-anchor="middle">.GPU</text>
+<rect x="20" y="566" width="960" height="72" rx="8" fill="#fdf0e1" stroke="#c05621"/>
+<text x="500" y="594" font-size="16" fill="#1f2933" text-anchor="middle" font-weight="bold">Layer 0: Core Fusion</text>
+<text x="500" y="618" font-size="12" fill="#1f2933" text-anchor="middle">Language, compiler, runtime, types, ownership and resource cleanup</text>
+<rect x="20" y="654" width="960" height="54" rx="8" fill="#ffffff" stroke="#868e96" stroke-dasharray="6 4"/>
+<text x="500" y="677" font-size="13" fill="#52606d" text-anchor="middle" font-weight="bold">Runs on (not part of Fusion)</text>
+<text x="500" y="696" font-size="12" fill="#52606d" text-anchor="middle">Operating system, system WebView, web browser</text>
+<text x="500" y="730" font-size="11" fill="#868e96" text-anchor="middle">Library names and contents in Layers 1 and 2 are provisional</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo3ZjhiMDY4OS03NWM0LTQ3NjItYWUyNi02NTE2MWUyNGNiMjcAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaLol2hXAMmrNZp9PBxyM6rQAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4NDJiZjM4Ny1kZGQxLTQ4YjktYjA0Yy1jNGNjNzliY2UxOTlscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoG3MaTldLouf5Kq92xjS7iAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggIWo6kf/YquLntg7dkvQae+7wXG6QVrsDSjSWqykBfz2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaHh1uuZaUZJj+nkQ+VhzaeQAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKt+D1l6xa1D+bw2xR3cds+l9h02NjqsbwEkW8QcsM4dZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR62Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjdmOGIwNjg5LTc1YzQtNDc2Mi1hZTI2LTY1MTYxZTI0Y2IyNy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjZhYzg2ZmUxLTkzMDUtNGNmYy05NzM2LTM0NTIxNTljNGRjZXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAhajqR/9iq4ue2Dt2S9Bp77vBcbpBWuwNKNJarKQF/PaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg5Saeqtt6+2ZWMrAaQCChnqCN/i0ZY1YYSdlXaSyl4/KiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg45EgoaRPWskR331K6io6vYzV8Gta7AYHzJbgenahBiR0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQA9vfxtfgQ+34BUunJR7vMcCbHDh/XInInVK5yBjUBzJPFv/EEqtcUW5KdBPWhQJ8mTrow+FaQN2TtfoW5M9Q0E=</c2pa:manifest></metadata></svg>

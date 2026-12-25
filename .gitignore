@@ -70,3 +70,6 @@ logs/
 
 # Slides kept for the user only - their licence is unknown, so not in the public repository (2026-12-08)
 files/Research/Memory/FSMA/DataStructures/B-Trees_slides.pdf
+
+# Intel's Software Developer's Manuals - kept for the user (30 MB; its terms: files/Research/Hardware/HIDL_Instruction_Sets.md section 7)
+files/Research/Hardware/Intel_SDM/

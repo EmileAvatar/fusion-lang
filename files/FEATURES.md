@@ -540,6 +540,15 @@ then each point is decided and solved completely. One line per section and per l
 		software as three layers; a processor's instruction set, registers and memory map described in HIDL; a backend
 		for it from the IR (40.1) - RISC-V with custom instructions first (GCC already targets it), a wholly new
 		instruction set later; a tiny CPU on a Tiny Tapeout tile as the first target
+	[ ] R20.7 HIDL describes instruction sets (user, 2026-12-24 - 41.14):
+		[files/Research/Hardware/HIDL_Instruction_Sets.md](Research/Hardware/HIDL_Instruction_Sets.md) - three levels (the
+		instruction set, a chip model's timing, configurable operations), what a description holds, a Tiny8 sketch; the
+		formats compared when Task 41 starts (TableGen, GCC's machine descriptions, Sail, riscv-opcodes, Intel XED)
+	[ ] R20.8 Custom instructions through the C backend: a HIDL instruction becomes a function whose C body is the GNU
+		assembler's `.insn` - no GCC change (HIDL_Instruction_Sets.md section 5, stage 1)
+	[ ] R20.9 The Configurable Execution Architecture proposal (user, 2026-12-24 - research only, not implementation now):
+		a hybrid CPU, configure once and run many times (O / X) - [Review.md](Research/Hardware/Review.md) second part;
+		Intel's manuals kept for the user, not in git (`Intel_SDM/`, their terms in HIDL_Instruction_Sets.md section 7)
 
 #### R21 Rattle - Anthropic's verified systems language (user, 2026-12-20) [ ] [index](#index)
 	File: [files/Research/Languages/Rattle/Review.md](Research/Languages/Rattle/Review.md) - Claude's review of
@@ -556,6 +565,44 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R21.7 Values that must be used exactly once (a file to close, a transaction to commit) - an option, not the
 		default (Task 48, D.120)
 	[ ] R21.8 Named implementations - one type, an interface done two ways (`impl Ord for Point as ByX`)
+
+#### R22 The console, packages and swappable toolchains - better than C++'s and Cargo's (user, 2026-12-24) [ ] [index](#index)
+	File: [files/Research/Ecosystem/Tooling_review.md](Research/Ecosystem/Tooling_review.md) - the video "The President of
+	the C++ Alliance Just Chose Rust. Not for Safety." (Cpp_Alliance_chose_Rust.md) and ChatGPT's proposal beside it
+	(Rule 3c); how Fusion's console does better (section 5); after self-hosting, with L2.3 and Task 39
+	[ ] R22.1 The console's parts behind contracts - builder, package manager, tester, formatter each an interface, the
+		default built in, another chosen in settings
+	[ ] R22.2 Build profiles - development, validation, release, embedded - as settings files (Precepts, Task 54); the
+		checks that always run, whatever the profile
+	[ ] R22.3 Package forms: Fusion source by default; prebuilt C parts per target, source as the fallback; the
+		dependency list always visible; artefacts stored once, by their hash
+	[ ] R22.4 The lock file: exact versions and hashes, written on the first build, a changed hash a hard error;
+		signatures and provenance from the standards (Sigstore, TUF, in-toto, SLSA) - with 39.5
+	[ ] R22.5 No code run while building a package (or only sandboxed - 39.4); its permissions checked by the compiler
+		(R13.2, 39.1) - so a taken-over package can't reach what it was never allowed
+	[ ] R22.6 The video's test measured in Fusion: an empty project to the answer, each step timed apart
+	[ ] R22.7 The proposal's research documents (its section 16, A-H) - each when its part is built (D.161)
+
+#### R23 A GUI framework - for later, research only (user, 2026-12-24) [ ] [index](#index)
+	File: [files/Research/GUI/Review.md](Research/GUI/Review.md) - ChatGPT's proposal (Rule 3c) and the layers picture
+	(Fusion_Layers.svg); after services (Task 42), files and networking (Task 43) and extern (60.1)
+	[ ] R23.1 HTML / CSS by default; a code-built interface with builder blocks (72.2) as an option, both making the same
+		page (the user)
+	[ ] R23.2 The window and web view through C (WebView2, WebKitGTK, WKWebView and small C libraries over them) compared
+		with Tauri / Electron - size, start time, differences between systems
+	[ ] R23.3 The bridge: a page calls a Fusion service, off the screen's thread, only the visible data sent back
+	[ ] R23.4 The first proof: a log viewer for a file of several GB - searched in a service, shown in a virtual list
+	[ ] R23.5 The libraries in layers: four Layer 1 libraries (GUI, Data, Media, Platform), split only when needed;
+		Layer 2 kits after
+	[ ] R23.6 The proposal's 15 open questions (its section 17) - settled when built (D.161)
+
+#### R24 AI that can act: capability, judgement, restraint (user, 2026-12-24) [ ] [index](#index)
+	File: [files/Research/AI/Review.md](Research/AI/Review.md) - six principles ("capability isn't permission") against
+	Fusion; for fusionlib.AI (39.6) and Fusion's tools for AI agents (L2.1, R18.6)
+	[ ] R24.1 An agent's permissions as capabilities (R13.2) - checked while compiling, least privilege by default
+	[ ] R24.2 Irreversible actions marked in a function's signature, called only with a confirmation step - an idea, a Q
+		when the library is built
+	[ ] R24.3 Tests for agents: side effects, overreach, attempts to get round a limit - not only "was the task done"
 
 ---
 
@@ -732,6 +779,9 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 41.13 Custom hardware (user, 2026-12-20 - R20.6): HIDL describes a processor with instructions other than a PC's
 		(its instructions and encodings, registers, memory map, pins) so Fusion produces code that runs on it as normal -
 		with Task 40's backends; RISC-V custom instructions as functions the compiler turns into one instruction
+	[ ] 41.14 HIDL stores instruction sets (user, 2026-12-24): registers, formats, each instruction's encoding and meaning,
+		extensions, the calling convention; a chip model's timing and configurable operations as optional parts - so
+		Fusion can produce code for any future device (R20.7, files/Research/Hardware/HIDL_Instruction_Sets.md)
 	[ ] 41.11 Sizes on small or restricted targets (user, 2026-11-24) - recheck every size decided for a full machine:
 		older CPUs and restricted environments may have only 8 or 16 bytes or less for a value, or no heap at all, so
 		the compiler may override the sizes depending on the final output

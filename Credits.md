@@ -1,6 +1,6 @@
 # Credits - the work of others this project uses or keeps
 
-Fusion's own code and documents are under the MIT License (README.md). This file credits everything else the project
+Fusion's own code and documents are under the Apache License 2.0 (LICENSE, NOTICE - R18.5). This file credits everything else the project
 keeps or builds on: research papers, articles, videos, tools and libraries - with their authors and licences. (Other
 projects call such a file NOTICE, THIRD-PARTY-NOTICES, ATTRIBUTIONS or CREDITS.)
 
@@ -54,6 +54,11 @@ Linked, not copied. Each one's authors and links are in the file named.
   its text): `files/Research/Hardware/TinyTapeout.md`; the tools and courses it names (Yosys, OpenLane / LibreLane,
   cocotb, GTKWave, 8bitworkshop, HDLBits, Ripes, Zero to ASIC) linked there and in
   `files/Research/Hardware/Linear_Distributed_Processor_Module_Proposal.md` section 12
+- **Intel 64 and IA-32 Architectures Software Developer's Manuals** (Intel Corporation, order numbers 325462-093 - all
+  four volumes, September 2026 - and 253665 - Volume 1):
+  https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html - a copy kept for the user only,
+  not in the repository (git-ignored); its notice allows an unmodified copy to be published, code in it 0BSD, no
+  derivatives; its terms in `files/Research/Hardware/HIDL_Instruction_Sets.md` section 7 - R20.7
 
 ---
 
@@ -76,6 +81,7 @@ to their creators.
 | [Why Zig over Rust, C, C++, Odin ...](https://www.youtube.com/watch?v=6ausp1qPWfk) | `files/Research/RustZig/whyZig.md` |
 | [Anthropic Didn't Break Encryption. It Broke Something Worse.](https://www.youtube.com/watch?v=cazommw4e8Y) | `files/Research/Security/Post_quantum_crypto_agility.md` |
 | [Goose vs Rust vs C++ - I Tested an AI-Built Language](https://www.youtube.com/watch?v=v3-5rKKhbzM) | `files/Research/Memory/FSMA/Goose_vs_Rust_vs_Cpp.md` |
+| [The President of the C++ Alliance Just Chose Rust. Not for Safety.](https://www.youtube.com/watch?v=kc_kJp3O0Og) (Tracefile) | `files/Research/Ecosystem/Cpp_Alliance_chose_Rust.md` |
 | [How Much Memory for 1,000,000 Threads in 7 Languages](https://www.youtube.com/watch?v=WjKQQAFwrR4) - on Piotr Kolaczkowski's [How Much Memory Do You Need to Run 1 Million Concurrent Tasks?](https://pkolaczk.github.io/memory-consumption-of-async/) | `files/Research/Services/Million_tasks_memory.md` |
 
 ---

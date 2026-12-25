@@ -35,3 +35,45 @@ has notes of its own: [TinyTapeout.md](TinyTapeout.md).
 - R20.1 the learning path (TinyTapeout.md section 5); R20.2 the HDL ideas for HIDL (section 4); R20.3 how other
   languages generate Verilog (Chisel, Amaranth, SpinalHDL, Clash); R20.4 whether HIDL ever describes the hardware
   itself; R20.5 this proposal as a sample - its two-worker prototype in a simulator, once HIDL can describe it
+
+---
+
+# Review - the Configurable Execution Architecture proposal (2026-12-25)
+
+The proposal: [Fusion_Configurable_Execution_Architecture_Research.md](Fusion_Configurable_Execution_Architecture_Research.md)
+(brought by the user, 2026-12-24) - a CPU whose complex operations run on circuits that can be configured. Also for
+HIDL, but more advanced: **research, not implementation, for now** (the user). Input, not a decision (Rule 3c). Its
+companion, on HIDL describing instruction sets: [HIDL_Instruction_Sets.md](HIDL_Instruction_Sets.md).
+
+#### What it is
+- Three designs: **A** a normal CPU plus an optional configurable unit (recommended), **B** much of the CPU built
+  from configurable logic (as an FPGA), **C** circuits changed while the program runs
+- **O / X** - configure a circuit once (O), then run it many times (X): `O X X X X X` instead of `O X O X O X`, since
+  configuring costs time (its section 12: 100 cycles to configure, 3 per multiply - worth it from about 6 operations)
+- **The meaning stays fixed, the way it is done varies:** `Multiply` always means the same; a fixed multiplier, a
+  configured circuit or a software routine does it, chosen by target
+- An operation registry and target profiles: which operations each target has and how (its sections 9-10)
+
+#### What is right, and fits Fusion
+- **Fixed meaning, swappable implementation** - Fusion's own rule: program to an interface (CLAUDE.md), features as
+  settings with a safe default; here the "interface" is an operation and the target a setting
+- **A software fallback always** - the same as Tiny8's `mul` without its multiplier (HIDL_Instruction_Sets.md section 4)
+- **The operation definition** (its section 9: inputs, outputs, meaning, width, signedness, latency, fallback) is
+  level 2 and 3 of an instruction set description - one format, not two
+- **Grouping only where it doesn't change behaviour** (its section 19) - the same rule an optimiser keeps (Task 40)
+- **Its own caution is good:** one instruction is not one cycle; configured logic is slower than fixed logic; Tiny
+  Tapeout makes fixed chips, so on it O only selects between built circuits (its section 14)
+
+#### Where it needs care
+- **"Fusion-8 / TinyTapeout CPU"** - not a plan yet: R20.6 plans a tiny CPU on a tile as a first target, and R20.1
+  the user's learning path comes first
+- **O / X in the language** - a configured circuit held for a batch is a resource with a state, which in Fusion is a
+  service (Task 42): configuring is setting it up, each X a call - no new syntax needed to start
+- **The compiler choosing hardware** (its section 11) needs the IR and a cost model (Task 40, level 2) - long after
+  self-hosting
+- **The Intel SDM in its reference table** is for ordinary x86, not configurable logic - kept for the instruction-set
+  side (HIDL_Instruction_Sets.md section 7)
+
+#### Scheduled (FEATURES R20.9)
+- Research only: read with R20.1's path (FPGA basics, Yosys, Verilator); its phases 1-3 (a small CPU, a multiplier,
+  select-then-execute) are the same steps as R20.6's tiny CPU - revisit when HIDL can describe that CPU (41.14)
