@@ -1,0 +1,4 @@
+tests.fusion:8    parcel 5 kg                     ->  Parcel(5)
+tests.fusion:9    ship p to "Rome"                ->  send(p, "Rome")
+tests.fusion:10   ship Parcel(1) to "Cape Town"   ->  send(Parcel(1), "Cape Town")
+tests.fusion:11   parcel "five" kg                ->  Parcel("five")

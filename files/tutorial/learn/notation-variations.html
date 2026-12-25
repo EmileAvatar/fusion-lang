@@ -240,6 +240,7 @@
       </details>
       <a href="dsls.html">Fusion DSLs</a>
       <a class="active" href="notation-variations.html">Fusion Notation Variations</a>
+      <a href="dsl-errors-and-tests.html">Fusion DSL Errors and Tests</a>
       <details>
         <summary><a href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a></summary>
         <a href="state-machines-and-decision-tables-the-methods-in-normal-code.html">The methods, in normal code</a>
@@ -454,6 +455,7 @@
       </details>
       <details>
         <summary><a href="examples-projects.html">Projects</a></summary>
+        <a href="examples/projects/dsl_tests.html">dsl_tests (a project)</a>
         <a href="examples/projects/expressions.html">expressions (a project)</a>
         <a href="examples/projects/notations.html">notations (a project)</a>
         <a href="examples/projects/pricing.html">pricing (a project)</a>
@@ -469,7 +471,7 @@
 
     <main class="content">
       <h1>Fusion Notation Variations</h1>
-      <div class="pager"><a class="button" href="dsls.html">&#8249; Fusion DSLs</a><a class="button next" href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables &#8250;</a></div>
+      <div class="pager"><a class="button" href="dsls.html">&#8249; Fusion DSLs</a><a class="button next" href="dsl-errors-and-tests.html">Fusion DSL Errors and Tests &#8250;</a></div>
       <p>A notation can say more than words and holes. Where it applies: in arguments, in a List, as a statement, as a value, or in Journal - only inside a Journal&#x27;s builder block; none named means anywhere. What a hole takes: {amount: money} matches money only, so debit &quot;cash&quot; 12 and debit &quot;cash&quot; 12m can be two notations; {from: literal} takes text written in quotes. A part in [ ] may be left out - stock 12 of &quot;chairs&quot; [at {shelf}] - and a part in ( )... repeats: route &quot;Cape Town&quot;, &quot;Worcester&quot;, &quot;Beaufort West&quot; gives a List of stops - in a call or a List the commas stop before an item that does not fit, such as another route. {block} at the end hands the block after it to what the notation makes, so a state machine reads like a drawing of one; {amount...} takes a whole expression up to the next word. A symbol in quotes is part of the pattern (&#x27;::&#x27;); the first : not in quotes starts the replacement. The longest match wins; two that still both fit are an error naming both. Fusion&#x27;s own &#x27;x&#x27;:&#x27;y&#x27; replacement pairs are a notation too, written in Fusion&#x27;s own library.</p>
       <div class="example">
         <div class="example-title">Example</div>
@@ -523,7 +525,7 @@ charge sales 35
 cafe</div>
             </div>
       <p class="source">The program <code>examples/13_projects/notations/main.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="dsls.html">&#8249; Fusion DSLs</a><a class="button next" href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables &#8250;</a></div>
+      <div class="pager"><a class="button" href="dsls.html">&#8249; Fusion DSLs</a><a class="button next" href="dsl-errors-and-tests.html">Fusion DSL Errors and Tests &#8250;</a></div>
     </main>
 
   </div>

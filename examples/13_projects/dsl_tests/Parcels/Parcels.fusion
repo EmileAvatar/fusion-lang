@@ -1,0 +1,13 @@
+// Parcels - a small DSL package for sending parcels (Task 72.16 - the lesson Fusion DSL Errors and Tests)
+notation parcel {weight} kg : Parcel(weight)
+notation ship {parcel...} to {place} as a statement : send(parcel, place)
+@deprecated("use ship ... to ... instead")
+notation post {parcel...} to {place} as a statement : send(parcel, place)
+
+public class Parcel
+    public int kg = 0
+    public Parcel(int weight)
+        kg = weight
+
+public void function send(Parcel p, string place)
+    print("{@1} kg to {place}", p.kg)

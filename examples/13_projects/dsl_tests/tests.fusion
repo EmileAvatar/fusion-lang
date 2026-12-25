@@ -1,0 +1,11 @@
+// The Parcels DSL's tests (Task 72.16e) - never built into a program:
+//     python main.py tests.fusion --expand --expect expected.txt
+// expected.txt is what each notation must become (written once with --expand, checked by eye);
+// each "expect error:" line must have that error.
+import dsl Parcels
+
+void function main()
+    Parcel p = parcel 5 kg
+    ship p to "Rome"
+    ship Parcel(1) to "Cape Town"
+    Parcel wrong = parcel "five" kg      // expect error: {weight} takes an int

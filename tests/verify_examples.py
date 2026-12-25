@@ -391,6 +391,7 @@ EXPECTED_OUTPUTS = {
               "Return: 'Asked' moves on 'accept' to 'Acepted' - no such state"),
     'units': ("walk: 850 m\ndrive: 12.4 km\nrun: 3 mi\ntotal: 18.078 km\ntrack: 12400 m\nthe drive is longer\n"
               "bolt: 40 mm"),
+    'dsl_tests': "2 kg to Paris\n5 kg to Rome\n1 kg to Cape Town",
     'versions': "Shop 2.0.1\n  Acme Tax 1.4.2\n  Ledger 0.3.0-beta\nincome 2500, tax 375\nheld: 1.4.2",
     'suppliers':"Acme connection to db://stock\nthe shop's own database\npool of 6\nAcme connection to db://orders\nthe shop's own database\n2 Acme connections made",
     'wordcount': '17 words, 10 different\nthe.....   4\nbrown...   2\ndog.....   2\nfox.....   2\nquick...   2',

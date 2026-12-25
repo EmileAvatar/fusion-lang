@@ -1,0 +1,13 @@
+// A DSL's errors and tests (Task 72.16): parcels sent in normal code, then with the Parcels DSL.
+// Beside it, the DSL author's tests: python main.py tests.fusion --expand --expect expected.txt
+import dsl Parcels
+
+void function main()
+    // normal code - the class and its function
+    Parcel first = Parcel(2)
+    send(first, "Paris")
+
+    // the DSL on top - the same work in the package's words
+    Parcel second = parcel 5 kg
+    ship second to "Rome"
+    ship Parcel(1) to "Cape Town"

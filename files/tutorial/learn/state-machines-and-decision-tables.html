@@ -240,6 +240,7 @@
       </details>
       <a href="dsls.html">Fusion DSLs</a>
       <a href="notation-variations.html">Fusion Notation Variations</a>
+      <a href="dsl-errors-and-tests.html">Fusion DSL Errors and Tests</a>
       <details open>
         <summary><a class="active" href="state-machines-and-decision-tables.html">Fusion State Machines and Decision Tables</a></summary>
         <a href="state-machines-and-decision-tables-the-methods-in-normal-code.html">The methods, in normal code</a>
@@ -454,6 +455,7 @@
       </details>
       <details>
         <summary><a href="examples-projects.html">Projects</a></summary>
+        <a href="examples/projects/dsl_tests.html">dsl_tests (a project)</a>
         <a href="examples/projects/expressions.html">expressions (a project)</a>
         <a href="examples/projects/notations.html">notations (a project)</a>
         <a href="examples/projects/pricing.html">pricing (a project)</a>
@@ -469,7 +471,7 @@
 
     <main class="content">
       <h1>Fusion State Machines and Decision Tables</h1>
-      <div class="pager"><a class="button" href="notation-variations.html">&#8249; Fusion Notation Variations</a><a class="button next" href="state-machines-and-decision-tables-the-methods-in-normal-code.html">The methods, in normal code &#8250;</a></div>
+      <div class="pager"><a class="button" href="dsl-errors-and-tests.html">&#8249; Fusion DSL Errors and Tests</a><a class="button next" href="state-machines-and-decision-tables-the-methods-in-normal-code.html">The methods, in normal code &#8250;</a></div>
       <p>Fusion ships two DSL packages of its own for business rules. import dsl Fusion.StateMachine lets a machine read like a drawing of one: machine &quot;Order&quot; start &quot;New&quot; { state &quot;New&quot; { on &quot;pay&quot; go &quot;Paid&quot; } }. fire(&quot;pay&quot;) takes the move; an event the current state has no move for returns an Error and the state stays - never a silent nothing. A move may have a guard, when inStock - a function giving bool - and current and history say where the machine is and has been. import dsl Fusion.Rules gives decision tables: table &quot;Shipping&quot; { when func(Order o) : o.weight &lt; 1 give 120m ... otherwise give 300m }. decide(order) goes down the rows and the first whose test is true gives the value; none - otherwise&#x27;s. A table must have otherwise. States and events are text for now; enums, checked by the compiler, come later. A table says how many rows may be true: hit = Hit.First (the default, the first true row wins), Hit.Unique (two true rows are an Error naming both) or Hit.Collect - decideAll(input) then gives every match, in order. The DSL is a short way to call the classes&#x27; own methods: door.state(DoorState.Closed) makes a state, closed.on(DoorEvent.Open, DoorState.Open) a move, fees.row(test, value) a row - the first example writes them in normal code, the second the same machine with the DSL. States and events may be enums: StateMachine&lt;DoorState, DoorEvent&gt;, and inside the machine&#x27;s block they are written short (state Closed, on Lock go Locked); a name that is both a state and an event is written in full. StateMachine alone is the string machine - a default type argument, class StateMachine&lt;S = string, E = string&gt;.</p>
       <ul class="lesson-list"><li><a href="state-machines-and-decision-tables-the-methods-in-normal-code.html">The methods, in normal code</a></li><li><a href="state-machines-and-decision-tables-the-dsl-on-top-a-machine-of-enums.html">The DSL on top - a machine of enums</a></li><li><a href="state-machines-and-decision-tables-a-table-s-hit-rule.html">A table&#x27;s hit rule</a></li></ul>
       <div class="example">
@@ -541,7 +543,7 @@ Order: no move on &#x27;refund&#x27; from &#x27;Delivered&#x27;
 Return: &#x27;Asked&#x27; moves on &#x27;accept&#x27; to &#x27;Acepted&#x27; - no such state</div>
             </div>
       <p class="source">The program <code>examples/13_projects/rules/main.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="notation-variations.html">&#8249; Fusion Notation Variations</a><a class="button next" href="state-machines-and-decision-tables-the-methods-in-normal-code.html">The methods, in normal code &#8250;</a></div>
+      <div class="pager"><a class="button" href="dsl-errors-and-tests.html">&#8249; Fusion DSL Errors and Tests</a><a class="button next" href="state-machines-and-decision-tables-the-methods-in-normal-code.html">The methods, in normal code &#8250;</a></div>
     </main>
 
   </div>

@@ -110,6 +110,15 @@ def test_without_a_null_check_the_known_null_is_an_expected_error(tmp_path):
     assert code == 0, out
 
 
+def test_the_example_projects_own_tests_pass():
+    """examples/13_projects/dsl_tests - the Parcels DSL's tests.fusion against its expected.txt (the lesson's)."""
+    folder = os.path.join(ROOT, 'examples', '13_projects', 'dsl_tests')
+    done = subprocess.run([sys.executable, os.path.join(ROOT, 'main.py'), 'tests.fusion', '--expand', '--expect',
+                           'expected.txt'], capture_output=True, text=True, encoding='utf-8', cwd=folder)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout.strip() == "[OK] tests.fusion: the expansion matches expected.txt, 1 expected error(s) found"
+
+
 def test_with_a_null_check_the_expansion_shows_it(tmp_path):
     files = shop('Box nothing = null\nship nothing ?? Box() to "home"')
     _, listed, _ = fusion(tmp_path, files, '--expand')
