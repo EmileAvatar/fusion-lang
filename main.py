@@ -336,6 +336,8 @@ def main():
               "(every TODO comment, @todo and @deprecated, with file and line)", file=sys.stderr)
         print("       fusion <source.fusion> --expand               "
               "(each notation and builder block used, and the Fusion it became)", file=sys.stderr)
+        print("       fusion <source.fusion> --expand --expect [file]   "
+              "(the expansion compared with the file; each // expect error: checked)", file=sys.stderr)
         print("       fusion <source.fusion> --settings             "
               "(every setting in force and where it came from; --diff only those changed)", file=sys.stderr)
         return 1
@@ -361,9 +363,33 @@ def main():
         return print_todo(source_path)
     if '--settings' in sys.argv[2:] or '--diff' in sys.argv[2:]:
         return print_settings(source_path, only_changed='--diff' in sys.argv[2:])
+    if '--expect' in sys.argv[2:]:                           # tests for a DSL's author (72.16e, D.388)
+        return expect_check(source_path, sys.argv[2:])
     if '--expand' in sys.argv[2:]:
         return compile_file(source_path, expand_only=True)
     return compile_file(source_path)
+
+
+def expect_check(source_path: str, args: list) -> int:
+    """`fusion app.fusion --expand --expect expected.txt` (72.16e, D.388): the program checked, nothing built; its
+    expansion compared with the file, each `// expect error: text` line checked. Without a file - only the errors."""
+    from src.config import load_project_config, ProjectConfigError
+    from src.modules.expect import run_expect
+    if not os.path.isfile(source_path):
+        print(f"Error: Source file '{source_path}' not found", file=sys.stderr)
+        return 1
+    index = args.index('--expect')
+    expect_path = args[index + 1] if index + 1 < len(args) and not args[index + 1].startswith('--') else None
+    if expect_path and not os.path.isfile(expect_path):
+        print(f"Error: the expected expansion '{expect_path}' not found - write it once with "
+              f"python main.py {source_path} --expand > {expect_path}", file=sys.stderr)
+        return 1
+    try:
+        config = load_project_config(source_path)
+    except ProjectConfigError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    return run_expect(source_path, expect_path, config)
 
 
 def print_settings(source_path: str, only_changed: bool) -> int:

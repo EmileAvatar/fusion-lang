@@ -29,4 +29,4 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 - **72.T:** lessons - "When a notation goes wrong" (the message, `--expand`) and "Testing a DSL"; per the DSL tutorial rule, normal code first, then the DSL
 
 ## Next
-- **Next Action:** 72.16e tests for a DSL's author - `--expand --expect file` compares the listing; `// expect error: text` checks that line's error
+- **Next Action:** 72.T - the lessons "When a notation goes wrong" (the message, `@deprecated`, `--expand`) and "Testing a DSL" (`--expect`); normal code first, then the DSL

@@ -1257,7 +1257,10 @@ void function units() {
 // [built] @deprecated on a notation (72.16d): a warning at each use, never inside its own module
 //   @deprecated("use ship ... to ... instead")
 //   notation send {box...} to {place} as a statement : send(box, place)
-// [designed] --expand --expect for a DSL's tests - never in the program built (72.16e, D.388)
+// [built] Tests for a DSL's author (72.16e, D.388) - nothing built, never in the program shipped:
+//   python main.py tests.fusion --expand --expect expected.txt   // the expansion compared with the file
+//   Discount bad = "ten"% over 100m      // expect error: {percent} takes an int
+// [designed] the same as a Fusion helper, expectExpansion - once Fusion has tests (D.388)
 // [built] State machines and decision tables - Fusion's own DSL packages (72.8, D.338-D.341)
 //   import dsl Fusion.StateMachine
 //   StateMachine door = machine "Door" start "Closed" { state "Closed" { on "open" go "Open" when hasKey } }

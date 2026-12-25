@@ -156,6 +156,7 @@ equivalent is given where there is one.
 
 #### Tests and quality
 - `console test` - run the tests; only the ones the change affects - **have** as `check.py` (the project's own); for users **idea** (L2.4)
+- `console expect` - a DSL's tests: the expansion against a file, `// expect error:` lines - **have** as `--expand --expect [file]` (72.16e)
 - `console bench` - benchmarks - **idea** (Go)
 - `console leaks` - the leak check of every example - **have** in `check.py`
 - `console coverage` - which lines the tests run - **idea**

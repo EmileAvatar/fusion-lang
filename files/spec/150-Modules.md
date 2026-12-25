@@ -325,6 +325,24 @@ Read with the rule from tokens (`deprecated_before`, sugar.py), so a package's n
 | 7 | the program | builds and runs as before - a warning, never an error |
 | 8 | a hole given null - no check / `?? Box()` | a NullError a catch handles / runs on, still warned (Rule 4b) |
 
+#### Tests for a DSL's author - `--expand --expect` (72.16e, D.388)
+
+`python main.py tests.fusion --expand --expect [file]` checks the program as a build does - nothing built, so a test
+never reaches the program shipped (D.388) - then compares; one line per difference, `[OK]` / `[FAIL]` last; 0 or 1.
+
+| # | Case | Result |
+|---|---|---|
+| 1 | the expansion the same as the file | `[OK] tests.fusion: the expansion matches expected.txt, 0 expected error(s) found` |
+| 2 | only the spaces between columns differ | the same - they don't count |
+| 3 | a line changed | a short diff - `-` the file's line, `+` the expansion's now |
+| 4 | `// expect error: text` and that line's error contains it | found - counted in the `[OK]` line |
+| 5 | ... and that line has no error / another one | `tests.fusion:4: expected an error with 'text' - no error there` / `- its error: ...` |
+| 6 | an error no line expects | `not expected: <the error>` |
+| 7 | a parse error | can be expected too - the first one only, as the parser stops there |
+| 8 | `--expect` with no file | only the errors are checked |
+| 9 | the file named doesn't exist | an error saying how to write it: `--expand > expected.txt` |
+| 10 | a hole given null - no check / `?? Box()` | the known null an expected error (D.117) / the expansion shows `nothing ?? Box()` (Rule 4b) |
+
 #### Fusion's own DSL packages - `Fusion.StateMachine`, `Fusion.Rules` (72.8, D.338-D.341)
 
 - `import dsl Fusion.X` (or `import Fusion.X`) loads a folder of `src/stdlib/Fusion/` as a module - its names full

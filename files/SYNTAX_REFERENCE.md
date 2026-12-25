@@ -3696,6 +3696,19 @@ notation ship {box...} to {place} as a statement : send(box, place)
 send b to "Paris"
 main.fusion:5:5: warning: the notation 'send {box} to {place}' from Shop is deprecated: use ship ... to ... instead
 ```
+- Tests for a DSL's author (72.16e, D.388) - `python main.py tests.fusion --expand --expect expected.txt` checks the
+  program as a build does (nothing is built - a test never reaches the program shipped), compares its expansion with
+  the file (written once with `--expand > expected.txt`; spaces between the columns don't count), and checks each
+  `// expect error: text` - that line must have an error containing the text, and every error must be expected.
+  Without a file after `--expect`, only the errors; 0 when all is as expected, else each difference and 1:
+```text
+// tests.fusion
+Discount d = 10% over 100m
+Discount bad = "ten"% over 100m      // expect error: {percent} takes an int
+
+> python main.py tests.fusion --expand --expect expected.txt
+[OK] tests.fusion: the expansion matches expected.txt, 1 expected error(s) found
+```
 
 #### State machines and decision tables: `Fusion.StateMachine`, `Fusion.Rules`
 

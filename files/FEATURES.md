@@ -1218,7 +1218,8 @@ then each point is decided and solved completely. One line per section and per l
 		[DONE] 72.16g A list in a notation by commas (Q.240 B, D.389): `(, {stop})...` - `route "Cape Town", "Worcester"`;
 			in a call or a List it stops before an item that doesn't fit (another notation's word, a wrong type for a typed
 			hole); `then` still possible; the examples use the comma
-		[ ] 72.16e Tests for a DSL's author - an expansion or an error checked against what is expected - `--expand --expect` now, a Fusion helper once Fusion has tests; never in the exe (Q.239 C, D.388)
+		[DONE] 72.16e Tests for a DSL's author (Q.239 C, D.388): `--expand --expect [file]` - the expansion compared with the file (spaces between columns don't count), each `// expect error: text` checked, every error expected; nothing built, never in the exe - src/modules/expect.py, main.py `expect_check`, tests/test_expect.py
+			[POSTPONED - needs tests written in Fusion] 72.16e2 The Fusion helper (`expectExpansion`) - D.388's second half
 	[ ] 72.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-74"></a>
