@@ -19,7 +19,7 @@ from dataclasses import fields as dataclass_fields, is_dataclass
 from typing import Dict, List, Optional, Set
 
 from src.parser.ast_nodes import (
-    BlockStmt, CallExpr, ExpressionStmt, FunctionDecl, FunctionType, IdentifierExpr, MemberExpr, StructDecl,
+    BlockStmt, CallExpr, ExpressionStmt, FunctionDecl, FunctionType, IdentifierExpr, ListType, MemberExpr, StructDecl,
     StructType, VarDeclStmt,
 )
 from .errors import SemanticError
@@ -43,6 +43,20 @@ void function fusionBuiltCheck()
     if fusionCheckError
         throw fusionCheckError
 """
+# A class giving `List<Error> function problems()` too (72.16c, D.387): every problem at once - one thrown as it is,
+# several in one Error, in the order given; the names inside the `if` are its own, so two checks never clash
+_PROBLEMS_SOURCE = """\
+void function fusionBuiltCheck()
+    List<Error> fusionCheckError = fusionBuiltObject.problems()
+    if fusionCheckError.length() == 1
+        throw fusionCheckError[0]
+    if fusionCheckError.length() > 1
+        int fusionProblemCount = fusionCheckError.length()
+        string fusionProblemText = "{fusionProblemCount} problems:"
+        for fusionProblem in fusionCheckError
+            fusionProblemText = fusionProblemText + "\\n  - " + fusionProblem.message
+        throw Error(fusionProblemText)
+"""
 
 
 def _uses_built(program) -> bool:
@@ -62,12 +76,14 @@ def add_built_interface(program) -> None:
         program.declarations.insert(0, decl)
 
 
-def check_statements(make_object, where) -> list:
+def check_statements(make_object, where, problems: bool = False) -> list:
     """`Error e = obj.validate(); if e { throw e }` - the end of a builder block whose class implements Built
-    (72.10, D.343): a check that fails is thrown, so try / catch handles it."""
+    (72.10, D.343): a check that fails is thrown, so try / catch handles it. With `problems()` (72.16c, D.387) that
+    is called instead - every problem reported."""
     from src.lexer.lexer import Lexer
     from src.parser.parser import Parser
-    function = Parser(Lexer(_CHECK_SOURCE, 'Built').tokenize()).parse_program().declarations[0]
+    source = _PROBLEMS_SOURCE if problems else _CHECK_SOURCE
+    function = Parser(Lexer(source, 'Built').tokenize()).parse_program().declarations[0]
     _count[0] += 1
     error_name = f"__builtCheck{_count[0]}"
 
@@ -133,6 +149,12 @@ class Builders:
                 if parent:
                     todo.append(parent)
         return False
+
+    def gives_problems(self, type_name: str) -> bool:
+        """Whether a Built class also gives `List<Error> function problems()` (72.16c, D.387) - a method taking
+        nothing; a field named problems doesn't count."""
+        m = self.method(_base(type_name), 'problems')
+        return m is not None and not [p for p in m.parameters if p.name != 'this']
 
     def method(self, type_name: str, name: str) -> Optional[FunctionDecl]:
         """A class's method by its name, its parents' too."""
@@ -233,10 +255,26 @@ def bind(block, make_object, owner: str, type_name: str, builders: Builders, out
     builders.uses.append((block.location, owner, type_name, bound))      # --expand (72.16b, D.386)
     expand_nested(block, owner, type_name, builders, outside, errors)
     if builders.checks_itself(type_name):           # the object checks itself as its block ends (72.10, D.342-D.344)
-        block.statements = list(block.statements) + check_statements(make_object, block.location)
+        problems = builders.gives_problems(type_name)
+        if problems and not _gives_errors(builders.method(_base(type_name), 'problems')):
+            errors.append(SemanticError(
+                f"{_base(type_name)}'s problems() must give List<Error> - a Built class reports every problem that "
+                f"way (D.387)", block.location))
+            return
+        block.statements = list(block.statements) + check_statements(make_object, block.location, problems=problems)
 
 
 _count = [0]
+
+
+def _gives_errors(method) -> bool:
+    """`List<Error> function problems()` - its result a List of Error (or an Error type of the program's own)."""
+    result = getattr(method, 'return_type', None)
+    if not isinstance(result, ListType):
+        return False
+    element = result.element_type
+    return getattr(element, 'name', None) is not None and (
+        element.name == 'Error' or element.name.endswith('Error') or type(element).__name__ == 'ErrorType')
 
 
 def _nested(block):

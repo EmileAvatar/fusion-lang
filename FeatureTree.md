@@ -139,7 +139,7 @@ Classes
    - Copying rules            nocopy / noshare fields, Cloneable
    - Leak warning             a warning for each circle of classes that could leak
    - Builder blocks           page { title("x") } - the object's names without its name; with obj { }; nested (72.2)
-   - Builders that check        class X implements Built - validate() run as each builder block ends, a failure thrown (72.10)
+   - Builders that check        class X implements Built - validate() run as each builder block ends, a failure thrown (72.10); problems() - every one at once (72.16c)
    - Values in a DSL          the type checked by the compiler, the value by the developer's own setters; exact long id
                               takes only its own type (72.12)
    - Units of measure         double<Units.Distance<m>> b = 12.5<m> - the unit explicit, another kind an error; toy kinds; d / t a Speed (km/h), an Area (m2); temperatures a point and its change (72.11)

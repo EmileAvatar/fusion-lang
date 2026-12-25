@@ -169,6 +169,7 @@
         <a href="classes-set-up-blocks.html">Set-up blocks</a>
         <a href="classes-builder-blocks.html">Builder blocks</a>
         <a href="classes-builders-that-check-themselves.html">Builders that check themselves</a>
+        <a href="classes-every-problem-at-once.html">Every problem at once</a>
         <a class="active" href="classes-values-in-a-dsl.html">Values in a DSL</a>
       </details>
       <a href="interfaces.html">Fusion Interfaces</a>
@@ -393,6 +394,7 @@
         <a href="examples/classes/syntax_annotations.html">Annotations: @deprecated and @todo</a>
         <a href="examples/classes/syntax_builder_blocks.html">Builder blocks: the object&#x27;s own names without its name</a>
         <a href="examples/classes/syntax_builder_check.html">Builders that check themselves: implements Built</a>
+        <a href="examples/classes/syntax_builder_problems.html">Every problem at once: problems()</a>
         <a href="examples/classes/syntax_class_consts.html">A constant in a class: one value, static by itself</a>
         <a href="examples/classes/syntax_classes.html">Classes: objects shared by reference</a>
         <a href="examples/classes/syntax_copy.html">copy(x) and copyDeep(x)</a>
@@ -467,7 +469,7 @@
 
     <main class="content">
       <h1>Values in a DSL</h1>
-      <div class="pager"><a class="button" href="classes-builders-that-check-themselves.html">&#8249; Builders that check themselves</a><a class="button next" href="interfaces.html">Fusion Interfaces &#8250;</a></div>
+      <div class="pager"><a class="button" href="classes-every-problem-at-once.html">&#8249; Every problem at once</a><a class="button next" href="interfaces.html">Fusion Interfaces &#8250;</a></div>
       <p class="lead">Values in a DSL: the type checked, the value the developer&#x27;s own - <code>exact</code></p><p>The compiler checks a value&#x27;s type before the program runs, in a builder block as anywhere: a string into money, a float into an int or a long into an int (narrowing) is a compile error; widening - an int into a long or into money - is allowed, since nothing is lost (D.357). Whether the value itself is right is the developer&#x27;s own code: a builder block sets through the class&#x27;s own property, so its setter runs, and calls the class&#x27;s own functions - Fusion forces no check of its own (D.358); a failure is thrown where the value is set (D.359). <code>exact</code> before a field&#x27;s, a parameter&#x27;s or a variable&#x27;s type takes only that type - an int variable into <code>exact long id</code> is a compile error, fixed with <code>toLong(n)</code> (<code>money(n)</code> for money); a number as written still goes in (D.360). <code>exact</code> is not a reserved word - only before a type.</p>
       <div class="example">
         <div class="example-title">Example</div>
@@ -522,7 +524,7 @@ a strand&#x27;s bases are never changed
 &#x27;TXCG&#x27; is not a strand - only A, C, G and T</div>
             </div>
       <p class="source">The program <code>examples/08_classes/syntax_dsl_values.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="classes-builders-that-check-themselves.html">&#8249; Builders that check themselves</a><a class="button next" href="interfaces.html">Fusion Interfaces &#8250;</a></div>
+      <div class="pager"><a class="button" href="classes-every-problem-at-once.html">&#8249; Every problem at once</a><a class="button next" href="interfaces.html">Fusion Interfaces &#8250;</a></div>
     </main>
 
   </div>

@@ -359,6 +359,20 @@ library files are left out. With errors the list is printed, then the errors, an
 | 10 | - | `bool function validate()` | - | compile error (the interface's) |
 | 11 | `validate` reads `owner.name` - owner null / `owner?.name ?? ""` | implements Built | - | a NullError a catch handles / runs on (Rule 4b) |
 
+**Every problem at once - `problems()` (72.16c, D.387):** a Built class may also give `List<Error> function problems()`;
+then each builder block ends with it instead of `validate()`.
+
+| # | `problems()` gives | Result |
+|---|---|---|
+| 12 | an empty List | runs on |
+| 13 | one Error | thrown as it is |
+| 14 | several | one Error: `2 problems:` and a line `  - <message>` each, in the order given |
+| 15 | nested blocks, both with `problems()` | the inner checked first (as row 4) |
+| 16 | a `with obj { }` block, uncaught | thrown as it ends; the program stops with its text |
+| 17 | `int function problems()` | compile error: `Odd's problems() must give List<Error>` |
+| 18 | a field named `problems` (not a method) | `validate()` as before |
+| 19 | reads `owner.name` - owner null / `owner?.name ?? ""` | a NullError a catch handles / runs on (Rule 4b) |
+
 #### Versions - `Tax.Version.getVersion()` (72.13, D.361-D.365)
 
 - A library states its version in `package.toml` (`[package] name, version` - the module's folder, else its

@@ -2725,6 +2725,50 @@ uncaught, the program stops with its text. A class that does not implement Built
 `validate` of its own. Checking written values while compiling comes later (72.10f), and so does the Error into a
 second variable instead of a throw (with 72.8i).
 
+#### Every problem at once: `problems()`
+
+<!-- example: syntax_builder_problems | task: 72.16c | folder: 08_classes -->
+```fusion
+class Order implements Built
+    public string customer = ""
+    public int lines = 0
+    public void function line(int count)
+        lines = lines + count
+    public List<Error> function problems()           // every problem, in the order found - empty when all is well
+        List<Error> found = []
+        if customer == ""
+            found.add(Error("an order needs its customer"))
+        if lines == 0
+            found.add(Error("an order needs a line"))
+        return found
+    public Error function validate()                 // Built's own - the first problem, for a call by hand
+        List<Error> all = problems()
+        if all.length() > 0
+            return all[0]
+
+void function main()
+    Order good = Order() {
+        customer = "Ann"
+        line(2)
+    }                                                // checked - no problems
+    print("{good.customer}: {good.lines}")
+    try
+        Order empty = Order() {
+        }                                            // both problems, in one Error
+    catch Error e
+        print("{e}")
+    try
+        Order half = Order() {
+            customer = "Bob"
+        }                                            // one problem - thrown as it is
+    catch Error e
+        print("{e}")
+```
+A Built class may also give `List<Error> function problems()` (72.16c, D.387). When it does, the end of its builder
+block calls `problems()` instead of `validate()`: an empty List is valid, one problem is thrown as it is, and several
+are thrown in one Error listing them all in the order given (`2 problems:` and a line each). A `problems()` that gives
+something other than a `List<Error>` is a compile error; a field named `problems` doesn't count.
+
 #### Values in a DSL: the type checked, the value the developer's own - `exact`
 
 <!-- example: syntax_dsl_values | task: 72.12 | folder: 08_classes -->

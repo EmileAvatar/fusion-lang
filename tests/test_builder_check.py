@@ -184,6 +184,156 @@ def test_row_10_validate_with_the_wrong_signature_is_a_compile_error(tmp_path):
     assert any('validate' in e for e in errors), errors
 
 
+ORDER = ('class Order implements Built\n'
+         '    public string customer = ""\n'
+         '    public int lines = 0\n'
+         '    public money total = 0m\n'
+         '    public void function line(money price)\n'
+         '        lines = lines + 1\n'
+         '        total = total + price\n'
+         '    public List<Error> function problems()\n'
+         '        List<Error> found = []\n'
+         '        if customer == ""\n'
+         '            found.add(Error("an order needs its customer"))\n'
+         '        if lines == 0\n'
+         '            found.add(Error("an order needs a line"))\n'
+         '        if total > 1000m\n'
+         '            found.add(Error("over the limit of 1000"))\n'
+         '        return found\n'
+         '    public Error function validate()\n'
+         '        List<Error> all = problems()\n'
+         '        if all.length() > 0\n'
+         '            return all[0]\n')
+
+
+def test_problems_every_one_in_one_error_in_order(tmp_path):
+    # 72.16c (D.387): problems() given - every problem reported at once, in the order given
+    out = run(tmp_path, program(ORDER, 'try\n'
+                                       '    Order o = Order() {\n'
+                                       '    }\n'
+                                       'catch Error e\n'
+                                       '    print("{e}")'))
+    assert out == ['2 problems:', '  - an order needs its customer', '  - an order needs a line']
+
+
+def test_problems_one_is_thrown_as_it_is(tmp_path):
+    out = run(tmp_path, program(ORDER, 'try\n'
+                                       '    Order o = Order() {\n'
+                                       '        customer = "Ann"\n'
+                                       '    }\n'
+                                       'catch Error e\n'
+                                       '    print("{e}")'))
+    assert out == ['an order needs a line']
+
+
+def test_problems_an_empty_list_is_valid(tmp_path):
+    out = run(tmp_path, program(ORDER, 'Order o = Order() {\n'
+                                       '    customer = "Ann"\n'
+                                       '    line(20m)\n'
+                                       '}\n'
+                                       'Order p = Order() {\n'      # two checks in one scope - names never clash
+                                       '    customer = "Bob"\n'
+                                       '    line(5m)\n'
+                                       '}\n'
+                                       'print("{o.lines} {p.total}")'))
+    assert out == ['1 5']
+
+
+def test_problems_with_a_with_block_and_uncaught(tmp_path):
+    code, text = run_failing(tmp_path, program(ORDER, 'Order o = Order() {\n'
+                                                      '    customer = "Ann"\n'
+                                                      '    line(600m)\n'
+                                                      '}\n'
+                                                      'with o {\n'
+                                                      '    customer = ""\n'
+                                                      '    line(600m)\n'
+                                                      '}\n'
+                                                      'print("not reached")'))
+    assert code != 0 and '2 problems:' in text and 'over the limit of 1000' in text and 'not reached' not in text
+
+
+def test_problems_nested_inner_first(tmp_path):
+    header = ('class Part implements Built\n'
+              '    public string name = ""\n'
+              '    public List<Error> function problems()\n'
+              '        List<Error> found = []\n'
+              '        print("checked part")\n'
+              '        if name == ""\n'
+              '            found.add(Error("a part needs its name"))\n'
+              '        return found\n'
+              '    public Error function validate()\n'
+              '        return\n\n'
+              'class Kit implements Built\n'
+              '    public List<Part> parts = []\n'
+              '    public Part function part()\n'
+              '        parts.add(Part())\n'
+              '        return parts[parts.length() - 1]\n'
+              '    public List<Error> function problems()\n'
+              '        print("checked kit")\n'
+              '        return []\n'
+              '    public Error function validate()\n        return\n')
+    out = run(tmp_path, program(header, 'try\n'
+                                        '    Kit k = Kit() {\n'
+                                        '        part() {\n'
+                                        '        }\n'
+                                        '    }\n'
+                                        'catch Error e\n'
+                                        '    print("{e}")'))
+    assert out == ['checked part', 'a part needs its name']
+
+
+def test_problems_a_field_of_that_name_is_not_called(tmp_path):
+    # a List field named problems (Fusion.StateMachine has one) - validate() as before
+    out = run(tmp_path, program('class Box implements Built\n'
+                                '    public List<string> problems = []\n'
+                                '    public Error function validate()\n'
+                                '        return Error("from validate")\n',
+                                'try\n'
+                                '    Box b = Box() {\n'
+                                '    }\n'
+                                'catch Error e\n'
+                                '    print("{e}")'))
+    assert out == ['from validate']
+
+
+def test_problems_with_the_wrong_result_is_a_compile_error(tmp_path):
+    _, errors = build(tmp_path, program('class Odd implements Built\n'
+                                        '    public int function problems() : 0\n'
+                                        '    public Error function validate()\n'
+                                        '        return\n',
+                                        'Odd o = Odd() {\n}'))
+    assert any('problems()' in e and 'List<Error>' in e for e in errors), errors
+
+
+def test_problems_null_both_ways(tmp_path):
+    """Rule 4b: problems() reading an owner that may be null - a NullError a catch handles; with `?.` it runs on."""
+    header = ('class Owner\n    public string name = ""\n\n'
+              'class Shop implements Built\n'
+              '    public Owner owner\n'
+              '    public bool safe = false\n'
+              '    public List<Error> function problems()\n'
+              '        List<Error> found = []\n'
+              '        if safe\n'
+              '            if (owner?.name ?? "") == ""\n'
+              '                found.add(Error("a shop needs its owner"))\n'
+              '        else if owner.name == ""\n'
+              '            found.add(Error("a shop needs its owner"))\n'
+              '        return found\n'
+              '    public Error function validate()\n        return\n')
+    out = run(tmp_path, program(header, 'try\n'
+                                        '    Shop a = Shop() {\n'
+                                        '    }\n'
+                                        'catch NullError e\n'
+                                        '    print("caught the null")\n'
+                                        'try\n'
+                                        '    Shop b = Shop() {\n'
+                                        '        safe = true\n'
+                                        '    }\n'
+                                        'catch Error e\n'
+                                        '    print("{e}")'))
+    assert out == ['caught the null', 'a shop needs its owner']
+
+
 def test_row_11_null_both_ways(tmp_path):
     """Rule 4b: a check that reads a field that may be null - a NullError a catch handles; with `?.` it runs on."""
     header = ('class Owner\n    public string name = ""\n\n'

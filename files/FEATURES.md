@@ -1160,7 +1160,7 @@ then each point is decided and solved completely. One line per section and per l
 		see when something goes wrong
 		[DONE] 72.16a A type error inside a notation names the notation and its hole, at the hole's value (Q.236 A, D.385) - src/semantic/notation_errors.py, tests/test_notation_errors.py
 		[DONE] 72.16b `--expand` - each notation and builder block used, and the Fusion it became (Q.237 A, D.386) - src/modules/expand.py, tests/test_expand.py
-		[ ] 72.16c A builder with several problems reports them all - an optional `List<Error> function problems()` (Q.238 B, D.387)
+		[DONE] 72.16c A builder with several problems reports them all - an optional `List<Error> function problems()` (Q.238 B, D.387)
 		[ ] 72.16d `@deprecated("use ...")` on a notation - a warning at each use (69.1's annotation)
 		[ ] 72.16f Recheck later (the user, 2026-12-24 - a small space is ok for now): a pattern's text in messages has a space
 			the author didn't write - `'{percent} % over {over}'` for `{percent}% over {over}` (sugar.py `_pattern_text`

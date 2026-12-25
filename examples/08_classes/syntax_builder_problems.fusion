@@ -1,0 +1,34 @@
+class Order implements Built
+    public string customer = ""
+    public int lines = 0
+    public void function line(int count)
+        lines = lines + count
+    public List<Error> function problems()           // every problem, in the order found - empty when all is well
+        List<Error> found = []
+        if customer == ""
+            found.add(Error("an order needs its customer"))
+        if lines == 0
+            found.add(Error("an order needs a line"))
+        return found
+    public Error function validate()                 // Built's own - the first problem, for a call by hand
+        List<Error> all = problems()
+        if all.length() > 0
+            return all[0]
+
+void function main()
+    Order good = Order() {
+        customer = "Ann"
+        line(2)
+    }                                                // checked - no problems
+    print("{good.customer}: {good.lines}")
+    try
+        Order empty = Order() {
+        }                                            // both problems, in one Error
+    catch Error e
+        print("{e}")
+    try
+        Order half = Order() {
+            customer = "Bob"
+        }                                            // one problem - thrown as it is
+    catch Error e
+        print("{e}")

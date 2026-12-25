@@ -556,6 +556,10 @@
               "example": "08_classes/syntax_builder_check"
             },
             {
+              "title": "Every problem at once",
+              "example": "08_classes/syntax_builder_problems"
+            },
+            {
               "title": "Values in a DSL",
               "example": "08_classes/syntax_dsl_values"
             }

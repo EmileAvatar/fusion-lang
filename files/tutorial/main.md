@@ -43,6 +43,7 @@ Top bar
 |   |                                 methods), Parameters, Lambdas, Any number of values, Doc comments
 |   +-- [Fusion Classes]              Structs (folds), Classes (folds: methods, statics, getters, constants, Default,
 |   |                                 copies, as text, set-up and builder blocks, builders that check themselves,
+|   |                                 every problem at once,
 |   |                                 values in a DSL - exact),
 |   |                                 Interfaces, Inheritance, Properties, Events, Annotations, Enums (folds)
 |   +-- [Fusion Collections]          Lists (folds), Maps (folds), Generics (folds)
