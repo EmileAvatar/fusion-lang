@@ -23,7 +23,7 @@ from ..parser.ast_nodes import (
     ExpressionStmt, VarDeclStmt, AssignmentStmt, IfStmt,
     WhileStmt, ForStmt, ReturnStmt, BreakStmt, ContinueStmt,
     BlockStmt, ListType, MapType, EnumDecl, EnumType, MatchStmt, MatchPattern, TryStmt, ThrowStmt, AssertStmt,
-    ErrorDecl, GoWaitStmt,
+    ErrorDecl, GoWaitStmt, GoStopCheckStmt,
 )
 from .c_types import TypeMapperMixin
 from .c_names import (mangle_function_name, array_length_name, c_member_name, local_needs_renaming,
@@ -351,7 +351,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
 
     # Statements whose temporaries are freed when they finish (Task 18.3.1)
     _STATEMENTS = (ExpressionStmt, VarDeclStmt, AssignmentStmt, ReturnStmt, IfStmt,
-                   WhileStmt, ForStmt, MatchStmt, TryStmt, ThrowStmt, AssertStmt, GoWaitStmt)
+                   WhileStmt, ForStmt, MatchStmt, TryStmt, ThrowStmt, AssertStmt, GoWaitStmt,
+                   GoStopCheckStmt)
 
     def visit(self, node: ASTNode) -> str:
         """Visit an AST node and generate C code.
@@ -3051,6 +3052,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         # Each block frees its own strings when it ends (Task 18.3.1)
         if hasattr(self, 'cleanup_scopes'):
             self.push_scope('block')
+            if getattr(node, 'go_home', 0):
+                self.cleanup_scopes[-1]['go_home'] = node.go_home    # threads started here (42.52g)
         for stmt in node.statements:
             self.visit(stmt)
         if hasattr(self, 'cleanup_scopes'):

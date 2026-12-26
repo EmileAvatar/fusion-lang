@@ -164,17 +164,116 @@ void function main()
     assert (code, out) == (0, 'caller caught: bad 3\n')
 
 
-def test_an_error_in_the_parent_joins_its_threads_first():
+def test_an_error_caught_inside_the_block_stops_nothing():
+    # D.399: the parent recovered - its children run on
     code, out, _ = run('''
 void function main()
     int zero = 0
+    go work(1, "runs on")
     try
-        go work(1, "still runs")
         int never = 5 / zero
     catch DivideByZeroError e
         print("caught")
 ''')
-    assert code == 0 and sorted(out.splitlines()) == ['caught', 'still runs 1']
+    assert code == 0 and sorted(out.splitlines()) == ['caught', 'runs on 1']
+
+
+# ---------------------------------------------------------------- 42.52g: a parent's error stops its children (D.399, D.400)
+
+STOPPING = '''
+void function spin(int n)
+    while true
+        n += 0
+
+void function careful(int n)
+    try
+        while true
+            n += 0
+    finally
+        print("child cleanup")
+
+void function busy()
+    int total = 0
+    for i in range(0, 30000000)
+        total += 1
+'''
+
+
+def test_a_parent_error_stops_an_endless_child_safely_and_lists_it():
+    code, out, err = run(STOPPING + '''
+void function main()
+    int zero = 0
+    go spin(1)
+    int never = 5 / zero
+''')
+    assert code != 0
+    assert 'division by zero' in err and 'while stopping 1 thread:' in err
+    assert 'spin (' in err and 'stopped safely' in err
+
+
+def test_a_stopped_child_runs_its_finally_and_the_error_can_be_caught():
+    code, out, _ = run(STOPPING + '''
+void function start()
+    int zero = 0
+    go careful(1)
+    busy()
+    int never = 5 / zero
+
+void function main()
+    try
+        start()
+    catch DivideByZeroError e
+        print(e.message)
+''')
+    lines = out.splitlines()
+    assert code == 0 and lines[0] == 'child cleanup'
+    assert lines[1].endswith('division by zero') and lines[2] == 'while stopping 1 thread:'
+    assert lines[3].startswith('  - careful (') and lines[3].endswith('): stopped safely')
+
+
+def test_each_child_is_listed_as_it_ended():
+    # bad failed and work finished long before the parent's error - the busy loop gives them the time
+    code, out, err = run(STOPPING + '''
+void function main()
+    int zero = 0
+    go work(1, "done")
+    go bad(2)
+    go spin(3)
+    busy()
+    int never = 5 / zero
+''')
+    assert code != 0 and 'while stopping 3 threads:' in err
+    assert ': had already finished' in err and ': failed: bad 2' in err and ': stopped safely' in err
+
+
+def test_a_child_stopped_inside_a_run_block_gives_the_service_back():
+    code, out, _ = run('''
+class Account
+    public int balance = 0
+    constructor(int balance)
+        this.balance = balance
+
+void function hold(service Account account)
+    service(account).run
+        while true
+            account.balance += 0
+
+void function start(service Account account)
+    int zero = 0
+    go hold(account)
+    int never = 5 / zero
+
+void function main()
+    service Account account = Account(7)
+    try
+        start(account)
+    catch DivideByZeroError e
+        print("stopped")
+    account.balance += 1
+    int b = account.balance
+    print("{b}")
+''')
+    assert (code, out) == (0, 'stopped\n8\n')
 
 
 # ---------------------------------------------------------------- table C: what a thread is given

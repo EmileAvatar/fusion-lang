@@ -74,7 +74,8 @@ BUILTIN_ERROR_TYPES = [
     ('CapacityError', 'LimitError', False, None),               # Task 47.5 - past a fixed(n) size (D.202)
     ('LoopLimitError', 'LimitError', False, None),              # Task 56.5 - past [safety] maxIterations (D.218)
     ('AssertionError', 'Error', False, None),
-    ('EncodingError', 'TextEncodingError', False, None),        # Task 71.2 - text an encoding can't hold (D.295)                   # Task 62.2 - an assert false while running (D.238)
+    ('EncodingError', 'TextEncodingError', False, None),        # Task 71.2 - text an encoding can't hold (D.295)
+    ('CancelledError', 'Error', False, None),                   # Task 42.52g - a thread asked to stop (D.399)                   # Task 62.2 - an assert false while running (D.238)
 ]
 BUILTIN_ERROR_NAMES = [name for name, _, _, _ in BUILTIN_ERROR_TYPES]
 

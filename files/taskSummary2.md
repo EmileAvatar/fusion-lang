@@ -156,5 +156,35 @@ void function main()
 
 About 2 days of work, a commit at each step.
 
+#### 42.52g A parent's error stops its children safely (the user, 2026-12-26 - approved: D.399, D.400)
+
+**The rule (the user):** a parent waits while its children finish; a parent that gets an error stops its children -
+safely if possible; its error shows the parent's error, each child's error, and whether each child stopped safely;
+files and connections are closed by autoClose as a child stops. Already the design: Concurrency.md "Cancellation /
+interrupt" (cooperative - "killing a thread from outside can leave locks held and data half-written") and its
+"structured concurrency" (a parent cancels its children, ends only after them).
+
+**Settings:** none now (a time limit on stopping - `[concurrency] timeouts`, designed, 42.14).
+
+| # | Case | Result |
+|---|---|---|
+| 1 | the parent's error leaves the block that started the threads (D.399) | each child asked to stop; the parent waits for all of them, then its error goes on |
+| 2 | the parent's error is caught inside that block (D.399) | nothing stops - the children run on |
+| 3 | a child asked to stop | stops at its next safe point: a loop's pass, a function call, a service's lock; a `CancelledError` raised there - it unwinds as any error: finally blocks, values freed, services given back, autoClose (once 43.10 is built) |
+| 4 | a child in a long call (a file read, a C function) | stops when the call returns - never killed from outside (that leaves locks held); the parent waits |
+| 5 | a child that catches the `CancelledError` | it may clean up; it is not asked twice; the parent still waits for it |
+| 6 | the parent's error, shown (D.400) | its own type and message, then "while stopping N threads:" and a line per child - stopped safely / failed: its message / had already finished |
+| 7 | a child fails while the parent is fine | D.396 as now - unchanged |
+
+**In C:** each thread's record gets an atomic stop flag; `fusion_go_quiet` becomes `fusion_go_stop`: set every flag,
+join, gather each child's result into the parent's error. Safe points: a check of the thread's own flag (a
+`_Thread_local` pointer, NULL in main) at each loop pass, each function entry and each service lock - one load and
+a branch. `CancelledError` a built-in error type (FUN.012 lists it).
+
+**Steps:** the runtime (flag, stop, the report); the checks at safe points; the error text; tests - a child stopped
+in a loop, in a called function, in a run block (the service given back), a finally running, a child failing as
+it stops, a caught parent error (nothing stops), leaks; FEATURES 42.52b1 closed; Decisions D.396 extended; the lesson
+part in 42.52f.
+
 ## Next
-- **Next Action:** 42.52e - atomics for a simple `service int`; the cost measured (files/Research/Services/Prototype_cost.md)
+- **Next Action:** 42.52h - the classes test (HP.9), then 42.52e

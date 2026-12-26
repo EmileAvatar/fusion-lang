@@ -583,7 +583,7 @@ class ErrorsMixin:
             return False   # a lambda is its own function
         if self.expr_can_fail(node, failing):
             return True
-        if isinstance(node, ThrowStmt) or getattr(node, 'raises', False) or type(node).__name__ == 'GoWaitStmt':
+        if isinstance(node, ThrowStmt) or getattr(node, 'raises', False) or type(node).__name__ in ('GoWaitStmt', 'GoStopCheckStmt'):
             return True    # throw, or `return Error(...)` in any function (Task 26.7)
         if getattr(node, 'string_limit_set', False) or getattr(node, 'string_encoding_set', False) \
                 or getattr(node, 'string_unit_set', False) \
@@ -824,10 +824,13 @@ class ErrorsMixin:
         self.emit(f'{site["label"]}:;')
         if site.get('unlock'):
             self.emit(site['unlock'])     # the service the statement locked (42.52c)
-        leaving = {name for index in range(len(site['owned']) - 1, target['scope_index'] - 1, -1)
-                   for name, _ in self.cleanup_scopes[index]['vars'][:site['owned'][index]]}
-        if target.get('go') or leaving & getattr(self, 'promoted_here', set()):
-            self.emit('fusion_go_quiet(&fusion_go_g);')   # threads joined before what they borrow is freed (42.52d)
+        homes = 0
+        for index in range(len(site['owned']) - 1, target['scope_index'] - 1, -1):
+            homes |= self.cleanup_scopes[index].get('go_home', 0)
+        if homes:
+            # the error leaves blocks that started threads: they are asked to stop and waited for, before what they
+            # borrow is freed; the parent's error lists them (42.52g, D.399, D.400)
+            self.emit(f'fusion_go_stop(&fusion_go_g, {homes}ULL);')
         if getattr(self, 'stack_traces', True) and site.get('node') is not None and site.get('function'):
             # Task 67.1: the error passed this function, at this statement
             name = escape_c_text(site['function'], '"')

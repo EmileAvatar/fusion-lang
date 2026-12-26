@@ -448,3 +448,4 @@ Every error is the `Error` struct above; a type below adds only its name and pla
   - `ProcessError`
   - `NullError`
   - `AssertionError`
+  - `CancelledError`

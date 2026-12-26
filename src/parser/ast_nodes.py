@@ -1198,3 +1198,11 @@ class ServiceGiveStmt(ASTNode):
     """The end of a `service(x).run` block (Task 42.52d): its lock given back - in the block's finally, so on every
     way out. Put in place by src/codegen/c_go.py, never written."""
     name: str = ''
+
+
+@dataclass
+class GoStopCheckStmt(ASTNode):
+    """A safe point in a function a thread can run (Task 42.52g, D.399): asked to stop, the thread raises a
+    CancelledError here and unwinds - finally blocks, frees, services given back. Put in place by
+    src/codegen/c_go.py at each such function's start and each loop pass, never written."""
+

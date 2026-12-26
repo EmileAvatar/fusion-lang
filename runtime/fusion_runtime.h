@@ -283,6 +283,7 @@ static inline void fusion_trace_add(const char* fn, const char* at) {
 #define FUSION_KIND_LoopLimitError 36
 #define FUSION_KIND_AssertionError 37
 #define FUSION_KIND_EncodingError 38
+#define FUSION_KIND_CancelledError 39
 static inline void fusion_raise_text(int kind, void* extra, const char* where, const char* text, int len);
 static inline void* fusion_errdata_fu_FileError_new(fusion_string path);
 static void* fusion_errdata_fu_FileError_copy(void* p);
@@ -2227,6 +2228,7 @@ static const fusion_error_kind fusion_builtin_kinds[] = {
     {"LoopLimitError", 21, NULL, NULL},
     {"AssertionError", 0, NULL, NULL},
     {"EncodingError", 7, NULL, NULL},
+    {"CancelledError", 0, NULL, NULL},
 };
 static const fusion_error_kind* fusion_error_kinds = fusion_builtin_kinds;
 // Is an error of type `kind` a `target` (that type or one of its subtypes)? (Task 26.9)
@@ -2336,9 +2338,21 @@ static inline void fusion_uncaught(void) {
 }
 
 // ---- go (Task 42.52b): a function's threads, waited for where the compiler places it (D.397, D.396) ----
-typedef struct fusion_go_record { fusion_thread thread; uint64_t mask; fusion_error error; void* args; } fusion_go_record;
+typedef struct fusion_go_record {
+    fusion_thread thread; uint64_t mask; fusion_error error; void* args;
+    int stop, done, finished_before; const char* name;      // asked to stop / ended / ended before it was asked (42.52g)
+} fusion_go_record;
+// A thread's own stop flag (NULL in main) - checked at its safe points (42.52g, D.399)
+static FUSION_TLS int* fusion_stop_flag = NULL;
+static FUSION_TLS int fusion_stopping = 0;
+static inline int fusion_stop_asked(const char* where) {
+    if (!fusion_stop_flag || fusion_stopping || !fusion_atomic_get(fusion_stop_flag)) return 0;
+    fusion_stopping = 1;              // asked once - its own clean-up runs on
+    fusion_fail(FUSION_KIND_CancelledError, where, "the thread was asked to stop - its parent failed");
+    return 1;
+}
 typedef struct { fusion_go_record** items; int n, cap; } fusion_go_group;
-static inline fusion_go_record* fusion_go_add(fusion_go_group* g, uint64_t mask, void* args) {
+static inline fusion_go_record* fusion_go_add(fusion_go_group* g, uint64_t mask, void* args, const char* name) {
     if (g->n == g->cap) {
         g->cap = g->cap ? g->cap * 2 : 8;
         g->items = (fusion_go_record**)realloc(g->items, (size_t)g->cap * sizeof(fusion_go_record*));
@@ -2346,7 +2360,7 @@ static inline fusion_go_record* fusion_go_add(fusion_go_group* g, uint64_t mask,
     }
     fusion_go_record* r = (fusion_go_record*)calloc(1, sizeof(fusion_go_record));
     if (!r) fusion_fatal("out of memory");
-    r->mask = mask; r->args = args;
+    r->mask = mask; r->args = args; r->name = name;
     g->items[g->n++] = r;
     return r;
 }
@@ -2424,6 +2438,57 @@ static inline void fusion_service_release(void* s) {
 // A read on its own (in an if, a return ...): one step - the value copied out under the lock
 #define fusion_service_get(s) (__extension__ ({ __typeof__(s) fusion_sv = (s); fusion_lock_take(&fusion_sv->head.lock); \
     __typeof__(fusion_sv->value) fusion_sval = fusion_sv->value; fusion_lock_give(&fusion_sv->head.lock); fusion_sval; }))
+// The parent's error leaves the blocks that started these threads (D.399, D.400): each asked to stop, all waited for;
+// the parent's error goes on, a line per thread added to its message
+static inline void fusion_go_stop(fusion_go_group* g, uint64_t mask) {
+    int count = 0;
+    for (int i = 0; i < g->n; i++) {
+        fusion_go_record* r = g->items[i];
+        if (!(r->mask & mask)) continue;
+        r->finished_before = fusion_atomic_get(&r->done);
+        fusion_atomic_set(&r->stop, 1);
+        count++;
+    }
+    if (count == 0) return;
+    char* text = NULL; int len = 0, room = 0, kept = 0;
+    for (int i = 0; i < g->n; i++) {
+        fusion_go_record* r = g->items[i];
+        if (!(r->mask & mask)) { g->items[kept++] = r; continue; }
+        fusion_thread_join(r->thread);
+        const char* how = r->error.active ? (r->error.kind == FUSION_KIND_CancelledError ? "stopped safely" : "failed: ")
+                        : r->finished_before ? "had already finished" : "finished";
+        const char* message = r->error.active && r->error.kind != FUSION_KIND_CancelledError ? fusion_error_text(r->error) : "";
+        int need = 16;
+        while (r->name[need - 16]) need++;
+        for (int m = 0; message[m]; m++) need++;
+        need += 24;
+        if (len + need >= room) {
+            room = (len + need) * 2 + 64;
+            text = (char*)realloc(text, (size_t)room);
+            if (!text) fusion_fatal("out of memory");
+        }
+        len += snprintf(text + len, (size_t)(room - len), "\n  - %s: %s%s", r->name, how, message);
+        fusion_error_free(&r->error);
+        free(r);
+    }
+    g->n = kept;
+    if (kept == 0) { free(g->items); g->items = NULL; g->cap = 0; }
+    if (fusion_failed) {
+        const char* old = fusion_error_text(fusion_err);
+        int n = 0;
+        while (old[n]) n++;
+        char head[64];
+        int h = snprintf(head, sizeof head, "\nwhile stopping %d thread%s:", count, count == 1 ? "" : "s");
+        char* all = (char*)malloc((size_t)(n + h + len + 1));
+        if (!all) fusion_fatal("out of memory");
+        memcpy(all, old, (size_t)n); memcpy(all + n, head, (size_t)h); memcpy(all + n + h, text, (size_t)len);
+        all[n + h + len] = 0;
+        fusion_str_free(&fusion_err.message);
+        fusion_err.message = fusion_error_string(all, n + h + len);
+        free(all);
+    }
+    free(text);
+}
 // An error leaving the function: its threads joined first, their own errors dropped - the function's goes on
 static inline void fusion_go_quiet(fusion_go_group* g) {
     for (int i = 0; i < g->n; i++) {

@@ -16,7 +16,8 @@ errors dropped - the function's error goes on (a prototype limit).
 
 from dataclasses import fields as dataclass_fields, is_dataclass
 
-from src.parser.ast_nodes import (BlockStmt, ExpressionStmt, ForStmt, FunctionDecl, GoWaitStmt, IdentifierExpr,
+from .c_runtime import escape_c_text
+from src.parser.ast_nodes import (BlockStmt, CallExpr, GoStopCheckStmt, ExpressionStmt, ForStmt, FunctionDecl, GoWaitStmt, IdentifierExpr,
                                   LambdaExpr, ReturnStmt, ServiceGiveStmt, ServiceType, TryStmt,
                                   VarDeclStmt, WhileStmt)
 
@@ -25,9 +26,21 @@ ALL = 'UINT64_MAX'
 
 GO_LIBRARY = r'''
 // ---- go (Task 42.52b): a function's threads, waited for where the compiler places it (D.397, D.396) ----
-typedef struct fusion_go_record { fusion_thread thread; uint64_t mask; fusion_error error; void* args; } fusion_go_record;
+typedef struct fusion_go_record {
+    fusion_thread thread; uint64_t mask; fusion_error error; void* args;
+    int stop, done, finished_before; const char* name;      // asked to stop / ended / ended before it was asked (42.52g)
+} fusion_go_record;
+// A thread's own stop flag (NULL in main) - checked at its safe points (42.52g, D.399)
+static FUSION_TLS int* fusion_stop_flag = NULL;
+static FUSION_TLS int fusion_stopping = 0;
+static inline int fusion_stop_asked(const char* where) {
+    if (!fusion_stop_flag || fusion_stopping || !fusion_atomic_get(fusion_stop_flag)) return 0;
+    fusion_stopping = 1;              // asked once - its own clean-up runs on
+    fusion_fail(FUSION_KIND_CancelledError, where, "the thread was asked to stop - its parent failed");
+    return 1;
+}
 typedef struct { fusion_go_record** items; int n, cap; } fusion_go_group;
-static inline fusion_go_record* fusion_go_add(fusion_go_group* g, uint64_t mask, void* args) {
+static inline fusion_go_record* fusion_go_add(fusion_go_group* g, uint64_t mask, void* args, const char* name) {
     if (g->n == g->cap) {
         g->cap = g->cap ? g->cap * 2 : 8;
         g->items = (fusion_go_record**)realloc(g->items, (size_t)g->cap * sizeof(fusion_go_record*));
@@ -35,7 +48,7 @@ static inline fusion_go_record* fusion_go_add(fusion_go_group* g, uint64_t mask,
     }
     fusion_go_record* r = (fusion_go_record*)calloc(1, sizeof(fusion_go_record));
     if (!r) fusion_fatal("out of memory");
-    r->mask = mask; r->args = args;
+    r->mask = mask; r->args = args; r->name = name;
     g->items[g->n++] = r;
     return r;
 }
@@ -113,6 +126,57 @@ static inline void fusion_service_release(void* s) {
 // A read on its own (in an if, a return ...): one step - the value copied out under the lock
 #define fusion_service_get(s) (__extension__ ({ __typeof__(s) fusion_sv = (s); fusion_lock_take(&fusion_sv->head.lock); \
     __typeof__(fusion_sv->value) fusion_sval = fusion_sv->value; fusion_lock_give(&fusion_sv->head.lock); fusion_sval; }))
+// The parent's error leaves the blocks that started these threads (D.399, D.400): each asked to stop, all waited for;
+// the parent's error goes on, a line per thread added to its message
+static inline void fusion_go_stop(fusion_go_group* g, uint64_t mask) {
+    int count = 0;
+    for (int i = 0; i < g->n; i++) {
+        fusion_go_record* r = g->items[i];
+        if (!(r->mask & mask)) continue;
+        r->finished_before = fusion_atomic_get(&r->done);
+        fusion_atomic_set(&r->stop, 1);
+        count++;
+    }
+    if (count == 0) return;
+    char* text = NULL; int len = 0, room = 0, kept = 0;
+    for (int i = 0; i < g->n; i++) {
+        fusion_go_record* r = g->items[i];
+        if (!(r->mask & mask)) { g->items[kept++] = r; continue; }
+        fusion_thread_join(r->thread);
+        const char* how = r->error.active ? (r->error.kind == FUSION_KIND_CancelledError ? "stopped safely" : "failed: ")
+                        : r->finished_before ? "had already finished" : "finished";
+        const char* message = r->error.active && r->error.kind != FUSION_KIND_CancelledError ? fusion_error_text(r->error) : "";
+        int need = 16;
+        while (r->name[need - 16]) need++;
+        for (int m = 0; message[m]; m++) need++;
+        need += 24;
+        if (len + need >= room) {
+            room = (len + need) * 2 + 64;
+            text = (char*)realloc(text, (size_t)room);
+            if (!text) fusion_fatal("out of memory");
+        }
+        len += snprintf(text + len, (size_t)(room - len), "\n  - %s: %s%s", r->name, how, message);
+        fusion_error_free(&r->error);
+        free(r);
+    }
+    g->n = kept;
+    if (kept == 0) { free(g->items); g->items = NULL; g->cap = 0; }
+    if (fusion_failed) {
+        const char* old = fusion_error_text(fusion_err);
+        int n = 0;
+        while (old[n]) n++;
+        char head[64];
+        int h = snprintf(head, sizeof head, "\nwhile stopping %d thread%s:", count, count == 1 ? "" : "s");
+        char* all = (char*)malloc((size_t)(n + h + len + 1));
+        if (!all) fusion_fatal("out of memory");
+        memcpy(all, old, (size_t)n); memcpy(all + n, head, (size_t)h); memcpy(all + n + h, text, (size_t)len);
+        all[n + h + len] = 0;
+        fusion_str_free(&fusion_err.message);
+        fusion_err.message = fusion_error_string(all, n + h + len);
+        free(all);
+    }
+    free(text);
+}
 // An error leaving the function: its threads joined first, their own errors dropped - the function's goes on
 static inline void fusion_go_quiet(fusion_go_group* g) {
     for (int i = 0; i < g->n; i++) {
@@ -209,6 +273,7 @@ class _Planner:
             mask = self.bit(('home', id(home_block)))
             for name in given:
                 mask |= self.bit(name)
+            home_block.go_home = getattr(home_block, 'go_home', 0) | self.bit(('home', id(home_block)))
             go.go_mask = mask
             go.go_number = next(self.counter)
             for arg in arguments:      # a plain object promoted for the time: its lock (D.398)
@@ -290,9 +355,35 @@ def _all_nodes(node):
         yield from _all_nodes(child)
 
 
+def _stop_checks(program) -> None:
+    """Every function a thread can run - a go's function and all it calls: a safe point at its start and at each
+    loop pass (42.52g, D.399). A program without go gets none."""
+    functions = {d.name: d for d in program.declarations if isinstance(d, FunctionDecl)}
+    todo = [n.expression.callee_declaration.name for d in functions.values() if isinstance(d.body, BlockStmt)
+            for n in _all_nodes(d.body) if _is_go(n) and getattr(n.expression, 'callee_declaration', None)]
+    seen = set()
+    while todo:
+        name = todo.pop()
+        decl = functions.get(name)
+        if name in seen or decl is None or not isinstance(decl.body, BlockStmt) or decl.is_lambda:
+            continue
+        seen.add(name)
+        for node in _all_nodes(decl.body):
+            if isinstance(node, CallExpr) and isinstance(getattr(node, 'callee_declaration', None), FunctionDecl):
+                todo.append(node.callee_declaration.name)
+        if getattr(decl, 'stop_checks', False):
+            continue
+        decl.stop_checks = True
+        decl.body.statements.insert(0, GoStopCheckStmt(location=decl.location))
+        for node in list(_all_nodes(decl.body)):
+            if isinstance(node, (ForStmt, WhileStmt)) and isinstance(node.body, BlockStmt):
+                node.body.statements.insert(0, GoStopCheckStmt(location=node.location))
+
+
 def plan_waits(program) -> None:
     """Every function with a `go`: its waits put in place (before the C is written)."""
     from itertools import count
+    _stop_checks(program)
     counter = count(1)
     names = {d.name for d in program.declarations if isinstance(d, FunctionDecl)}
     for decl in program.declarations:
@@ -356,7 +447,8 @@ class GoCodegenMixin:
                  '    fusion_go_record* r = (fusion_go_record*)arg;',
                  f'    {struct}* a = ({struct}*)r->args;',
                  '    char here;',
-                 '    fusion_stack_start(&here);']
+                 '    fusion_stack_start(&here);',
+                 '    fusion_stop_flag = &r->stop;']
         if lock:
             lines.append(f'    fusion_lock_take({lock});')
         lines += [f'    {self._mangle_function_name(decl.name)}({", ".join(call_args)});',
@@ -364,7 +456,7 @@ class GoCodegenMixin:
         if lock:
             lines.append(f'    fusion_lock_give({lock});')
         lines += ['    ' + line for line in frees]
-        lines += ['    free(a);', '    FUSION_THREAD_END;', '}', '']
+        lines += ['    free(a);', '    fusion_atomic_set(&r->done, 1);', '    FUSION_THREAD_END;', '}', '']
         self.lambda_definitions.extend(lines)
         self.emit('{')
         self.indent()
@@ -377,7 +469,9 @@ class GoCodegenMixin:
             if index < len(values) and values[index] is None:
                 self.emit_line(f'fusion_ga->lock{i} = &fusion_promo_{arg.name}')
                 index += 1
-        self.emit_line(f'fusion_go_record* fusion_gr = fusion_go_add(&{GROUP}, {node.go_mask}ULL, fusion_ga)')
+        where = self._where(node)[1:-1] if self._where(node).startswith('"') else ''
+        title = escape_c_text(f'{decl.name} ({where})', '"')
+        self.emit_line(f'fusion_go_record* fusion_gr = fusion_go_add(&{GROUP}, {node.go_mask}ULL, fusion_ga, "{title}")')
         self.emit_line(f'fusion_gr->thread = fusion_thread_start({run}, fusion_gr)')
         self.dedent()
         self.emit('}')
@@ -451,6 +545,10 @@ class GoCodegenMixin:
         name = node.service_lock
         self.emit(f'fusion_lock_give(&{name}->head.lock);')
         self.locked_services = self.locked_services - {name}
+
+    def visit_GoStopCheckStmt(self, node) -> str:
+        self.emit_line(f'if (fusion_stop_asked({self._where(node)})) goto {self.fail_label()}')
+        return ''
 
     def visit_GoWaitStmt(self, node) -> str:
         self.emit_line(self.checked_code(f'fusion_go_wait(&{GROUP}, {node.mask}, {self._where(node)})', None))
