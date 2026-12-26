@@ -362,7 +362,7 @@ thread freely, changed by two or more threads through a temporary service (D.128
 Account acc = Account()
 go deposit(acc)           // thread 1: acc becomes service(acc), its owner; deposit borrows it
 go deposit(acc)           // thread 2: its call waits in the mailbox while thread 1's runs
-print(acc.balance)        // the parent's use is a request too - it waits its turn
+print(acc.balance)        // the parent needs acc: it waits here for both threads (D.397) - the final value
 // both threads ended: the service is gone, acc owns its value again
 ```
 

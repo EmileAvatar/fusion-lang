@@ -621,7 +621,7 @@ then each point is decided and solved completely. One line per section and per l
 	From Claude Opus 5.6's review (2026-12-25): [files/Research/Languages/Fusion_Review_and_Suggestions.md](Research/Languages/Fusion_Review_and_Suggestions.md)
 	[DONE 2026-12-25] HP.2 README (review C2, C3, C8): "no data races" (a check and a change sent as two requests can
 		still race - `run` joins them); a circle of objects warned about until `Weak<T>` (38.3); DSLs among the features
-	[POSTPONED to 42.51] HP.3 README Feature 5 (review C1): the two `go` threads aren't waited for, so `print` may show
+	[POSTPONED to 42.52f] HP.3 README Feature 5 (review C1): the two `go` threads aren't waited for, so `print` may show
 		1000 - rewritten once Q.245 is answered
 	[DONE 2026-12-25] HP.4 `files/Service.md` (review C4, C7): group rule 7 by D.261 (copied at `run`, put back if it
 		fails); its settings named in camelCase (`maxUnitWarn`, `maxUnit`, `workerThreadType`, `fileLock`)
@@ -1110,12 +1110,15 @@ then each point is decided and solved completely. One line per section and per l
 		from the pool or a new one; `await` waits at that point; every async variable awaited before its scope ends, on
 		every path - else a compile error; a class field awaited by a method its owner must call; `[concurrency] asyncFunctions`
 	[ ] 42.50 A default timeout (D.327): `[concurrency] defaultTimeout = "10min"`, a warning naming it where none is written
-	[ ] 42.51 Q.245 (review, HP.5 - settled when built, D.161): waiting for several `go` threads that give nothing - A: a
-		`together { go f()  go g() }` block that ends when every thread started in it has finished (fits D.263); B: `go` gives
-		a handle to `await`. Suggested A; then README Feature 5 waits for its threads (HP.3)
-	[ ] 42.52 A `service` prototype (HP.6.5, the review's step 5): one `service int`, one `service` object, `run` and
-		waiting for the threads (needs Q.245 - 42.51) - built before self-hosting, the one exception to the freeze; what it
-		teaches changes the design before the compiler is rewritten
+	[ ] 42.52 A `service` prototype (HP.6.5, the review's step 5 - the design: `files/taskSummary2.md`; D.396-D.398):
+		built before self-hosting, the one exception to the freeze; what it teaches changes the design before the
+		compiler is rewritten
+		[ ] 42.52a The runtime for threads: the layer (Windows / POSIX), the thread-local state, the leak list
+		[ ] 42.52b `go f(...)` and the waits the compiler places (D.397); a thread that fails (D.396)
+		[ ] 42.52c `service int` / `long` and service parameters
+		[ ] 42.52d service objects, `service(x).run`, a plain object promoted (D.398), `go x.method()`
+		[ ] 42.52e atomics for a simple `service int`; the cost measured (files/Research/Services/Prototype_cost.md)
+		[ ] 42.52f README Feature 5 runnable (HP.3), an example, the documents, the lesson
 	[ ] 42.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-43"></a>
@@ -1285,6 +1288,12 @@ then each point is decided and solved completely. One line per section and per l
 			[POSTPONED - needs tests written in Fusion] 72.16e2 The Fusion helper (`expectExpansion`) - D.388's second half
 	[ ] 72.17 From the review (S4, S5 - HP.5): each example DSL read by someone of its domain who doesn't program; the
 		tutorial says a notation earns its place by matching the domain's own words, not by saving typing
+	[POSTPONED to 35 - new syntax, D.392] 72.18 Decision tables by field (D.394): `table "Shipping" for Order { when total
+		> 100m give 50m }` beside today's `when func(Order o) : ...`
+	[POSTPONED to 35 - new syntax, D.392] 72.19 A DSL word clashing with a name (D.395): `import dsl ... as ot`, the word
+		written `ot.over`; the error today names both
+	[POSTPONED - an idea, the user 2026-12-26] 72.20 Several forms of one word in a DSL - `{percent}% over {over}`,
+		`{price}m over {over}`, `over {over}` - only within the same DSL, or by adding to an existing DSL
 	[ ] 72.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-74"></a>
