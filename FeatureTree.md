@@ -210,7 +210,7 @@ Concurrency (Task 42) - nothing built yet
    - hotpath [planned]               hotpath functions and services
    - How a service runs [planned]    plain variable / atomics / mailbox with workers
    - Calls + timeouts [planned]      wait in order, async, completed / failed / timed out / cancelled
-   - service(x).run { } [planned]    several steps as one
+   - service(x).run { } [built]      several steps as one (42.52d1)
    - Service settings [planned]      Mailbox, Timeout, Scheduler, Priority, ThreadPool ...
    - Thread hierarchy [planned]      IDs, parents, who gets a resource
    - Trap checks [planned]           warnings by default, errors when set

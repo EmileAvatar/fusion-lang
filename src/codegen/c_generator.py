@@ -379,10 +379,13 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             self.begin_statement()
             site = self.open_fail_site(node) if hasattr(self, 'fail_sites') else None
             locked = self.service_lock_start(node, site)      # a statement on a service: one step (42.52c)
+            run = self.service_run_start(node)                # service(x).run - the whole block (42.52d)
             try:
                 result = visitor(node)
                 if locked:
                     self.service_lock_end(node)
+                if run:
+                    self.locked_services = self.locked_services - {node.service_run}
                 if getattr(self, 'list_flushes', None):   # xs[i] = v on a List of your own: set back now (33.3d2)
                     for flush in dict.fromkeys(self.list_flushes):
                         self.emit_line(flush)

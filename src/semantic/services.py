@@ -16,8 +16,8 @@ one service - the C writer takes its lock for the statement.
 from dataclasses import fields, is_dataclass
 
 from src.parser.ast_nodes import (
-    AssignmentStmt, BlockStmt, CallExpr, ExpressionStmt, FunctionDecl, IdentifierExpr, LambdaExpr, PrimitiveType,
-    VarDeclStmt,
+    ArrayType, AssignmentStmt, BinaryExpr, BlockStmt, CallExpr, ExpressionStmt, FunctionDecl, IdentifierExpr, IndexExpr,
+    LambdaExpr, ListType, MapType, MemberExpr, PassingExpr, PrimitiveType, StructType, UnaryExpr, VarDeclStmt,
 )
 from .errors import SemanticError
 
@@ -92,21 +92,43 @@ def _check_function(function):
             if stmt.initializer is None:
                 errors.append(SemanticError(f"Service '{stmt.name}' needs a value - a service always holds one: "
                                             f"service int {stmt.name} = 0", stmt.location))
+    objects = set()
     for name, decl in services.items():
         kind = decl.param_type if not isinstance(decl, VarDeclStmt) else decl.var_type
-        if not (isinstance(kind, PrimitiveType) and kind.name in _KINDS):
+        if isinstance(kind, StructType) and kind.declaration is not None and kind.declaration.is_class:
+            objects.add(name)          # service Account account (42.52d)
+        elif not (isinstance(kind, PrimitiveType) and kind.name in _KINDS):
             errors.append(SemanticError(f"A service of {getattr(kind, 'name', 'this type')} is not built yet - the "
-                                        f"prototype has service int and service long (42.1)", decl.location))
-    if not services and not _calls_a_service_parameter(function):
+                                        f"prototype has service int, service long and a class's object (42.1)",
+                                        decl.location))
+    runs = [n for n in _walk(function.body, stop=(LambdaExpr,)) if getattr(n, 'service_run', None)]
+    if not services and not runs and not _calls_a_service_parameter(function):
         return errors, warnings
     for stmt in _all_statements(function.body):
         if isinstance(stmt, VarDeclStmt) and stmt.name in services and services[stmt.name] is not stmt:
             errors.append(SemanticError(f"'{stmt.name}' is a service in this function - give this variable another "
                                         f"name (42.52c)", stmt.location))
+        if isinstance(stmt, AssignmentStmt) and isinstance(stmt.target, IdentifierExpr) \
+                and stmt.target.name in objects:
+            errors.append(SemanticError(f"Service '{stmt.target.name}' keeps the object it was given - its fields "
+                                        f"change, never the object itself (42.52d)", stmt.location))
     for node in _walk(function.body):
         if isinstance(node, LambdaExpr) and any(isinstance(n, IdentifierExpr) and n.name in services
                                                 for n in _walk(node)):
             errors.append(SemanticError("A service used in a lambda isn't in the prototype (42.52c)", node.location))
+    # service(x).run (table B): x a service; inside it no go and no second service
+    in_run = {}
+    for run in runs:
+        name = run.service_run
+        if name not in services:
+            errors.append(SemanticError(f"service({name}).run - '{name}' isn't a service: service Account {name} = "
+                                        f"... or a service parameter (42.52d)", run.location))
+            continue
+        for stmt in _all_statements(run.body):
+            in_run[id(stmt)] = name
+            if isinstance(stmt, ExpressionStmt) and getattr(stmt, 'go', False):
+                errors.append(SemanticError(f"'go' inside service({name}).run - the block is one step; start the "
+                                            f"thread outside it (42.3)", stmt.location))
     passed = set()
     # each call: a service parameter is given a service, passed on as itself
     for node in _walk(function.body, stop=(LambdaExpr,)):
@@ -133,7 +155,11 @@ def _check_function(function):
                 elif node.name not in used:
                     used.append(node.name)
         is_go = isinstance(stmt, ExpressionStmt) and getattr(stmt, 'go', False)
-        if len(used) > 1:
+        run_of = in_run.get(id(stmt))
+        if run_of is not None and any(n != run_of for n in used):
+            errors.append(SemanticError(f"A second service inside service({run_of}).run - one at a time in the "
+                                        f"prototype; groups come with 42.3", stmt.location))
+        elif len(used) > 1:
             errors.append(SemanticError(
                 f"One statement uses two services ({', '.join(repr(n) for n in used)}) - one at a time in the "
                 f"prototype; groups of services come with 42.3", stmt.location))
@@ -143,6 +169,11 @@ def _check_function(function):
                 stmt.location))
         elif used and isinstance(stmt, (ExpressionStmt, VarDeclStmt, AssignmentStmt)) and not is_go:
             stmt.service_lock = used[0]
+        elif used and used[0] in objects and run_of is None and not is_go:
+            errors.append(SemanticError(
+                f"Service '{used[0]}' read in an if, a loop or a return - read it into a variable first "
+                f"(int b = {used[0]}.balance), or use service({used[0]}).run (42.52d)", stmt.location))
+        errors.extend(_escapes(stmt, objects))
     for name, decl in declared.items():
         if name not in passed:
             warnings.append(SemanticError(
@@ -150,3 +181,74 @@ def _check_function(function):
                 f"variable does (Concurrency.md 3.11)", decl.location))
     function.service_names = set(services)
     return errors, warnings
+
+
+def _shared_kind(kind, seen=()) -> bool:
+    """A value that would share part of a service if it got out: an object, a List, a Map, an array, or a struct
+    holding one (a string or a number is copied)."""
+    if isinstance(kind, (ListType, MapType, ArrayType)):
+        return True
+    if isinstance(kind, StructType) and kind.declaration is not None:
+        decl = kind.declaration
+        if decl.is_class:
+            return True
+        if decl.name in seen:
+            return False
+        return any(_shared_kind(f.field_type, seen + (decl.name,)) for f in decl.fields)
+    return False
+
+
+def _escapes(stmt, objects) -> list:
+    """Row 7 - nothing escapes a service: an object, List or Map reached through it may be read further
+    (`account.owner.name`), compared, or copied with byVal - never kept, passed or returned."""
+    if not objects:
+        return []
+    found = []
+
+    def rooted(node) -> bool:
+        while True:
+            if isinstance(node, IdentifierExpr):
+                return node.name in objects and not getattr(node, 'service_handle', False)
+            if isinstance(node, MemberExpr):
+                node = node.object
+            elif isinstance(node, IndexExpr):
+                node = node.array
+            elif isinstance(node, CallExpr) and getattr(node, 'struct_method', False) and node.arguments:
+                node = node.arguments[0]
+            else:
+                return False
+
+    def walk(node, parent):
+        if isinstance(node, (BlockStmt, LambdaExpr)) or not is_dataclass(node) or isinstance(node, type):
+            return
+        if node is not stmt:
+            kind = getattr(node, 'inferred_type', None)
+            if kind is not None and _shared_kind(kind) and rooted(node) and not _stays(node, parent):
+                found.append(SemanticError(
+                    "Nothing escapes a service - this would share part of it; byVal copies it (42.52d)",
+                    getattr(node, 'location', None) or stmt.location))
+                return
+        for child in _children(node):
+            for item in (child if isinstance(child, list) else [child]):
+                walk(item, node)
+
+    def _stays(node, parent) -> bool:
+        if isinstance(parent, MemberExpr) and parent.object is node:
+            return True
+        if isinstance(parent, IndexExpr) and parent.array is node:
+            return True
+        if isinstance(parent, CallExpr) and getattr(parent, 'struct_method', False) and parent.arguments \
+                and parent.arguments[0] is node:
+            return True
+        if isinstance(parent, PassingExpr) and parent.by_val:
+            return True
+        if isinstance(parent, (BinaryExpr, UnaryExpr)) or type(parent).__name__ == 'IsNullExpr':
+            return True        # compared - `account.owner == null`, `account.owner is not null`
+        if isinstance(parent, ExpressionStmt):
+            return True        # a method's result left unused
+        return False
+
+    for child in _children(stmt):
+        for item in (child if isinstance(child, list) else [child]):
+            walk(item, stmt)
+    return found

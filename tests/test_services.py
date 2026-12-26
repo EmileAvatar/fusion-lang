@@ -114,3 +114,126 @@ def test_a_service_used_by_main_alone_is_a_warning():
 def test_what_a_service_cannot_do(source, expected):
     found = errors(source)
     assert any(expected in e for e in found), found
+
+
+# ---------------------------------------------------------------- 42.52d: an object as a service, service(x).run
+
+BANK = '''
+class Person
+    public string name = ""
+    constructor(string name)
+        this.name = name
+
+class Account
+    public int balance = 0
+    public Person owner
+    constructor(int balance)
+        this.balance = balance
+    public void function withdraw(int amount)
+        if balance >= amount
+            balance -= amount
+
+void function withdrawChecked(service Account account, int amount)
+    service(account).run
+        if account.balance >= amount
+            account.balance -= amount
+'''
+
+
+@pytest.mark.parametrize('attempt', range(3))
+def test_concurrent_withdrawals_never_break_the_balance(attempt):
+    code, out, _ = run(BANK + '''
+void function many(service Account account, int times)
+    for i in range(0, times)
+        account.withdraw(1)
+        account.balance += 1
+        withdrawChecked(account, 1)
+
+void function main()
+    service Account account = Account(100000)
+    go many(account, 10000)
+    go many(account, 10000)
+    go withdrawChecked(account, 100)
+    int b = account.balance
+    print("{b}")
+''')
+    assert (code, out) == (0, '79900\n')
+
+
+def test_only_one_of_two_withdrawals_passes_the_check():
+    code, out, _ = run(BANK + '''
+void function main()
+    service Account account = Account(1000)
+    go withdrawChecked(account, 800)
+    go withdrawChecked(account, 800)
+    int b = account.balance
+    print("{b}")
+''')
+    assert (code, out) == (0, '200\n')
+
+
+def test_a_return_inside_run_gives_the_service_back():
+    code, out, _ = run(BANK + '''
+int function takeAll(service Account account)
+    service(account).run
+        int all = account.balance
+        account.balance = 0
+        return all
+
+void function main()
+    service Account account = Account(70)
+    int got = takeAll(account)
+    account.balance += 5
+    int b = account.balance
+    print("{got} {b}")
+''')
+    assert (code, out) == (0, '70 5\n')
+
+
+def test_a_null_inside_run_is_a_null_error_and_the_service_is_given_back():
+    # Rule 4b: without a check the null is a NullError a catch handles; with ?. the code runs on
+    code, out, _ = run(BANK + '''
+void function main()
+    service Account account = Account(5)
+    try
+        service(account).run
+            string who = account.owner.name
+            print(who)
+    catch NullError e
+        print("null caught")
+    service(account).run
+        string who = account.owner?.name ?? "nobody"
+        print(who)
+    withdrawChecked(account, 1)
+    int b = account.balance
+    print("{b}")
+''')
+    assert (code, out) == (0, 'null caught\nnobody\n4\n')
+
+
+def test_byval_copies_out_of_a_service():
+    code, out, _ = run(BANK + '''
+void function main()
+    service Account account = Account(5)
+    withdrawChecked(account, 1)
+    Account copy = byVal account
+    copy.balance = 99
+    int b = account.balance
+    print("{b} {copy.balance}")
+''')
+    assert (code, out) == (0, '4 99\n')
+
+
+@pytest.mark.parametrize('body, expected', [
+    ('    Account other = account\n', 'Nothing escapes'),
+    ('    Person p = account.owner\n', 'Nothing escapes'),
+    ('    if account.balance > 1\n        print("x")\n', 'read it into a variable'),
+    ('    account = Account(2)\n', 'never the object itself'),
+    ('    int n = 1\n    service(n).run\n        print("x")\n', "isn't a service"),
+    ('    service(account).run\n        go withdrawChecked(account, 1)\n', "'go' inside"),
+    ('    service int hits = 0\n    service(account).run\n        hits += 1\n', 'A second service'),
+])
+def test_what_an_object_service_cannot_do(body, expected):
+    found = errors(BANK + 'void function main()\n    service Account account = Account(5)\n'
+                          '    withdrawChecked(account, 1)\n' + body)
+    assert any(expected in e for e in found), found

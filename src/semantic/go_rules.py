@@ -98,7 +98,7 @@ def _check_one(stmt, in_lambda) -> list:
                                         arg.location or where))
             continue
         kind = param.param_type
-        if _copied(kind):
+        if getattr(param, 'is_service', False) or _copied(kind):    # a service: the same one, another handle
             continue
         if isinstance(kind, StructType) and kind.declaration is not None and kind.declaration.is_class \
                 or type(kind).__name__ in ('ListType', 'MapType'):

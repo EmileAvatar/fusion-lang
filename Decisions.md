@@ -290,7 +290,7 @@ CON.025 [DESIGN] Locks (mutex, read-write lock, semaphore, condition variable) o
 CON.026 [DESIGN] A thread holds no state: it uses the service's variables; thread-local storage only in `unsafe` (42.39)
 CON.027 [DESIGN] A resource split into parts, one writer each (a database by table); a request over several parts becomes a group by a hand-over (42.31, D.159)
 CON.028 [DESIGN] The service gaps decided (Task 59): a failed group `run` put back; a request's state (waiting / taken / done); threads finish before a group ends; waiting on itself an error, released while running; routed reads marked; `run` captures warned and made safe; blocking work its own worker; tiers 0-3 compiler or developer, hot path the developer's (D.261-D.266, 42.45)
-CON.029 [PARTIAL] Threads and services, the prototype (42.52) - built: `go f(...)` with copied values, the waits and errors (42.52b), `service int` / `long` and service parameters (42.52c): `go f(...)` / `go x.method()`, the wait placed by the compiler (D.397), `service int` / objects, service parameters, `service(x).run`, a plain object promoted for the time (D.398), a thread that fails (D.396)
+CON.029 [PARTIAL] Threads and services, the prototype (42.52) - built: `go f(...)` with copied values, the waits and errors (42.52b), `service int` / `long` and service parameters (42.52c), a class's object as a service and `service(x).run` (42.52d1): `go f(...)` / `go x.method()`, the wait placed by the compiler (D.397), `service int` / objects, service parameters, `service(x).run`, a plain object promoted for the time (D.398), a thread that fails (D.396)
 
 #### SET - settings and tools
 SET.001 [BUILT] `fusion.toml` (or .yaml / .json / .ini); camelCase, read case-insensitively; a bad key is an error

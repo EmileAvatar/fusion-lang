@@ -157,4 +157,4 @@ void function main()
 About 2 days of work, a commit at each step.
 
 ## Next
-- **Next Action:** 42.52d - service objects, `service(x).run`, a plain object promoted (D.398), `go x.method()` (tables A, B, C rows 3-5)
+- **Next Action:** 42.52d2 - a plain object promoted for the time (D.398), `go x.method()`, `go f(byVal x)` (table C rows 3-5)

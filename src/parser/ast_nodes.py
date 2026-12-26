@@ -1191,3 +1191,10 @@ class ServiceType(TypeNode):
     """A service's type in the C writer only (Task 42.52c): `service int hits` - a pointer to its block (a lock, the
     handles, the value). The checks see `int`; src/codegen/c_go.py puts this in place before the C is written."""
     inner: 'TypeNode' = None
+
+
+@dataclass
+class ServiceGiveStmt(ASTNode):
+    """The end of a `service(x).run` block (Task 42.52d): its lock given back - in the block's finally, so on every
+    way out. Put in place by src/codegen/c_go.py, never written."""
+    name: str = ''

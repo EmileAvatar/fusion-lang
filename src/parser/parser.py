@@ -1582,6 +1582,23 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             return self.parse_const_declaration()
 
         # `fixed int[10] c` - an array that never changes size (Task 45.14, D.141)
+        if self.check(TokenType.SERVICE) and self.peek(1).type == TokenType.LPAREN:
+            # service(account).run - several statements as one step (42.52d, table B): a try whose finally gives the
+            # service back on every way out (src/codegen/c_go.py)
+            service_token = self.advance()
+            self.advance()
+            name = self.consume(TokenType.IDENTIFIER, "Expected the service's name: service(account).run").value
+            self.consume(TokenType.RPAREN, "Expected ')' after the service's name")
+            self.consume(TokenType.DOT, "Expected '.run' after service(name)")
+            word = self.advance()
+            if word.value != 'run':
+                raise ParserError(word, "service(name) is followed by .run and a block - service(account).run (42.52d); "
+                                        "a service's settings come with 42.2")
+            body = self._try_part_block('run')
+            node = TryStmt(location=service_token.location, body=body,
+                           finally_body=BlockStmt(location=service_token.location, statements=[]))
+            node.service_run = name
+            return node
         if self.check(TokenType.SERVICE):     # service int hits = 0 (42.52c)
             service_token = self.advance()
             declaration = self.parse_var_declaration()
