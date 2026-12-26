@@ -36,7 +36,7 @@ from .c_collections import CollectionsMixin
 from .c_enums import EnumsMixin
 from .c_errors import ErrorsMixin
 from .c_ranges import RangesCodeMixin
-from .c_go import GoCodegenMixin, plan_waits
+from .c_go import GoCodegenMixin, plan_waits, prepare_services
 from ..semantic.name_resolver import FLEXIBLE_FIRST_ARG, MUTATING_BUILTINS
 
 
@@ -232,6 +232,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         # Enums with data become structs (Task 25.4) - before the struct table below
         self.lower_data_enums(program)
         # Which functions can fail, so their calls are checked (Task 26)
+        prepare_services(program)    # service int / long: a block in C (42.52c)
         plan_waits(program)          # go f(...): where each function waits for its threads (42.52b, D.397)
         self.failing_functions = self.find_failing_functions(program)
         self.fail_targets, self.fail_sites, self.finally_stack = [], [], []
@@ -377,8 +378,11 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
                 self.emit_line(f'fusion_at = {self._where(node)}')
             self.begin_statement()
             site = self.open_fail_site(node) if hasattr(self, 'fail_sites') else None
+            locked = self.service_lock_start(node, site)      # a statement on a service: one step (42.52c)
             try:
                 result = visitor(node)
+                if locked:
+                    self.service_lock_end(node)
                 if getattr(self, 'list_flushes', None):   # xs[i] = v on a List of your own: set back now (33.3d2)
                     for flush in dict.fromkeys(self.list_flushes):
                         self.emit_line(flush)
@@ -1149,6 +1153,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         Returns:
             Variable/parameter name
         """
+        if getattr(node, 'service_read', False):
+            return self.service_read_code(node)       # service int hits - its value (42.52c)
         if getattr(node, 'enum_value', None) is not None:
             return self.visit(node.enum_value)        # JUNE - Months.JUNE (45.17, D.150)
         # A module-level variable (Task 44.1) - its C name keeps it apart from locals and C
@@ -2220,6 +2226,9 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         const_keyword = 'const ' if node.is_const and not self.is_managed(node.var_type) \
             and not getattr(node, 'has_setup', False) else ''
         try:
+            if getattr(node, 'is_service', False):
+                self.service_declaration(node)        # service int hits = 0 (42.52c)
+                return ''
             if node.error_name or getattr(node, 'capture_only', False):
                 self.capture_declaration(node)        # T x, Error err = f() (Task 26)
                 return ''
@@ -3154,7 +3163,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         self.ref_params = {p.name for p in node.parameters if getattr(p, 'by_ref', False)}
         for param in node.parameters:
             if param.name in assigned and not isinstance(param.param_type, ArrayType) \
-                    and self.is_managed(param.param_type) and not getattr(param, 'by_ref', False):
+                    and self.is_managed(param.param_type) and not getattr(param, 'by_ref', False) \
+                    and not getattr(param, 'is_service', False):      # a service is changed in place (42.52c)
                 self.emit_line(f'{param.name} = {self.copy_code(param.param_type, param.name)}')
                 self.register_owned(param.name, param.param_type, param.location)
 

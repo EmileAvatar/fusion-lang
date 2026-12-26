@@ -157,4 +157,4 @@ void function main()
 About 2 days of work, a commit at each step.
 
 ## Next
-- **Next Action:** 42.52c - `service int` / `long` and service parameters (table A)
+- **Next Action:** 42.52d - service objects, `service(x).run`, a plain object promoted (D.398), `go x.method()` (tables A, B, C rows 3-5)

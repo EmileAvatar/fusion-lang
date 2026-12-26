@@ -17,7 +17,7 @@ errors dropped - the function's error goes on (a prototype limit).
 from dataclasses import fields as dataclass_fields, is_dataclass
 
 from src.parser.ast_nodes import (BlockStmt, ExpressionStmt, ForStmt, FunctionDecl, GoWaitStmt, IdentifierExpr,
-                                  LambdaExpr, ReturnStmt, WhileStmt)
+                                  LambdaExpr, ReturnStmt, ServiceType, VarDeclStmt, WhileStmt)
 
 GROUP = 'fusion_go_g'
 ALL = 'UINT64_MAX'
@@ -78,6 +78,32 @@ static inline void fusion_go_wait(fusion_go_group* g, uint64_t mask, const char*
     }
     free(text);
 }
+// ---- service int / long (Task 42.52c): a block - a lock, the handles, the value - freed with its last handle ----
+typedef struct { fusion_lock lock; int handles; } fusion_service_head;
+typedef struct { fusion_service_head head; int value; } fusion_service_int;
+typedef struct { fusion_service_head head; long long value; } fusion_service_long;
+static inline void* fusion_service_make(size_t size) {
+    fusion_service_head* s = (fusion_service_head*)calloc(1, size);
+    if (!s) fusion_fatal("out of memory");
+    fusion_lock_init(&s->lock);
+    s->handles = 1;
+    FUSION_OBJECT_MADE();
+    return s;
+}
+static inline fusion_service_int* fusion_service_new_int(int v) {
+    fusion_service_int* s = (fusion_service_int*)fusion_service_make(sizeof(fusion_service_int)); s->value = v; return s;
+}
+static inline fusion_service_long* fusion_service_new_long(long long v) {
+    fusion_service_long* s = (fusion_service_long*)fusion_service_make(sizeof(fusion_service_long)); s->value = v; return s;
+}
+static inline void* fusion_service_retain(void* s) { fusion_atomic_add(&((fusion_service_head*)s)->handles, 1); return s; }
+static inline void fusion_service_release(void* s) {
+    fusion_service_head* h = (fusion_service_head*)s;
+    if (h && fusion_atomic_sub(&h->handles, 1) == 0) { fusion_lock_end(&h->lock); FUSION_OBJECT_FREED(); free(h); }
+}
+// A read on its own (in an if, a return ...): one step - the value copied out under the lock
+#define fusion_service_get(s) (__extension__ ({ __typeof__(s) fusion_sv = (s); fusion_lock_take(&fusion_sv->head.lock); \
+    __typeof__(fusion_sv->value) fusion_sval = fusion_sv->value; fusion_lock_give(&fusion_sv->head.lock); fusion_sval; }))
 // An error leaving the function: its threads joined first, their own errors dropped - the function's goes on
 static inline void fusion_go_quiet(fusion_go_group* g) {
     for (int i = 0; i < g->n; i++) {
@@ -223,6 +249,32 @@ class _Planner:
         block.statements[:] = out
 
 
+def prepare_services(program) -> None:
+    """Each service (42.52c) given its C type - a pointer to its block - and each use of it marked: read or changed
+    in place (`service_read`), or passed on as itself (`service_handle`, set by the checks)."""
+    for decl in program.declarations:
+        names = getattr(decl, 'service_names', None)
+        if not isinstance(decl, FunctionDecl) or not names:
+            continue
+        for param in decl.parameters:
+            if getattr(param, 'is_service', False) and not isinstance(param.param_type, ServiceType):
+                param.param_type = ServiceType(location=param.location, inner=param.param_type)
+        for node in _all_nodes(decl.body):
+            if isinstance(node, VarDeclStmt) and node.is_service and not isinstance(node.var_type, ServiceType):
+                node.var_type = ServiceType(location=node.location, inner=node.var_type)
+            elif isinstance(node, IdentifierExpr) and node.name in names and not getattr(node, 'service_handle', False):
+                node.service_read = True
+
+
+def _all_nodes(node):
+    if isinstance(node, LambdaExpr):
+        return
+    if is_dataclass(node) and not isinstance(node, type):
+        yield node
+    for child in _children(node):
+        yield from _all_nodes(child)
+
+
 def plan_waits(program) -> None:
     """Every function with a `go`: its waits put in place (before the C is written)."""
     from itertools import count
@@ -240,6 +292,7 @@ class GoCodegenMixin:
     """The C for `go` and the waits - mixed into CCodeGenerator."""
 
     def go_group_start(self, node) -> None:
+        self.service_names_here = getattr(node, 'service_names', set())
         if getattr(node, 'go_group', False):
             self.emit_line(f'fusion_go_group {GROUP} = {{0}}')
             if getattr(self, 'fail_targets', None):
@@ -278,6 +331,39 @@ class GoCodegenMixin:
         self.emit_line(f'fusion_gr->thread = fusion_thread_start({run}, fusion_gr)')
         self.dedent()
         self.emit('}')
+
+    # ---------------------------------------------------------------- service int / long (42.52c)
+
+    def service_c_type(self, kind) -> str:
+        return f'fusion_service_{kind.inner.name}'
+
+    def service_read_code(self, node) -> str:
+        """A service used as its number: in place under the statement's lock, or one locked read on its own."""
+        if node.name in getattr(self, 'locked_services', ()):
+            return f'({node.name}->value)'
+        return f'fusion_service_get({node.name})'
+
+    def service_declaration(self, node) -> None:
+        kind = node.var_type
+        self.emit_line(f'{self.service_c_type(kind)}* {node.name} = '
+                       f'fusion_service_new_{kind.inner.name}({self.visit(node.initializer)})')   # freed: visit_VarDeclStmt
+
+    def service_lock_start(self, node, site) -> bool:
+        """A statement on one service: its lock taken for the statement - and given back on the way out, the
+        failure block too (table A: one step)."""
+        name = getattr(node, 'service_lock', None)
+        if name is None or name not in getattr(self, 'service_names_here', ()):
+            return False
+        self.emit(f'fusion_lock_take(&{name}->head.lock);')
+        self.locked_services = getattr(self, 'locked_services', set()) | {name}
+        if site is not None:
+            site['unlock'] = f'fusion_lock_give(&{name}->head.lock);'
+        return True
+
+    def service_lock_end(self, node) -> None:
+        name = node.service_lock
+        self.emit(f'fusion_lock_give(&{name}->head.lock);')
+        self.locked_services = self.locked_services - {name}
 
     def visit_GoWaitStmt(self, node) -> str:
         self.emit_line(self.checked_code(f'fusion_go_wait(&{GROUP}, {node.mask}, {self._where(node)})', None))

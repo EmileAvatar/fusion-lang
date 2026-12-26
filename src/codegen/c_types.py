@@ -26,6 +26,8 @@ class TypeMapperMixin:
         Returns:
             Equivalent C type string
         """
+        if type(fusion_type).__name__ == 'ServiceType':
+            return f'fusion_service_{fusion_type.inner.name}*'    # service int hits (42.52c)
         if isinstance(fusion_type, PrimitiveType):
             type_map = {
                 'int': 'int',

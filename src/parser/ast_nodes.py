@@ -441,6 +441,8 @@ class VarDeclStmt(ASTNode):
     setup: Optional['BlockStmt'] = None
     # `fixed int[10] c` (Task 45.14, D.141): an array whose size never changes
     is_fixed: bool = False
+    # `service int hits = 0` (Task 42.52c): a whole number several threads change - each statement one step
+    is_service: bool = False
 
 
 @dataclass
@@ -804,6 +806,7 @@ class ParameterDecl(ASTNode):
     by_val: bool = False        # `byVal List<int> xs` - the function gets a copy (32.10a)
     written_by_ref: bool = False    # `byRef List<int> xs` - shared, as without it (32.10a)
     is_readonly: bool = False   # `readonly Car c` - read, never changed through it (32.2e)
+    is_service: bool = False    # `service int hits` - the caller's service, shared with its threads (42.52c)
 
 
 @dataclass
@@ -1181,3 +1184,10 @@ class EnumType(TypeNode):
     """
     name: str
     declaration: Optional[Any] = None
+
+
+@dataclass
+class ServiceType(TypeNode):
+    """A service's type in the C writer only (Task 42.52c): `service int hits` - a pointer to its block (a lock, the
+    handles, the value). The checks see `int`; src/codegen/c_go.py puts this in place before the C is written."""
+    inner: 'TypeNode' = None

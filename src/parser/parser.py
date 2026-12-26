@@ -1015,6 +1015,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         passing = self._passing_word()
         if passing is not None:
             self.advance()
+        is_service = self.match(TokenType.SERVICE)        # service int hits - a service parameter (42.52c)
         # Parse type (for now, just expect identifier for type name)
         param_type = self.parse_type()
         # `string... args` - any number of values, as an array (Task 18.5.4)
@@ -1045,6 +1046,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             written_by_ref=passing is False,
             is_let=is_let,
             is_readonly=is_readonly,
+            is_service=is_service,
             is_variadic=variadic,
             param_type=param_type,
             name=name,
@@ -1580,6 +1582,13 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             return self.parse_const_declaration()
 
         # `fixed int[10] c` - an array that never changes size (Task 45.14, D.141)
+        if self.check(TokenType.SERVICE):     # service int hits = 0 (42.52c)
+            service_token = self.advance()
+            declaration = self.parse_var_declaration()
+            if not isinstance(declaration, VarDeclStmt):
+                raise ParserError(service_token, "After 'service' comes a variable: service int hits = 0 (42.52c)")
+            declaration.is_service = True
+            return declaration
         if self.check(TokenType.FIXED):
             return self.parse_fixed_declaration()
 

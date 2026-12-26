@@ -822,6 +822,8 @@ class ErrorsMixin:
         self.emit('if (0) {')
         self.indent()
         self.emit(f'{site["label"]}:;')
+        if site.get('unlock'):
+            self.emit(site['unlock'])     # the service the statement locked (42.52c)
         if getattr(self, 'stack_traces', True) and site.get('node') is not None and site.get('function'):
             # Task 67.1: the error passed this function, at this statement
             name = escape_c_text(site['function'], '"')

@@ -1116,7 +1116,7 @@ then each point is decided and solved completely. One line per section and per l
 		[DONE] 42.52a The runtime for threads: the layer (Windows / POSIX), the thread-local state, the leak list - `src/codegen/c_threads.py`, `tests/test_threads_runtime.py`
 		[DONE] 42.52b `go f(...)` and the waits the compiler places (D.397); a thread that fails (D.396) - `src/semantic/go_rules.py`, `src/codegen/c_go.py`, `tests/test_go.py`
 			[ ] 42.52b1 Prototype limits, recheck with 42.52d: an error leaving the parent drops its threads' own errors (joined, not thrown); a loop's condition reading a value given to a thread in it doesn't wait (copies only so far - no race)
-		[ ] 42.52c `service int` / `long` and service parameters
+		[DONE] 42.52c `service int` / `long` and service parameters - `src/semantic/services.py`, `src/codegen/c_go.py`, `tests/test_services.py` (4 threads x 10,000 = 40,000 every time)
 		[ ] 42.52d service objects, `service(x).run`, a plain object promoted (D.398), `go x.method()`
 		[ ] 42.52e atomics for a simple `service int`; the cost measured (files/Research/Services/Prototype_cost.md)
 		[ ] 42.52f README Feature 5 runnable (HP.3), an example, the documents, the lesson

@@ -776,6 +776,8 @@ class MemoryManagementMixin:
 
     def is_managed(self, type_node) -> bool:
         """True if values of this type own heap memory (a string anywhere inside them)."""
+        if type(type_node).__name__ == 'ServiceType':
+            return True   # a service's block, freed with its last handle (42.52c)
         if type(type_node).__name__ == 'BoxType':
             return True   # an enum holding itself, on the heap (Task 25.5)
         if type(type_node).__name__ == 'ErrorType':
@@ -807,6 +809,8 @@ class MemoryManagementMixin:
 
     def copy_code(self, type_node, code: str) -> str:
         """C expression giving an independent copy of a (non-array) managed value."""
+        if type(type_node).__name__ == 'ServiceType':     # the same service - one more handle (42.52c)
+            return f'({self.service_c_type(type_node)}*)fusion_service_retain({code})'
         if type(type_node).__name__ == 'BoxType':
             return f'fusion_box_copy_{self.map_type(type_node.inner)}({code})'   # Task 25.5
         if type(type_node).__name__ == 'ErrorType':
@@ -892,6 +896,8 @@ class MemoryManagementMixin:
         """C statements freeing a managed value stored at `lvalue`."""
         if not self.is_managed(type_node):
             return []
+        if type(type_node).__name__ == 'ServiceType':
+            return [f'fusion_service_release({lvalue});']                              # 42.52c
         if type(type_node).__name__ == 'BoxType':
             return [f'fusion_box_free_{self.map_type(type_node.inner)}(&{lvalue});']   # Task 25.5
         if type(type_node).__name__ == 'ErrorType':

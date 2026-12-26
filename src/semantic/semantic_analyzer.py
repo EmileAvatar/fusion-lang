@@ -494,6 +494,10 @@ class SemanticAnalyzer:
         loop_errors, loop_warnings = check_loops(ast)          # how a loop ends (61.2, D.233, D.234)
         from .go_rules import check_go
         self.errors.extend(check_go(ast))                     # what a thread may be given (42.52b)
+        from .services import check_services
+        service_errors, service_warnings = check_services(ast)   # service int / long (42.52c)
+        self.errors.extend(service_errors)
+        self.warnings.extend(service_warnings)
         self.errors.extend(loop_errors)
         self.warnings.extend(loop_warnings)
         stack_errors, stack_warnings = check_stack_arrays(ast, self.stack_warn, self.stack_limit)   # 45.13

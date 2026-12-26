@@ -202,7 +202,7 @@ Core goals
    - Rename [planned]                before 1.0 (CoreFusion / FusionCore / MaiaFusion)
 
 Concurrency (Task 42) - nothing built yet
-   - service keyword [planned]       one owner, one writer, readers in parallel
+   - service keyword [partial]       one owner, one writer, readers in parallel - service int / long and service parameters built (42.52c)
    - async / await [design]          a service on one variable; await waits there; a 10min default timeout, warned (D.326)
    - Temporary + group services [planned]   made by the compiler when threads share resources
    - Service interface [planned]     BasicService, SharedService, FileService, DatabaseService, HotPathService
