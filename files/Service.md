@@ -130,7 +130,7 @@ enum WorkerThreadType {
 - **`SHARED`** suits most services. Many services share a few workers, so 100,000 services
   don't need 100,000 threads.
 - The developer can always set it by hand, per resource, or project-wide in `settings.toml`
-  (`worker_thread_type`).
+  (`workerThreadType`).
 
 ```fusion
 service File log = File.open("app.log")
@@ -236,11 +236,11 @@ defaultMailbox = 12
 #### Example timeouts
 
 `[concurrency.timeouts]` holds **example** values that a program can use and override. Each
-thread can choose its own. For example, one thread can use a `file_lock` of `5s` for quick
+thread can choose its own. For example, one thread can use a `fileLock` of `5s` for quick
 updates while another uses `30s` for big files:
 
 ```fusion
-service(log).Timeout = config.concurrency.timeouts.file_lock    // 5s from settings.toml
+service(log).Timeout = config.concurrency.timeouts.fileLock     // 5s from settings.toml
 service(archive).Timeout = 30s                                  // this one needs longer
 ```
 
@@ -400,7 +400,8 @@ queue, and its worker carries it out atomically.
    members' work, such as a slow SQL query; choosing it is the developer's job.
 7. **Undone where possible.** If an operation fails halfway, its changes are undone where
    that is possible:
-   - a change to a value is undone by its opposite (`balance + 1` by `balance - 1`);
+   - the members the block changes are copied when `run` starts and put back if it fails - exact
+     for memory (D.261; "the opposite operation" fails for `* 2` or `=`);
    - a database operation is rolled back.
 
    What has left the program can't be undone: a line written to a log file, or data sent
@@ -418,8 +419,8 @@ queue, and its worker carries it out atomically.
 
 9. **Not only in functions.** A class method can create a group from the class's fields.
    Any thread can then use the class safely.
-10. **Limits:** a warning above `max_unit_warn` names (default 5) and a compile error above
-    `max_unit` (default 32), both in `settings.toml`. These are everyday defaults that a
+10. **Limits:** a warning above `maxUnitWarn` names (default 5) and a compile error above
+    `maxUnit` (default 32), both in `settings.toml`. These are everyday defaults that a
     project can change.
 
 ## Ownership in a service (agreed 2026-10-31)

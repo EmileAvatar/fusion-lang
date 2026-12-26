@@ -7,6 +7,7 @@ The single place to see what is done, open, or postponed - one line per item.
 
 - [Preface](#preface)
 - [Index](#index)
+- [HP High Priority List](#hp)
 - [Phase 2](#phase-2)
 - [Phase 3](#phase-3)
 - [Later](#later)
@@ -23,7 +24,8 @@ The single place to see what is done, open, or postponed - one line per item.
 - `##` = major sections only. Tasks: `#### NN Title [status]`. Sub-tasks: one tab +
   `[status] NN.N`. Parts: two tabs
 - Sections (user, 2026-11-13): Preface (these rules, the counts, what is done, the old task
-  numbers), Index (every task in working order), Phase 2, Phase 3, Later, Known limitations
+  numbers), Index (every task in working order), HP High Priority List (before every other task - the user,
+  2026-12-25), Phase 2, Phase 3, Later, Known limitations
 - Only open and postponed items are kept here; a finished one moves to
   `task/featuresArchive.md` when its task is complete
 - Find things: `grep -n "\[ \]" files/FEATURES.md` (open), `grep -n "POSTPONED" files/FEATURES.md`,
@@ -97,6 +99,7 @@ then the open tasks, the postponed ones, and the phase's goal last.
 
 | Task | Title | Phase | Status |
 |---|---|---|---|
+| [HP](#hp) | High Priority List - before every other task | - | open |
 | [R](#research) | Research - files to study in full before a task starts | - | open |
 | [71](#task-71) | String settings - the postponed parts: text past 2 GB in pieces, extending string | 2 | postponed |
 | [29](#task-29) | Strings - the postponed parts (29.0-29.3, 29.6 done 2026-10-27: task/featuresArchive.md) | 2 | postponed |
@@ -606,6 +609,45 @@ then each point is decided and solved completely. One line per section and per l
 
 ---
 
+<a id="hp"></a>
+## HP High Priority List [index](#index)
+
+#### HP High Priority - before every other task (the user, 2026-12-25) [ ] [index](#index)
+	Information that changes the plans, a major error, or a design issue to work out - it goes before every other task
+	- Each item small and specific; one needing far more work goes under its task (a number of its own there), and the HP
+		line names it
+	- Close as many as possible, as soon as possible; the list stays even when empty; a finished item moves to
+		`task/featuresArchive.md` once committed
+	From Claude Opus 5.6's review (2026-12-25): [files/Research/Languages/Fusion_Review_and_Suggestions.md](Research/Languages/Fusion_Review_and_Suggestions.md)
+	[DONE 2026-12-25] HP.2 README (review C2, C3, C8): "no data races" (a check and a change sent as two requests can
+		still race - `run` joins them); a circle of objects warned about until `Weak<T>` (38.3); DSLs among the features
+	[POSTPONED to 42.51] HP.3 README Feature 5 (review C1): the two `go` threads aren't waited for, so `print` may show
+		1000 - rewritten once Q.245 is answered
+	[DONE 2026-12-25] HP.4 `files/Service.md` (review C4, C7): group rule 7 by D.261 (copied at `run`, put back if it
+		fails); its settings named in camelCase (`maxUnitWarn`, `maxUnit`, `workerThreadType`, `fileLock`)
+	[DONE 2026-12-25] HP.5 The review's questions and larger ideas filed: Q.243, Q.244 in `OpenQuestions.md` (Task 72);
+		Q.241, Q.242 back in `OpenQuestions.md` for HP.6.3; Q.245 -> 42.51 (D.161); four kinds of setting -> 54.6; who may hold what (owned / GC
+		/ manual) -> 38.13; a reading test and a word against overuse -> 72.17
+	[ ] HP.6 The review's order of work (its section 10 - the user, 2026-12-26: "as in order"), each step closed in turn
+		[DONE 2026-12-25] HP.6.1 Finish Task 72.16 (72.16d, 72.16e and its lesson; 72.16f postponed for a recheck)
+		[DONE 2026-12-26] HP.6.2 The documents of its section 8: C2, C3, C8 (HP.2), C4, C7 (HP.4), C6 (HP.1 - GCC 14, D.390);
+			C1 waits for Q.245 (HP.3); C5 left out - README states goals, not status (Rule 6); loopLimit's message
+			already names the setting, a game Precept sets it to 0 (54.6)
+		[DONE 2026-12-26] HP.6.3 Q.241 and Q.242 answered - they affect every library written later: Q.242 A -> D.391 (a
+			library's settings manifest, 39.8); Q.241 B -> D.393 (parameters by the signature - strict takes, relaxed
+			borrows, byRef / readonly / byVal in the signature and at the call; Ownership.md truth table 1c; built in 38.14)
+		[DONE 2026-12-26] HP.6.4 Freeze new language features until self-hosting (Q.247 B "for now", D.392): gaps in what
+			is built may still be closed (72.12j, 72.8i, 72.12i), no new syntax or keywords; ideas recorded, not built
+		[ ] HP.6.5 A `service` prototype - one int, one object, `run` and waiting - 42.52; it tests Fusion's boldest claim
+			early, the one exception to the freeze
+		[ ] HP.6.6 Self-host on a fixed list of features - 35.12 (Task 35)
+		[POSTPONED to HP.6.6] HP.6.7 Then: `extern "C"` (FUN.011), `Weak<T>` (38.3), the small console (R22 - `new`, `run`,
+			`build`, `test`, `check`), checked text (72.4) and grammar modules (72.5), GC (38.10)
+	[DONE 2026-12-26] HP.7 The sample `files/showcase/fusion.toml` parses again - 72.11 had put `[units]` inside a
+		two-line comment (since 2026-12-17), and `[build] mode` was written twice; nothing checked it
+
+---
+
 <a id="phase-2"></a>
 ## Phase 2 - growing the language, then a fully independent compiler [index](#index)
 
@@ -653,6 +695,8 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 35.11 (was L6.8) Check again every interface of Fusion's own (List<T>, Collection<T>, Iterator<T>,
 		Comparable, Service ...) and the classes implementing the basics - what each must write, what Fusion
 		builds from it (user, 2026-11-22 - D.174)
+	[ ] 35.12 A fixed list of the features to self-host on (HP.6.6, the review's step 6) - written down first, so the
+		compiler being rewritten stops growing; anything not on it waits until after
 	[ ] 35.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 ---
@@ -730,6 +774,14 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 38.10 (was L4.1) Garbage collection as a project-selectable memory strategy
 	[ ] 38.11 (was L4.2) Shared<T> / Weak<T> (decided in 12.7, not built); Unique<T> and `.move()` dropped - every object moves by default (D.080)
 	[ ] 38.12 (was L14.2) Memory model (Unique/Shared/Weak) example (was 16.6)
+	[ ] 38.13 Who may hold what, owned / GC / manual (review section 5, HP.5) - a truth table in `files/Object_Lifetime.md`
+		(Rule 4c) before 38.10: a GC object holding a file / socket / lock an error (it closes late); a manual one holding a GC
+		one only as a root; the order suggested - `Weak<T>` (38.3), then `unsafe` with `deallocate`, GC last
+	[ ] 38.14 Parameters by the signature (D.393, HP.6.3): strict - a plain object parameter is taken, `byRef` /
+		`readonly` / `byVal` in the signature borrow / borrow unchanged / copy; relaxed - plain borrows; the call-site forms
+		stay; a body breaking its signature a compile error in it; replaces D.100 / D.172 - every row of Ownership.md truth
+		table 1c a test; the examples and tests that pass an object and use it after get `byRef` in the signature;
+		the lesson on ownership rewritten (38.T). A change to what is built, allowed by D.392
 	[ ] 38.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-39"></a>
@@ -744,6 +796,10 @@ then each point is decided and solved completely. One line per section and per l
 	[POSTPONED - needs fusionlib.AI] 39.6 AI module input guard (was 19.7)
 	[DONE] 39.7 A library's version - built with 72.13 (D.361-D.365): a library states it, the build names the one it
 		uses in `[libraries]`; no ranges - the developer's own code checks (D.361)
+	[ ] 39.8 A library's settings manifest (Q.242 A, D.391): the settings that change meaning stay the library's own,
+		part of its signature; the manifest (with the library or DLL) lists every setting it changes and why; importing
+		it warns about each difference from the project and how to handle it; the project's restrictions and strategies
+		still apply (one broken a compile error); best practice in the docs - a library keeps Fusion's defaults
 	[ ] 39.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-40"></a>
@@ -1054,6 +1110,12 @@ then each point is decided and solved completely. One line per section and per l
 		from the pool or a new one; `await` waits at that point; every async variable awaited before its scope ends, on
 		every path - else a compile error; a class field awaited by a method its owner must call; `[concurrency] asyncFunctions`
 	[ ] 42.50 A default timeout (D.327): `[concurrency] defaultTimeout = "10min"`, a warning naming it where none is written
+	[ ] 42.51 Q.245 (review, HP.5 - settled when built, D.161): waiting for several `go` threads that give nothing - A: a
+		`together { go f()  go g() }` block that ends when every thread started in it has finished (fits D.263); B: `go` gives
+		a handle to `await`. Suggested A; then README Feature 5 waits for its threads (HP.3)
+	[ ] 42.52 A `service` prototype (HP.6.5, the review's step 5): one `service int`, one `service` object, `run` and
+		waiting for the threads (needs Q.245 - 42.51) - built before self-hosting, the one exception to the freeze; what it
+		teaches changes the design before the compiler is rewritten
 	[ ] 42.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-43"></a>
@@ -1221,6 +1283,8 @@ then each point is decided and solved completely. One line per section and per l
 			hole); `then` still possible; the examples use the comma
 		[DONE] 72.16e Tests for a DSL's author (Q.239 C, D.388): `--expand --expect [file]` - the expansion compared with the file (spaces between columns don't count), each `// expect error: text` checked, every error expected; nothing built, never in the exe - src/modules/expect.py, main.py `expect_check`, tests/test_expect.py
 			[POSTPONED - needs tests written in Fusion] 72.16e2 The Fusion helper (`expectExpansion`) - D.388's second half
+	[ ] 72.17 From the review (S4, S5 - HP.5): each example DSL read by someone of its domain who doesn't program; the
+		tutorial says a notation earns its place by matching the domain's own words, not by saving typing
 	[ ] 72.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-74"></a>
@@ -1286,6 +1350,8 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 54.2 The first precepts, each tested against programs written the way that language works
 	[ ] 54.3 Domain profiles (financial, embedded ...) - a Precept of its own kind, several combined, a clash an error (D.321)
 	[ ] 54.4 Step by step until then: when a feature lands, note the setting each language's Precept would need
+	[ ] 54.6 Settings in four kinds (review section 3, HP.5): restriction, strategy, vocabulary, meaning - a `kind` on each
+		setting in `files/fusionSettings.xml`; bundles tested, not every combination; a game Precept sets `[safety] loopLimit = 0`
 	[ ] 54.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-60"></a>

@@ -159,7 +159,8 @@ void function main()
 ```
 
 The mistakes these rules prevent - using freed memory, freeing twice, leaking - are the cause of most security holes
-in C and C++ programs. In Fusion they are compile errors, not crashes. A project that needs looser rules can choose
+in C and C++ programs. In Fusion using freed memory and freeing twice are compile errors, not crashes; a circle of
+objects that could leak is warned about, until weak references (`Weak<T>`, planned) let it be broken. A project that needs looser rules can choose
 `[memory] ownership = "relaxed"`. The rules and their truth tables: [files/Ownership.md](files/Ownership.md).
 
 ### Feature 4 - FSMA: the Fusion Structured Memory Architecture
@@ -246,8 +247,9 @@ void function main()
 
 **Why this solves it:**
 
-- **No race conditions** - only the service changes its data, one request at a time, so two threads can never
-  interleave inside a change
+- **No data races** - only the service changes its data, one request at a time, so two threads can never
+  interleave inside a change; a check and the change it guards go in one `run` block, as in `withdraw` - sent as two
+  separate requests, another thread could still slip in between them
 - **No hand-written locks** - the developer says *what* is shared; the compiler picks *how* to protect it, and
   nothing is left to remember
 - **No deadlocks by design** - a caller never holds a lock while waiting for another; what is left (a service waiting
@@ -292,6 +294,36 @@ int fu_bigger(int a, int b) {
 - **More backends later** - an IR layer with LLVM (or the smaller QBE), and calling C libraries directly with
   `extern "C"`
 
+### Feature 7 - Your Own Words: DSLs
+
+Need a short form Fusion doesn't have? Add it yourself, without waiting for the language's developers. A DSL package
+gives a project the words of its domain, so an accountant, an engineer or a game designer can recognise their own
+rules in the code - and underneath it is ordinary Fusion, checked like any other:
+
+```fusion
+// Parcels.fusion - the package: a class, a function, and two notations on top
+notation parcel {weight} kg : Parcel(weight)
+notation ship {parcel...} to {place} as a statement : send(parcel, place)
+```
+
+```fusion
+import dsl Parcels
+
+void function main()
+    Parcel first = Parcel(2)              // normal code
+    send(first, "Paris")
+
+    Parcel second = parcel 5 kg           // the same work in the package's words
+    ship second to "Rome"
+```
+
+- **Only where imported** - a package's words work only in the files that import it, so no other code changes meaning
+- **Nothing hidden** - `--expand` shows the Fusion each notation became; an error names the notation, in its own words
+- **Bigger forms too** - builder blocks (`with order { ... }`), decision tables and state machines, units of measure
+- **Tested like code** - a DSL's author checks its expansion and its errors (`--expand --expect`)
+
+The design: [files/Research/Languages/DSL/DSL.md](files/Research/Languages/DSL/DSL.md).
+
 ---
 
 ## 3. Status and installation
@@ -311,7 +343,8 @@ compiler, written in Python, that proves the pipeline.
 ### Requirements
 
 - **Python 3.11+** (the settings reader uses the `tomllib` module added in 3.11)
-- **GCC** (GNU Compiler Collection) - required for compiling the generated C code
+- **GCC 14 or newer** (GNU Compiler Collection) - required for compiling the generated C code; Fusion uses C23's
+  `_BitInt` (for `int256` and `decimal`), and an older GCC stops with one clear line saying so. Tested with GCC 16
   - Windows: install MinGW-w64 or TDM-GCC
   - Linux: `sudo apt install gcc` (usually pre-installed)
   - macOS: `xcode-select --install`

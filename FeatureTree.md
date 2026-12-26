@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-25
+Updated: 2026-12-26
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -190,6 +190,7 @@ Tooling
    - Arrays in three forms    plain, fixed, growable - RECT storage later
    - Large arrays             stack limits built; buffers (RING etc.) after self-hosting
    - readonly at the call     built; library rows wait for Task 39
+   - Parameters by the signature [planned]   strict takes, relaxed borrows; byRef / readonly / byVal in the signature too (D.393, 38.14)
 ```
 
 ## Still to be implemented
@@ -286,6 +287,7 @@ Classes
 Modules & libraries
    - Shared libraries .dll / .so [postponed]
    - Library trust / sandbox [design]
+   - A library's settings manifest [design]   what it changes from the defaults and why; a warning on import (D.391)
    - Other code: DLLs, assembly, outside compilers [design]
    - Type aliases for function types [design]   type Callback = ... (MOD.007)
    - Data formats module [design]    JSON, XML, TOML, YAML, INI, MD

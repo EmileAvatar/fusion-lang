@@ -129,6 +129,28 @@ Car mine = fleet.removeAt(0)   // taking an element out is a move
 
 The string column is `[strings] assignment = "copy"`, the default (D.244). With `"move"` a string follows the List / Map / object column: `string b = a` moves, `byVal a` copies, `f(a)` borrows - for restricted memory or strict ownership (built 70.2 - truth table 1b).
 
+#### Truth table 1c: parameters by the signature (D.393 - planned, 38.14; replaces D.100 / D.172 once built)
+
+The signature is the contract (D.016): what a call does is read from the signature alone, never worked out from the
+body; a body that breaks it is a compile error in that function. `mine` is an object (a class, List or Map); a
+struct holding one behaves as it does. Each row becomes a test, under both settings.
+
+| # | Signature | The call | `strict` (default) | `relaxed` |
+|---|---|---|---|---|
+| 1 | `f(Car c)` | `f(mine)` | **move** - `mine` can't be used after (a compile error) | borrow - `mine` usable after |
+| 2 | `f(Car c)`, f stores / returns `c` | `f(mine)` | move - allowed, the signature takes it | shares it (counted) |
+| 3 | `f(byRef Car c)` | `f(mine)` | borrow - f may change `c`; `mine` usable after | borrow |
+| 4 | `f(byRef Car c)`, f stores / returns `c` | - | **compile error in f** - a borrow can't be kept | allowed - counted |
+| 5 | `f(readonly Car c)` | `f(mine)` | borrow - f can't change `c` (a compile error if it does) | the same |
+| 6 | `f(byVal Car c)` | `f(mine)` | f gets its own deep copy; `mine` unchanged, usable after | the same |
+| 7 | `f(Car c)` | `f(byVal mine)` | a deep copy is taken; `mine` usable after | a copy is borrowed |
+| 8 | `f(Car c)` | `f(byRef mine)` | **compile error** - "f takes c: pass byVal mine for a copy, or make c byRef in f" | borrow (as plain) |
+| 9 | `f(byRef Car c)` | `f(byRef mine)` | borrow - the same as row 3, written at both ends | borrow |
+| 10 | `f(int n)` / `f(string s)` / a plain struct | `f(x)` | copy | copy |
+| 11 | `f(Box b)`, `Box` a struct holding a List | `f(box)` | **move** (all of it) - only `byVal` / `copyDeep` copies | **move** |
+| 12 | a body changed later to keep a `byRef` `c` | - | **compile error in f**; callers unchanged | allowed |
+| 13 | `--interface` / a library's signature | - | shows each parameter as written | the same |
+
 #### Truth table 1b: `[strings] assignment` - "copy" (default) or "move" (Task 70.2, D.244)
 
 "move" needs `[memory] ownership = "strict"` (relaxed has no move checks - a settings error). Each row is a test in
