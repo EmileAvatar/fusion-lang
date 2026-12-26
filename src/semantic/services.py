@@ -201,8 +201,8 @@ def _shared_kind(kind, seen=()) -> bool:
 def _escapes(stmt, objects) -> list:
     """Row 7 - nothing escapes a service: an object, List or Map reached through it may be read further
     (`account.owner.name`), compared, or copied with byVal - never kept, passed or returned."""
-    if not objects:
-        return []
+    if not objects or (isinstance(stmt, ExpressionStmt) and getattr(stmt, 'go', False)):
+        return []              # a go: what a thread is given is go_rules.py's (table C)
     found = []
 
     def rooted(node) -> bool:

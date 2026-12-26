@@ -492,12 +492,6 @@ class SemanticAnalyzer:
         # readonly parameters: never changed, passed on to a change or kept (Task 32.2e)
         self.errors.extend(check_readonly(ast))
         loop_errors, loop_warnings = check_loops(ast)          # how a loop ends (61.2, D.233, D.234)
-        from .go_rules import check_go
-        self.errors.extend(check_go(ast))                     # what a thread may be given (42.52b)
-        from .services import check_services
-        service_errors, service_warnings = check_services(ast)   # service int / long (42.52c)
-        self.errors.extend(service_errors)
-        self.warnings.extend(service_warnings)
         self.errors.extend(loop_errors)
         self.warnings.extend(loop_warnings)
         stack_errors, stack_warnings = check_stack_arrays(ast, self.stack_warn, self.stack_limit)   # 45.13
@@ -515,6 +509,12 @@ class SemanticAnalyzer:
         self.errors.extend(check_collection_options(ast))   # readOnly / noNull (Task 32.14)
         if self.assignment == 'move':                        # Task 48.1
             self.errors.extend(check_ownership(ast, self.move_field_out, self.strings_move))
+        from .go_rules import check_go
+        self.errors.extend(check_go(ast))                     # what a thread may be given (42.52b) - after ownership: a kept parameter (42.52d)
+        from .services import check_services
+        service_errors, service_warnings = check_services(ast)   # service int / long (42.52c)
+        self.errors.extend(service_errors)
+        self.warnings.extend(service_warnings)
         if self.visibility_required:                    # Task 32.2h
             self.errors.extend(check_visibility_written(ast))
         self.warnings.extend(static_missing_warnings(ast))   # Task 57.2 (D.212)

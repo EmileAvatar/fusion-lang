@@ -824,6 +824,10 @@ class ErrorsMixin:
         self.emit(f'{site["label"]}:;')
         if site.get('unlock'):
             self.emit(site['unlock'])     # the service the statement locked (42.52c)
+        leaving = {name for index in range(len(site['owned']) - 1, target['scope_index'] - 1, -1)
+                   for name, _ in self.cleanup_scopes[index]['vars'][:site['owned'][index]]}
+        if target.get('go') or leaving & getattr(self, 'promoted_here', set()):
+            self.emit('fusion_go_quiet(&fusion_go_g);')   # threads joined before what they borrow is freed (42.52d)
         if getattr(self, 'stack_traces', True) and site.get('node') is not None and site.get('function'):
             # Task 67.1: the error passed this function, at this statement
             name = escape_c_text(site['function'], '"')

@@ -204,7 +204,7 @@ Core goals
 Concurrency (Task 42) - nothing built yet
    - service keyword [partial]       one owner, one writer, readers in parallel - service int / long and service parameters built (42.52c)
    - async / await [design]          a service on one variable; await waits there; a 10min default timeout, warned (D.326)
-   - Temporary + group services [planned]   made by the compiler when threads share resources
+   - Temporary + group services [partial]   made by the compiler when threads share resources - a plain object promoted for the time built (42.52d2)
    - Service interface [planned]     BasicService, SharedService, FileService, DatabaseService, HotPathService
    - send / sync checks [planned]    at the thread boundary
    - hotpath [planned]               hotpath functions and services

@@ -211,6 +211,9 @@ class _Planner:
                 mask |= self.bit(name)
             go.go_mask = mask
             go.go_number = next(self.counter)
+            for arg in arguments:      # a plain object promoted for the time: its lock (D.398)
+                if getattr(arg, 'go_shared', False) and arg.name not in getattr(self.function, 'service_names', ()):
+                    self.function.promoted = getattr(self.function, 'promoted', set()) | {arg.name}
             if loops:      # started in a loop: waited for right after the loop (D.397) - its slot, past the end allowed
                 slots = self.inserts.setdefault(id(home_block), {})
                 slots[home_index + 1] = slots.get(home_index + 1, 0) | self.bit(('home', id(home_block)))
@@ -305,40 +308,75 @@ class GoCodegenMixin:
 
     def go_group_start(self, node) -> None:
         self.service_names_here = getattr(node, 'service_names', set())
+        self.promoted_here = getattr(node, 'promoted', set())
         if getattr(node, 'go_group', False):
             self.emit_line(f'fusion_go_group {GROUP} = {{0}}')
             if getattr(self, 'fail_targets', None):
                 self.fail_targets[0]['go'] = True
+        for name in sorted(self.promoted_here):     # a plain object promoted for the time: one lock (D.398)
+            self.emit_line(f'fusion_lock fusion_promo_{name}')
+            self.emit_line(f'fusion_lock_init(&fusion_promo_{name})')
 
     def go_code(self, node) -> None:
-        """go f(a, b): the values copied into a block the thread owns; the thread started."""
+        """go f(a, b): the values copied into a block the thread owns; the thread started. A shared value (an
+        object, List or Map promoted for the time, or an object's service - table C rows 2-4): the thread's whole
+        call one request, under its lock; `byVal x` - the thread's own deep copy (row 5)."""
         call = node.expression
         decl = call.callee_declaration
         n = node.go_number
         arguments = call.resolved_arguments if call.resolved_arguments is not None else call.arguments
         params = list(decl.parameters)
         struct, run = f'fusion_go_{n}_args', f'fusion_go_{n}_run'
-        lines = [f'typedef struct {{ {" ".join(f"{self.map_type(p.param_type)} a{i};" for i, p in enumerate(params))}'
-                 f' char none; }} {struct};',
+        fields, call_args, frees, values, lock = [], [], [], [], None
+        for i, (p, arg) in enumerate(zip(params, arguments)):
+            kind = p.param_type
+            if getattr(arg, 'go_shared', False) and arg.name in self.service_names_here:
+                fields.append(f'fusion_service_obj* a{i};')        # an object's service: another handle
+                call_args.append(f'(({self.map_type(kind)})(a->a{i}->value))')
+                frees.append(f'fusion_service_release(a->a{i});')
+                values.append(f'(fusion_service_obj*)fusion_service_retain({arg.name})')
+                lock = f'&a->a{i}->head.lock'
+                continue
+            fields.append(f'{self.map_type(kind)} a{i};')
+            call_args.append(f'a->a{i}')
+            if getattr(arg, 'go_shared', False):                     # promoted: borrowed, the parent waits
+                values.append(self.visit(arg))
+                fields.append(f'fusion_lock* lock{i};')
+                values.append(None)
+                lock = f'a->lock{i}'
+                continue
+            if type(arg).__name__ == 'PassingExpr' and arg.by_val and self.is_managed(kind):
+                values.append(self.clone_code(kind, self.visit(arg.value)))     # the thread's own deep copy
+            else:
+                code = self.visit(arg)
+                values.append(self.copy_code(kind, code) if self.is_managed(kind) else code)
+            frees += self.free_lines(kind, f'a->a{i}')
+        lines = [f'typedef struct {{ {" ".join(fields)} char none; }} {struct};',
                  f'FUSION_THREAD_MAIN({run}, arg) {{',
                  '    fusion_go_record* r = (fusion_go_record*)arg;',
                  f'    {struct}* a = ({struct}*)r->args;',
                  '    char here;',
-                 '    fusion_stack_start(&here);',
-                 f'    {self._mangle_function_name(decl.name)}({", ".join(f"a->a{i}" for i in range(len(params)))});',
-                 '    if (fusion_failed) r->error = fusion_take_error();']
-        for i, p in enumerate(params):
-            lines += ['    ' + line for line in self.free_lines(p.param_type, f'a->a{i}')]
+                 '    fusion_stack_start(&here);']
+        if lock:
+            lines.append(f'    fusion_lock_take({lock});')
+        lines += [f'    {self._mangle_function_name(decl.name)}({", ".join(call_args)});',
+                  '    if (fusion_failed) r->error = fusion_take_error();']
+        if lock:
+            lines.append(f'    fusion_lock_give({lock});')
+        lines += ['    ' + line for line in frees]
         lines += ['    free(a);', '    FUSION_THREAD_END;', '}', '']
         self.lambda_definitions.extend(lines)
-        values = [self.visit(arg) for arg in arguments]
         self.emit('{')
         self.indent()
         self.emit_line(f'{struct}* fusion_ga = ({struct}*)calloc(1, sizeof({struct}))')
         self.emit_line('if (!fusion_ga) fusion_fatal("out of memory")')
-        for i, (p, code) in enumerate(zip(params, values)):
-            value = self.copy_code(p.param_type, code) if self.is_managed(p.param_type) else code
-            self.emit_line(f'fusion_ga->a{i} = {value}')
+        index = 0
+        for i, arg in enumerate(arguments[:len(params)]):
+            self.emit_line(f'fusion_ga->a{i} = {values[index]}')
+            index += 1
+            if index < len(values) and values[index] is None:
+                self.emit_line(f'fusion_ga->lock{i} = &fusion_promo_{arg.name}')
+                index += 1
         self.emit_line(f'fusion_go_record* fusion_gr = fusion_go_add(&{GROUP}, {node.go_mask}ULL, fusion_ga)')
         self.emit_line(f'fusion_gr->thread = fusion_thread_start({run}, fusion_gr)')
         self.dedent()

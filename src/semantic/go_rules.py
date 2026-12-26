@@ -10,7 +10,7 @@ After type checking, so each call knows the function it calls and each argument 
 from dataclasses import fields, is_dataclass
 
 from src.parser.ast_nodes import (
-    ArrayType, CallExpr, EnumType, ExpressionStmt, FunctionDecl, IdentifierExpr, LambdaExpr, PassingExpr,
+    ArrayType, BlockStmt, CallExpr, EnumType, ExpressionStmt, FunctionDecl, IdentifierExpr, LambdaExpr, PassingExpr,
     PrimitiveType, StructType,
 )
 from .errors import SemanticError
@@ -60,57 +60,132 @@ def check_go(program) -> list:
     for function in program.declarations:
         if not isinstance(function, FunctionDecl) or function.body is None:
             continue
+        loop_names, headers = {}, {}     # id(go) -> names declared in / read by the headers of the loops around it
+        _loop_locals(function.body, [], loop_names, [], headers)
         for node, in_lambda in _walk(function.body):
             if not is_go(node):
                 continue
-            errors.extend(_check_one(node, in_lambda))
+            errors.extend(_check_one(node, in_lambda, loop_names.get(id(node), set()), headers.get(id(node), set())))
     return errors
 
 
-def _check_one(stmt, in_lambda) -> list:
+def _loop_locals(node, declared, found, read=(), headers=None):
+    """For each go: the variables declared inside the loops around it - one of those given to a thread would be
+    freed at the pass's end while the thread still runs (its wait is after the loop - D.397)."""
+    if isinstance(node, list):
+        for item in node:
+            _loop_locals(item, declared, found, read, headers)
+        return
+    if not is_dataclass(node) or isinstance(node, type) or isinstance(node, LambdaExpr):
+        return
+    if is_go(node):
+        found[id(node)] = set(declared)
+        headers[id(node)] = set(read)
+        return
+    if type(node).__name__ in ('ForStmt', 'WhileStmt'):
+        inner, header = [], list(read)
+        names = [node.variable] if isinstance(getattr(node, 'variable', None), str) else []
+        for f in fields(node):
+            if f.name not in _SKIP:
+                _collect_decls(getattr(node, f.name), inner)
+                part = getattr(node, f.name)
+                if not isinstance(part, BlockStmt):    # the condition / what it goes over - read at every pass
+                    header += [n.name for n, _ in _walk(part) if isinstance(n, IdentifierExpr)]
+        for f in fields(node):
+            if f.name not in _SKIP:
+                _loop_locals(getattr(node, f.name), declared + inner + names, found, header, headers)
+        return
+    for f in fields(node):
+        if f.name not in _SKIP:
+            _loop_locals(getattr(node, f.name), declared, found, read, headers)
+
+
+def _collect_decls(node, out):
+    for item, _ in _walk(node):
+        if type(item).__name__ == 'VarDeclStmt':
+            out.append(item.name)
+
+
+def _shared_kind(kind) -> bool:
+    return isinstance(kind, StructType) and kind.declaration is not None and kind.declaration.is_class \
+        or type(kind).__name__ in ('ListType', 'MapType')
+
+
+def _check_one(stmt, in_lambda, loop_names, loop_reads=frozenset()) -> list:
     call = stmt.expression
     where = stmt.location
     if in_lambda:
         return [SemanticError("'go' in a lambda isn't in the prototype - start the thread in the function (42.52)",
                               where)]
     decl = getattr(call, 'callee_declaration', None)
-    if not isinstance(call.callee, IdentifierExpr) or getattr(call, 'is_method', False) \
-            or getattr(call, 'struct_method', False):
-        return [SemanticError("go x.method() is not built yet (42.52d) - go f(...) runs a function", where)]
-    if not isinstance(decl, FunctionDecl):
-        return [SemanticError(f"go runs a function by its name - '{call.callee.name}' isn't one (42.52)", where)]
+    if not isinstance(call.callee, IdentifierExpr) or not isinstance(decl, FunctionDecl):
+        return [SemanticError(f"go runs a function or a method by its name - "
+                              f"'{getattr(call.callee, 'name', 'this')}' isn't one (42.52)", where)]
+    if decl.parameters and decl.parameters[0].name == 'this' and getattr(decl.parameters[0], 'by_ref', False):
+        return [SemanticError("go on a struct's method isn't in the prototype - a struct is a value; give the thread "
+                              "a copy: go f(s) (42.52d)", where)]
     result = getattr(call, 'inferred_type', None)
     if not (result is None or (isinstance(result, PrimitiveType) and result.name == 'void')) \
             or getattr(decl, 'returns_error', False):
         return [SemanticError(f"go runs a call that gives nothing - '{decl.name}' gives a value; "
                               f"a value from a thread: async (42.49)", where)]
-    errors = []
+    errors, shared = [], []
     arguments = call.resolved_arguments if call.resolved_arguments is not None else call.arguments
     for param, arg in zip(decl.parameters, arguments):
+        name = 'this' if param.name == 'this' else param.name
         if isinstance(arg, PassingExpr):
             if not arg.by_val:
                 written = 'readonly' if getattr(arg, 'is_readonly', False) else 'byRef'
                 errors.append(SemanticError(
                     f"A thread can't be given '{written}' - it would share the caller's value (42.22)",
                     arg.location or where))
-                continue
-            errors.append(SemanticError("go f(byVal x) - a thread's own copy - is not built yet (42.52d)",
-                                        arg.location or where))
-            continue
+            elif not (_copied(param.param_type) or _shared_kind(param.param_type)):
+                errors.append(SemanticError(f"A thread can't be given a copy of '{name}' in the prototype (42.52d)",
+                                            arg.location or where))
+            continue                           # byVal x: the thread's own deep copy (table C row 5)
         kind = param.param_type
-        if getattr(param, 'is_service', False) or _copied(kind):    # a service: the same one, another handle
+        if getattr(param, 'is_service', False):
+            shared.append(getattr(arg, 'name', name))        # a service: the same one, another handle (row 2)
             continue
-        if isinstance(kind, StructType) and kind.declaration is not None and kind.declaration.is_class \
-                or type(kind).__name__ in ('ListType', 'MapType'):
+        if _copied(kind):
+            continue
+        if _shared_kind(kind):
+            # an object, List or Map: promoted to a service until the parent waits (rows 3-4, D.398)
+            if not isinstance(arg, IdentifierExpr):
+                errors.append(SemanticError(
+                    f"A thread is given an object, List or Map by its variable - '{name}' here is worked out; "
+                    f"keep it in a variable first, or give a copy: byVal (42.52d)", arg.location or where))
+                continue
+            if getattr(param, 'kept', False):
+                errors.append(SemanticError(
+                    f"'{decl.name}' keeps its '{name}' - a thread can't be given an object it keeps; give it a copy: "
+                    f"byVal {arg.name} (42.52d)", arg.location or where))
+                continue
+            if arg.name in loop_names:
+                errors.append(SemanticError(
+                    f"'{arg.name}' is made inside the loop that starts the thread - it would be gone at the pass's "
+                    f"end while the thread runs; make it before the loop, or give a copy: byVal {arg.name} (42.52d)",
+                    arg.location or where))
+                continue
+            if arg.name in loop_reads:
+                errors.append(SemanticError(
+                    f"The loop around this go reads '{arg.name}' at every pass while its threads use it - read it "
+                    f"into a variable inside the loop (that waits for them), or give a copy: byVal {arg.name} (42.52d)",
+                    arg.location or where))
+                continue
+            arg.go_shared = True
+            shared.append(arg.name)
+            continue
+        if isinstance(kind, ArrayType):
             errors.append(SemanticError(
-                f"A thread given an object, List or Map ('{param.name}', a {_shown(kind)}) - promoted to a service "
-                f"- is not built yet (42.52d)", arg.location or where))
-        elif isinstance(kind, ArrayType):
-            errors.append(SemanticError(
-                f"A thread can't be given an array ('{param.name}') in the prototype - a List, once 42.52d is built",
+                f"A thread can't be given an array ('{name}') in the prototype - a List, or byVal (42.52d)",
                 arg.location or where))
         else:
             errors.append(SemanticError(
-                f"A thread can't be given '{param.name}', a {_shown(kind)}, in the prototype (42.52)",
+                f"A thread can't be given '{name}', a {_shown(kind)}, in the prototype (42.52)",
                 arg.location or where))
+    if len(shared) > 1:
+        errors.append(SemanticError(
+            f"One thread given two services or shared values ({', '.join(repr(n) for n in shared)}) - one at a "
+            f"time in the prototype; groups come with 42.3 / 42.20", where))
     return errors

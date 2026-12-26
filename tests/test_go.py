@@ -198,9 +198,9 @@ void function main()
 
 @pytest.mark.parametrize('source, expected', [
     ('int function one(int n)\n    return n\n\nvoid function main()\n    go one(1)\n', 'gives a value'),
-    ('void function takes(List<int> xs)\n    print(xs.length())\n\nvoid function main()\n'
-     '    List<int> xs = [1]\n    go takes(xs)\n', '42.52d'),
-    ('void function main()\n    int n = 1\n    go work(byVal n, "x")\n', '42.52d'),
+    ('void function takes(int[] xs)\n    print("x")\n\nvoid function main()\n'
+     '    int[] xs = [1]\n    go takes(xs)\n', 'array'),
+    ('void function main()\n    string s = "x"\n    go work(1, byRef s)\n', '42.22'),
     ('void function main()\n    go print("x")\n', "isn't one"),
 ])
 def test_what_a_thread_cannot_be_given_yet(source, expected):

@@ -237,3 +237,126 @@ def test_what_an_object_service_cannot_do(body, expected):
     found = errors(BANK + 'void function main()\n    service Account account = Account(5)\n'
                           '    withdrawChecked(account, 1)\n' + body)
     assert any(expected in e for e in found), found
+
+
+# ---------------------------------------------------------------- 42.52d2: a plain object promoted for the time
+
+PLAIN = '''
+class Account
+    public int balance = 0
+    constructor(int balance)
+        this.balance = balance
+    public void function withdraw(int amount)
+        if balance >= amount
+            balance -= amount
+
+void function drain(Account account, int times)
+    for i in range(0, times)
+        account.withdraw(1)
+
+void function addMany(List<int> xs, int n)
+    for i in range(0, n)
+        xs.add(i)
+'''
+
+
+@pytest.mark.parametrize('attempt', range(3))
+def test_a_plain_object_given_to_threads_is_one_service_for_all_of_them(attempt):
+    # D.398: go x.method() and go f(x) on the same plain object - one service; main alone - a normal call
+    code, out, _ = run(PLAIN + '''
+void function main()
+    Account account = Account(1000)
+    account.withdraw(10)
+    go account.withdraw(800)
+    go account.withdraw(800)
+    go drain(account, 50)
+    int b = account.balance
+    print("{b}")
+    account.withdraw(40)
+    int after = account.balance
+    print("{after}")
+''')
+    assert (code, out) == (0, '140\n100\n')
+
+
+def test_a_list_promoted_for_the_time():
+    code, out, _ = run(PLAIN + '''
+void function main()
+    List<int> xs = [1]
+    for t in range(0, 4)
+        go addMany(xs, 1000)
+    int n = xs.length()
+    print("{n}")
+''')
+    assert (code, out) == (0, '4001\n')
+
+
+def test_byval_gives_the_thread_its_own_copy():
+    code, out, _ = run(PLAIN + '''
+void function main()
+    Account account = Account(5)
+    go drain(byVal account, 3)
+    int b = account.balance
+    print("{b}")
+''')
+    assert (code, out) == (0, '5\n')
+
+
+def test_an_object_service_given_to_a_plain_parameter():
+    code, out, _ = run(PLAIN + '''
+void function main()
+    service Account account = Account(100)
+    go drain(account, 30)
+    go account.withdraw(10)
+    int b = account.balance
+    print("{b}")
+''')
+    assert (code, out) == (0, '60\n')
+
+
+def test_an_error_in_the_parent_joins_the_threads_before_the_object_is_freed():
+    code, out, _ = run(PLAIN + '''
+void function main()
+    int zero = 0
+    try
+        Account inner = Account(50)
+        go drain(inner, 20)
+        int never = 5 / zero
+    catch DivideByZeroError e
+        print("caught")
+''')
+    assert (code, out) == (0, 'caught\n')
+
+
+@pytest.mark.parametrize('body, expected', [
+    ('    for i in range(0, 2)\n        Account a = Account(1)\n        go drain(a, 1)\n', 'inside the loop'),
+    ('    go drain(Account(1), 1)\n', 'by its variable'),
+    ('    Account a = Account(5)\n    while a.balance > 0\n        go drain(a, 1)\n', 'reads'),
+    ('    Account a = Account(1)\n    service int hits = 0\n    go both(a, hits)\n', 'two services or shared'),
+    ('    List<int> xs = [1]\n    List<int> ys = [2]\n    go pair(xs, ys)\n', 'two services or shared'),
+])
+def test_what_a_thread_cannot_be_given(body, expected):
+    found = errors(PLAIN + '''
+void function both(Account a, service int hits)
+    hits += 1
+
+void function pair(List<int> a, List<int> b)
+    a.add(b.length())
+
+void function main()
+''' + body)
+    assert any(expected in e for e in found), found
+
+
+def test_a_function_that_keeps_its_object_cannot_be_given_one():
+    found = errors(PLAIN + '''
+List<Account> kept = []
+
+void function keepIt(Account a)
+    kept.add(a)
+
+void function main()
+    Account a = Account(1)
+    go keepIt(a)
+''')
+    assert any('keeps its' in e for e in found), found
