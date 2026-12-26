@@ -360,3 +360,106 @@ void function main()
     go keepIt(a)
 ''')
     assert any('keeps its' in e for e in found), found
+
+
+# ---------------------------------------------------------------- 42.52h: the real test - classes holding Lists,
+# strings, arrays and a Map (HP.9: an int can be an atomic, so it proves little)
+
+LEDGER = '''
+class Entry
+    public string who = ""
+    public int amount = 0
+    constructor(string who, int amount)
+        this.who = who
+        this.amount = amount
+
+class Ledger
+    public List<string> names = []
+    public Map<string, int> totals = Map<string, int>()
+    public List<Entry> entries = []
+    public int[4] slots
+    public string last = ""
+    public void function add(string who, int amount)
+        names.add(who)
+        totals[who] = totals.get(who, 0) + amount
+        entries.add(Entry(who, amount))
+        slots[amount % 4] += 1
+        last = who + "!"
+
+void function worker(service Ledger ledger, string who, int times)
+    for i in range(0, times)
+        ledger.add(who, i)
+
+void function plainWorker(Ledger ledger, string who, int times)
+    for i in range(0, times)
+        ledger.add(who, i)
+
+void function show(List<string> xs)
+    print("x")
+'''
+
+
+@pytest.mark.parametrize('attempt', range(3))
+def test_four_threads_fill_a_service_holding_lists_a_map_an_array_and_strings(attempt):
+    code, out, _ = run(LEDGER + '''
+void function main()
+    service Ledger ledger = Ledger()
+    for t in range(0, 4)
+        go worker(ledger, "w{t}", 1000)
+    service(ledger).run
+        int n = ledger.names.length()
+        int e = ledger.entries.length()
+        int w0 = ledger.totals.get("w0", 0)
+        int s = ledger.slots[0] + ledger.slots[1] + ledger.slots[2] + ledger.slots[3]
+        int sum = 0
+        for entry in ledger.entries
+            sum += entry.amount
+        int chars = 0
+        for name in ledger.names
+            chars += name.length()
+        print("{n} {e} {w0} {s} {sum} {chars}")
+''')
+    assert (code, out) == (0, '4000 4000 499500 4000 1998000 8000\n')
+
+
+@pytest.mark.parametrize('attempt', range(3))
+def test_a_plain_object_holding_collections_shared_by_threads(attempt):
+    code, out, _ = run(LEDGER + '''
+void function main()
+    Ledger plain = Ledger()
+    go plainWorker(plain, "x", 500)
+    go plain.add("y", 7)
+    go plainWorker(plain, "z", 500)
+    int n = plain.names.length()
+    int x = plain.totals.get("x", 0)
+    int y = plain.totals.get("y", 0)
+    int l = plain.last.length()
+    print("{n} {x} {y} {l}")
+''')
+    assert (code, out) == (0, '1001 124750 7 2\n')
+
+
+@pytest.mark.parametrize('body, expected', [
+    ('    List<string> ns = ledger.names\n', 'Nothing escapes'),
+    ('    Entry first = ledger.entries[0]\n', 'Nothing escapes'),
+    ('    Entry last = ledger.entries.removeLast()\n', 'Nothing escapes'),
+    ('    show(ledger.names)\n', 'Nothing escapes'),
+    ('    List<Entry> keep = []\n    service(ledger).run\n        for e in ledger.entries\n            keep.add(e)\n',
+     'borrow'),
+])
+def test_nothing_held_inside_a_service_escapes(body, expected):
+    found = errors(LEDGER + 'void function main()\n    service Ledger ledger = Ledger()\n'
+                            '    go worker(ledger, "a", 1)\n' + body)
+    assert any(expected in e for e in found), found
+
+
+@pytest.mark.parametrize('body', [
+    '    string l = ledger.last\n',
+    '    int a = ledger.entries[0].amount\n',
+    '    Entry c = byVal ledger.entries[0]\n',
+    '    List<string> copy = byVal ledger.names\n',
+    '    ledger.names.add("q")\n',
+])
+def test_what_may_be_read_or_copied_out_of_a_service(body):
+    assert errors(LEDGER + 'void function main()\n    service Ledger ledger = Ledger()\n'
+                           '    go worker(ledger, "a", 1)\n' + body) == []

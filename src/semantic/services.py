@@ -66,6 +66,8 @@ def _own_nodes(stmt):
 
 def check_services(program) -> tuple:
     errors, warnings = [], []
+    _STRUCTS.clear()
+    _STRUCTS.update({d.name: d for d in program.declarations if type(d).__name__ == 'StructDecl'})
     for function in program.declarations:
         if not isinstance(function, FunctionDecl) or not isinstance(function.body, BlockStmt) or function.is_lambda:
             continue
@@ -183,13 +185,18 @@ def _check_function(function):
     return errors, warnings
 
 
+_STRUCTS = {}       # name -> StructDecl of the program being checked (a type read from a List may carry no link)
+
+
 def _shared_kind(kind, seen=()) -> bool:
     """A value that would share part of a service if it got out: an object, a List, a Map, an array, or a struct
     holding one (a string or a number is copied)."""
     if isinstance(kind, (ListType, MapType, ArrayType)):
         return True
-    if isinstance(kind, StructType) and kind.declaration is not None:
-        decl = kind.declaration
+    if isinstance(kind, StructType):
+        decl = kind.declaration or _STRUCTS.get(kind.name)
+        if decl is None:
+            return False
         if decl.is_class:
             return True
         if decl.name in seen:
@@ -215,6 +222,9 @@ def _escapes(stmt, objects) -> list:
                 node = node.array
             elif isinstance(node, CallExpr) and getattr(node, 'struct_method', False) and node.arguments:
                 node = node.arguments[0]
+            elif isinstance(node, CallExpr) and (getattr(node, 'list_method', None) or getattr(node, 'map_method', None)) \
+                    and isinstance(node.callee, MemberExpr):
+                node = node.callee.object                 # ledger.entries.removeLast() - read from the service
             else:
                 return False
 
@@ -246,6 +256,8 @@ def _escapes(stmt, objects) -> list:
             return True        # compared - `account.owner == null`, `account.owner is not null`
         if isinstance(parent, ExpressionStmt):
             return True        # a method's result left unused
+        if type(parent).__name__ == 'ForStmt' and getattr(parent, 'iterable', None) is node:
+            return True        # for x in ledger.names - inside a run block; a loop variable kept is a borrow stored (48.2)
         return False
 
     for child in _children(stmt):

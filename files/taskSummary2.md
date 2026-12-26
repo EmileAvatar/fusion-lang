@@ -187,4 +187,4 @@ it stops, a caught parent error (nothing stops), leaks; FEATURES 42.52b1 closed;
 part in 42.52f.
 
 ## Next
-- **Next Action:** 42.52h - the classes test (HP.9), then 42.52e
+- **Next Action:** 42.52e - atomics for a simple `service int`; the cost measured (files/Research/Services/Prototype_cost.md)

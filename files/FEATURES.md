@@ -645,8 +645,8 @@ then each point is decided and solved completely. One line per section and per l
 			`build`, `test`, `check`), checked text (72.4) and grammar modules (72.5), GC (38.10)
 	[DONE 2026-12-26] HP.7 The sample `files/showcase/fusion.toml` parses again - 72.11 had put `[units]` inside a
 		two-line comment (since 2026-12-17), and `[build] mode` was written twice; nothing checked it
-	[ ] HP.9 The service prototype's real test - classes, Lists, strings and arrays as services and shared with threads,
-		not only an int, which can be an atomic (the user, 2026-12-26) - 42.52h
+	[DONE 2026-12-26] HP.9 The service prototype's real test - classes, Lists, strings and arrays as services and shared
+		with threads, not only an int, which can be an atomic (the user, 2026-12-26) - 42.52h; two gaps found and fixed
 
 ---
 
@@ -1123,7 +1123,8 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE] 42.52d1 A class's object as a service (`service Account a`, service parameters) and `service(x).run` (tables A, B) - nothing escapes (byVal copies), one read in an if / loop / return goes through a variable or a run block; `tests/test_services.py`
 			[DONE] 42.52d2 A plain object, List or Map promoted for the time (table C rows 2-5, D.398) - one lock for every thread given it, each thread's whole call one request; `go x.method()`, `go f(byVal x)`; not a value worked out, not one a function keeps, not one made in the loop starting the thread, not read by that loop's condition; threads joined before what they borrow is freed; `tests/test_services.py`
 		[DONE] 42.52g A parent's error stops its children safely - cooperative, at safe points (each function a thread can run, each loop pass): a CancelledError unwinds the child; the parent waits; its error lists each child (D.399, D.400); `tests/test_go.py`
-		[ ] 42.52h The real test - classes as services and shared with threads: objects holding Lists, strings and arrays, Lists of strings and of objects, a Map; changed from several threads at once, under the leak check (the user, 2026-12-26 - HP.9: an int can be an atomic, so it proves little)
+		[DONE] 42.52h The real test - classes as services and shared with threads: objects holding Lists, strings and arrays, Lists of strings and of objects, a Map; changed from several threads at once, under the leak check (the user, 2026-12-26 - HP.9: an int can be an atomic, so it proves little) - it found two gaps, fixed: an object read out of a service's List escaped unseen (its type carried no link to its class), and `for x in service.list` inside run was refused; `tests/test_services.py`
+			[ ] 42.52h1 Still open: a thread's function storing a field of what it was given (`archive.add(ledger.names)`) into a module variable - the keeps-a-parameter check follows the parameter, not its fields (with 48.x / 42.20)
 		[ ] 42.52e atomics for a simple `service int`; the cost measured (files/Research/Services/Prototype_cost.md)
 		[ ] 42.52f README Feature 5 runnable (HP.3), an example, the documents, the lesson
 	[POSTPONED to 42.52] 42.53 A child that fails is recovered or ended without stopping its parent; the parent may rerun its task, with a most-tries limit (the user, 2026-12-26 - D.399; future planning: with 42.2 / 42.14)
