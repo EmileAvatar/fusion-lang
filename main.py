@@ -249,7 +249,7 @@ def compile_c_to_executable(c_file: str, exe_file: str, report=None) -> int:
         0 on success, 1 on error
     """
     # GCC command
-    gcc_cmd = ['gcc', c_file, '-o', exe_file, '-lm']
+    gcc_cmd = ['gcc', c_file, '-o', exe_file, '-lm'] + ([] if os.name == 'nt' else ['-pthread'])   # threads (42.52a)
 
     try:
         result = subprocess.run(

@@ -176,7 +176,7 @@ def compile_and_run_leak_checked(source: str, source_path: str):
         exe = os.path.join(tmp, 'leak.exe')
         with open(c_file, 'w', encoding='utf-8') as f:
             f.write(c_code)
-        build = run(['gcc', '-DFUSION_LEAK_CHECK', c_file, '-o', exe, '-lm'])
+        build = run(['gcc', '-DFUSION_LEAK_CHECK', c_file, '-o', exe, '-lm'] + ([] if os.name == 'nt' else ['-pthread']))
         if build.returncode != 0:
             return None, build.stderr[-1500:]
         # Run in its own folder: programs side by side writing the same file name (syntax_files' fusion_example.bin,

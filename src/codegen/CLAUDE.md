@@ -5,6 +5,7 @@
 | `c_generator.py` | `CCodeGenerator`: walks the AST and writes C - statements, expressions, functions, structs, calls (entry point of this folder) |
 | `c_memory.py` | The C runtime embedded in every program (strings, UTF-8, run-time errors, leak check) and the rules for copying/freeing strings, lists and class objects (per class: `__make`, `__retain`, `__release`, `__set` - Task 32.10b) |
 | `c_equality.py` | Lowers `==` `!=` `===` `!==` per type; generates struct / array comparison helpers on demand |
+| `c_threads.py` | The thread layer of the runtime (Task 42.52a): Windows' own API (declared by hand, no windows.h) or POSIX threads - `fusion_lock`, `fusion_thread_start` / `_join`, `FUSION_THREAD_MAIN`, atomics, `FUSION_TLS` for the state each thread keeps (errors, trace, stack); prepended to the runtime prelude |
 | `c_strings.py` | C for the versatile string functions (Task 18.3.6), appended to the runtime prelude |
 | `c_wide.py` | C for `int128` / `int256` (Task 47.7): __int128 and _BitInt(256) (GCC 14+: an older GCC stops at one `#error` line, which main.py shows alone - HP.1) - checked + - * / % and minus, wrapping, text (a buffer, nothing allocated), reading from text, checked narrowing; `widest_whole` - the kind whole-number arithmetic is done in |
 | `c_decimal.py` | C for `decimal` (Task 47.8): an int128 and its scale - exact + - *, a division rounded once, round / divide by the five modes, every step in int256; text through a buffer, reading from text |

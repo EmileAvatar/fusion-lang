@@ -1113,7 +1113,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 42.52 A `service` prototype (HP.6.5, the review's step 5 - the design: `files/taskSummary2.md`; D.396-D.398):
 		built before self-hosting, the one exception to the freeze; what it teaches changes the design before the
 		compiler is rewritten
-		[ ] 42.52a The runtime for threads: the layer (Windows / POSIX), the thread-local state, the leak list
+		[DONE] 42.52a The runtime for threads: the layer (Windows / POSIX), the thread-local state, the leak list - `src/codegen/c_threads.py`, `tests/test_threads_runtime.py`
 		[ ] 42.52b `go f(...)` and the waits the compiler places (D.397); a thread that fails (D.396)
 		[ ] 42.52c `service int` / `long` and service parameters
 		[ ] 42.52d service objects, `service(x).run`, a plain object promoted (D.398), `go x.method()`

@@ -157,4 +157,4 @@ void function main()
 About 2 days of work, a commit at each step.
 
 ## Next
-- **Next Action:** 42.52a - the runtime for threads
+- **Next Action:** 42.52b - `go`, the compiler-placed waits (D.397) and a thread that fails (D.396)

@@ -40,6 +40,7 @@ from .c_bytes import BYTES_LIBRARY
 from .c_files import FILES_LIBRARY
 from .c_errors import ERRORS_LIBRARY, BUILTIN_KIND_DEFINES
 from .c_wide import WIDE_LIBRARY
+from .c_threads import THREADS_LIBRARY
 from .c_decimal import DECIMAL_LIBRARY
 from .c_money import MONEY_LIBRARY
 from .c_ranges import RANGES_LIBRARY
@@ -47,7 +48,7 @@ from ..semantic.collection_rules import MUTATING_LIST_METHODS
 from ..semantic.name_resolver import MUTATING_BUILTINS
 
 
-RUNTIME_PRELUDE = r'''// ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
+RUNTIME_PRELUDE = THREADS_LIBRARY + r'''// ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
 // A string is UTF-8 text: `len` bytes holding `chars` characters (Task 18.3.2b). For plain
 // ASCII text chars == len, and indexing needs no scanning. One struct for every string (Task 71, D.293, D.294):
 // maxSize - the limit on the text its variable holds, in its unit (0: none); encoding - 0 the project's, else an
@@ -72,8 +73,9 @@ typedef uint32_t fusion_char;
 static void** fusion_live = NULL;
 static int fusion_live_count = 0, fusion_live_cap = 0, fusion_leak_ready = 0, fusion_leak_skip = 0;
 static int fusion_objects_live = 0;   // class objects made and not yet freed (Task 32.10b)
-#define FUSION_OBJECT_MADE() (fusion_objects_live++)
-#define FUSION_OBJECT_FREED() (fusion_objects_live--)
+static fusion_lock fusion_live_lock = FUSION_LOCK_INIT;   // the list is shared by every thread (42.52a)
+#define FUSION_OBJECT_MADE() (fusion_atomic_add(&fusion_objects_live, 1))
+#define FUSION_OBJECT_FREED() (fusion_atomic_sub(&fusion_objects_live, 1))
 static inline void fusion_leak_report(void) {
     if (fusion_objects_live > 0 && !fusion_leak_skip) {
         fflush(stdout);
@@ -132,9 +134,9 @@ static void fusion_wait_for_key(void) {
 #endif
 // Endless recursion (Task 27.2c, user decision 2026-10-17): where the stack starts, and how
 // much of it the program's own functions may use - the rest is left for the runtime
-static char* fusion_stack_base = NULL;
-static size_t fusion_stack_room = 0;
-static int fusion_call_depth __attribute__((unused)) = 0;   // [safety] max_call_depth: calls counted
+static FUSION_TLS char* fusion_stack_base = NULL;      // each thread its own stack (42.52a)
+static FUSION_TLS size_t fusion_stack_room = 0;
+static FUSION_TLS int fusion_call_depth __attribute__((unused)) = 0;   // [safety] max_call_depth: calls counted
 #ifdef _WIN32
 __declspec(dllimport) void __stdcall GetCurrentThreadStackLimits(uintptr_t* low, uintptr_t* high);
 #else
@@ -189,8 +191,8 @@ typedef struct {
 // Generated per program and set as main starts; NULL while there are none
 typedef struct { const char* name; int parent; void* (*copy)(void*); void (*free)(void*); } fusion_error_kind;
 static const fusion_error_kind* fusion_error_kinds;   // Fusion's own types until main sets them all
-static fusion_error fusion_err;
-static int fusion_failed = 0;
+static FUSION_TLS fusion_error fusion_err;      // each thread its own error travelling (42.52a)
+static FUSION_TLS int fusion_failed = 0;
 // Stack traces (Task 67.1): each function a travelling error passes adds a line - nothing kept while
 // nothing fails; [errors] stackTraces = false leaves the calls out. Task 70.0 (D.268): the same line again is
 // folded into a count; at most FUSION_TRACE_CAP lines kept ([errors] maxTraceLines - 64 by default, 0 = no cap),
@@ -199,11 +201,12 @@ static int fusion_failed = 0;
 #define FUSION_TRACE_CAP 64
 #endif
 typedef struct { const char* fn; const char* at; int repeats; } fusion_trace_line;
-static fusion_trace_line fusion_trace_fixed[64];
-static fusion_trace_line* fusion_trace = fusion_trace_fixed;
-static int fusion_trace_room = 64;
-static int fusion_trace_n = 0;          // lines kept
-static int fusion_trace_dropped = 0;    // frames past the cap (or past the memory)
+static FUSION_TLS fusion_trace_line fusion_trace_fixed[64];
+static FUSION_TLS fusion_trace_line* fusion_trace_heap = NULL;   // grown on the heap; NULL: the fixed 64
+#define fusion_trace (fusion_trace_heap ? fusion_trace_heap : fusion_trace_fixed)   /* a thread-local can't start pointing at one */
+static FUSION_TLS int fusion_trace_room = 64;
+static FUSION_TLS int fusion_trace_n = 0;          // lines kept
+static FUSION_TLS int fusion_trace_dropped = 0;    // frames past the cap (or past the memory)
 static inline int fusion_same_text(const char* a, const char* b) {
     if (a == b) return 1;
     while (*a && *a == *b) { a++; b++; }
@@ -221,7 +224,7 @@ static inline void fusion_trace_add(const char* fn, const char* at) {
         if (!grown) { fusion_trace_dropped++; return; }
         memcpy(grown, fusion_trace, (size_t)fusion_trace_n * sizeof(fusion_trace_line));
         if (fusion_trace != fusion_trace_fixed) free(fusion_trace);
-        fusion_trace = grown; fusion_trace_room = room;
+        fusion_trace_heap = grown; fusion_trace_room = room;
     }
     fusion_trace[fusion_trace_n].fn = fn; fusion_trace[fusion_trace_n].at = at; fusion_trace[fusion_trace_n].repeats = 0;
     fusion_trace_n++;
@@ -291,16 +294,18 @@ static inline void fusion_fatal(const char* format, ...) {
 // same string continues from there, forwards or backwards, so a loop over text[i] is fast
 // instead of counting from the start every time. Only owned strings are remembered - their
 // memory goes through fusion_dealloc, which forgets the string when it is freed, so a reused
-// address can never give a stale answer. One per program (there are no threads yet).
-static const char* fusion_hint_data = 0;
-static int fusion_hint_len = 0;
-static int fusion_hint_i = 0;
-static int fusion_hint_off = 0;
+// address can never give a stale answer. One per thread (42.52a) - a `go` forgets the parent's, as a thread
+// may free what it was given.
+static FUSION_TLS const char* fusion_hint_data = 0;
+static FUSION_TLS int fusion_hint_len = 0;
+static FUSION_TLS int fusion_hint_i = 0;
+static FUSION_TLS int fusion_hint_off = 0;
 
 static inline void* fusion_alloc(size_t size) {
     void* p = malloc(size);
     if (!p) fusion_fatal("out of memory");
 #ifdef FUSION_LEAK_CHECK
+    fusion_lock_take(&fusion_live_lock);
     if (!fusion_leak_ready) { fusion_leak_ready = 1; atexit(fusion_leak_report); }
     if (fusion_live_count == fusion_live_cap) {
         fusion_live_cap = fusion_live_cap ? fusion_live_cap * 2 : 64;
@@ -308,6 +313,7 @@ static inline void* fusion_alloc(size_t size) {
         if (!fusion_live) fusion_fatal("out of memory");
     }
     fusion_live[fusion_live_count++] = p;
+    fusion_lock_give(&fusion_live_lock);
 #endif
     return p;
 }
@@ -315,6 +321,7 @@ static inline void* fusion_alloc(size_t size) {
 static inline void fusion_dealloc(void* p) {
     if (p == (void*)fusion_hint_data) fusion_hint_data = 0;   // forget a freed string (44.6)
 #ifdef FUSION_LEAK_CHECK
+    fusion_lock_take(&fusion_live_lock);
     int i = fusion_live_count - 1;
     while (i >= 0 && fusion_live[i] != p) i--;
     if (i < 0) {
@@ -323,6 +330,7 @@ static inline void fusion_dealloc(void* p) {
         _Exit(4);
     }
     fusion_live[i] = fusion_live[--fusion_live_count];
+    fusion_lock_give(&fusion_live_lock);
 #endif
     free(p);
 }
@@ -428,7 +436,7 @@ static inline fusion_char_buf fusion_char_text(fusion_char c) {
 // devices), every string built while the program runs is checked as it is made, and a longer
 // one stops the program with an error - never cut. No limit (the default): nothing to check
 #ifdef FUSION_MAX_LENGTH
-static const char* fusion_at = NULL;   // "file:line" of the statement running now
+static FUSION_TLS const char* fusion_at = NULL;   // "file:line" of the statement running now
 #ifdef FUSION_SIZE_BYTES
 static inline void fusion_check_length(fusion_string* r) {      /* [strings] sizeUnit = "bytes" (71.1d) */
     if (r->len > FUSION_MAX_LENGTH)
