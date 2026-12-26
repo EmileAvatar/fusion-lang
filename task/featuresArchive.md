@@ -1294,6 +1294,11 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 #### HP High Priority List - finished items
 	[DONE 2026-12-25] HP.1 GCC 13 can't compile any Fusion program (review C6): `runtime/fusion_runtime.h` declares `_BitInt(256)`
 		(int256) unguarded, and GCC before 14 has no `_BitInt` - Q.246 A, D.390: the runtime stops at one line on a GCC without `_BitInt`, the build shows it naming the GCC found
+	[DONE 2026-12-26] HP.8 Every setting in `files/fusionSettings.xml` (the user, 2026-12-26): 141 - the 66 built, and 75
+		decided or ideas marked `status="designed"` / `"idea"` (49 from the sample, the rest from Service.md, Object_Lifetime.md
+		and spec 001); the compiler leaves those out, one written in a settings file is an error naming its task; spec 001's
+		"Decided, not built - and ideas" generated from the xml; the settings check holds the sample to it (21 differences
+		fixed on the way); CLAUDE.md: both kept up to date when a setting is decided
 
 #### 31 Settings file formats - the rest (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [DONE 2026-12-15] [index](#index)
 	[DONE 2026-12-15 - settings_report.py, tests/test_settings_report.py] 31.7 `--settings` - every setting in force and where it came from; `--diff` - only those changed from

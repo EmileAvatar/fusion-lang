@@ -188,13 +188,17 @@ class TemplateSetting:
 
 
 def read_template(path: str = TEMPLATE_PATH):
-    """(section descriptions, settings) from files/fusionSettings.xml."""
+    """(section descriptions, settings) from files/fusionSettings.xml - the built ones: a setting with a status
+    (designed / idea - HP.8) is decided but not built, so the compiler leaves it out, and a section with none built."""
     root = ElementTree.parse(path).getroot()
     sections, settings = {}, []
     for section in root.findall('section'):
         name = section.get('name')
+        built = [item for item in section.findall('setting') if not item.get('status')]
+        if not built and section.get('entries') != 'true':   # none built yet; [libraries] holds the project's own
+            continue
         sections[name] = section.get('description', '')
-        for item in section.findall('setting'):
+        for item in built:
             kind = item.get('type')
             text = item.get('default')
             values = [v.text for v in item.findall('value') if v.get('reserved') != 'true']
@@ -213,6 +217,37 @@ def read_template(path: str = TEMPLATE_PATH):
                 reserved=reserved,
                 minimum=int(item.get('min')) if item.get('min') is not None else None))
     return sections, settings
+
+
+_NOT_BUILT = {}
+
+
+def not_built(path: str = TEMPLATE_PATH) -> dict:
+    """{(section, name folded): (section, name, status, task)} - every setting of the master template decided but not
+    built yet (HP.8), names compared ignoring case, `_` and spaces as every setting's are."""
+    if path not in _NOT_BUILT:
+        found = {}
+        for section in ElementTree.parse(path).getroot().findall('section'):
+            for item in section.findall('setting'):
+                if item.get('status'):
+                    key = (_fold(section.get('name')), _fold(item.get('name')))
+                    found[key] = (section.get('name'), item.get('name'), item.get('status'), item.get('task', ''))
+        _NOT_BUILT[path] = found
+    return _NOT_BUILT[path]
+
+
+def not_built_error(section: str, name: str) -> Optional[str]:
+    """The error for a setting written that is decided but not built yet - None for any other."""
+    found = not_built().get((_fold(section), _fold(name)))
+    if not found:
+        return None
+    sec, key, status, task = found
+    when = f' ({task})' if task else ''
+    return f"{sec}.{key} is {status}, not built yet{when} - files/fusionSettings.xml"
+
+
+def _fold(name: str) -> str:
+    return name.replace('_', '').replace(' ', '').lower()
 
 
 def default_settings(fmt: str = 'TOML'):

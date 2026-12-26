@@ -9177,3 +9177,27 @@ adds no matching rules - the developer's own code checks what it needs. Covers 3
    exit 1; built without it, runs as before; `--errors json` gives it as one error
 5. `python check.py --full`, commit and push; HP.1 to `task/featuresArchive.md`
 6. HP.1.T: no lesson (no language feature) - the Learn page "Getting started" names GCC 14 if it names a version
+
+## HP.8 Every setting in fusionSettings.xml (plan - waiting for the user)
+
+**Settings:** none new - the 49 decided ones written into the master template, marked not built.
+
+**Why:** the xml is the one master list (the user, 2026-12-26 - CLAUDE.md auto-update policy); today it holds only the
+56 built settings, and 49 decided ones are found only by searching (the sample `fusion.toml`, spec 001, Decisions).
+
+**Steps:**
+1. `files/fusionSettings.xml`: an attribute `status="designed"` on a setting not built yet (none written: built); the
+   49 added in their sections, each with type, values, default, description and task, taken from the sample
+   `fusion.toml`, spec 001 "Decided, not built" and their decision rows; a new section where none exists (`[threads]`,
+   `[concurrency]`, `[hotpath]`, `[dsl]`, `[trust]`, `[hardware]` ...)
+2. `src/config/settings_files.py` (`read_template`, the one reader the compiler uses): a designed setting left out of
+   the defaults and the checks - nothing the compiler does changes; a designed setting written in `settings.toml` or a
+   `Fusion.Settings` block: an error "`[dsl] allowed` is designed, not built yet (72.6)" instead of "no such setting"
+3. `tools/settings_doc.py`: spec 001's "Decided, not built" written from the xml too, so it is never kept by hand
+4. `check.py` `settings` check: the sample `fusion.toml` parses, and every key in it is in the xml with the same
+   default; its tag [built] matches the xml (built / designed)
+5. Tests: `tests/test_settings_formats.py` - a designed setting isn't a default and gives its clear error; the sample
+   parses and matches the xml
+6. `python check.py --full`, commit and push; HP.8 to `task/featuresArchive.md`; no lesson (no language feature)
+
+About 2-3 hours (most of it writing the 49 entries carefully).

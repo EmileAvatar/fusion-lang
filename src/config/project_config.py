@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Optional
 
 from .settings_files import (SettingsFileError, convert, find_in_folder,
-                             format_of, read_settings, read_template, FORMAT_FILES)
+                             format_of, read_settings, read_template, FORMAT_FILES, not_built_error)
 
 
 CONFIG_FILENAME = "settings.toml"
@@ -1025,12 +1025,26 @@ def _canonical_names(data: dict, config_path: str) -> dict:
         known = keys.get(name, {})
         out = result.setdefault(name, {})
         for key, value in values.items():
+            if isinstance(key, str) and _folded(key) not in known:
+                _refuse_not_built(f"{name}", key, value, config_path)     # decided, not built yet (HP.8)
             canonical = known.get(_folded(key), key) if isinstance(key, str) else key
             if canonical in out:
                 raise ProjectConfigError(
                     f"{config_path}: {name}.{canonical} is set twice (names ignore case, _ and spaces)")
             out[canonical] = value
     return result
+
+
+def _refuse_not_built(section: str, key: str, value, config_path: str) -> None:
+    """A setting the master template has as designed / idea (HP.8) - an error naming its task; a table inside a
+    section (`[concurrency.defaults]`) looked into the same way."""
+    designed = not_built_error(section, key)
+    if designed:
+        raise ProjectConfigError(f"{config_path}: {designed}")
+    if isinstance(value, dict):
+        for inner, inner_value in value.items():
+            if isinstance(inner, str):
+                _refuse_not_built(f"{section}.{key}", inner, inner_value, config_path)
 
 
 def _folded(name: str) -> str:

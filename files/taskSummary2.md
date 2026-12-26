@@ -9,4 +9,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 ---
 
 ## Next
-- **Next Action:** the HP list first (HP.6 - the user decides); then Task 72's items that can be done now - 72.12j (`for c in text`), 72.8i (methods returning `T, Error`), 72.12i (a generic interface of your own): write the plan, show it to the user first (Rule 1)
+- **Next Action:** HP.6.5 - the `service` prototype (42.52), Q.245 asked when it
+  starts; 38.14 (parameters by the signature, D.393) is scheduled under Task 38

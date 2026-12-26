@@ -35,8 +35,9 @@
 - `site_reference.py` - keeps the site's hand-written pages in step (Tasks 64, 65): the top bar on every page, the
   Reference Sheets index on the pages it covers, `special/reference.html` itself, a slim bar back to the site on each
   reference sheet (the grammar's through `ebnf_html.py`); `--check` is part of the "site" check
-- `settings_doc.py` - writes the "Built" part of files/spec/001-TomlSettings.md from
-  files/fusionSettings.xml; the "settings" check in check.py (51.5)
+- `settings_doc.py` - writes the "Built" and the "Decided, not built - and ideas" parts of
+  files/spec/001-TomlSettings.md from files/fusionSettings.xml, and holds files/showcase/fusion.toml to it - it parses,
+  every setting at its default, tagged as the xml says, none missing or extra (HP.8); the "settings" check (51.5)
 - `editors/build_grammar.py` - the syntax highlighting for editors (Task 36): one TextMate grammar written from the
   lexer's keywords - `editors/vscode-fusion/` (VS Code, `--vsix` packs it) and `editors/sublime/` (Sublime Text,
   TextMate); `--check` is the "editors" check in check.py (see editors/README.md); from `editors/colors.json` (Fusion's

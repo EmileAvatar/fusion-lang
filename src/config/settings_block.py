@@ -65,6 +65,21 @@ def blank_settings_block(source: str) -> Tuple[str, bool]:
     return '\n'.join(lines), True
 
 
+def _designed(name: str, built: dict) -> Optional[str]:
+    """The error for `section.name`, or a bare name no built setting has, that is decided but not built (HP.8)."""
+    from src.config.settings_files import not_built, not_built_error
+    if '.' in name:
+        section, key = name.rsplit('.', 1)
+        return not_built_error(section, key)
+    if name in built:
+        return None
+    folded = name.replace('_', '').replace(' ', '').lower()
+    for (section, key) in not_built():
+        if key == folded:
+            return not_built_error(section, key)
+    return None
+
+
 def read_settings_block(source: str, label: str) -> Optional[dict]:
     """The block's settings as a settings file's dictionary ({section: {name: value}}), or None without a block.
     A name it can't place, or a value it can't read, raises ValueError naming the line."""
@@ -89,6 +104,9 @@ def read_settings_block(source: str, label: str) -> Optional[dict]:
         if '=' not in text:
             raise ValueError(f"{label}:{k + 1}: expected 'name = value' in Fusion.Settings")
         name, value = (part.strip() for part in text.split('=', 1))
+        designed = _designed(name, where)
+        if designed:                                            # decided, not built yet (HP.8)
+            raise ValueError(f"{label}:{k + 1}: {designed}")
         if '.' in name:
             section, name = name.rsplit('.', 1)
             if section not in sections:

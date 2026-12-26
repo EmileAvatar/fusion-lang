@@ -19,14 +19,17 @@
 # [built] The project itself (70.3): name - the program's file; version - read as Fusion.Settings.version, and
 # `program --version` prints "name version"; main - `python main.py` with no file builds it
 [project]
-name = "showcase"
-version = "0.1.0"
-main = "Fusion_showcase.fusion"
+# [built] e.g. name = "showcase", version = "0.1.0", main = "Fusion_showcase.fusion" - "" not set
+name = ""
+version = ""
+main = ""
 # [built] --version lists each library and its version under the program's (72.13, D.365)
 versionLibraries = false
 # [built] The format of this file: TOML | YAML | JSON | INI - change it and the next compile
 # rewrites the file in that format, keeping the old one as a .bak (Task 31)
 fusionSettingFormat = "TOML"
+# [idea] Start from a ready-made set of settings, so the project behaves like c, cpp, java, python or rust - "" none (Task 54, after self-hosting)
+precept = ""
 
 [indentation]
 # [built] Spaces per tab
@@ -63,22 +66,21 @@ sizeUnit = "characters"
 # [built] A string is never null (D.138): s = null is an error - true: s becomes "" (Task 52.12)
 nullBecomesEmpty = false
 # [built] string b = a: "copy" (default) | "move" - owned as a List is, b = a hands it over, byVal a copies; needs
-# [units]                    # [built] units of measure (72.11, D.355)
-convert = "error"          # [built] another unit of a kind into a fixed unit: "error" (convert by hand, .to(m)) / "auto"
-
-[memory] ownership = "strict" (D.244, Task 70.2)
+# [memory] ownership = "strict" (D.244, Task 70.2)
 assignment = "copy"
 # [rejected] A "mutable" switch - a string variable can always be changed in place (s[i] = c,
 # Task 29.1); a const string is fixed (29.2)
 # [designed] Identical text stored once (Task 38.6)
 pooling = false
-# [designed] string b = a: "copy" (a value, as an int) or "move" (owned as a List is; byVal copies) - for
-# restricted memory or strict ownership (D.244, Task 29.7)
-assignment = "copy"
 # [designed] Strings may be null (default false - "" instead) (Task 30.3)
-# [built] Note: an Iterator's next() past the end gives null for a string, List or Map
+# Note (built): an Iterator's next() past the end gives null for a string, List or Map
 # whatever this says - null means no more items; check hasNext() first (D.094)
 nullable = false
+
+[units]
+# [built] Units of measure (72.11, D.355): another unit of a kind into a fixed unit - "error" (convert by hand,
+# .to(m)) / "auto"
+convert = "error"
 
 [numbers]
 # [built] false: an int used as a float must fit exactly (else PrecisionError); true: a warning
@@ -121,6 +123,8 @@ functions = false
 allowReference = false
 # [rejected] A setting for objects inside structs - a struct may always hold one: null until set,
 # shared when the struct is copied (user, 2026-11-01 - D.097)
+# [designed] Objects in a struct's List when the struct is copied (files/Object_Lifetime.md log)
+shareableListBehaviour = "cloneable"
 
 [conditions]
 # [built] A number as a condition: positive (above zero is true) | nonzero (C, Python) | off
@@ -141,7 +145,7 @@ sharedStatics = false
 [arrays]
 # [designed] Arrays may be null (default false - [] instead) (Task 30.3); they grow at the
 # end (Task 45)
-# [built] Note: an Iterator's next() past the end gives null for a string, List or Map
+# Note (built): an Iterator's next() past the end gives null for a string, List or Map
 # whatever this says - null means no more items; check hasNext() first (D.094)
 nullable = false
 # [built] An array on the stack above stackWarn: a warning; above stackLimit: a compile error - in
@@ -170,6 +174,8 @@ nullable = false
 [maps]
 # [designed] Maps may be null (default false - empty instead) (D.044)
 nullable = false
+# [designed] What add(otherMap) does with a key both have - the name open (D.047)
+keyOnAdd = "replace"
 
 [collections]
 # [built] A collection class of your own may be changed inside a loop over it (Task 32.4, D.058)
@@ -240,6 +246,12 @@ copy = "deep"
 # a borrow never stored) | "relaxed" (shares, rules loosened - a library with no ownership model, a GC
 # alongside, manual memory); replaces assignment (D.124, user 2026-11-14 - files/Ownership.md 1)
 ownership = "strict"
+# [designed] The GC implementation, with strategy = "gc" (38.10)
+gc = "multi-core"
+# [designed] The GC's thread: shared or its own (38.10)
+gcThread = "shared"
+# [designed] deallocate on something already freed: ignored or an error (38.4)
+doubleFree = "ignore"
 
 [threads]
 # [designed] Threads allowed at all (off for small devices)
@@ -264,6 +276,12 @@ scopeEnd = "finishTask"
 defaultTimeout = "10min"
 # [designed] The async function form allowed; false - async only at a call (D.326)
 asyncFunctions = true
+# [designed] service(a, b, ...) with more names than this: a warning (42.3)
+maxUnitWarn = 5
+# [designed] service(a, b, ...) with more names than this: a compile error (42.3)
+maxUnit = 32
+# [idea] Manual locks allowed - off by default (D.125, proposed) (42.38)
+locks = false
 
 [dsl]
 # [designed] DSL modules that run anything while compiling (a checker, a grammar) - each listed,
@@ -335,8 +353,6 @@ platform = "windows-x64"
 # [built] debug: every check, and the asserts that run while the program runs; release: those asserts are
 #         left out - an assert of constants is checked while compiling in both (Task 62.3, D.238)
 mode = "debug"
-# [designed] debug | release
-mode = "debug"
 # [designed] speed | size | none
 optimize = "none"
 # [designed] exe | lib (a DLL / shared library)
@@ -355,4 +371,54 @@ output = "docs/"
 
 [hardware]
 # [idea] Hardware descriptions to import (HIDL, Task 41)
-hidl = ["MicrowaveController.hidl"]
+hidl = []                  # e.g. ["MicrowaveController.hidl"]
+
+
+[concurrency.defaults]
+# The prime settings every service starts from (42.14, files/Service.md)
+# [designed] Requests a service may hold waiting (42.14)
+mailbox = 12
+# [designed] A full mailbox: the caller waits, or gets an error (42.14)
+whenFull = "WAIT"
+# [designed] IMMEDIATE / BATCHED / the name of a custom scheduler (42.14)
+scheduler = "IMMEDIATE"
+# [designed] HIERARCHY / the name of a custom contention rule (42.14)
+rule = "HIERARCHY"
+# [designed] Weighted turns: high 5, medium 4, low 1 in 10 - or custom shares (42.14)
+priority = "5.4.1"
+# [designed] AUTO (the compiler chooses) / SINGLE / SHARED (42.15)
+workerThreadType = "AUTO"
+# [designed] Workers in the shared pool (42.14)
+threadPool = 8
+
+[concurrency.timeouts]
+# Example timeouts a program can use, and override per thread (42.8, files/Service.md)
+# [designed] An example timeout for a database query (42.8)
+databaseQuery = "30s"
+# [designed] An example timeout for connecting to a database (42.8)
+databaseConnect = "30s"
+# [designed] An example timeout for an HTTP request (42.8)
+httpRequest = "100s"
+# [designed] An example timeout for a socket read (42.8)
+socketRead = "60s"
+# [designed] An example timeout for a file lock (42.8)
+fileLock = "5s"
+
+[concurrency.traps]
+# Each concurrency trap check a warning or an error (42.10, D.074)
+# [designed] Two resources held at once (42.10)
+twoResources = "warning"
+# [designed] A variable shared between threads without a service (42.10)
+sharedVariable = "warning"
+# [designed] No timeout written: defaultTimeout applied, and a warning naming it (D.327) (42.10)
+missingTimeout = "warning"
+
+[database]
+# Databases (42.31)
+# [designed] A read of a table being written sees the last finished state, or waits for the write; also per database object - the name open (D.160) (42.31)
+readWhileWriting = "snapshot"
+
+[diagnostics]
+# Diagnostics in a built program (files/Object_Lifetime.md)
+# [designed] Leaks reported while developing (dev), logged in the app (log), or off (38)
+leakCheck = "dev"

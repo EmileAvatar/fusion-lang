@@ -19,10 +19,17 @@
     int-or-max  "max" (no limit) or a whole number of at least min
     bytes       a size in bytes: a whole number, or text with a unit - "512B", "16KB", "1MB"
     text        any text in quotes; "" not set
+    list        a list of text in brackets: ["a", "b"]; [] empty
                 (KB = 1024 bytes)
 
-  Adding a setting: add it here and to the compiler (src/config/project_config.py) - the tests
-  check that the two agree.
+  status      a setting decided but not built yet: status="designed" (or "idea"); the compiler
+              leaves it out, and writing it in a settings file is an error naming its task.
+              No status: built.
+
+  Every setting there is goes here - built or not (the user, 2026-12-26 - HP.8): this is the one
+  master list. files/showcase/fusion.toml is its example, every setting at its default, and the
+  settings check holds the two in step. Building a setting: drop its status and add it to the
+  compiler (src/config/project_config.py) - the tests check that the two agree.
 -->
 <fusionSettings version="1">
 
@@ -46,6 +53,9 @@
     <setting name="main" type="text" default="" task="70.3">
       <description>The file that holds main, from the settings file's folder ("src/app.fusion"): python main.py with no file builds it</description>
     </setting>
+    <setting name="precept" type="text" default="" status="idea" task="54">
+      <description>Start from a ready-made set of settings, so the project behaves like c, cpp, java, python or rust - "" none (Task 54, after self-hosting)</description>
+    </setting>
   </section>
 
   <section name="indentation" description="How the source is indented">
@@ -54,6 +64,9 @@
     </setting>
     <setting name="allowMixed" type="bool" default="true" task="12.12">
       <description>Allow tabs and spaces mixed in one file's indentation</description>
+    </setting>
+    <setting name="blockStyles" type="list" default='["indent", "end", "braces"]' status="idea">
+      <description>Allow only some block styles in this project: indent, end, braces</description>
     </setting>
   </section>
 
@@ -102,6 +115,14 @@
     <setting name="holdCollections" type="bool" default="true" task="18.5">
       <description>A struct field may be a List or a Map; false makes such a field an error</description>
     </setting>
+    <setting name="allowReference" type="bool" default="false" status="designed" task="32.10a">
+      <description>structB = byRef structA borrows instead of copying</description>
+    </setting>
+    <setting name="shareableListBehaviour" type="choice" default="cloneable" status="designed">
+      <description>Objects in a struct's List when the struct is copied (files/Object_Lifetime.md log)</description>
+      <value>cloneable</value>
+      <value>none</value>
+    </setting>
   </section>
 
   <section name="strings" description="Strings">
@@ -127,6 +148,12 @@
       <description>string b = a: copy (the default) - a string acts as a value, as an int does; move - a string is owned as a List is: b = a hands it over and a can't be used until it gets a new value, byVal a copies, passing lends it - for restricted memory or strict ownership; needs [memory] ownership = "strict" (D.244)</description>
       <value>copy</value>
       <value>move</value>
+    </setting>
+    <setting name="pooling" type="bool" default="false" status="designed" task="38.6">
+      <description>Identical text stored once</description>
+    </setting>
+    <setting name="nullable" type="bool" default="false" status="designed" task="30.3">
+      <description>Strings may be null - false: "" instead. An Iterator's next() past the end gives null whatever this says (D.094)</description>
     </setting>
   </section>
 
@@ -183,12 +210,23 @@
     </setting>
   </section>
 
-  <section name="libraries" description="The external libraries the project imports (Task 57.3): a namespace and its folder, one per line - SQL = &quot;C:/vendor/SQL&quot;; a relative folder is from this file's folder. Then: import SQL.Database. With the version the build uses (72.13): Tax = { folder = &quot;libs/Tax&quot;, version = &quot;1.4.2&quot; } - another version of the library is a compile error">
+  <section name="libraries" entries="true" description="The external libraries the project imports (Task 57.3): a namespace and its folder, one per line - SQL = &quot;C:/vendor/SQL&quot;; a relative folder is from this file's folder. Then: import SQL.Database. With the version the build uses (72.13): Tax = { folder = &quot;libs/Tax&quot;, version = &quot;1.4.2&quot; } - another version of the library is a compile error">
+    <setting name="requireCapabilities" type="bool" default="true" status="designed" task="39">
+      <description>Libraries must declare what they may do (files, network, ...)</description>
+    </setting>
   </section>
 
   <section name="collections" description="Arrays, Lists, Maps and collection classes">
     <setting name="allowChangeWhileLooping" type="bool" default="false" task="32.4">
       <description>A collection class of your own may be changed inside a loop over it (its own rules decide); false: blocked - Fusion's own arrays, Lists and Maps never are</description>
+    </setting>
+    <setting name="threads" type="choice" default="shared" status="designed" task="42.17">
+      <description>Lists and Maps share a pool of threads ("shared") or get their own ("dedicated")</description>
+      <value>shared</value>
+      <value>dedicated</value>
+    </setting>
+    <setting name="sharedThreads" type="int" default="10" status="designed" task="42.17">
+      <description>The threads in the shared pool</description>
     </setting>
   </section>
 
@@ -211,6 +249,22 @@
     <setting name="storage" type="choice" default="flat" task="45.15">
       <description>How an array of 2 or 3 dimensions is stored: flat - one block (the default, fastest for matrices); rect - comes later (D.164); a jagged array is set per array, a.setStorage(JAGG) on a growable one (D.144, D.153)</description>
       <value>flat</value>
+    </setting>
+    <setting name="nullable" type="bool" default="false" status="designed" task="30.3">
+      <description>Arrays may be null - false: [] instead; they grow at the end (Task 45)</description>
+    </setting>
+    <setting name="bufferType" type="choice" default="single" status="designed" task="L16.3">
+      <description>The project's buffer type for a large array (a.setBufferType(...) per array) - after self-hosting (D.146)</description>
+      <value>single</value>
+      <value>two</value>
+      <value>third</value>
+      <value>ring</value>
+    </setting>
+    <setting name="bufferSmall" type="bytes" default="2KB" status="designed" task="L16.3">
+      <description>The small buffer of a large array (D.146)</description>
+    </setting>
+    <setting name="bufferLarge" type="bytes" default="8KB" status="designed" task="L16.3">
+      <description>The large buffer of a large array (D.146)</description>
     </setting>
   </section>
 
@@ -272,6 +326,28 @@
       <value>deep</value>
       <value>shallow</value>
     </setting>
+    <setting name="strategy" type="choice" default="ownership" status="designed" task="38">
+      <description>ownership (one owner, moves, borrows - the default) / gc / manual; no GC unless chosen here, or made in code (D.027)</description>
+      <value>ownership</value>
+      <value>gc</value>
+      <value>manual</value>
+    </setting>
+    <setting name="gc" type="choice" default="multi-core" status="designed" task="38.10">
+      <description>The GC implementation, with strategy = "gc"</description>
+      <value>single-core</value>
+      <value>multi-core</value>
+      <value>off</value>
+    </setting>
+    <setting name="gcThread" type="choice" default="shared" status="designed" task="38.10">
+      <description>The GC's thread: shared or its own</description>
+      <value>shared</value>
+      <value>dedicated</value>
+    </setting>
+    <setting name="doubleFree" type="choice" default="ignore" status="designed" task="38.4">
+      <description>deallocate on something already freed: ignored or an error</description>
+      <value>ignore</value>
+      <value>error</value>
+    </setting>
   </section>
 
   <section name="interfaces" description="Interfaces">
@@ -283,6 +359,12 @@
   <section name="docs" description="Documentation comments: /** ... */ above a declaration">
     <setting name="checkParams" type="bool" default="true" task="69.2">
       <description>An @param naming no parameter of its function is a warning (D.281)</description>
+    </setting>
+    <setting name="generate" type="bool" default="false" status="designed" task="35.9">
+      <description>Make documentation from /** */ comments on every build - with self-hosting; today: main.py prog.fusion --docs (D.281)</description>
+    </setting>
+    <setting name="output" type="text" default="docs/" status="designed" task="35.9">
+      <description>The folder the documentation goes in (D.281)</description>
     </setting>
   </section>
 
@@ -302,6 +384,9 @@
     <setting name="notAroundGuard" type="bool" default="false" task="52.7">
       <description>'!' around a ?. test - if !(x?.age >= 18) - turns unknown into yes; false (the default): a compile error, test null on its own (if x is null ... else if ...); true: allowed with a warning (D.116)</description>
     </setting>
+    <setting name="negateGuarded" type="bool" default="false" status="designed">
+      <description>"!" around a ?. comparison: allowed with a warning (true) or a compile error (D.116; the name open)</description>
+    </setting>
   </section>
 
   <section name="safety" description="Safety">
@@ -320,6 +405,13 @@
     <setting name="loopLimit" type="int" default="1000000" task="61.2">
       <description>The passes a `loop` without a sure end may make (only break / return, or checks that may never be true) - past it a LoopLimitError; 0: no limit; with maxIterations above 0 the smaller wins; a loop with check &gt;= N or check loopCounter &gt;= N has none added</description>
     </setting>
+    <setting name="nullChecks" type="choice" default="strict" status="designed">
+      <description>strict: null checks forced, Weak&lt;T&gt; an error, callbacks limited</description>
+      <value>strict</value>
+    </setting>
+    <setting name="runsContinuously" type="bool" default="false" status="designed">
+      <description>A program built to run without stopping - a server, a power station, a factory line: no pass limit on any loop (maxIterations, loopLimit not added); each loop keeps its way out - a stop signal (D.380)</description>
+    </setting>
   </section>
 
   <section name="build" description="What the built program does">
@@ -331,6 +423,17 @@
     <setting name="waitAtExit" type="bool" default="false" task="23.7">
       <description>Wait for a key before the window closes, so the output can be read - for development, examples and testing, or an app that shows its details to the customer (never with --headless)</description>
     </setting>
+    <setting name="optimize" type="choice" default="none" status="designed">
+      <description>What the C compiler optimises for</description>
+      <value>speed</value>
+      <value>size</value>
+      <value>none</value>
+    </setting>
+    <setting name="output" type="choice" default="exe" status="designed">
+      <description>exe, or lib - a DLL / shared library</description>
+      <value>exe</value>
+      <value>lib</value>
+    </setting>
   </section>
 
   <section name="backend" description="What the compiler produces">
@@ -338,6 +441,247 @@
       <description>c: C compiled by GCC</description>
       <value>c</value>
       <value reserved="true">llvm</value>
+    </setting>
+    <setting name="platform" type="choice" default="windows-x64" status="designed">
+      <description>The platform to build for</description>
+      <value>windows-x64</value>
+      <value>linux-x64</value>
+      <value>wasm</value>
+    </setting>
+  </section>
+
+  <section name="lists" description="Lists">
+    <setting name="nullable" type="bool" default="false" status="designed">
+      <description>Lists may be null - false: empty instead (D.044)</description>
+    </setting>
+  </section>
+
+  <section name="maps" description="Maps">
+    <setting name="nullable" type="bool" default="false" status="designed">
+      <description>Maps may be null - false: empty instead (D.044)</description>
+    </setting>
+    <setting name="keyOnAdd" type="choice" default="replace" status="designed">
+      <description>What add(otherMap) does with a key both have - the name open (D.047)</description>
+      <value>replace</value>
+      <value>keep</value>
+      <value>error</value>
+    </setting>
+  </section>
+
+  <section name="functions" description="Functions">
+    <setting name="maxLooseReturns" type="int" default="3" status="designed" task="L5.4">
+      <description>The most loose return values besides the Error (0 = none); more as a struct - an open struct in the signature or a declared one; the Error always last (D.267)</description>
+    </setting>
+  </section>
+
+  <section name="language" description="Language features a project switches on">
+    <setting name="operatorOverloading" type="bool" default="false" status="idea">
+      <description>Operator overloading (+ on your own types) - only for exceptional cases</description>
+    </setting>
+  </section>
+
+  <section name="console" description="The console">
+    <setting name="lineEnding" type="choice" default="system" status="idea">
+      <description>The line ending println uses: the PC's own, lf or crlf</description>
+      <value>system</value>
+      <value>lf</value>
+      <value>crlf</value>
+    </setting>
+  </section>
+
+  <section name="threads" description="Threads (Task 42)">
+    <setting name="enabled" type="bool" default="true" status="designed" task="42.46">
+      <description>Threads allowed at all - off for small devices (SET.021)</description>
+    </setting>
+    <setting name="poolSize" type="text" default="auto" status="idea" task="42">
+      <description>The size of the thread pool - "auto": one per CPU core</description>
+    </setting>
+  </section>
+
+  <section name="concurrency" description="Services and threads (Task 42, files/Service.md)">
+    <setting name="autoService" type="choice" default="on" status="designed" task="42.19">
+      <description>Two or more threads using one variable: the compiler makes a temporary service(x) - on (a note per variable) / warn / off (an error)</description>
+      <value>on</value>
+      <value>warn</value>
+      <value>off</value>
+    </setting>
+    <setting name="readers" type="choice" default="parallel" status="designed" task="42.18">
+      <description>Readonly requests to a service run together (parallel) or in turn</description>
+      <value>parallel</value>
+      <value>inTurn</value>
+    </setting>
+    <setting name="resourceAsService" type="bool" default="true" status="designed" task="42.5">
+      <description>Resources (files, sockets, databases) are services; direct access only in unsafe mode (D.072)</description>
+    </setting>
+    <setting name="warnRouted" type="bool" default="false" status="designed" task="42.45">
+      <description>A warning where a read in a group becomes a queued request that may wait (D.265)</description>
+    </setting>
+    <setting name="scopeEnd" type="choice" default="finishTask" status="designed" task="42.45">
+      <description>A thread busy when its group's scope ends finishes its task first, taking no new one - the name open (D.263)</description>
+      <value>finishTask</value>
+    </setting>
+    <setting name="defaultTimeout" type="text" default="10min" status="designed" task="42.50">
+      <description>A service call or await with no timeout gets this, with a warning naming it (D.327)</description>
+    </setting>
+    <setting name="asyncFunctions" type="bool" default="true" status="designed" task="42.49">
+      <description>The async function form allowed; false - async only at a call (D.326)</description>
+    </setting>
+    <setting name="maxUnitWarn" type="int" default="5" status="designed" task="42.3">
+      <description>service(a, b, ...) with more names than this: a warning</description>
+    </setting>
+    <setting name="maxUnit" type="int" default="32" status="designed" task="42.3">
+      <description>service(a, b, ...) with more names than this: a compile error</description>
+    </setting>
+    <setting name="locks" type="bool" default="false" status="idea" task="42.38">
+      <description>Manual locks allowed - off by default (D.125, proposed)</description>
+    </setting>
+  </section>
+
+  <section name="dsl" description="DSLs (Task 72)">
+    <setting name="allowed" type="list" default="[]" status="designed" task="72.6">
+      <description>DSL modules that run anything while compiling (a checker, a grammar) - each listed; comptime limits, a trusted library (D.332, SET.032)</description>
+    </setting>
+  </section>
+
+  <section name="resources" description="Files, databases, sockets, locks">
+    <setting name="autoClose" type="bool" default="true" status="designed" task="43.10">
+      <description>A local file, database, socket or lock closed at the end of its scope, or earlier by close(); false - one never closed is a warning (D.256)</description>
+    </setting>
+  </section>
+
+  <section name="hotpath" description="Hot-path services: a dedicated thread that never sleeps (Task 42.23-42.24, files/Service.md)">
+    <setting name="enabled" type="bool" default="true" status="designed" task="42.24">
+      <description>Hot-path services allowed</description>
+    </setting>
+    <setting name="ring" type="int" default="1024" status="designed" task="42.24">
+      <description>The default input ring size per hot-path service (a power of 2)</description>
+    </setting>
+    <setting name="wait" type="choice" default="spin" status="designed" task="42.24">
+      <description>The default wait - never park</description>
+      <value>spin</value>
+      <value>yield</value>
+    </setting>
+    <setting name="whenFull" type="choice" default="error" status="designed" task="42.24">
+      <description>When the ring is full - never wait</description>
+      <value>drop</value>
+      <value>overwrite</value>
+      <value>coalesce</value>
+      <value>error</value>
+    </setting>
+    <setting name="pinThreads" type="bool" default="true" status="designed" task="42.24">
+      <description>Pin each hot-path worker to its own core</description>
+    </setting>
+    <setting name="lockMemory" type="bool" default="true" status="designed" task="42.24">
+      <description>Lock and touch the memory at set-up (no page faults while running)</description>
+    </setting>
+    <setting name="hugePages" type="bool" default="false" status="idea" task="42.24">
+      <description>Huge pages for the rings and pools</description>
+    </setting>
+    <setting name="checks" type="bool" default="true" status="designed" task="42.23">
+      <description>Keep bounds and null checks inside a hot path (a few ns each)</description>
+    </setting>
+    <setting name="loopLimit" type="bool" default="true" status="designed" task="42.23">
+      <description>No unbounded loops inside one step (H5)</description>
+    </setting>
+    <setting name="budgetStrict" type="bool" default="false" status="idea" task="42.23">
+      <description>Going over a hot path's Budget is an error in test builds</description>
+    </setting>
+  </section>
+
+  <section name="trust" description="Libraries without source (Task 39, D.122 - the names open)">
+    <setting name="sandbox" type="bool" default="true" status="designed" task="39.4">
+      <description>A library without source gets no files / network unless trusted</description>
+    </setting>
+    <setting name="trusted" type="list" default="[]" status="designed" task="39.4">
+      <description>The libraries trusted with files / network</description>
+    </setting>
+  </section>
+
+  <section name="hardware" description="Hardware (HIDL, Task 41)">
+    <setting name="hidl" type="list" default="[]" status="idea" task="41">
+      <description>Hardware descriptions to import (.hidl files)</description>
+    </setting>
+  </section>
+
+  <section name="concurrency.defaults" description="The prime settings every service starts from (42.14, files/Service.md)">
+    <setting name="mailbox" type="int" default="12" status="designed" task="42.14">
+      <description>Requests a service may hold waiting</description>
+    </setting>
+    <setting name="whenFull" type="choice" default="WAIT" status="designed" task="42.14">
+      <description>A full mailbox: the caller waits, or gets an error</description>
+      <value>WAIT</value>
+      <value>ERROR</value>
+    </setting>
+    <setting name="scheduler" type="text" default="IMMEDIATE" status="designed" task="42.14">
+      <description>IMMEDIATE / BATCHED / the name of a custom scheduler</description>
+    </setting>
+    <setting name="rule" type="text" default="HIERARCHY" status="designed" task="42.14">
+      <description>HIERARCHY / the name of a custom contention rule</description>
+    </setting>
+    <setting name="priority" type="text" default="5.4.1" status="designed" task="42.14">
+      <description>Weighted turns: high 5, medium 4, low 1 in 10 - or custom shares</description>
+    </setting>
+    <setting name="workerThreadType" type="choice" default="AUTO" status="designed" task="42.15">
+      <description>AUTO (the compiler chooses) / SINGLE / SHARED</description>
+      <value>AUTO</value>
+      <value>SINGLE</value>
+      <value>SHARED</value>
+    </setting>
+    <setting name="threadPool" type="int" default="8" status="designed" task="42.14">
+      <description>Workers in the shared pool</description>
+    </setting>
+  </section>
+
+  <section name="concurrency.timeouts" description="Example timeouts a program can use, and override per thread (42.8, files/Service.md)">
+    <setting name="databaseQuery" type="text" default="30s" status="designed" task="42.8">
+      <description>An example timeout for a database query</description>
+    </setting>
+    <setting name="databaseConnect" type="text" default="30s" status="designed" task="42.8">
+      <description>An example timeout for connecting to a database</description>
+    </setting>
+    <setting name="httpRequest" type="text" default="100s" status="designed" task="42.8">
+      <description>An example timeout for an HTTP request</description>
+    </setting>
+    <setting name="socketRead" type="text" default="60s" status="designed" task="42.8">
+      <description>An example timeout for a socket read</description>
+    </setting>
+    <setting name="fileLock" type="text" default="5s" status="designed" task="42.8">
+      <description>An example timeout for a file lock</description>
+    </setting>
+  </section>
+
+  <section name="concurrency.traps" description="Each concurrency trap check a warning or an error (42.10, D.074)">
+    <setting name="twoResources" type="choice" default="warning" status="designed" task="42.10">
+      <description>Two resources held at once</description>
+      <value>warning</value>
+      <value>error</value>
+    </setting>
+    <setting name="sharedVariable" type="choice" default="warning" status="designed" task="42.10">
+      <description>A variable shared between threads without a service</description>
+      <value>warning</value>
+      <value>error</value>
+    </setting>
+    <setting name="missingTimeout" type="choice" default="warning" status="designed" task="42.10">
+      <description>No timeout written: defaultTimeout applied, and a warning naming it (D.327)</description>
+      <value>warning</value>
+      <value>error</value>
+    </setting>
+  </section>
+
+  <section name="database" description="Databases (42.31)">
+    <setting name="readWhileWriting" type="choice" default="snapshot" status="designed" task="42.31">
+      <description>A read of a table being written sees the last finished state, or waits for the write; also per database object - the name open (D.160)</description>
+      <value>snapshot</value>
+      <value>wait</value>
+    </setting>
+  </section>
+
+  <section name="diagnostics" description="Diagnostics in a built program (files/Object_Lifetime.md)">
+    <setting name="leakCheck" type="choice" default="dev" status="designed" task="38">
+      <description>Leaks reported while developing (dev), logged in the app (log), or off</description>
+      <value>dev</value>
+      <value>log</value>
+      <value>off</value>
     </setting>
   </section>
 
