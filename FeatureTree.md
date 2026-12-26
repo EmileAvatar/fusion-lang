@@ -222,7 +222,8 @@ Concurrency (Task 42) - nothing built yet
    - Interrupts [design]             from the OS, passed down; handlers per service
    - Locks [design]                  off by default, only in unsafe
    - Split resources [design]        a database split by table, one writer each
-   - async / await, go f(x) [design]
+   - go f(x) [partial]               a thread runs the call; the compiler places the wait (42.52b)
+   - async / await [design]
    - Machine-fit defaults [design]   default settings and timeouts per resource
    - Service gaps [designed]         a failed run put back, request states, no waiting on itself, tiers (42.45)
    - Cluster threads [postponed]     over several servers

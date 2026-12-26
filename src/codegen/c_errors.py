@@ -583,7 +583,7 @@ class ErrorsMixin:
             return False   # a lambda is its own function
         if self.expr_can_fail(node, failing):
             return True
-        if isinstance(node, ThrowStmt) or getattr(node, 'raises', False):
+        if isinstance(node, ThrowStmt) or getattr(node, 'raises', False) or type(node).__name__ == 'GoWaitStmt':
             return True    # throw, or `return Error(...)` in any function (Task 26.7)
         if getattr(node, 'string_limit_set', False) or getattr(node, 'string_encoding_set', False) \
                 or getattr(node, 'string_unit_set', False) \
@@ -842,6 +842,8 @@ class ErrorsMixin:
     def _fail_action(self, target: dict) -> list:
         if target['kind'] != 'function':
             return [f'goto {target["label"]};']
+        if target.get('go'):            # its threads joined first (42.52b)
+            return ['fusion_go_quiet(&fusion_go_g);'] + self._fail_action(dict(target, go=False))
         if target['main']:
             return ['fusion_uncaught();', 'return 1;']
         return_type = target['return_type']

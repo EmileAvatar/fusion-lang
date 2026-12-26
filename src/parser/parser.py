@@ -1536,6 +1536,14 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             self.reject_compare_with_single_equals()   # Task 27.2
             self.consume_statement_terminator()
             return ThrowStmt(location=throw_token.location, value=value)
+        # go f(...) - a thread runs the call (Task 42.52b); checked as a call, then by go_rules.py
+        if self.match(TokenType.GO):
+            go_token = self.previous()
+            value = self.parse_expression()
+            if not isinstance(value, CallExpr):
+                raise ParserError(go_token, "'go' runs a call - go f(...) (42.52)")
+            self.consume_statement_terminator()
+            return ExpressionStmt(location=go_token.location, expression=value, go=True)
 
         # Block statement
         if self.check(TokenType.LBRACE) or self.check(TokenType.INDENT):

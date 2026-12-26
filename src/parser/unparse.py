@@ -68,5 +68,5 @@ def to_fusion(node) -> str:
     if kind == 'IndexExpr':
         return f"{to_fusion(node.array)}[{to_fusion(node.index)}]"
     if kind == 'ExpressionStmt' and is_dataclass(node):
-        return to_fusion(node.expression)
+        return ('go ' if getattr(node, 'go', False) else '') + to_fusion(node.expression)   # go f(...) (42.52b)
     return '...'

@@ -407,8 +407,10 @@ class ExpressionStmt(ASTNode):
 
     Attributes:
         expression: The expression to execute
+        go: `go f(...)` - a thread runs the call (Task 42.52b); the generator makes it a GoStmt
     """
     expression: ASTNode
+    go: bool = False
 
 
 @dataclass
@@ -751,6 +753,13 @@ class ContinueStmt(ASTNode):
     Skips to the next iteration of the innermost loop - or of the loop named: `continue outer` (56.3).
     """
     label: Optional[str] = None
+
+
+@dataclass
+class GoWaitStmt(ASTNode):
+    """A wait for threads, placed by the compiler (Task 42.52b, D.397) - never written; `mask` the C bits of the
+    threads waited for (src/codegen/c_go.py). Their failures are thrown here (D.396)."""
+    mask: str = 'UINT64_MAX'
 
 
 @dataclass

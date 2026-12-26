@@ -39,6 +39,7 @@ from .c_strings import STRING_LIBRARY
 from .c_bytes import BYTES_LIBRARY
 from .c_files import FILES_LIBRARY
 from .c_errors import ERRORS_LIBRARY, BUILTIN_KIND_DEFINES
+from .c_go import GO_LIBRARY
 from .c_wide import WIDE_LIBRARY
 from .c_threads import THREADS_LIBRARY
 from .c_decimal import DECIMAL_LIBRARY
@@ -760,6 +761,7 @@ RUNTIME_PRELUDE += STRING_LIBRARY  # the versatile string functions (Task 18.3.6
 RUNTIME_PRELUDE += BYTES_LIBRARY   # raw bytes (Task 18.3.8)
 RUNTIME_PRELUDE += FILES_LIBRARY   # files (Task 18.5.5)
 RUNTIME_PRELUDE += ERRORS_LIBRARY  # errors travelling and caught (Task 26)
+RUNTIME_PRELUDE += GO_LIBRARY      # a function's threads and their waits (Task 42.52b)
 RUNTIME_PRELUDE += WIDE_LIBRARY    # int128 / int256 (Task 47.7)
 RUNTIME_PRELUDE += DECIMAL_LIBRARY # decimal (Task 47.8)
 RUNTIME_PRELUDE += MONEY_LIBRARY   # money (Task 47.2)

@@ -2335,6 +2335,71 @@ static inline void fusion_uncaught(void) {
     exit(1);
 }
 
+// ---- go (Task 42.52b): a function's threads, waited for where the compiler places it (D.397, D.396) ----
+typedef struct fusion_go_record { fusion_thread thread; uint64_t mask; fusion_error error; void* args; } fusion_go_record;
+typedef struct { fusion_go_record** items; int n, cap; } fusion_go_group;
+static inline fusion_go_record* fusion_go_add(fusion_go_group* g, uint64_t mask, void* args) {
+    if (g->n == g->cap) {
+        g->cap = g->cap ? g->cap * 2 : 8;
+        g->items = (fusion_go_record**)realloc(g->items, (size_t)g->cap * sizeof(fusion_go_record*));
+        if (!g->items) fusion_fatal("out of memory");
+    }
+    fusion_go_record* r = (fusion_go_record*)calloc(1, sizeof(fusion_go_record));
+    if (!r) fusion_fatal("out of memory");
+    r->mask = mask; r->args = args;
+    g->items[g->n++] = r;
+    return r;
+}
+// Join every thread whose mask meets `mask`, in the order started; their failures thrown here - one as it is,
+// several as one Error, a line each (D.396)
+static inline void fusion_go_wait(fusion_go_group* g, uint64_t mask, const char* where) {
+    int kept = 0, failed = 0;
+    fusion_error first = {0};
+    char* text = NULL; int len = 0, room = 0;
+    for (int i = 0; i < g->n; i++) {
+        fusion_go_record* r = g->items[i];
+        if (!(r->mask & mask)) { g->items[kept++] = r; continue; }
+        fusion_thread_join(r->thread);
+        if (r->error.active) {
+            failed++;
+            const char* message = fusion_error_text(r->error);
+            int need = 8;
+            while (message[need - 8]) need++;
+            if (len + need >= room) {
+                room = (len + need) * 2 + 64;
+                text = (char*)realloc(text, (size_t)room);
+                if (!text) fusion_fatal("out of memory");
+            }
+            len += snprintf(text + len, (size_t)(room - len), "\n  - %s", message);
+            if (failed == 1) first = r->error; else fusion_error_free(&r->error);
+        }
+        free(r);
+    }
+    g->n = kept;
+    if (kept == 0) { free(g->items); g->items = NULL; g->cap = 0; }
+    if (failed == 1) fusion_raise(first);
+    else if (failed > 1) {
+        fusion_error_free(&first);
+        char head[64];
+        int n = snprintf(head, sizeof head, "%d threads failed:", failed);
+        char* all = (char*)malloc((size_t)(n + len + 1));
+        if (!all) fusion_fatal("out of memory");
+        memcpy(all, head, (size_t)n); memcpy(all + n, text, (size_t)len); all[n + len] = 0;
+        fusion_raise_text(0, NULL, where, all, n + len);
+        free(all);
+    }
+    free(text);
+}
+// An error leaving the function: its threads joined first, their own errors dropped - the function's goes on
+static inline void fusion_go_quiet(fusion_go_group* g) {
+    for (int i = 0; i < g->n; i++) {
+        fusion_thread_join(g->items[i]->thread);
+        fusion_error_free(&g->items[i]->error);
+        free(g->items[i]);
+    }
+    free(g->items); g->items = NULL; g->n = 0; g->cap = 0;
+}
+
 // ---- int128 (47.7): 128 bits, signed ----
 typedef __int128 fusion_int128;
 typedef unsigned __int128 fusion_uint128;

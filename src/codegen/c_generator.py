@@ -23,7 +23,7 @@ from ..parser.ast_nodes import (
     ExpressionStmt, VarDeclStmt, AssignmentStmt, IfStmt,
     WhileStmt, ForStmt, ReturnStmt, BreakStmt, ContinueStmt,
     BlockStmt, ListType, MapType, EnumDecl, EnumType, MatchStmt, MatchPattern, TryStmt, ThrowStmt, AssertStmt,
-    ErrorDecl,
+    ErrorDecl, GoWaitStmt,
 )
 from .c_types import TypeMapperMixin
 from .c_names import (mangle_function_name, array_length_name, c_member_name, local_needs_renaming,
@@ -36,6 +36,7 @@ from .c_collections import CollectionsMixin
 from .c_enums import EnumsMixin
 from .c_errors import ErrorsMixin
 from .c_ranges import RangesCodeMixin
+from .c_go import GoCodegenMixin, plan_waits
 from ..semantic.name_resolver import FLEXIBLE_FIRST_ARG, MUTATING_BUILTINS
 
 
@@ -114,7 +115,8 @@ def _counts_passes(loop) -> bool:
 
 
 class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixin, EqualityMixin,
-                     CollectionsMixin, EnumsMixin, ErrorsMixin, StructTextMixin, RangesCodeMixin):
+                     CollectionsMixin, EnumsMixin, ErrorsMixin, StructTextMixin, RangesCodeMixin,
+                     GoCodegenMixin):
     """Generates C code from Fusion AST.
 
     Uses visitor pattern to traverse the AST and generate equivalent C code.
@@ -230,6 +232,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         # Enums with data become structs (Task 25.4) - before the struct table below
         self.lower_data_enums(program)
         # Which functions can fail, so their calls are checked (Task 26)
+        plan_waits(program)          # go f(...): where each function waits for its threads (42.52b, D.397)
         self.failing_functions = self.find_failing_functions(program)
         self.fail_targets, self.fail_sites, self.finally_stack = [], [], []
 
@@ -347,7 +350,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
 
     # Statements whose temporaries are freed when they finish (Task 18.3.1)
     _STATEMENTS = (ExpressionStmt, VarDeclStmt, AssignmentStmt, ReturnStmt, IfStmt,
-                   WhileStmt, ForStmt, MatchStmt, TryStmt, ThrowStmt, AssertStmt)
+                   WhileStmt, ForStmt, MatchStmt, TryStmt, ThrowStmt, AssertStmt, GoWaitStmt)
 
     def visit(self, node: ASTNode) -> str:
         """Visit an AST node and generate C code.
@@ -2195,6 +2198,9 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         """
         if getattr(node.expression, 'set_storage', False):
             return ''              # m.setStorage(FLAT) - how it is stored, decided while compiling (45.15)
+        if getattr(node, 'go', False):
+            self.go_code(node)     # go f(...) - a thread runs the call (42.52b)
+            return ''
         expr_code = self.visit(node.expression)
         self.emit_line(expr_code)
         return ''
@@ -3140,6 +3146,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             if node.name in getattr(self, 'recursive_functions', ()):
                 for line in self.stack_check_lines(node):    # endless recursion (27.2c)
                     self.emit(line)
+        self.go_group_start(node)       # its threads (42.52b)
         if node.name == 'main':
             self.set_module_variables(node)
         assigned = self.assigned_roots(node.body)
