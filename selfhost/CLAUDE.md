@@ -12,7 +12,9 @@ until self-hosting is fully independent (Task 35).
   declaration (tests/test_selfhost.py AST_CASES)
 - `codegen/codegen.fusion` - tree -> C, checking types in the same walk (28.4 + 28.5); `List<T>` (35.13b) - a counted block
   per element type, its C functions written once per type (`listSection`), shared when passed, deep-copied by `byVal`;
-  `Map<K, V>` (35.13c) - the same, keys in the order added plus a hash index
+  `Map<K, V>` (35.13c) - the same, keys in the order added plus a hash index; enums (35.13d) - a plain one an int, one
+  with data a struct (its tag and each value's fields, `enumStruct`), a field holding the enum itself boxed
+  (`TypeRef.Boxed`, code generator only); `match` (`genMatch`) on an enum and on values
 - `settings.toml` - `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

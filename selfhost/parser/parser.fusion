@@ -931,6 +931,7 @@ public string function showType(TypeRef t) {
         }
         case ListOf(element): return "List<" + showType(element) + ">"
         case MapOf(key, value): return "Map<" + showType(key) + ", " + showType(value) + ">"
+        case Boxed(inner): return showType(inner)
         case Unknown: return "?"
     }
 }

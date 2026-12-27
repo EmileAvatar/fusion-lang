@@ -84,4 +84,4 @@ compiler's code follows its rules (28.1.2 - big lists as read-only parameters, n
 selfhost build time is watched.
 
 ## Next
-- **Next Action:** 35.13d - enums in the self-hosted code generator (plain, with data, holding themselves)
+- **Next Action:** 35.13e - `match` in the self-hosted code generator: what syntax_match adds beyond 35.13d's (enums and values done), `break` in a case

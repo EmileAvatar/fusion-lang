@@ -161,7 +161,7 @@ SLICES = ['hello_world',
           'structs_demo', 'syntax_structs', 'syntax_equality']
 assert sorted(SLICES) == sorted(TIER_1)
 # Tier 2 (35.13): List, Map, enums, match - one program at a time
-TIER_2_SLICES = ['syntax_lists', 'syntax_maps']
+TIER_2_SLICES = ['syntax_lists', 'syntax_maps', 'syntax_enums', 'syntax_enum_data']
 
 
 def run_exe(exe: Path) -> tuple:
@@ -327,4 +327,27 @@ LIST_PROGRAMS = {
 def test_selfhost_lists_match_the_python_compiler(selfhost, name, tmp_path):
     path = tmp_path / f'{name}.fusion'
     path.write_text(LIST_PROGRAMS[name], encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path)
+
+
+# ---------------------------------------------------------------- 35.13d enums and match
+
+# name -> a program, as LIST_PROGRAMS: an enum holding itself (a tree), data on the heap (strings, Lists),
+# plain enums (numbers given, values(), fromString, a Map key, a struct field default), match on values;
+# the run-time errors - an unknown name, a match on null, toInt() on null, a missing enum key
+ENUM_PROGRAMS = {
+    'expr_tree': 'enum Expr\n    Num(int value)\n    Add(Expr left, Expr right)\n    Mul(Expr left, Expr right)\n    Neg(Expr inner)\n\nint function eval(Expr e)\n    match e\n        case Num(v): return v\n        case Add(a, b): return eval(a) + eval(b)\n        case Mul(a, b): return eval(a) * eval(b)\n        case Neg(x): return 0 - eval(x)\n\nstring function show(Expr e)\n    match e\n        case Num(v): return format("{@1}", v)\n        case Add(a, b): return "(" + show(a) + " + " + show(b) + ")"\n        case Mul(a, b): return show(a) + " * " + show(b)\n        case Neg(x): return "-" + show(x)\n\nExpr function build(int n)\n    if n == 0\n        return Expr.Num(1)\n    return Expr.Add(build(n - 1), Expr.Num(n))\n\nvoid function main()\n    Expr e = Expr.Mul(Expr.Add(Expr.Num(2), Expr.Num(3)), Expr.Neg(Expr.Num(4)))\n    print("{@1} = {@2}", show(e), eval(e))\n    Expr copy = byVal e\n    print("{@1}", copy == e)\n    print("{@1}", eval(build(50)))\n    match build(4)\n        case Add(a, b): print("add of {@1}", eval(b))\n        else: print("other")\n    List<Expr> xs = [Expr.Num(7), Expr.Neg(Expr.Num(8))]\n    for x in xs\n        print("{x} {@1}", eval(x))\n    print("{@1} {@2}", Expr.Num(1) == Expr.Num(2), Expr.Neg(Expr.Num(2)) == Expr.Neg(Expr.Num(2)))\n    e = build(2)\n    print(show(e))\n',
+    'enum_heap': 'enum Event\n    Login(string user)\n    Tags(List<string> names, int count)\n    Quit\n\nstring function describe(Event e)\n    match e\n        case Login(u): return "login " + u\n        case Tags(ns, c): return format("{@1} tags: {@2}", c, ns.join(","))\n        case Quit: return "quit"\n\nstruct Log\n    List<Event> events\n    string name\n\nvoid function main()\n    List<string> t = ["a", "b"]\n    Event a = Event.Login("ada")\n    Event b = Event.Tags(byVal t, 2)\n    t.add("c")\n    print(describe(b))\n    Log log = Log([a, b, Event.Quit], "main")\n    for e in log.events\n        print(describe(e))\n    Log other = byVal log\n    print("{@1}", other.events == log.events)\n    a = Event.Quit\n    print(describe(a))\n    print("{@1} {@2}", a, b.toString())\n    Event n\n    print("{n}")\n    match Event.Login("bob")\n        case Login(u): print("hello " + u)\n        else: print("no")\n',
+    'enum_values': 'enum Level: LOW, MEDIUM, HIGH\nenum Code\n    A = -2\n    B\n    C = 10\n    D\n\nstruct Task\n    string name\n    Level level = Level.MEDIUM\n\nstring function word(Level l)\n    match l\n        case LOW, MEDIUM: return "fine"\n        case HIGH: return "urgent"\n\nvoid function main()\n    for l in Level.values()\n        print("{l} {@1} {@2}", l.toInt(), word(l))\n    for c in Code.values()\n        print("{c}={@1}", c.toInt())\n    Task t = Task("x")\n    print("{@1} {@2}", t.name, t.level)\n    Map<Level, string> names\n    names[Level.HIGH] = "h"\n    names[Level.LOW] = "l"\n    for k in names\n        print("{k}: {@1}", names[k])\n    List<Level> ls = Level.values()\n    print("{@1} {@2}", ls.contains(Level.HIGH), ls.indexOf(Level.MEDIUM))\n    Level x = Level.fromString("HIGH")\n    print("{@1}", x == Level.HIGH)\n    Code d = Code.D\n    match d\n        case A: print("a")\n        case C, D: print("c or d")\n        else: print("b")\n    int n = 3\n    match n\n        case 1, 2: print("small")\n        case 3: print("three")\n        else: print("big")\n    string s = "go"\n    match s\n        case "stop": print("stopping")\n        case "go": print("going")\n        else: print("?")\n',
+    'unknown_name': 'enum Color: RED, GREEN\n\nvoid function main()\n    Color c = Color.fromString("PINK")\n    print("{c}")\n',
+    'null_match': 'enum Shape\n    CIRCLE(double r)\n    EMPTY\n\nvoid function main()\n    Shape s\n    match s\n        case CIRCLE(r): print("c")\n        case EMPTY: print("e")\n',
+    'null_toint': 'enum Color: RED, GREEN\n\nvoid function main()\n    Color c\n    print("{@1}", c.toInt())\n',
+    'missing_enum_key': 'enum Color: RED, GREEN\n\nvoid function main()\n    Map<Color, int> m\n    m[Color.RED] = 1\n    print("{@1}", m[Color.GREEN])\n',
+}
+
+
+@pytest.mark.parametrize('name', sorted(ENUM_PROGRAMS))
+def test_selfhost_enums_match_the_python_compiler(selfhost, name, tmp_path):
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(ENUM_PROGRAMS[name], encoding='utf-8', newline='\n')
     assert both_compilers_agree(selfhost, path)

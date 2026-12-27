@@ -12,6 +12,7 @@ public enum TypeRef {
     Func(List<TypeRef> params, TypeRef result)
     ListOf(TypeRef element)                 // List<T> (35.13a)
     MapOf(TypeRef key, TypeRef value)       // Map<K, V>
+    Boxed(TypeRef inner)                    // code generator only: an enum's field holding the enum itself (35.13d)
     Unknown
 }
 

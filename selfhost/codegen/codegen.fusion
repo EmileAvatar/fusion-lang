@@ -124,6 +124,7 @@ string, Error function cType(TypeRef t) {
         }
         case ListOf(element): return "fusion_list_" + mangled(element)
         case MapOf(key, value): return mapName(t)
+        case Boxed(inner): return "struct fu_" + structName(inner) + "*"
         else: return Error("the type " + typeName(t) + " comes in a later slice")
     }
 }
@@ -265,6 +266,7 @@ string function mangled(TypeRef t) {
         }
         case ListOf(element): return "List_" + mangled(element)
         case MapOf(key, value): return "Map_" + mangled(key) + "_" + mangled(value)
+        case Boxed(inner): return "Box_" + mangled(inner)
         case Unknown: return "unknown"
     }
 }
@@ -348,6 +350,29 @@ List<Node> function children(Node n) {
             return c
         }
         case NamedArg(name, value, line): return [value]
+        case EnumDecl(name, values, line): return values
+        case EnumValue(name, value, params, line) {
+            List<Node> c = [value]
+            for p in params {
+                c.add(p)
+            }
+            return c
+        }
+        case MatchStmt(subject, cases, line) {
+            List<Node> c = [subject]
+            for k in cases {
+                c.add(k)
+            }
+            return c
+        }
+        case CaseArm(patterns, body, line) {
+            List<Node> c = []
+            for p in patterns {
+                c.add(p)
+            }
+            c.add(body)
+            return c
+        }
         case Member(target, member, line): return [target]
         case Index(target, index, line): return [target, index]
         case ArrayLit(items, line): return items
@@ -541,6 +566,7 @@ bool function hasHeap(TypeRef t, Map<string, Sig> funcs) {
         case Array(element, size): return hasHeap(element, funcs)
         case ListOf(element): return true
         case MapOf(key, value): return true
+        case Boxed(inner): return true
         else: return false
     }
 }
@@ -552,6 +578,7 @@ string function freeStmtOf(TypeRef t, string place) {
         case Named(name): return "fusion_free_fu_" + name + "(&" + place + ");"
         case ListOf(element): return listName(t) + "_free(&" + place + ");"
         case MapOf(key, value): return mapName(t) + "_free(&" + place + ");"
+        case Boxed(inner): return "fusion_box_free_fu_" + structName(inner) + "(&" + place + ");"
         else: return ""
     }
 }
@@ -567,6 +594,11 @@ string function copyOf(TypeRef t, string code, Map<string, Sig> funcs) {
     }
     if isMap(t) {
         return mapName(t) + "_retain(" + code + ")"
+    }
+    match t {
+        case Boxed(inner): return "fusion_box_copy_fu_" + structName(inner) + "(" + code + ")"
+        else {
+        }
     }
     if isStruct(t, funcs) and hasHeap(t, funcs) {
         return "fusion_copy_fu_" + structName(t) + "(" + code + ")"
@@ -647,6 +679,7 @@ string function eqTest(TypeRef t, string a, string b) {
         case Array(element, size): return "fusion_arr_eq_" + mangled(element) + "(" + a + ", " + toString(size) + ", " + b + ", " + toString(size) + ")"
         case ListOf(element): return listName(t) + "_eq(" + a + ", " + b + ")"
         case MapOf(key, value): return mapName(t) + "_eq(" + a + ", " + b + ")"
+        case Boxed(inner): return "fusion_box_eq_fu_" + structName(inner) + "(" + a + ", " + b + ")"
         else: return "(" + a + " == " + b + ")"
     }
 }
@@ -682,7 +715,7 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
                                         inner = elementOf(ftype)
                                     }
                                     string dep = structName(inner)
-                                    if dep != "" and dep != name and not placed.has(dep) {
+                                    if dep != "" and dep != name and funcs.has("#" + dep) and not placed.has(dep) {
                                         ready = false
                                     }
                                 }
@@ -724,6 +757,41 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
         }
     }
     outLines.add("")
+    // An enum holding itself (35.13d): a field is a pointer to a copy on the heap, still a value - copied with
+    // what it points to, freed with it; NULL while that value isn't the one in use
+    List<string> boxed = []
+    for s in ordered {
+        match s {
+            case Struct(name, fields, line) {
+                for f in fields {
+                    match f {
+                        case Field(fname, ftype, fdefault, fline) {
+                            match ftype {
+                                case Boxed(inner) {
+                                    if boxed.indexOf(name) < 0 {
+                                        boxed.add(name)
+                                    }
+                                }
+                                else {
+                                }
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+            }
+            else {
+            }
+        }
+    }
+    for b in boxed {
+        string c = "fu_" + b
+        outLines.add("static inline struct " + c + "* fusion_box_make_" + c + "(" + c + " v);")
+        outLines.add("static inline struct " + c + "* fusion_box_copy_" + c + "(struct " + c + "* p);")
+        outLines.add("static inline void fusion_box_free_" + c + "(struct " + c + "** p);")
+        outLines.add("static inline bool fusion_box_eq_" + c + "(struct " + c + "* a, struct " + c + "* b);")
+    }
     outLines.add("// Struct copy, cleanup and equality")
     for s in ordered {
         match s {
@@ -773,8 +841,521 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
             }
         }
     }
+    for b in boxed {
+        string c = "fu_" + b
+        outLines.add("static inline struct " + c + "* fusion_box_make_" + c + "(" + c + " v) \{ " + c + "* p = (" + c + "*)fusion_alloc(sizeof(" + c + ")); *p = v; return p; \}")
+        outLines.add("static inline struct " + c + "* fusion_box_copy_" + c + "(struct " + c + "* p) \{ return p ? fusion_box_make_" + c + "(fusion_copy_" + c + "(*p)) : NULL; \}")
+        outLines.add("static inline void fusion_box_free_" + c + "(struct " + c + "** p) \{ if (*p) \{ fusion_free_" + c + "(*p); fusion_dealloc(*p); *p = NULL; \} \}")
+        outLines.add("static inline bool fusion_box_eq_" + c + "(struct " + c + "* a, struct " + c + "* b) \{ if (!a || !b) return a == b; return fusion_eq_" + c + "(*a, *b); \}")
+    }
     outLines.add("")
     return outLines
+}
+
+// ---------------------------------------------------------------- enums (35.13d)
+//
+// As in the Python compiler: a plain enum is an int - its values' numbers, null FUSION_ENUM_NULL - with its name
+// helpers; an enum with data is a struct: its tag (the value's number) and every value's fields (CIRCLE__radius),
+// so it is copied, freed and compared as a struct is, and a field holding the enum itself is boxed. "#enum:Shape"
+// holds the values (EnumValue nodes, each with its number); an enum with data is also the struct "#Shape"
+
+bool function isEnum(TypeRef t, Map<string, Sig> funcs) {
+    match t {
+        case Named(name): return funcs.has("#enum:" + name)
+        else: return false
+    }
+}
+
+bool function isDataEnum(TypeRef t, Map<string, Sig> funcs) : isEnum(t, funcs) and isStruct(t, funcs)
+
+bool function isPlainEnum(TypeRef t, Map<string, Sig> funcs) : isEnum(t, funcs) and not isStruct(t, funcs)
+
+// A value's number (numberedValues has written it as an IntLit)
+int function enumNumber(Node v) {
+    match v {
+        case EnumValue(name, value, params, line) {
+            match value {
+                case IntLit(text, litLine) {
+                    if startsWith(text, "-") {
+                        return 0 - lexer.intValue(right(text, len(text) - 1))
+                    }
+                    return lexer.intValue(text)
+                }
+                else: return 0
+            }
+        }
+        else: return 0
+    }
+}
+
+// A number in C: a negative one in brackets
+string function cNumber(int n) {
+    if n < 0 {
+        return "(" + toString(n) + ")"
+    }
+    return toString(n)
+}
+
+// The values numbered: from 0 up, or from the number given (`OK = 200`), the next one more
+List<Node>, Error function numberedValues(List<Node> values) {
+    List<Node> found = []
+    int next = 0
+    for v in values {
+        match v {
+            case EnumValue(name, value, params, line) {
+                bool given = true
+                match value {
+                    case IntLit(text, litLine): next = lexer.intValue(text)
+                    case Unary(op, operand, unaryLine) {
+                        match operand {
+                            case IntLit(text, litLine): next = 0 - lexer.intValue(text)
+                            else: given = false
+                        }
+                    }
+                    case Nothing {
+                    }
+                    else: given = false
+                }
+                if not given {
+                    return Error(format("{@1}: the number of '{@2}' must be a whole number", line, name))
+                }
+                found.add(Node.EnumValue(name, Node.IntLit(toString(next), line), params, line))
+                next = next + 1
+            }
+            else {
+            }
+        }
+    }
+    return found
+}
+
+List<Node> function variantParams(Node v) {
+    match v {
+        case EnumValue(name, value, params, line): return params
+        else: return []
+    }
+}
+
+bool function isVariant(Node v) {
+    match v {
+        case EnumValue(name, value, params, line): return true
+        else: return false
+    }
+}
+
+// The value `vname` of enum `ename` - Nothing when it has none by that name
+Node function enumVariant(string ename, string vname, Map<string, Sig> funcs) {
+    for v in funcs["#enum:" + ename].params {
+        match v {
+            case EnumValue(name, value, params, line) {
+                if name == vname {
+                    return v
+                }
+            }
+            else {
+            }
+        }
+    }
+    return Node.Nothing
+}
+
+// An enum with data as a struct: its tag, then each value's fields
+Node function enumStruct(string name, List<Node> values, int line) {
+    List<Node> fields = [Node.Field("tag", prim("int"), Node.Nothing, line)]
+    TypeRef selfType = TypeRef.Named(name)
+    for v in values {
+        match v {
+            case EnumValue(vname, value, params, vline) {
+                for p in params {
+                    match p {
+                        case Param(pname, ptype, pdefault, pline) {
+                            TypeRef stored = ptype
+                            if sameType(ptype, selfType) {
+                                stored = TypeRef.Boxed(ptype)
+                            }
+                            fields.add(Node.Field(vname + "__" + pname, stored, Node.Nothing, pline))
+                        }
+                        else {
+                        }
+                    }
+                }
+            }
+            else {
+            }
+        }
+    }
+    return Node.Struct(name, fields, line)
+}
+
+// A value's name as a (static, never freed) fusion_string - of an enum with data, the value's name only
+string function enumText(TypeRef t, string code, Map<string, Sig> funcs) {
+    if isStruct(t, funcs) {
+        return "fu_" + structName(t) + "__text((" + code + ").tag)"
+    }
+    return "fu_" + structName(t) + "__text(" + code + ")"
+}
+
+// Every enum's C, before the List types and structs that may hold them: the typedef of a plain enum, each
+// value's name (__text); a plain enum's equality, its values in order (values()) and fromString
+List<string> function enumSection(List<Node> enums, Map<string, Sig> funcs) {
+    List<string> cLines = []
+    for e in enums {
+        match e {
+            case EnumDecl(name, declared, line) {
+                string c = "fu_" + name
+                bool data = funcs.has("#" + name)
+                List<Node> values = funcs["#enum:" + name].params
+                cLines.add("// enum " + name)
+                if not data {
+                    cLines.add("typedef int " + c + ";")
+                }
+                cLines.add("static inline fusion_string " + c + "__text(int v) \{")
+                cLines.add("    switch (v) \{")
+                cLines.add("        case FUSION_ENUM_NULL: return FUSION_STR(\"null\");")
+                for v in values {
+                    match v {
+                        case EnumValue(vname, value, params, vline): cLines.add("        case " + cNumber(enumNumber(v)) + ": return " + stringLiteral(vname) + ";")
+                        else {
+                        }
+                    }
+                }
+                cLines.add("    \}")
+                cLines.add("    return FUSION_STR(\"\");")
+                cLines.add("\}")
+                if not data {
+                    cLines.add("static inline bool fusion_eq_" + c + "(" + c + " a, " + c + " b) \{ return a == b; \}")
+                    List<string> numbers = []
+                    for v in values {
+                        numbers.add(cNumber(enumNumber(v)))
+                    }
+                    cLines.add("static const " + c + " " + c + "__values[] = \{" + numbers.join(", ") + "\};")
+                    cLines.add("static inline " + c + " " + c + "__fromString(fusion_string s, const char* where) \{")
+                    for v in values {
+                        match v {
+                            case EnumValue(vname, value, params, vline) {
+                                string size = toString(lenb(vname))
+                                cLines.add("    if (s.len == " + size + " && memcmp(s.data, \"" + cText(vname) + "\", " + size + ") == 0) return " + cNumber(enumNumber(v)) + ";")
+                            }
+                            else {
+                            }
+                        }
+                    }
+                    cLines.add("    fusion_fail(FUSION_KIND_UnknownValueError, where, \"\\\"%.*s\\\" is not a value of enum " + cText(name) + "\", s.len, s.data);")
+                    string first = "0"
+                    if values.len() > 0 {
+                        first = cNumber(enumNumber(values[0]))
+                    }
+                    cLines.add("    return " + first + ";")
+                    cLines.add("\}")
+                }
+                cLines.add("")
+            }
+            else {
+            }
+        }
+    }
+    return cLines
+}
+
+// Color.GREEN, Shape.EMPTY - a value that carries no data
+Gen, Error function genEnumValue(string ename, string vname, int line, Map<string, Sig> funcs) {
+    Node v = enumVariant(ename, vname, funcs)
+    if not isVariant(v) {
+        return Error(format("{@1}: {@2} has no value '{@3}'", line, ename, vname))
+    }
+    TypeRef t = TypeRef.Named(ename)
+    if not isStruct(t, funcs) {
+        return plain(cNumber(enumNumber(v)), t)
+    }
+    if variantParams(v).len() > 0 {
+        return Error(format("{@1}: {@2} carries data - give it in brackets", line, vname))
+    }
+    return Gen("(fu_" + ename + ")\{.tag = " + cNumber(enumNumber(v)) + "\}", t, hasHeap(t, funcs))
+}
+
+// Shape.CIRCLE(1.0), Shape.RECT(height = 3.0, width = 2.0); and the enum's own functions: Color.values(),
+// Color.fromString(text)
+Gen, Error function genEnumCall(string ename, string method, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    TypeRef t = TypeRef.Named(ename)
+    string c = "fu_" + ename
+    Node v = enumVariant(ename, method, funcs)
+    bool data = isStruct(t, funcs)
+    if not isVariant(v) and not data and method == "values" {
+        if args.len() != 0 {
+            return Error(format("{@1}: values() takes no arguments", line))
+        }
+        TypeRef lt = TypeRef.ListOf(t)
+        string n = listName(lt)
+        string count = toString(funcs["#enum:" + ename].params.len())
+        return Gen("__extension__ (\{ " + n + " fusion_v = " + n + "_new(); for (int fusion_k = 0; fusion_k < " + count + "; fusion_k++) " + n + "_add(fusion_v, " + c + "__values[fusion_k]); fusion_v; \})", lt, true)
+    }
+    if not isVariant(v) and not data and method == "fromString" {
+        if args.len() != 1 {
+            return Error(format("{@1}: fromString() takes 1 argument, got {@2}", line, args.len()))
+        }
+        Gen s = convert(genExpr(args[0], ctx, funcs), prim("string"), ctx, line, "fromString's text")
+        Operands o = operands([s])
+        return plain(freeing(o, c, checked(c, c + "__fromString(" + o.names[0] + ", " + placeOf(ctx, line) + ")")), t)
+    }
+    if not isVariant(v) {
+        return Error(format("{@1}: {@2} has no value or function '{@3}'", line, ename, method))
+    }
+    List<Node> params = variantParams(v)
+    if params.len() == 0 {
+        return Error(format("{@1}: {@2} carries no data - write it without brackets", line, method))
+    }
+    List<Node> slots = arrange(ename + "." + method, Sig(t, params), args, line, false)
+    List<string> inits = [".tag = " + cNumber(enumNumber(v))]
+    for i in range(0, slots.len()) {
+        match params[i] {
+            case Param(pname, ptype, pdefault, pline) {
+                Gen g = convert(genExprAs(slots[i], ptype, ctx, funcs), ptype, ctx, line, "'" + pname + "' of " + ename + "." + method)
+                string value = ownedValue(g, funcs)
+                if sameType(ptype, t) {
+                    value = "fusion_box_make_" + c + "(" + value + ")"     // the enum inside itself
+                }
+                inits.add("." + method + "__" + pname + " = " + value)
+            }
+            else {
+            }
+        }
+    }
+    return Gen("(" + c + ")\{" + inits.join(", ") + "\}", t, hasHeap(t, funcs))
+}
+
+// A method on an enum value: toString() - its name; toInt() - a plain enum's number (null a NullError)
+Gen, Error function genEnumMethod(Gen t, string method, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    if args.len() != 0 {
+        return Error(format("{@1}: {@2}() takes no arguments", line, method))
+    }
+    Operands o = operands([t])
+    if method == "toString" {
+        return plain(freeing(o, "fusion_string", enumText(t.typ, o.names[0], funcs)), prim("string"))
+    }
+    if method == "toInt" and isPlainEnum(t.typ, funcs) {
+        return plain(freeing(o, "int", checked("int", "fusion_enum_toInt(" + o.names[0] + ", " + placeOf(ctx, line) + ")")), prim("int"))
+    }
+    return Error(format("{@1}: a {@2} has no method '{@3}'", line, typeName(t.typ), method))
+}
+
+// ---------------------------------------------------------------- match (35.13d)
+//
+// The subject is worked out once, into fusion_mN (held to the match's end when it is a new value), then the cases
+// tested in order - an if / else if chain. On an enum every value needs a case, or an else; when every one has
+// a case, null is checked first (a NullError) and the last case is the plain else, so C sees one always runs.
+// `case RECT(w, _)`: w a copy of the value's data, freed as the case ends
+
+// What a pattern names: `case RED`, `case Color.RED`, `case RECT(w, _)`
+string function patternVariant(Node p) {
+    match p {
+        case Name(n, line): return n
+        case Member(target, member, line): return member
+        case Call(callee, args, line) {
+            match callee {
+                case Name(n, nameLine): return n
+                else: return ""
+            }
+        }
+        else: return ""
+    }
+}
+
+// `else`, `default` or `case _`
+bool function isElseArm(List<Node> patterns) {
+    if patterns.len() == 0 {
+        return true
+    }
+    if patterns.len() > 1 {
+        return false
+    }
+    match patterns[0] {
+        case Name(n, line): return n == "_"
+        else: return false
+    }
+}
+
+// Whether a case's statements break out (outside any loop inside it) - in the Python compiler that leaves the
+// match, not the loop around it
+bool function breaksOut(Node s) {
+    match s {
+        case Break(line): return true
+        case Block(statements) {
+            for st in statements {
+                if breaksOut(st) {
+                    return true
+                }
+            }
+            return false
+        }
+        case If(condition, then, otherwise, line): return breaksOut(then) or breaksOut(otherwise)
+        else: return false
+    }
+}
+
+List<string>, Error function genMatch(Node subject, List<Node> cases, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    Gen g = genExpr(subject, ctx, funcs)
+    string m = "fusion_m" + toString(depth)
+    List<string> lines = [pad(depth) + "\{", pad(depth + 1) + cType(g.typ) + " " + m + " = " + g.code + ";"]
+    Ctx inner = ctx
+    inner.vars[m] = g.typ
+    if g.fresh {
+        inner.owned.add(freeStmtOf(g.typ, m))
+    }
+    bool onEnum = isEnum(g.typ, funcs)
+    bool data = isDataEnum(g.typ, funcs)
+    string ename = structName(g.typ)
+    string tag = m
+    if data {
+        tag = m + ".tag"
+    }
+    // Which values have a case
+    List<string> handled = []
+    bool hasElse = false
+    for i in range(0, cases.len()) {
+        match cases[i] {
+            case CaseArm(patterns, body, caseLine) {
+                if breaksOut(body) {
+                    return Error(format("{@1}: break inside a match comes in a later slice", caseLine))
+                }
+                if isElseArm(patterns) {
+                    if i != cases.len() - 1 {
+                        return Error(format("{@1}: the else of a match comes last", caseLine))
+                    }
+                    hasElse = true
+                } else if onEnum {
+                    for p in patterns {
+                        string vn = patternVariant(p)
+                        if not isVariant(enumVariant(ename, vn, funcs)) {
+                            return Error(format("{@1}: {@2} has no value '{@3}'", caseLine, ename, vn))
+                        }
+                        if handled.indexOf(vn) >= 0 {
+                            return Error(format("{@1}: {@2} has a case already", caseLine, vn))
+                        }
+                        handled.add(vn)
+                    }
+                }
+            }
+            else {
+            }
+        }
+    }
+    bool coversAll = false
+    if onEnum and not hasElse {
+        List<string> missing = []
+        for v in funcs["#enum:" + ename].params {
+            match v {
+                case EnumValue(vn, value, params, vline) {
+                    if handled.indexOf(vn) < 0 {
+                        missing.add(vn)
+                    }
+                }
+                else {
+                }
+            }
+        }
+        if missing.len() > 0 {
+            string them = "them"
+            if missing.len() == 1 {
+                them = "it"
+            }
+            return Error(format("{@1}: this match on {@2} doesn't handle {@3} - add a case for {@4}, or an else (or _)", line, ename, missing.join(", "), them))
+        }
+        coversAll = true
+        lines.add(pad(depth + 1) + "if (" + tag + " == FUSION_ENUM_NULL) \{ fusion_null_fail(" + placeOf(ctx, line) + ", \"a match on a null " + cText(ename) + " with no case for null\"); FUSION_END_FAILED(); \}")
+    }
+    for i in range(0, cases.len()) {
+        match cases[i] {
+            case CaseArm(patterns, body, caseLine) {
+                string opening = "\} else if ("
+                if i == 0 {
+                    opening = "if ("
+                }
+                if isElseArm(patterns) or (coversAll and i == cases.len() - 1) {
+                    if i == 0 {
+                        lines.add(pad(depth + 1) + "if (1) \{")
+                    } else {
+                        lines.add(pad(depth + 1) + "\} else \{")
+                    }
+                } else {
+                    List<string> tests = []
+                    for p in patterns {
+                        if onEnum {
+                            tests.add(tag + " == " + cNumber(enumNumber(enumVariant(ename, patternVariant(p), funcs))))
+                        } else {
+                            Gen test = genBinary("==", Node.Name(m, caseLine), p, caseLine, inner, funcs)
+                            tests.add(test.code)
+                        }
+                    }
+                    lines.add(pad(depth + 1) + opening + tests.join(" || ") + ") \{")
+                }
+                // The names a case gives the value's data
+                Ctx caseCtx = inner
+                int before = caseCtx.owned.len()
+                for p in patterns {
+                    match p {
+                        case Call(callee, names, callLine) {
+                            string vn = patternVariant(p)
+                            List<Node> params = variantParams(enumVariant(ename, vn, funcs))
+                            if not onEnum {
+                                return Error(format("{@1}: a case with names in brackets needs an enum", caseLine))
+                            }
+                            if params.len() == 0 {
+                                return Error(format("{@1}: '{@2}' carries no data - write just case {@3}", caseLine, vn, vn))
+                            }
+                            if patterns.len() > 1 {
+                                return Error(format("{@1}: a case naming a value's data has that one value only", caseLine))
+                            }
+                            if names.len() != params.len() {
+                                return Error(format("{@1}: {@2} carries {@3} value(s), the case names {@4}", caseLine, vn, params.len(), names.len()))
+                            }
+                            for k in range(0, names.len()) {
+                                string bound = ""
+                                match names[k] {
+                                    case Name(bn, bnLine): bound = bn
+                                    else: return Error(format("{@1}: a case names the data: case {@2}(a, _)", caseLine, vn))
+                                }
+                                if bound != "_" {
+                                    match params[k] {
+                                        case Param(pname, ptype, pdefault, pline) {
+                                            string field = m + "." + vn + "__" + pname
+                                            if sameType(ptype, g.typ) {
+                                                field = "(*" + field + ")"          // the enum inside itself
+                                            }
+                                            lines.add(pad(depth + 2) + cType(ptype) + " " + bound + " = " + copyOf(ptype, field, funcs) + ";")
+                                            caseCtx.vars[bound] = ptype
+                                            if hasHeap(ptype, funcs) {
+                                                caseCtx.owned.add(freeStmtOf(ptype, bound))
+                                            }
+                                        }
+                                        else {
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+                for l in genBlock(body, caseCtx, funcs, depth + 2) {
+                    lines.add(l)
+                }
+                for l in freesFrom(caseCtx, before, depth + 2) {
+                    lines.add(l)
+                }
+            }
+            else {
+            }
+        }
+    }
+    if cases.len() > 0 {
+        lines.add(pad(depth + 1) + "\}")
+    }
+    if g.fresh {
+        lines.add(pad(depth + 1) + freeStmtOf(g.typ, m))
+    }
+    lines.add(pad(depth) + "\}")
+    return lines
 }
 
 // ---------------------------------------------------------------- lists (35.13b)
@@ -888,19 +1469,19 @@ List<CFun>, Error function listFunctions(TypeRef t, Map<string, Sig> funcs) {
     string size = "sizeof(" + e + ")"
     List<CFun> fs = []
     fs.add(CFun(n + " " + n + "_new(void)", n + " r = (" + n + ")fusion_alloc(sizeof(struct " + n + "_s)); r->count = 1; r->len = 0; r->cap = 0; r->items = NULL; return r;"))
-    fs.add(CFun(n + " " + n + "_retain(" + n + " l)", "l->count++; return l;"))
+    fs.add(CFun(n + " " + n + "_retain(" + n + " l)", "if (l) l->count++; return l;"))
     // One holder less; the last one frees the List and its elements
     fs.add(CFun("void " + n + "_free(" + n + "* p)", n + " b = *p; *p = NULL; if (!b || --b->count > 0) return; for (int i = 0; i < b->len; i++) \{ " + freeItem + " \} if (b->items) fusion_dealloc(b->items); fusion_dealloc(b);"))
     fs.add(CFun("void " + n + "_set(" + n + "* dst, " + n + " v)", n + " old = *dst; *dst = v; " + n + "_free(&old);"))
     fs.add(CFun("void " + n + "_grow(" + n + " l, int need)", "if (need <= l->cap) return; int cap = l->cap < 4 ? 4 : l->cap; while (cap < need) cap *= 2; " + e + "* items = (" + e + "*)fusion_alloc(" + size + " * (size_t)cap); if (l->len > 0) memcpy(items, l->items, " + size + " * (size_t)l->len); if (l->items) fusion_dealloc(l->items); l->items = items; l->cap = cap;"))
     fs.add(CFun("void " + n + "_add(" + n + " l, " + e + " v)", n + "_grow(l, l->len + 1); l->items[l->len++] = v;"))
-    fs.add(CFun(n + " " + n + "_clone(" + n + " v)", n + " r = " + n + "_new(); " + n + "_grow(r, v->len); for (int i = 0; i < v->len; i++) r->items[i] = " + cloneOf(element, "v->items[i]", funcs) + "; r->len = v->len; return r;"))
+    fs.add(CFun(n + " " + n + "_clone(" + n + " v)", "if (!v) return NULL; " + n + " r = " + n + "_new(); " + n + "_grow(r, v->len); for (int i = 0; i < v->len; i++) r->items[i] = " + cloneOf(element, "v->items[i]", funcs) + "; r->len = v->len; return r;"))
     // An element's place, checked: xs[i] read, set, or a field of it changed
     string body = "if (i < 0 || i >= l->len) \{ fusion_fail(FUSION_KIND_IndexError, where, \"index %d is outside the list (length %d)\", i, l->len); return NULL; \} return &l->items[i];"
     fs.add(CFun(e + "* " + n + "_ref(" + n + " l, int i, const char* where)", body))
     fs.add(CFun("void " + n + "_insert(" + n + " l, int i, " + e + " v, const char* where)", "if (i < 0 || i > l->len) \{ fusion_fail(FUSION_KIND_IndexError, where, \"insert(position %d) is outside the list (length %d)\", i, l->len); " + freeV + " return; \} " + n + "_grow(l, l->len + 1); memmove(l->items + i + 1, l->items + i, " + size + " * (size_t)(l->len - i)); l->items[i] = v; l->len++;"))
     fs.add(CFun("void " + n + "_removeAt(" + n + " l, int i, const char* where)", "if (i < 0 || i >= l->len) \{ fusion_fail(FUSION_KIND_IndexError, where, \"removeAt(%d) is outside the list (length %d)\", i, l->len); return; \} " + freeAt + " memmove(l->items + i, l->items + i + 1, " + size + " * (size_t)(l->len - i - 1)); l->len--;"))
-    fs.add(CFun("bool " + n + "_eq(" + n + " a, " + n + " b)", "if (a->len != b->len) return false; for (int i = 0; i < a->len; i++) if (!" + eqTest(element, "a->items[i]", "b->items[i]") + ") return false; return true;"))
+    fs.add(CFun("bool " + n + "_eq(" + n + " a, " + n + " b)", "if (!a || !b) return a == b; if (a->len != b->len) return false; for (int i = 0; i < a->len; i++) if (!" + eqTest(element, "a->items[i]", "b->items[i]") + ") return false; return true;"))
     fs.add(CFun("int " + n + "_indexOf(" + n + " l, " + e + " v)", "for (int i = 0; i < l->len; i++) if (" + eqTest(element, "l->items[i]", "v") + ") return i; return -1;"))
     fs.add(CFun(n + " " + n + "_toList(" + n + " l)", n + " r = " + n + "_new(); " + n + "_grow(r, l->len); for (int i = 0; i < l->len; i++) r->items[i] = " + copyOf(element, "l->items[i]", funcs) + "; r->len = l->len; return r;"))
     fs.add(CFun(n + " " + n + "_filter(" + n + " l, bool (*keep)(" + e + "))", n + " r = " + n + "_new(); for (int i = 0; i < l->len; i++) if (keep(l->items[i])) " + n + "_add(r, " + copyOf(element, "l->items[i]", funcs) + "); return r;"))
@@ -939,8 +1520,11 @@ struct ListSection {
     List<string> bodies
 }
 
-ListSection, Error function listSection(Node program, List<Node> structs, Map<string, Sig> funcs) {
+ListSection, Error function listSection(Node program, List<Node> structs, List<TypeRef> extra, Map<string, Sig> funcs) {
     List<TypeRef> types = [TypeRef.ListOf(prim("string"))]
+    for t in extra {
+        types.add(t)
+    }
     for t in listTypesIn(program) {
         types.add(t)
     }
@@ -1032,6 +1616,8 @@ List<CFun>, Error function mapFunctions(TypeRef t, Map<string, Sig> funcs) {
         missing = "fusion_fail(FUSION_KIND_KeyError, where, \"key '%s' is not in the map\", fusion_char_text(k).bytes);"
     } else if isPrim(key, "int") or isPrim(key, "byte") {
         missing = "fusion_fail(FUSION_KIND_KeyError, where, \"key %d is not in the map\", (int)k);"
+    } else if isPlainEnum(key, funcs) {
+        missing = "fusion_fail(FUSION_KIND_KeyError, where, \"key %s is not in the map\", " + enumText(key, "k", funcs) + ".data);"
     } else {
         return Error("a Map with " + typeName(key) + " keys comes in a later slice")
     }
@@ -1051,7 +1637,7 @@ List<CFun>, Error function mapFunctions(TypeRef t, Map<string, Sig> funcs) {
     List<CFun> fs = []
     fs.add(CFun("uint32_t " + n + "_hash(" + k + " k)", hash))
     fs.add(CFun(n + " " + n + "_new(void)", n + " r = (" + n + ")fusion_alloc(sizeof(struct " + n + "_s)); memset(r, 0, sizeof(struct " + n + "_s)); r->count = 1; return r;"))
-    fs.add(CFun(n + " " + n + "_retain(" + n + " m)", "m->count++; return m;"))
+    fs.add(CFun(n + " " + n + "_retain(" + n + " m)", "if (m) m->count++; return m;"))
     fs.add(CFun("int " + n + "_find(" + n + " m, " + k + " k)", "if (m->nslots == 0) return -1; uint32_t mask = (uint32_t)m->nslots - 1; for (uint32_t s = " + n + "_hash(k) & mask;; s = (s + 1) & mask) \{ int e = m->slots[s]; if (e == 0) return -1; if (" + eqTest(key, "m->keys[e - 1]", "k") + ") return e - 1; \}"))
     fs.add(CFun("void " + n + "_index(" + n + " m, int nslots)", "if (m->slots) fusion_dealloc(m->slots); m->slots = (int*)fusion_alloc(sizeof(int) * (size_t)nslots); memset(m->slots, 0, sizeof(int) * (size_t)nslots); m->nslots = nslots; uint32_t mask = (uint32_t)nslots - 1; for (int i = 0; i < m->len; i++) \{ uint32_t s = " + n + "_hash(m->keys[i]) & mask; while (m->slots[s]) s = (s + 1) & mask; m->slots[s] = i + 1; \}"))
     // A key's value to set: the one there, or a new entry holding the zero value
@@ -1061,12 +1647,12 @@ List<CFun>, Error function mapFunctions(TypeRef t, Map<string, Sig> funcs) {
     fs.add(CFun(v + " " + n + "_getOr(" + n + " m, " + k + " k, " + v + " otherwise)", "int i = " + n + "_find(m, k); return i < 0 ? otherwise : m->vals[i];"))
     fs.add(CFun("bool " + n + "_has(" + n + " m, " + k + " k)", "return " + n + "_find(m, k) >= 0;"))
     fs.add(CFun("bool " + n + "_remove(" + n + " m, " + k + " k)", "int i = " + n + "_find(m, k); if (i < 0) return false; " + freeEntry + " memmove(m->keys + i, m->keys + i + 1, sizeof(" + k + ") * (size_t)(m->len - i - 1)); memmove(m->vals + i, m->vals + i + 1, sizeof(" + v + ") * (size_t)(m->len - i - 1)); m->len--; " + n + "_index(m, m->nslots); return true;"))
-    fs.add(CFun(n + " " + n + "_clone(" + n + " o)", n + " r = " + n + "_new(); for (int i = 0; i < o->len; i++) \{ " + v + "* p = " + n + "_put(r, o->keys[i]); " + freeOld + " *p = " + cloneOf(value, "o->vals[i]", funcs) + "; \} return r;"))
+    fs.add(CFun(n + " " + n + "_clone(" + n + " o)", "if (!o) return NULL; " + n + " r = " + n + "_new(); for (int i = 0; i < o->len; i++) \{ " + v + "* p = " + n + "_put(r, o->keys[i]); " + freeOld + " *p = " + cloneOf(value, "o->vals[i]", funcs) + "; \} return r;"))
     fs.add(CFun("void " + n + "_free(" + n + "* mp)", n + " m = *mp; *mp = NULL; if (!m || --m->count > 0) return; for (int i = 0; i < m->len; i++) \{ " + freeEntry + " \} if (m->keys) \{ fusion_dealloc(m->keys); fusion_dealloc(m->vals); \} if (m->slots) fusion_dealloc(m->slots); fusion_dealloc(m);"))
     fs.add(CFun("void " + n + "_set(" + n + "* dst, " + n + " v)", n + " old = *dst; *dst = v; " + n + "_free(&old);"))
     fs.add(CFun(keys + " " + n + "_keys(" + n + " m)", keys + " r = " + keys + "_new(); for (int i = 0; i < m->len; i++) " + keys + "_add(r, " + copyOf(key, "m->keys[i]", funcs) + "); return r;"))
     // Equal: the same keys, each with an equal value (the order they were added doesn't count)
-    fs.add(CFun("bool " + n + "_eq(" + n + " a, " + n + " b)", "if (a->len != b->len) return false; for (int i = 0; i < a->len; i++) \{ int j = " + n + "_find(b, a->keys[i]); if (j < 0 || !" + eqTest(value, "a->vals[i]", "b->vals[j]") + ") return false; \} return true;"))
+    fs.add(CFun("bool " + n + "_eq(" + n + " a, " + n + " b)", "if (!a || !b) return a == b; if (a->len != b->len) return false; for (int i = 0; i < a->len; i++) \{ int j = " + n + "_find(b, a->keys[i]); if (j < 0 || !" + eqTest(value, "a->vals[i]", "b->vals[j]") + ") return false; \} return true;"))
     return fs
 }
 
@@ -1213,7 +1799,20 @@ Gen function voidCall(Operands o, string call) : plain(freeing(o, "int", "(" + c
 
 // target.method(args) - a List's methods, and split on text
 Gen, Error function genMethod(Node target, string method, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    // Shape.CIRCLE(1.0), Color.values(): on the enum itself
+    match target {
+        case Name(n, nameLine) {
+            if not ctx.vars.has(n) and funcs.has("#enum:" + n) {
+                return genEnumCall(n, method, args, line, ctx, funcs)
+            }
+        }
+        else {
+        }
+    }
     Gen t = genExpr(target, ctx, funcs)
+    if isEnum(t.typ, funcs) {
+        return genEnumMethod(t, method, args, line, ctx, funcs)
+    }
     List<Node> all = [target]
     for a in args {
         all.add(a)
@@ -1406,6 +2005,12 @@ Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ct
         }
         return plain(freeing(o, "bool", test), prim("bool"))
     }
+    if (op == "==" or op == "!=") and isEnum(l.typ, funcs) and isEnum(r.typ, funcs) and not sameType(l.typ, r.typ) {
+        return Error(format("{@1}: a value of {@2} can't be compared with a value of {@3} - only values of the same enum compare", line, typeName(l.typ), typeName(r.typ)))
+    }
+    if (op == "==" or op == "!=") and sameType(l.typ, r.typ) and isPlainEnum(l.typ, funcs) {
+        return plain("(" + l.code + " " + op + " " + r.code + ")", prim("bool"))
+    }
     if (op == "==" or op == "!=") and sameType(l.typ, r.typ) and (isStruct(l.typ, funcs) or isArray(l.typ) or isList(l.typ) or isMap(l.typ)) {
         string test = ""
         Operands o = operands([l, r])
@@ -1532,6 +2137,29 @@ List<Node>, Error function arrange(string name, Sig sig, List<Node> args, int li
     return slots
 }
 
+// formatNumber(n, pattern): the number as text by a pattern ("0.00", "%.2f") - at its real precision, 7
+// significant digits for a float, else 15, as in the Python compiler
+Gen, Error function genFormatNumber(List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    if args.len() != 2 {
+        return Error(format("{@1}: formatNumber takes 2 arguments (a number and a pattern), got {@2}", line, args.len()))
+    }
+    Gen n = genExpr(args[0], ctx, funcs)
+    if not isNumber(n.typ) {
+        return Error(format("{@1}: formatNumber needs a number, got {@2}", line, typeName(n.typ)))
+    }
+    string digits = "15"
+    if isPrim(n.typ, "float") {
+        digits = "7"
+    }
+    Gen v = plain("((double)" + n.code + ")", prim("double"))
+    if not isPrim(n.typ, "byte") {
+        v = convert(n, prim("double"), ctx, line, "formatNumber's number")
+    }
+    Gen p = convert(genExpr(args[1], ctx, funcs), prim("string"), ctx, line, "formatNumber's pattern")
+    Operands o = operands([v, p])
+    return freshString(freeing(o, "fusion_string", checked("fusion_string", "fusion_formatNumber(" + o.names[0] + ", " + digits + ", " + o.names[1] + ", " + placeOf(ctx, line) + ")")))
+}
+
 Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
     string name = ""
     match callee {
@@ -1548,11 +2176,17 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     if ctx.vars.has(name) {
         return genValueCall(name, ctx.vars[name], args, line, ctx, funcs)
     }
+    if funcs.has("#enum:" + name) {
+        return Error(format("{@1}: a value of enum {@2} is written {@3}.VALUE", line, name, name))
+    }
     if funcs.has("#" + name) {
         return structLiteral(name, args, line, ctx, funcs)
     }
     if not funcs.has(name) and isTextList(name) {
         return genTextList(name, args, line, ctx, funcs)
+    }
+    if not funcs.has(name) and name == "formatNumber" {
+        return genFormatNumber(args, line, ctx, funcs)
     }
     if not funcs.has(name) {
         return Error(format("{@1}: unknown function '{@2}'", line, name))
@@ -1672,7 +2306,19 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
         }
         case Lambda(params, body, line): return plain(lambdaName(e), lambdaType(e, ctx, funcs))
         case Member(target, member, line) {
+            match target {
+                case Name(n, nameLine) {
+                    if not ctx.vars.has(n) and funcs.has("#enum:" + n) {
+                        return genEnumValue(n, member, line, funcs)      // Color.GREEN
+                    }
+                }
+                else {
+                }
+            }
             Gen t = genExpr(target, ctx, funcs)
+            if isEnum(t.typ, funcs) {
+                return Error(format("{@1}: a {@2}'s data is read through match", line, typeName(t.typ)))
+            }
             if not isStruct(t.typ, funcs) {
                 return Error(format("{@1}: a {@2} has no field '{@3}'", line, typeName(t.typ), member))
             }
@@ -1787,8 +2433,11 @@ struct PrintArg {
     string code
 }
 
-PrintArg, Error function printArg(Gen g, int line) {
+PrintArg, Error function printArg(Gen g, int line, Map<string, Sig> funcs) {
     TypeRef t = g.typ
+    if isEnum(t, funcs) {
+        return PrintArg("%s", enumText(t, g.code, funcs) + ".data")      // the value's name
+    }
     if isPrim(t, "string") {
         return PrintArg("%s", g.code + ".data")
     }
@@ -1831,7 +2480,7 @@ Formatted, Error function formatParts(List<StrPart> parts, List<Gen> extraValues
                 }
                 value = extraValues[n - 1]
             }
-            PrintArg a = printArg(value, line)
+            PrintArg a = printArg(value, line, funcs)
             fmt = fmt + a.spec
             args.add(a.code)
         }
@@ -1916,7 +2565,7 @@ List<string>, Error function genPrint(List<Node> args, int line, Ctx ctx, Map<st
             if g.fresh {
                 return [pad(depth) + "\{ fusion_string fusion_p1 = " + g.code + "; printf(\"%s\\n\", fusion_p1.data); fusion_str_free(&fusion_p1); \}"]
             }
-            PrintArg a = printArg(g, line)
+            PrintArg a = printArg(g, line, funcs)
             return [pad(depth) + "printf(\"" + a.spec + "\\n\", " + a.code + ");"]
         }
     }
@@ -2055,6 +2704,18 @@ List<string>, Error function genIf(Node condition, Node then, Node otherwise, in
 
 // The value given to a variable of type `t` that has none: zero, false, ""
 string, Error function zeroValue(TypeRef t, Ctx ctx, Map<string, Sig> funcs) {
+    // An enum given no value is null (as in the Python compiler - 30.11)
+    if isDataEnum(t, funcs) {
+        return "(fu_" + structName(t) + ")\{.tag = FUSION_ENUM_NULL\}"
+    }
+    if isEnum(t, funcs) {
+        return "FUSION_ENUM_NULL"
+    }
+    match t {
+        case Boxed(inner): return "NULL"
+        else {
+        }
+    }
     if isStruct(t, funcs) {
         Gen s = structLiteral(structName(t), [], 0, ctx, funcs)
         return s.code
@@ -2287,6 +2948,7 @@ Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int de
             return Error(format("{@1}: a for loop over a {@2} comes in a later slice", line, typeName(g.typ)))
         }
         case Return(value, line): return genReturn(value, line, ctx, funcs, depth)
+        case MatchStmt(subject, cases, line): return Out(genMatch(subject, cases, line, ctx, funcs, depth), ctx)
         case Break(line) {
             List<string> lines = freesFrom(ctx, ctx.loopOwned, depth)
             lines.add(pad(depth) + "break;")
@@ -2363,6 +3025,15 @@ bool function assigns(Node s, string name) {
         case If(condition, then, otherwise, line): return assigns(then, name) or assigns(otherwise, name)
         case While(condition, body, line): return assigns(body, name)
         case For(loopName, iterable, body, line): return assigns(body, name)
+        case MatchStmt(subject, cases, line) {
+            for c in cases {
+                if assigns(c, name) {
+                    return true
+                }
+            }
+            return false
+        }
+        case CaseArm(patterns, body, line): return assigns(body, name)
         else: return false
     }
 }
@@ -2462,6 +3133,19 @@ string function baseName(string path) {
     return right(p, len(p) - slash - 1)
 }
 
+// A struct's fields as Param nodes - the struct table's entry (a call to it is arranged as a function call's)
+Sig function structSig(string name, List<Node> fields) {
+    List<Node> params = []
+    for f in fields {
+        match f {
+            case Field(fname, ftype, fdefault, fline): params.add(Node.Param(fname, ftype, fdefault, fline))
+            else {
+            }
+        }
+    }
+    return Sig(TypeRef.Named(name), params)
+}
+
 public string, Error function generate(Node program, string path) {
     string file = baseName(path)
     List<Node> decls = []
@@ -2473,20 +3157,40 @@ public string, Error function generate(Node program, string path) {
     Map<string, Sig> funcs
     List<Node> functions = []
     List<Node> structs = []
+    List<Node> enums = []
+    List<TypeRef> enumLists = []
     Node mainFunction = Node.Nothing
     for d in decls {
         match d {
             case Struct(name, fields, line) {
-                List<Node> params = []
-                for f in fields {
-                    match f {
-                        case Field(fname, ftype, fdefault, fline): params.add(Node.Param(fname, ftype, fdefault, fline))
+                funcs["#" + name] = structSig(name, fields)
+                structs.add(d)
+            }
+            case EnumDecl(name, values, line) {
+                if funcs.has("#enum:" + name) or funcs.has("#" + name) {
+                    return Error(format("{@1}: '{@2}' is declared twice", line, name))
+                }
+                List<Node> numbered = numberedValues(values)
+                funcs["#enum:" + name] = Sig(TypeRef.Named(name), numbered)
+                enums.add(d)
+                bool data = false
+                for v in numbered {
+                    if variantParams(v).len() > 0 {
+                        data = true
+                    }
+                }
+                if data {
+                    // An enum with data: a struct of its own (35.13d)
+                    Node s = enumStruct(name, numbered, line)
+                    match s {
+                        case Struct(sname, fields, sline): funcs["#" + name] = structSig(name, fields)
                         else {
                         }
                     }
+                    structs.add(s)
+                } else {
+                    enumLists.add(TypeRef.ListOf(TypeRef.Named(name)))      // what values() gives
                 }
-                funcs["#" + name] = Sig(TypeRef.Named(name), params)
-                structs.add(d)
             }
             case Function(name, result, params, body, line) {
                 funcs[name] = Sig(result, params)
@@ -2538,7 +3242,10 @@ public string, Error function generate(Node program, string path) {
     for p in ["int", "float", "double", "bool", "char", "string"] {
         outLines.add(arrayEqHelper(TypeRef.Prim(p)))
     }
-    ListSection lists = listSection(program, structs, funcs)
+    for l in enumSection(enums, funcs) {
+        outLines.add(l)
+    }
+    ListSection lists = listSection(program, structs, enumLists, funcs)
     for l in lists.early {
         outLines.add(l)
     }
