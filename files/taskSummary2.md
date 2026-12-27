@@ -56,4 +56,4 @@ each ends with the suite green. **Done when:** step 5's test passes - HP.6.6 clo
 Task 35.
 
 ## Next
-- **Next Action:** 35.0c - the CRLF column in the self-hosted lexer; then 35.13 (tier 2)
+- **Next Action:** 35.13 - tier 2 in the self-hosted compiler (List, Map, enums with data, match): its detailed plan here first

@@ -130,6 +130,10 @@ FIRST_LINES = {
                        '    print("hi")\n',
     'shebang_then_settings': '#!/usr/bin/env fusion run\nFusion.Settings\n    [strings]\n    maxLength = 10\n\n'
                              'void function main()\n    int a = 1...3\n',
+    # 35.0c: Windows line ends - every NEWLINE where the Python lexer puts it, the last line's too
+    'crlf': 'void function main()\r\n    int a = 1\r\n    if a > 0\r\n        print("{a}")\r\n',
+    'crlf_no_last_newline': 'void function main()\r\n    print("hi")',
+    'crlf_blank_and_comment': 'void function main()\r\n\r\n    // a comment\r\n    print("hi")  \r\n',
 }
 
 

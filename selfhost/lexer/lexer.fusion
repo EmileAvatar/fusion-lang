@@ -216,10 +216,16 @@ bool function isBaseDigit(int c, int radix) {
 string function textOf(bytes data, int start, int stop) : toString(slice(data, start, stop - start))
 
 // The column of position pos: characters (not continuation bytes) since the line start
+// A column counts characters, not bytes. A \r right before a \n counts as nothing: the Python compiler reads the
+// source as text, so a Windows line end (\r\n) reaches its lexer as \n alone (35.0c)
 int function colAt(bytes data, int lineStart, int pos) {
     int col = 1
+    int n = len(data)
     for i in range(lineStart, pos) {
         int b = data[i]
+        if b == 13 and i + 1 < n and data[i + 1] == 10 {
+            continue
+        }
         if b < 128 or b >= 192 {
             col = col + 1
         }

@@ -681,8 +681,11 @@ then each point is decided and solved completely. One line per section and per l
 	[DONE] 35.0b The self-hosted lexer skips a `#!` first line and blanks a `Fusion.Settings { }` block first in a file, as the
 		Python one does (from Task 58.1, 58.2) - the settings block was built; the `#!` line now a blank line (its newline
 		at column 1, as Python's), tested
-	[ ] 35.0c The self-hosted lexer and a file ending in CRLF (found 2026-12-14, 72.3): the last line's NEWLINE one column
-		further on than the Python lexer's (17:46 against 17:45) - a `\r` counted as a column; test a CRLF file in FIRST_LINES
+	[DONE 2026-12-27] 35.0c The self-hosted lexer and a file ending in CRLF (found 2026-12-14, 72.3): every line's NEWLINE, not
+		only the last, was one column further on than the Python lexer's - Python reads the source as text, so `\r\n`
+		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
+		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
+			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
 	[ ] 35.1 The self-hosted compiler covers the whole language
 	[ ] 35.2 Bootstrap twice: the compiler compiles itself, and that one compiles itself again
 	[ ] 35.3 The whole test suite runs against it
