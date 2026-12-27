@@ -161,7 +161,7 @@ SLICES = ['hello_world',
           'structs_demo', 'syntax_structs', 'syntax_equality']
 assert sorted(SLICES) == sorted(TIER_1)
 # Tier 2 (35.13): List, Map, enums, match - one program at a time
-TIER_2_SLICES = ['syntax_lists']
+TIER_2_SLICES = ['syntax_lists', 'syntax_maps']
 
 
 def run_exe(exe: Path) -> tuple:
@@ -278,7 +278,7 @@ def test_selfhost_parser_errors_name_what_is_missing(selfhost, source, message, 
     assert code != 0 and message in out, out
 
 
-# ---------------------------------------------------------------- 35.13b List<T> in the code generator
+# ---------------------------------------------------------------- 35.13b List<T> and 35.13c Map<K, V> in the code generator
 
 LIST_ERROR = 'void function main()\n    List<int> xs = [1, 2]\n    print("start")\n    {}\n    print("never")\n'
 
@@ -315,6 +315,11 @@ LIST_PROGRAMS = {
     'set_outside': LIST_ERROR.format('xs[2] = 1'),
     'insert_outside': LIST_ERROR.format('xs.insert(5, 1)'),
     'remove_outside': LIST_ERROR.format('xs.removeAt(-1)'),
+    # 35.13c Map<K, V>
+    'maps': 'struct Index\n    string name\n    Map<string, List<int>> places\n\nvoid function note(Map<string, string> m, string k)\n    m[k] = "seen {k}"\n\nMap<int, string> function squares(int n)\n    Map<int, string> r\n    for i in range(0, n)\n        r[i * i] = "sq{i}"\n    return r\n\nvoid function main()\n    Map<string, string> m\n    note(m, "a")\n    note(m, "b")\n    m["a"] = "changed"\n    print("{@1} {@2} {@3}", m["a"], m["b"], m.len())\n    Map<string, string> copy = byVal m\n    copy["c"] = "only in copy"\n    print("{@1} {@2} {@3}", m.len(), copy.len(), m == copy)\n    print("{@1} {@2}", copy.remove("c"), m == copy)\n    Map<int, string> sq = squares(100)\n    print("{@1} {@2} {@3}", sq.len(), sq[81 * 81], sq.has(50))\n    int total = 0\n    for k in sq\n        total = total + k\n    print("{@1}", total)\n    Index ix = Index("i", Map<string, List<int>>())\n    ix.places["x"] = [1]\n    ix.places["x"].add(2)\n    ix.places["y"] = []\n    Index other = byVal ix\n    other.places["x"].add(3)\n    print("{@1} {@2} {@3}", ix.places["x"].len(), other.places["x"].len(), ix.places.keys().toList().join(","))\n    print("{@1}", m.get("zz", "none"))\n    string key = "b"\n    print("{@1}", m["{key}"])\n    m["{key}{key}"] = "bb"\n    print("{@1}", m.get("bb", "?"))\n    for k in squares(3).keys()\n        print("{k}")\n',
+    'missing_string_key': 'void function main()\n    Map<string, int> m\n    m["a"] = 1\n    print("{@1}", m["b"])\n',
+    'missing_char_key': "void function main()\n    Map<char, int> m\n    print(\"start\")\n    print(\"{@1}\", m['x'])\n",
+    'missing_int_key': 'void function main()\n    Map<int, string> m\n    m[1] = "one"\n    print(m[1])\n    print(m[2])\n',
 }
 
 
