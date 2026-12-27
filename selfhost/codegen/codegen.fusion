@@ -46,6 +46,8 @@ struct Ctx {
     bool isMain
     List<string> owned
     int loopOwned
+    string matchEnd         // inside a match's case (not in a loop inside it): break jumps to this label (35.13e)
+    int matchOwned          // how many were owned when that match began
 }
 
 // A statement's C lines - and the context after it (a declaration adds a variable)
@@ -458,7 +460,7 @@ Ctx function lambdaCtx(List<Node> params, Ctx outer) {
             }
         }
     }
-    return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0)
+    return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0, "", 0)
 }
 
 List<TypeRef> function paramTypes(List<Node> params) {
@@ -1138,12 +1140,13 @@ Gen, Error function genEnumMethod(Gen t, string method, List<Node> args, int lin
     return Error(format("{@1}: a {@2} has no method '{@3}'", line, typeName(t.typ), method))
 }
 
-// ---------------------------------------------------------------- match (35.13d)
+// ---------------------------------------------------------------- match (35.13d, 35.13e)
 //
 // The subject is worked out once, into fusion_mN (held to the match's end when it is a new value), then the cases
 // tested in order - an if / else if chain. On an enum every value needs a case, or an else; when every one has
 // a case, null is checked first (a NullError) and the last case is the plain else, so C sees one always runs.
-// `case RECT(w, _)`: w a copy of the value's data, freed as the case ends
+// `case RECT(w, _)`: w a copy of the value's data, freed as the case ends. On an int, char or string an else is
+// needed. `break` in a case ends the match (a goto to its end label - 35.13e), `continue` acts on the loop
 
 // What a pattern names: `case RED`, `case Color.RED`, `case RECT(w, _)`
 string function patternVariant(Node p) {
@@ -1208,6 +1211,11 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
     if data {
         tag = m + ".tag"
     }
+    // break in a case jumps to the match's end (one label per match: its line and depth)
+    string endLabel = "fusion_match_end_" + toString(line) + "_" + toString(depth)
+    bool usesEnd = false
+    inner.matchEnd = endLabel
+    inner.matchOwned = inner.owned.len()
     // Which values have a case
     List<string> handled = []
     bool hasElse = false
@@ -1215,7 +1223,7 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
         match cases[i] {
             case CaseArm(patterns, body, caseLine) {
                 if breaksOut(body) {
-                    return Error(format("{@1}: break inside a match comes in a later slice", caseLine))
+                    usesEnd = true
                 }
                 if isElseArm(patterns) {
                     if i != cases.len() - 1 {
@@ -1238,6 +1246,9 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
             else {
             }
         }
+    }
+    if not onEnum and not hasElse {
+        return Error(format("{@1}: a match on {@2} needs an else (or _) - its values can't all be listed", line, typeName(g.typ)))
     }
     bool coversAll = false
     if onEnum and not hasElse {
@@ -1350,6 +1361,9 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
     }
     if cases.len() > 0 {
         lines.add(pad(depth + 1) + "\}")
+    }
+    if usesEnd {
+        lines.add(pad(depth + 1) + endLabel + ":;")
     }
     if g.fresh {
         lines.add(pad(depth + 1) + freeStmtOf(g.typ, m))
@@ -1628,7 +1642,7 @@ List<CFun>, Error function mapFunctions(TypeRef t, Map<string, Sig> funcs) {
     if hasHeap(value, funcs) {
         freeEntry = freeEntry + freeStmtOf(value, "m->vals[i]")
     }
-    Ctx blank = Ctx(Map<string, TypeRef>(), "", TypeRef.Unknown, false, [], 0)
+    Ctx blank = Ctx(Map<string, TypeRef>(), "", TypeRef.Unknown, false, [], 0, "", 0)
     string zero = zeroValue(value, blank, funcs)
     string freeOld = ""
     if hasHeap(value, funcs) {
@@ -2610,6 +2624,7 @@ List<string>, Error function genBlock(Node block, Ctx ctx, Map<string, Sig> func
 List<string>, Error function genLoopBody(Node body, Ctx ctx, Map<string, Sig> funcs, int depth) {
     Ctx inner = ctx
     inner.loopOwned = ctx.owned.len()
+    inner.matchEnd = ""                 // a break here ends the loop, even inside a match's case
     return genBlock(body, inner, funcs, depth)
 }
 
@@ -2950,6 +2965,12 @@ Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int de
         case Return(value, line): return genReturn(value, line, ctx, funcs, depth)
         case MatchStmt(subject, cases, line): return Out(genMatch(subject, cases, line, ctx, funcs, depth), ctx)
         case Break(line) {
+            if ctx.matchEnd != "" {
+                // In a match's case: ends the match (the Python compiler's rule - 30.12)
+                List<string> jump = freesFrom(ctx, ctx.matchOwned, depth)
+                jump.add(pad(depth) + "goto " + ctx.matchEnd + ";")
+                return Out(jump, ctx)
+            }
             List<string> lines = freesFrom(ctx, ctx.loopOwned, depth)
             lines.add(pad(depth) + "break;")
             return Out(lines, ctx)
@@ -3076,7 +3097,7 @@ List<string>, Error function genFunction(Node f, string file, Map<string, Sig> f
     match f {
         case Function(name, result, params, body, line) {
             bool isMain = name == "main"
-            Ctx ctx = Ctx(Map<string, TypeRef>(), file, result, isMain, [], 0)
+            Ctx ctx = Ctx(Map<string, TypeRef>(), file, result, isMain, [], 0, "", 0)
             List<string> outLines = [prototype(name, result, params) + " \{"]
             if isMain {
                 outLines.add("    fusion_init(argc, argv);")
@@ -3272,7 +3293,7 @@ public string, Error function generate(Node program, string path) {
     outLines.add("")
     // Function types (typedefs) and lambdas (lifted to C functions) - found by walking the
     // whole tree first, as C needs them declared before use
-    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0)
+    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0, "", 0)
     List<TypeRef> fnTypes = funcTypesIn(program)
     List<Node> lambdas = lambdasIn(program)
     for l in lambdas {

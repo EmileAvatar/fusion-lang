@@ -14,7 +14,7 @@ until self-hosting is fully independent (Task 35).
   per element type, its C functions written once per type (`listSection`), shared when passed, deep-copied by `byVal`;
   `Map<K, V>` (35.13c) - the same, keys in the order added plus a hash index; enums (35.13d) - a plain one an int, one
   with data a struct (its tag and each value's fields, `enumStruct`), a field holding the enum itself boxed
-  (`TypeRef.Boxed`, code generator only); `match` (`genMatch`) on an enum and on values
+  (`TypeRef.Boxed`, code generator only); `match` (`genMatch`) on an enum and on values, `break` in a case ending the match (35.13e)
 - `settings.toml` - `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

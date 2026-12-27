@@ -55,33 +55,5 @@ generics, interfaces, `try` / `catch`, ownership checks, DSLs, services, money /
 each ends with the suite green. **Done when:** step 5's test passes - HP.6.6 closes there; list B goes on under
 Task 35.
 
-#### 35.13 Tier 2 in the self-hosted compiler - the detailed plan (approved 2026-12-27)
-
-**Settings:** none. **Target:** list A's tier-2 part - `List<T>`, `Map<string, T>`, enums (plain and with data,
-holding themselves), `match` - plus the few extras the five tier-2 examples use, so each of them builds:
-`syntax_lists` (`.sort .filter .reduce .contains .insert`, `lines`, `words`, `byVal`), `syntax_maps` (`.get .keys
-.toList`), `syntax_enums`, `syntax_enum_data` (`double`, `formatNumber`), `syntax_match` (nothing extra). The
-compiler's own source stays on list A (the "subset" check).
-
-**The C it writes - the same design as the Python compiler's**, ported as text: each List / Map type its own
-functions, written on demand (a counted block - retain shares, clone copies deeply, free lets go at 0 -
-src/codegen/c_collections.py); an enum with data lowered to a struct with a kind and each variant's fields, boxed on
-the heap when it holds itself (c_enums.py `lower_data_enums`); `match` a chain of tests on the kind, binding the
-fields. Only the functions a program uses are written. Not byte-identical C - the tests compare what the programs
-print, and the leak check (`--leak-check`) on each. *Not chosen:* moving List / Map into `runtime/fusion_runtime.h`
-as macros both compilers use - less code here, but it changes the Python compiler's output; a later idea.
-
-| Step | What | Tests (each added to SLICES: built by both, the same output, leak-free) |
-|---|---|---|
-| 35.13a | Parser: `List<T>` / `Map<K, V>` types, `List<T>()`, a method call on a value (`xs.add(1)`), `enum` declarations (plain, with data), `Enum.Value` / `Enum.Variant(...)`, `match` with cases, bindings and `else` | the tree printed for each form (`--tree`, like `--tokens`) against the expected text |
-| 35.13b | `List<T>`: a literal, `.add .len .removeAt .indexOf .has .join`, `xs[i]` read and set (checked), `for x in xs`, passed, returned, freed; then the extras | small programs per method; `syntax_lists` |
-| 35.13c | `Map<string, T>`: `m[k] = v`, `.has .len .get .keys .toList`, `for k in m.keys()` | small programs; `syntax_maps` |
-| 35.13d | Enums: plain (an int and its name), with data, holding themselves (boxed), a static call | `syntax_enums`, `syntax_enum_data` |
-| 35.13e | `match`: on an enum with bindings, on a value, `else` | `syntax_match`; an enum tree like the compiler's own `Node` |
-
-**Size:** about 1,500 lines of Fusion in the parser and code generator; a commit per step. **Risk:** the
-compiler's code follows its rules (28.1.2 - big lists as read-only parameters, never returned per node); the
-selfhost build time is watched.
-
 ## Next
-- **Next Action:** 35.13e - `match` in the self-hosted code generator: what syntax_match adds beyond 35.13d's (enums and values done), `break` in a case
+- **Next Action:** 35.14 - write its detailed plan here (errors, modules and import, bytes, files, run, `string... args`, the library functions on list A) and get it approved
