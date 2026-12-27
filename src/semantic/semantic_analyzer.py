@@ -510,9 +510,9 @@ class SemanticAnalyzer:
         if self.assignment == 'move':                        # Task 48.1
             self.errors.extend(check_ownership(ast, self.move_field_out, self.strings_move))
         from .go_rules import check_go
-        self.errors.extend(check_go(ast))                     # what a thread may be given (42.52b) - after ownership: a kept parameter (42.52d)
+        self.errors.extend(check_go(ast, self.assignment == 'move'))                     # what a thread may be given (42.52b) - after ownership: a kept parameter (42.52d)
         from .services import check_services
-        service_errors, service_warnings = check_services(ast)   # service int / long (42.52c)
+        service_errors, service_warnings = check_services(ast, self.assignment == 'move')   # service int / long (42.52c)
         self.errors.extend(service_errors)
         self.warnings.extend(service_warnings)
         if self.visibility_required:                    # Task 32.2h

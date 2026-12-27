@@ -36,7 +36,7 @@ from .c_collections import CollectionsMixin
 from .c_enums import EnumsMixin
 from .c_errors import ErrorsMixin
 from .c_ranges import RangesCodeMixin
-from .c_go import GoCodegenMixin, plan_waits, prepare_services
+from .c_go import GoCodegenMixin, plan_atomics, plan_waits, prepare_services
 from ..semantic.name_resolver import FLEXIBLE_FIRST_ARG, MUTATING_BUILTINS
 
 
@@ -233,6 +233,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         self.lower_data_enums(program)
         # Which functions can fail, so their calls are checked (Task 26)
         prepare_services(program)    # service int / long: a block in C (42.52c)
+        self.services_atomic = getattr(self, 'service_atomics', True) and plan_atomics(program)   # 42.52e
         plan_waits(program)          # go f(...): where each function waits for its threads (42.52b, D.397)
         self.failing_functions = self.find_failing_functions(program)
         self.fail_targets, self.fail_sites, self.finally_stack = [], [], []
@@ -382,7 +383,10 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             locked = self.service_lock_start(node, site)      # a statement on a service: one step (42.52c)
             run = self.service_run_start(node)                # service(x).run - the whole block (42.52d)
             try:
-                result = visitor(node)
+                if getattr(self, 'services_atomic', False) and getattr(node, 'service_atomic', None) in ('store', 'cas'):
+                    result = self.atomic_assignment(node)     # an atomic service int (42.52e)
+                else:
+                    result = visitor(node)
                 if locked:
                     self.service_lock_end(node)
                 if run:

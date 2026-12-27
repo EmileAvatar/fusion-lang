@@ -147,16 +147,26 @@ def run_output(example: str) -> str:
 
 def _run_once(example: str) -> str:
     exe = EXAMPLES / (example + '.exe')
-    if not exe.exists():
-        return ''
     import tempfile
-    try:
-        # In a folder of its own: another check running the same program at the same time (syntax_files and its
-        # fusion_example.bin) can't change what it prints (found by 67.4's failure logs)
-        with tempfile.TemporaryDirectory() as tmp:
-            ran = subprocess.run([str(exe), '--headless'], capture_output=True, timeout=20,
-                                 stdin=subprocess.DEVNULL, cwd=tmp)
-    except (OSError, subprocess.TimeoutExpired):
+    import time
+    ran = None
+    for attempt in range(3):
+        # check.py's examples and leak steps rebuild these programs at the same time - one being written is missing
+        # or locked for a moment, and on a loaded machine slow: looked at again before giving up (42.52e)
+        if attempt:
+            time.sleep(2)
+        if not exe.exists():
+            continue
+        try:
+            # In a folder of its own: another check running the same program at the same time (syntax_files and its
+            # fusion_example.bin) can't change what it prints (found by 67.4's failure logs)
+            with tempfile.TemporaryDirectory() as tmp:
+                ran = subprocess.run([str(exe), '--headless'], capture_output=True, timeout=20,
+                                     stdin=subprocess.DEVNULL, cwd=tmp)
+            break
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+    if ran is None:
         return ''
     text = ran.stdout.decode('utf-8', 'replace').replace('\r\n', '\n').strip('\n')
     lines = [line for line in text.split('\n') if not line.startswith('[freed')]

@@ -17,7 +17,7 @@ errors dropped - the function's error goes on (a prototype limit).
 from dataclasses import fields as dataclass_fields, is_dataclass
 
 from .c_runtime import escape_c_text
-from src.parser.ast_nodes import (BlockStmt, CallExpr, GoStopCheckStmt, ExpressionStmt, ForStmt, FunctionDecl, GoWaitStmt, IdentifierExpr,
+from src.parser.ast_nodes import (AssignmentStmt, BlockStmt, CallExpr, GoStopCheckStmt, ExpressionStmt, ForStmt, FunctionDecl, GoWaitStmt, IdentifierExpr,
                                   LambdaExpr, ReturnStmt, ServiceGiveStmt, ServiceType, TryStmt,
                                   VarDeclStmt, WhileStmt)
 
@@ -61,6 +61,11 @@ static inline void fusion_go_wait(fusion_go_group* g, uint64_t mask, const char*
     for (int i = 0; i < g->n; i++) {
         fusion_go_record* r = g->items[i];
         if (!(r->mask & mask)) { g->items[kept++] = r; continue; }
+        if (fusion_stop_flag)     // a thread waiting for its own: asked to stop, it asks them too (42.52i - a grandchild)
+            while (!fusion_atomic_get(&r->done)) {
+                if (fusion_atomic_get(fusion_stop_flag)) fusion_atomic_set(&r->stop, 1);
+                fusion_thread_pause();
+            }
         fusion_thread_join(r->thread);
         if (r->error.active) {
             failed++;
@@ -346,6 +351,53 @@ def prepare_services(program) -> None:
                 node.finally_body.statements.append(ServiceGiveStmt(location=node.location, name=node.service_run))
 
 
+def plan_atomics(program) -> bool:
+    """42.52e (Concurrency.md 3.11 rule 2 - the compiler chooses): a `service int` / `long` whose every statement is
+    one step on it becomes an atomic, no lock - an assignment to it not reading it a store ('store'); one reading it
+    once and calling nothing, so it may be worked out again, a compare-and-swap loop ('cas'); any other statement
+    reading it once a load ('load'). One statement that doesn't fit, or a run block on one, and every number service
+    keeps its lock - a value changed both ways would lose updates, so the choice is the whole program's."""
+    marks = []
+    for decl in program.declarations:
+        if not isinstance(decl, FunctionDecl) or not getattr(decl, 'service_names', None):
+            continue
+        numbers = {p.name for p in decl.parameters if getattr(p, 'is_service', False) and _number(p.param_type)}
+        for node in _all_nodes(decl.body):
+            if isinstance(node, VarDeclStmt) and node.is_service and _number(node.var_type):
+                numbers.add(node.name)
+        for node in _all_nodes(decl.body):
+            if isinstance(node, TryStmt) and getattr(node, 'service_run', None) in numbers:
+                return False
+            name = getattr(node, 'service_lock', None)
+            if name not in numbers:
+                continue
+            target = node.target if isinstance(node, AssignmentStmt) else None
+            parts = [node.value] if target is not None else [node]
+            reads = [n for part in parts for n in _all_nodes(part) if isinstance(n, IdentifierExpr) and n.name == name
+                     and n is not target and not getattr(n, 'service_handle', False)]
+            if isinstance(target, IdentifierExpr) and target.name == name:
+                if not reads:
+                    marks.append((node, 'store', None))
+                elif len(reads) == 1 and not any(isinstance(n, CallExpr) for n in _all_nodes(node.value)):
+                    marks.append((node, 'cas', reads[0]))
+                else:
+                    return False
+            elif len(reads) == 1:
+                marks.append((node, 'load', None))
+            else:
+                return False
+    for node, how, old in marks:
+        node.service_atomic = how
+        if old is not None:
+            old.atomic_old = True
+    return True
+
+
+def _number(kind) -> bool:
+    inner = kind.inner if isinstance(kind, ServiceType) else kind
+    return getattr(inner, 'name', None) in ('int', 'long')
+
+
 def _all_nodes(node):
     if isinstance(node, LambdaExpr):
         return
@@ -489,8 +541,12 @@ class GoCodegenMixin:
         kind = node.inferred_type
         if self.is_class_type(kind):
             return f'(({self.map_type(kind)})({node.name}->value))'
+        if getattr(node, 'atomic_old', False):
+            return 'fusion_old'                                # the value the compare-and-swap loop read (42.52e)
         if node.name in getattr(self, 'locked_services', ()):
             return f'({node.name}->value)'
+        if getattr(self, 'services_atomic', False):
+            return f'fusion_atomic_get(&{node.name}->value)'  # one load - no lock (42.52e)
         return f'fusion_service_get({node.name})'
 
     def service_declaration(self, node) -> None:
@@ -532,6 +588,8 @@ class GoCodegenMixin:
         """A statement on one service: its lock taken for the statement - and given back on the way out, the
         failure block too (table A: one step)."""
         name = getattr(node, 'service_lock', None)
+        if getattr(self, 'services_atomic', False) and getattr(node, 'service_atomic', None):
+            return False                                       # an atomic - no lock (42.52e)
         if name is None or name not in getattr(self, 'service_names_here', ()) \
                 or name in getattr(self, 'locked_services', ()):      # inside its run block - locked already
             return False
@@ -540,6 +598,26 @@ class GoCodegenMixin:
         if site is not None:
             site['unlock'] = f'fusion_lock_give(&{name}->head.lock);'
         return True
+
+    def atomic_assignment(self, node) -> str:
+        """`hits = v` - one atomic store; `hits += v` and the like - read, work out, and swap in only if no other
+        thread changed it meanwhile, else again (the checks - an overflow - as in any statement)."""
+        name = node.target.name
+        if node.service_atomic == 'store':
+            self.emit_line(f'fusion_atomic_set(&{name}->value, {self.visit(node.value)})')
+            return ''
+        self.emit('{')
+        self.indent()
+        self.emit_line(f'__typeof__({name}->value) fusion_old = fusion_atomic_get(&{name}->value), fusion_new')
+        self.emit('do {')
+        self.indent()
+        self.emit_line(f'fusion_new = {self.visit(node.value)}')
+        self.dedent()
+        self.emit(f'}} while (!__atomic_compare_exchange_n(&{name}->value, &fusion_old, fusion_new, 0, '
+                  f'__ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST));')
+        self.dedent()
+        self.emit('}')
+        return ''
 
     def service_lock_end(self, node) -> None:
         name = node.service_lock

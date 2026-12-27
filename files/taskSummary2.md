@@ -187,4 +187,4 @@ it stops, a caught parent error (nothing stops), leaks; FEATURES 42.52b1 closed;
 part in 42.52f.
 
 ## Next
-- **Next Action:** 42.52e - atomics for a simple `service int`; the cost measured (files/Research/Services/Prototype_cost.md)
+- **Next Action:** 42.52f - README Feature 5 (HP.3), an example, SYNTAX_REFERENCE, spec, Service.md, Ownership.md, the showcase, fusion.ebnf and the 42.T lesson

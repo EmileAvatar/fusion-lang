@@ -55,7 +55,9 @@ def _shown(kind) -> str:
     return getattr(kind, 'name', None) or type(kind).__name__.replace('Type', '')
 
 
-def check_go(program) -> list:
+def check_go(program, ownership_ran: bool = True) -> list:
+    global _KEPT
+    _KEPT = set() if ownership_ran else _kept_parameters(program)
     errors = []
     for function in program.declarations:
         if not isinstance(function, FunctionDecl) or function.body is None:
@@ -67,6 +69,24 @@ def check_go(program) -> list:
                 continue
             errors.extend(_check_one(node, in_lambda, loop_names.get(id(node), set()), headers.get(id(node), set())))
     return errors
+
+
+_KEPT = set()      # (function, parameter index) kept - worked out here when the ownership pass didn't run
+
+
+def _kept_parameters(program) -> set:
+    """Under `[memory] assignment = "share"` the ownership pass doesn't run, so no parameter is marked kept: what
+    each function keeps - stored in a field, a List or a module variable, or returned, itself or a part of it
+    (`archive.add(book.names)`) - from readonly.py's uses, followed through the calls (42.52h1)."""
+    from .readonly import _parameter_uses
+    _, found, _, _ = _parameter_uses(program)
+    kept = {key for key, events in found.items() if any(kind in ('keep', 'unknown') for kind, _, _ in events)}
+    while True:
+        more = {key for key, events in found.items() if key not in kept
+                and any(kind == 'pass' and extra in kept for kind, _, extra in events)}
+        if not more:
+            return kept
+        kept |= more
 
 
 def _loop_locals(node, declared, found, read=(), headers=None):
@@ -131,7 +151,7 @@ def _check_one(stmt, in_lambda, loop_names, loop_reads=frozenset()) -> list:
                               f"a value from a thread: async (42.49)", where)]
     errors, shared = [], []
     arguments = call.resolved_arguments if call.resolved_arguments is not None else call.arguments
-    for param, arg in zip(decl.parameters, arguments):
+    for index, (param, arg) in enumerate(zip(decl.parameters, arguments)):
         name = 'this' if param.name == 'this' else param.name
         if isinstance(arg, PassingExpr):
             if not arg.by_val:
@@ -156,7 +176,7 @@ def _check_one(stmt, in_lambda, loop_names, loop_reads=frozenset()) -> list:
                     f"A thread is given an object, List or Map by its variable - '{name}' here is worked out; "
                     f"keep it in a variable first, or give a copy: byVal (42.52d)", arg.location or where))
                 continue
-            if getattr(param, 'kept', False):
+            if getattr(param, 'kept', False) or (decl.name, index) in _KEPT:
                 errors.append(SemanticError(
                     f"'{decl.name}' keeps its '{name}' - a thread can't be given an object it keeps; give it a copy: "
                     f"byVal {arg.name} (42.52d)", arg.location or where))

@@ -38,6 +38,8 @@ static inline fusion_thread fusion_thread_start(fusion_thread_main start, void* 
     return t;
 }
 static inline void fusion_thread_join(fusion_thread t) { WaitForSingleObject(t, 0xFFFFFFFFUL); CloseHandle(t); }
+__declspec(dllimport) void __stdcall Sleep(unsigned long ms);
+static inline void fusion_thread_pause(void) { Sleep(1); }     /* a millisecond - a waiting thread looks again */
 #else
 #include <pthread.h>
 typedef pthread_mutex_t fusion_lock;
@@ -56,6 +58,8 @@ static inline fusion_thread fusion_thread_start(fusion_thread_main start, void* 
     return t;
 }
 static inline void fusion_thread_join(fusion_thread t) { pthread_join(t, NULL); }
+#include <time.h>
+static inline void fusion_thread_pause(void) { struct timespec t = {0, 1000000}; nanosleep(&t, NULL); }
 #endif
 /* A whole number several threads read and change at once - each step indivisible */
 #define fusion_atomic_get(p) __atomic_load_n((p), __ATOMIC_SEQ_CST)

@@ -64,8 +64,12 @@ def _own_nodes(stmt):
             yield from _own_nodes(item)
 
 
-def check_services(program) -> tuple:
+_MOVES = [True]     # [memory] assignment = "move": a variable put into a service's field is moved in, never shared
+
+
+def check_services(program, moves: bool = True) -> tuple:
     errors, warnings = [], []
+    _MOVES[0] = moves
     _STRUCTS.clear()
     _STRUCTS.update({d.name: d for d in program.declarations if type(d).__name__ == 'StructDecl'})
     for function in program.declarations:
@@ -128,6 +132,10 @@ def _check_function(function):
             continue
         for stmt in _all_statements(run.body):
             in_run[id(stmt)] = name
+            if getattr(stmt, 'service_run', None):
+                errors.append(SemanticError(
+                    f"service({stmt.service_run}).run inside service({name}).run - it would wait for a lock the outer "
+                    f"block already holds, for ever (D.264); one block does it all (42.52i)", stmt.location))
             if isinstance(stmt, ExpressionStmt) and getattr(stmt, 'go', False):
                 errors.append(SemanticError(f"'go' inside service({name}).run - the block is one step; start the "
                                             f"thread outside it (42.3)", stmt.location))
@@ -158,7 +166,12 @@ def _check_function(function):
                     used.append(node.name)
         is_go = isinstance(stmt, ExpressionStmt) and getattr(stmt, 'go', False)
         run_of = in_run.get(id(stmt))
-        if run_of is not None and any(n != run_of for n in used):
+        if run_of is not None and handed:
+            errors.append(SemanticError(
+                f"A service passed on inside service({run_of}).run - the function would wait for a lock this block "
+                f"already holds, for ever (D.264); call it after the block, or give it the values it needs (42.52i)",
+                stmt.location))
+        elif run_of is not None and any(n != run_of for n in used):
             errors.append(SemanticError(f"A second service inside service({run_of}).run - one at a time in the "
                                         f"prototype; groups come with 42.3", stmt.location))
         elif len(used) > 1:
@@ -256,6 +269,8 @@ def _escapes(stmt, objects) -> list:
             return True        # compared - `account.owner == null`, `account.owner is not null`
         if isinstance(parent, ExpressionStmt):
             return True        # a method's result left unused
+        if isinstance(parent, AssignmentStmt) and parent.target is node:
+            return True        # account.owner = Person("ann") - a value put in, nothing taken out (42.52i)
         if type(parent).__name__ == 'ForStmt' and getattr(parent, 'iterable', None) is node:
             return True        # for x in ledger.names - inside a run block; a loop variable kept is a borrow stored (48.2)
         return False
@@ -263,4 +278,10 @@ def _escapes(stmt, objects) -> list:
     for child in _children(stmt):
         for item in (child if isinstance(child, list) else [child]):
             walk(item, stmt)
+    if isinstance(stmt, AssignmentStmt) and not _MOVES[0] and rooted(stmt.target) \
+            and isinstance(stmt.value, (IdentifierExpr, MemberExpr, IndexExpr)) \
+            and _shared_kind(getattr(stmt.value, 'inferred_type', None)):
+        found.append(SemanticError(         # under "share" the variable would stay a second, unlocked name for it
+            "Nothing escapes a service - under assignment = \"share\" this value would keep a second name outside "
+            "it; put in a new one or a copy: byVal (42.52i)", stmt.location))
     return found

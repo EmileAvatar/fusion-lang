@@ -49,5 +49,7 @@
 - `claude_status/` - usage and task progress in VS Code's status bar (CLAUDE.md Rule 9): `usage_status.py` (the
   ccusage estimate), `task_status.py` (sets the task; check.py writes it too, to tools/local/ - git ignored),
   `vscode-extension/` (install: its README)
+- `service_cost.py` - what a service costs (42.52e): a plain int, a `service int` by lock and by atomic, one thread
+  and four, at GCC's default and -O2 - the results in files/Research/Services/Prototype_cost.md
 - `windows/fusion-file-preview.reg` - Explorer preview pane shows `.fusion` files as text (23.8)
 - `windows/fusion-file-preview-undo.reg` - removes that again

@@ -9201,3 +9201,34 @@ adds no matching rules - the developer's own code checks what it needs. Covers 3
 6. `python check.py --full`, commit and push; HP.8 to `task/featuresArchive.md`; no lesson (no language feature)
 
 About 2-3 hours (most of it writing the 49 entries carefully).
+
+#### 42.52i The full service test suite (the user, 2026-12-26 - plan, waiting for approval)
+
+**Why:** prove services work as expected and catch the gaps like 42.52h's - every facet tested, each compile error
+tested, nothing left to chance. **Settings:** none (one facet runs under `[memory] assignment = "share"`).
+
+**First - a bug found while planning:** a service passed on inside its own run block (`service(account).run` then
+`withdrawChecked(account, 1)`, which runs its own `service(account).run`) takes the same lock twice - the program
+waits for itself forever. Fix: a compile error - "a service passed on inside its own run block would wait for
+itself" (D.262 "no waiting on itself").
+
+| # | Facet | Cases (each a test) |
+|---|---|---|
+| 1 | where `go` stands | in main, a function, a method, a loop (for / while / labelled, break, continue), an if / else, a match, a try / catch / finally, a recursive function; a thread starting threads (two levels) |
+| 2 | waits (table D) | before a read, a change, a call, a return; after a loop; a block's end; main's end; never at each pass; a value given twice is not a use |
+| 3 | what a thread is given (table C) | int, long, double, bool, char, enum, string, bytes, struct, struct holding a string, struct holding a List, a class, List, Map, array, a function value, `byVal`, `byRef` / `readonly`, a null object (Rule 4b - a NullError at the wait, and with a check) |
+| 4 | service int / long (table A) | `+=` `-=` `*=` `=`, a change reading itself, overflow, reads in if / while / for / return / match, to a plain parameter, through two functions, declared in an inner block, in a loop's body |
+| 5 | an object's service (tables A, B) | fields read / changed, methods (void, giving a number, a string, an object), nested objects, null fields both ways, run with return / break / continue / throw / catch / finally inside, run in a loop, run inside a run (refused - the bug above) |
+| 6 | a plain object promoted (D.398) | object, List, Map; `go f(x)` and `go x.m()` mixed; used after the wait; reassigned after the wait; a return while promoted; not worked out / kept / made in the loop / read by its condition; two shared values to one thread |
+| 7 | classes holding collections (HP.9) | Lists of strings and objects, a Map, an array, strings - as a service and promoted; escapes through fields, indexes, methods, List methods, a call, a for loop |
+| 8 | a child fails (D.396) | one, several, caught by the parent, passed to the caller, uncaught (exit code, message) |
+| 9 | a parent fails (D.399, D.400) | child in a loop, in a called function, inside run, with a finally, already finished, failed, two levels (a grandchild stopped), caught inside the block (nothing stops) |
+| 10 | memory | every program under the leak check; a service's last handle in a thread; strings and objects copied for a thread freed |
+| 11 | settings | `[memory] assignment = "share"` - 42.52h1 closed there; `[safety]` checks inside threads |
+| 12 | repeats and load | each shared-state test 5 times; 64 threads; 100,000 changes |
+
+**Files:** `tests/test_services_suite.py` (facets 1-12, one class per facet); the existing tests stay. A failing
+facet is fixed in the same step when small, else logged in FEATURES under 42.52i. **Done when:** every row has its
+tests, all pass 5 runs in a row.
+
+Done 2026-12-26 (the D.262 above should read D.264 - "a service waiting on itself"): tests/test_services_suite.py; found and fixed - a service passed on in its own run block and a run inside a run (compile errors), a grandchild not stopped while its parent waited for it (a waiting thread passes the stop on), a value put into a service field wrongly refused, 42.52h1 (share mode).

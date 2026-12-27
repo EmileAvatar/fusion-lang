@@ -607,6 +607,13 @@ then each point is decided and solved completely. One line per section and per l
 		when the library is built
 	[ ] R24.3 Tests for agents: side effects, overreach, attempts to get round a limit - not only "was the task done"
 
+#### R25 An error taxonomy and testing specification (user, 2026-12-27) [POSTPONED - after the HP list] [index](#index)
+	File: [files/Research/Testing/Fusion_Error_Taxonomy_and_Testing_Specification.md](Research/Testing/Fusion_Error_Taxonomy_and_Testing_Specification.md) -
+	a draft: error kinds by area (SYN, TYP, MEM, CON, SEC ...), severities, mutation and property-based testing, Python / C /
+	Fusion test roles, differential testing, a test-case file format, the dimensions every feature is tested on, release gates
+	[ ] R25.1 Review it against Fusion's own design and tests (Rule 3c if another AI wrote it) - what we have, what is new,
+		what to schedule; its area codes against Decisions.md's
+
 ---
 
 <a id="hp"></a>
@@ -1124,8 +1131,9 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE] 42.52d2 A plain object, List or Map promoted for the time (table C rows 2-5, D.398) - one lock for every thread given it, each thread's whole call one request; `go x.method()`, `go f(byVal x)`; not a value worked out, not one a function keeps, not one made in the loop starting the thread, not read by that loop's condition; threads joined before what they borrow is freed; `tests/test_services.py`
 		[DONE] 42.52g A parent's error stops its children safely - cooperative, at safe points (each function a thread can run, each loop pass): a CancelledError unwinds the child; the parent waits; its error lists each child (D.399, D.400); `tests/test_go.py`
 		[DONE] 42.52h The real test - classes as services and shared with threads: objects holding Lists, strings and arrays, Lists of strings and of objects, a Map; changed from several threads at once, under the leak check (the user, 2026-12-26 - HP.9: an int can be an atomic, so it proves little) - it found two gaps, fixed: an object read out of a service's List escaped unseen (its type carried no link to its class), and `for x in service.list` inside run was refused; `tests/test_services.py`
-			[ ] 42.52h1 Still open: a thread's function storing a field of what it was given (`archive.add(ledger.names)`) into a module variable - the keeps-a-parameter check follows the parameter, not its fields (with 48.x / 42.20)
-		[ ] 42.52e atomics for a simple `service int`; the cost measured (files/Research/Services/Prototype_cost.md)
+			[DONE 2026-12-26 - in 42.52i] 42.52h1 Under `[memory] assignment = "share"` (the ownership pass doesn't run) a thread's function storing a field of a plain object it was given (`archive.add(book.names)`) slipped through - now refused: what each function keeps worked out from readonly.py's uses (go_rules.py `_kept_parameters`)
+		[DONE 2026-12-26] 42.52i The full service test suite (the user): tests/test_services_suite.py - facets 1-12 of the plan, every compile error, shared-state tests 5 times; 166 thread and service tests pass 5 runs in a row. It found and fixed: a service passed on inside its own run block, and a run inside a run, waited for themselves for ever - compile errors (D.264); a grandchild never stopped when its parent was blocked waiting for it - a waiting thread now passes the stop on; `account.owner = Person("ann")` wrongly refused; 42.52h1. Kept as prototype limits (errors, tested): a function value given to a thread, a service given to a plain function except by go
+		[DONE 2026-12-27] 42.52e A `service int` / `long` an atomic when every statement on every number service is one step - a store, a compare-and-swap loop (the overflow check kept), a load; one that doesn't fit, or a run block on one, keeps them all locked (c_go.py `plan_atomics`). The cost (files/Research/Services/Prototype_cost.md, tools/service_cost.py): 30-40 ns a change at the default build against 14 for a plain int, almost nothing at -O2 with one thread; atomic 10-25% faster, except four threads on one value at -O2 (the loop retries)
 		[ ] 42.52f README Feature 5 runnable (HP.3), an example, the documents, the lesson
 	[POSTPONED to 42.52] 42.53 A child that fails is recovered or ended without stopping its parent; the parent may rerun its task, with a most-tries limit (the user, 2026-12-26 - D.399; future planning: with 42.2 / 42.14)
 	[ ] 42.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
@@ -1420,6 +1428,11 @@ Each time a task or section is finished, this list is checked for items the curr
 			The C run-time built once per run instead of in every program's GCC call (was 61.5c, 2026-11-28): the
 				suite is CPU-bound (133 s, splitting it changed nothing - 61.5); a hello world is 2,400 lines of C,
 				GCC about 310 ms of its 590 ms build
+		[POSTPONED - at the first release (0.25, after self-hosting)] L2.6 Signed executables (the user, 2026-12-26 - an antivirus flagged an unsigned test build as malware): look at this again then
+			The options: SignPath Foundation (free for open source - Fusion is public, Apache-2.0), Azure Trusted Signing (about US$10 a month, eligibility by country), Certum's open-source certificate (about EUR 30-70 a year), a commercial OV / EV certificate ($200-600 a year); `signtool sign` after GCC, perhaps a `[build] sign` setting (fusionSettings.xml when decided)
+			Signing does not stop heuristic antivirus alerts on development builds - those are built by check.py and the tests only, never in Temp
+			The keys and certificates live outside the repo folder entirely - never in it (not even git-ignored), its history, a commit, a log, a test or an example (the user - CLAUDE.md Rule 0)
+			No key is ever leaked: .gitignore patterns for key files (*.pfx, *.p12, *.pem, *.key) and a check.py check that refuses to commit one; CI signing through the service's own secret store, never a key in a workflow file - how third-party repos have been hacked (the user)
 	L3 Strings and text
 		[POSTPONED - after MVP] L3.4 Full Unicode letters and case changes beyond Latin-1 (Greek, Cyrillic, ...
 			- 18.3.6 covers ASCII + Latin-1), normalization (é typed two ways
