@@ -79,10 +79,57 @@ TypeParsed, Error function parseFunctionType(List<Token> toks, int pos) {
     return TypeParsed(TypeRef.Func(params, result.typ), result.pos)
 }
 
+// `List<T>` / `Map<K, V>` - pos at the name; the type and the position after '>' (35.13a)
+TypeParsed, Error function parseCollectionType(List<Token> toks, int pos) {
+    string name = textAt(toks, pos)
+    pos = want(toks, pos + 1, Tok.LESS, "'<' after " + name)
+    TypeParsed first = parseType(toks, pos)
+    pos = first.pos
+    if name != "List" {
+        pos = want(toks, pos, Tok.COMMA, "',' between the Map's key and value types")
+        TypeParsed second = parseType(toks, pos)
+        pos = want(toks, second.pos, Tok.GREATER, "'>' after the Map's types")
+        return TypeParsed(TypeRef.MapOf(first.typ, second.typ), pos)
+    }
+    pos = want(toks, pos, Tok.GREATER, "'>' after the List's element type")
+    return TypeParsed(TypeRef.ListOf(first.typ), pos)
+}
+
+// `List<` or `Map<` at pos
+bool function isCollectionStart(List<Token> toks, int pos) {
+    if kindAt(toks, pos) != Tok.IDENTIFIER or kindAt(toks, pos + 1) != Tok.LESS {
+        return false
+    }
+    string name = textAt(toks, pos)
+    return name == "List" or name == "Map" or name == "Dictionary"       // Dictionary: another name for Map
+}
+
+// The position after a type written at pos, or -1 when none is there - a look ahead that reads nothing
+int function typeEnd(List<Token> toks, int pos) {
+    if isCollectionStart(toks, pos) {
+        TypeParsed t, Error err = parseCollectionType(toks, pos)
+        if err {
+            return -1
+        }
+        return t.pos
+    }
+    if kindAt(toks, pos) != Tok.IDENTIFIER and not isPrimitive(kindAt(toks, pos)) {
+        return -1
+    }
+    pos = pos + 1
+    while kindAt(toks, pos) == Tok.DOT and kindAt(toks, pos + 1) == Tok.IDENTIFIER {
+        pos = pos + 2
+    }
+    return pos
+}
+
 TypeParsed, Error function parseType(List<Token> toks, int pos) {
     Tok k = kindAt(toks, pos)
     if k == Tok.LPAREN {
         return parseFunctionType(toks, pos)
+    }
+    if isCollectionStart(toks, pos) {
+        return parseCollectionType(toks, pos)
     }
     TypeRef baseType = TypeRef.Unknown
     if isPrimitive(k) {
@@ -123,6 +170,10 @@ TypeParsed, Error function parseType(List<Token> toks, int pos) {
 bool function isStructTypeStart(List<Token> toks, int pos) {
     if kindAt(toks, pos) != Tok.IDENTIFIER {
         return false
+    }
+    if isCollectionStart(toks, pos) {                   // `List<int> xs`, `Map<string, int> counts` (35.13a)
+        int after = typeEnd(toks, pos)
+        return after > 0 and (kindAt(toks, after) == Tok.IDENTIFIER or kindAt(toks, after) == Tok.FUNCTION)
     }
     int offset = pos + 1
     while kindAt(toks, offset) == Tok.DOT and kindAt(toks, offset + 1) == Tok.IDENTIFIER {
@@ -301,6 +352,13 @@ Parsed, Error function parsePrimary(List<Token> toks, int pos, bool cond) {
         pos = want(toks, pos, Tok.RBRACKET, "']' after the array literal")
         return Parsed(Node.ArrayLit(items, t.line), pos)
     }
+    if isCollectionStart(toks, pos) {                   // List<int>() / Map<string, int>() - a new, empty one
+        int after = typeEnd(toks, pos)
+        if after > 0 and kindAt(toks, after) == Tok.LPAREN and kindAt(toks, after + 1) == Tok.RPAREN {
+            TypeParsed made = parseType(toks, pos)
+            return Parsed(Node.NewCollection(made.typ, t.line), after + 2)
+        }
+    }
     if k == Tok.IDENTIFIER or isPrimitive(k) or k == Tok.END {
         return Parsed(Node.Name(t.text, t.line), pos + 1)
     }
@@ -354,7 +412,28 @@ Parsed, Error function parseUnary(List<Token> toks, int pos, bool cond) {
         Parsed operand = parseUnary(toks, pos + 1, cond)
         return Parsed(Node.Unary(textAt(toks, pos), operand.node, lineAt(toks, pos)), operand.pos)
     }
+    if isPassingWord(toks, pos) {                       // byVal x - a copy; byRef x - shared (35.13a)
+        Parsed value = parseUnary(toks, pos + 1, cond)
+        string word = textAt(toks, pos)
+        if word == "byValue" {
+            word = "byVal"
+        }
+        return Parsed(Node.Passing(word, value.node, lineAt(toks, pos)), value.pos)
+    }
     return parsePostfix(toks, pos, cond)
+}
+
+// `byVal` / `byValue` / `byRef` / `readonly` before a value - words, not keywords: anywhere else a plain name
+bool function isPassingWord(List<Token> toks, int pos) {
+    if kindAt(toks, pos) != Tok.IDENTIFIER {
+        return false
+    }
+    string w = textAt(toks, pos)
+    if w != "byVal" and w != "byValue" and w != "byRef" and w != "readonly" {
+        return false
+    }
+    Tok next = kindAt(toks, pos + 1)
+    return next == Tok.IDENTIFIER or next == Tok.LPAREN or (w != "readonly" and next == Tok.LBRACKET)
 }
 
 Parsed, Error function parseMultiplicative(List<Token> toks, int pos, bool cond) {
@@ -535,6 +614,56 @@ Parsed, Error function parseVarDecl(List<Token> toks, int pos, bool isConst) {
     return Parsed(Node.VarDecl(name, t.typ, value, isConst, line), pos)
 }
 
+// `match subject` and its cases, in any block style (35.13a). A case: `case A, B` - values, or a variant with
+// names for its data (`case RECT(w, _)`); `else` / `default`: no patterns. Its body: `: one statement` or a block
+Parsed, Error function parseMatch(List<Token> toks, int pos) {
+    int line = lineAt(toks, pos)              // at `match`
+    Parsed subject = parseExpression(toks, pos + 1, true)
+    pos = skipNewlines(toks, subject.pos)
+    Tok close = Tok.DEDENT
+    if kindAt(toks, pos) == Tok.LBRACE {
+        close = Tok.RBRACE
+    } else if kindAt(toks, pos) != Tok.INDENT {
+        return Error(expected(toks, pos, "the cases - an indented block, or '\{' ... '\}'"))
+    }
+    pos = skipNewlines(toks, pos + 1)
+    List<Node> cases = []
+    while kindAt(toks, pos) != close and kindAt(toks, pos) != Tok.EOF {
+        int caseLine = lineAt(toks, pos)
+        Tok k = kindAt(toks, pos)
+        List<Node> patterns = []
+        if k == Tok.CASE {
+            Parsed first = parseExpression(toks, pos + 1, false)
+            patterns.add(first.node)
+            pos = first.pos
+            while kindAt(toks, pos) == Tok.COMMA {
+                Parsed next = parseExpression(toks, pos + 1, false)
+                patterns.add(next.node)
+                pos = next.pos
+            }
+        } else if k == Tok.ELSE or k == Tok.DEFAULT {
+            pos = pos + 1
+        } else {
+            return Error(expected(toks, pos, "'case', 'else' or 'default'"))
+        }
+        Node body = Node.Nothing
+        if kindAt(toks, pos) == Tok.COLON {
+            Parsed one = parseStatement(toks, pos + 1)
+            body = Node.Block([one.node])
+            pos = one.pos
+        } else {
+            Parsed block = parseBlock(toks, skipNewlines(toks, pos))
+            body = block.node
+            pos = block.pos
+        }
+        cases.add(Node.CaseArm(patterns, body, caseLine))
+        pos = skipNewlines(toks, pos)
+    }
+    pos = want(toks, pos, close, "the end of the match")
+    pos = skipEnd(toks, pos, Tok.MATCH, "match")
+    return Parsed(Node.MatchStmt(subject.node, cases, line), pos)
+}
+
 bool function isBlockEnd(Tok k) {
     return k == Tok.RBRACE or k == Tok.DEDENT or k == Tok.END or k == Tok.NEWLINE or k == Tok.EOF
 }
@@ -564,15 +693,18 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
     if k == Tok.FOR {
         return parseFor(toks, pos)
     }
+    if k == Tok.MATCH {
+        return parseMatch(toks, pos)
+    }
     if k == Tok.LBRACE or k == Tok.INDENT {
         return parseBlock(toks, pos)
     }
     if k == Tok.CONST {
         return parseVarDecl(toks, pos + 1, true)
     }
-    if isDeclarationStart(toks, pos) {
-        return parseVarDecl(toks, pos, false)
-    }
+    if isDeclarationStart(toks, pos) or isCollectionStart(toks, pos) {
+        return parseVarDecl(toks, pos, false)            // a statement starting `List<` / `Map<` declares one -
+    }                                                    // a mistake in its type is named there (35.13a)
     Parsed e = parseExpression(toks, pos, false)
     if kindAt(toks, e.pos) == Tok.ASSIGN {
         Parsed value = parseExpression(toks, e.pos + 1, false)
@@ -684,6 +816,73 @@ Parsed, Error function parseStruct(List<Token> toks, int pos) {
     return Parsed(Node.Struct(name, fields, line), pos)
 }
 
+// One value of an enum: `RED`, `OK = 200`, `CIRCLE(double radius)` (35.13a)
+Parsed, Error function parseEnumValue(List<Token> toks, int pos) {
+    if kindAt(toks, pos) != Tok.IDENTIFIER {
+        return Error(expected(toks, pos, "a value's name"))
+    }
+    string name = textAt(toks, pos)
+    int line = lineAt(toks, pos)
+    pos = pos + 1
+    List<Node> params = []
+    if kindAt(toks, pos) == Tok.LPAREN {
+        ListParsed ps = parseParams(toks, pos + 1)
+        params = ps.nodes
+        pos = ps.pos
+    }
+    Node value = Node.Nothing
+    if kindAt(toks, pos) == Tok.ASSIGN {
+        Parsed v = parseExpression(toks, pos + 1, false)
+        value = v.node
+        pos = v.pos
+    }
+    return Parsed(Node.EnumValue(name, value, params, line), pos)
+}
+
+// After `enum`: the name, then its values - on the line after ':' (`enum Color: RED GREEN BLUE`), or in a block
+// in any style; commas between them are optional
+Parsed, Error function parseEnum(List<Token> toks, int pos) {
+    if kindAt(toks, pos) != Tok.IDENTIFIER {
+        return Error(expected(toks, pos, "the enum's name after 'enum'"))
+    }
+    string name = textAt(toks, pos)
+    int line = lineAt(toks, pos)
+    pos = pos + 1
+    List<Node> values = []
+    if kindAt(toks, pos) == Tok.COLON {
+        pos = pos + 1
+        while kindAt(toks, pos) != Tok.NEWLINE and kindAt(toks, pos) != Tok.EOF {
+            Parsed v = parseEnumValue(toks, pos)
+            values.add(v.node)
+            pos = v.pos
+            if kindAt(toks, pos) == Tok.COMMA {
+                pos = pos + 1
+            }
+        }
+        return Parsed(Node.EnumDecl(name, values, line), pos)
+    }
+    pos = skipNewlines(toks, pos)
+    Tok close = Tok.DEDENT
+    if kindAt(toks, pos) == Tok.LBRACE {
+        close = Tok.RBRACE
+    } else if kindAt(toks, pos) != Tok.INDENT {
+        return Error(expected(toks, pos, "the enum's values - after ':', an indented block, or '\{' ... '\}'"))
+    }
+    pos = skipNewlines(toks, pos + 1)
+    while kindAt(toks, pos) != close and kindAt(toks, pos) != Tok.EOF {
+        Parsed v = parseEnumValue(toks, pos)
+        values.add(v.node)
+        pos = v.pos
+        if kindAt(toks, pos) == Tok.COMMA {
+            pos = pos + 1
+        }
+        pos = skipNewlines(toks, pos)
+    }
+    pos = skipNewlines(toks, want(toks, pos, close, "the end of the enum"))
+    pos = skipEnd(toks, pos, Tok.ENUM, "enum")
+    return Parsed(Node.EnumDecl(name, values, line), pos)
+}
+
 public Node, Error function parseProgram(List<Token> toks) {
     List<Node> decls = []
     int pos = skipNewlines(toks, 0)
@@ -692,6 +891,10 @@ public Node, Error function parseProgram(List<Token> toks) {
             Parsed s = parseStruct(toks, pos + 1)
             decls.add(s.node)
             pos = s.pos
+        } else if kindAt(toks, pos) == Tok.ENUM {
+            Parsed e = parseEnum(toks, pos + 1)
+            decls.add(e.node)
+            pos = e.pos
         } else if isDeclarationStart(toks, pos) {
             TypeParsed t = parseType(toks, pos)
             pos = skipNewlines(toks, t.pos)
@@ -700,7 +903,7 @@ public Node, Error function parseProgram(List<Token> toks) {
             decls.add(f.node)
             pos = f.pos
         } else {
-            return Error(expected(toks, pos, "a function or a struct"))
+            return Error(expected(toks, pos, "a function, a struct or an enum"))
         }
         pos = skipNewlines(toks, pos)
     }
@@ -726,6 +929,8 @@ public string function showType(TypeRef t) {
             }
             return "(" + ps.join(", ") + ") : " + showType(result)
         }
+        case ListOf(element): return "List<" + showType(element) + ">"
+        case MapOf(key, value): return "Map<" + showType(key) + ", " + showType(value) + ">"
         case Unknown: return "?"
     }
 }
@@ -752,6 +957,8 @@ public string function show(Node n) {
         case Param(name, paramType, defaultValue, line): return "(Param " + showType(paramType) + " " + name + " " + show(defaultValue) + ")"
         case Struct(name, fields, line): return "(Struct " + name + " " + showList(fields) + ")"
         case Field(name, fieldType, defaultValue, line): return "(Field " + showType(fieldType) + " " + name + " " + show(defaultValue) + ")"
+        case EnumDecl(name, values, line): return "(Enum " + name + " " + showList(values) + ")"
+        case EnumValue(name, value, params, line): return "(Value " + name + " " + show(value) + " (" + showList(params) + "))"
         case Block(statements): return "(Block " + showList(statements) + ")"
         case VarDecl(name, varType, value, isConst, line): return "(Var " + showType(varType) + " " + name + " " + show(value) + ")"
         case Assign(target, value, line): return "(Assign " + show(target) + " " + show(value) + ")"
@@ -762,6 +969,13 @@ public string function show(Node n) {
         case Break(line): return "(Break)"
         case Continue(line): return "(Continue)"
         case ExprStmt(expr, line): return show(expr)
+        case MatchStmt(subject, cases, line): return "(Match " + show(subject) + " " + showList(cases) + ")"
+        case CaseArm(patterns, body, line) {
+            if patterns.len() == 0 {
+                return "(Else " + show(body) + ")"
+            }
+            return "(Case (" + showList(patterns) + ") " + show(body) + ")"
+        }
         case IntLit(text, line): return text
         case FloatLit(text, line): return text
         case BoolLit(value, line): return toString(value)
@@ -788,6 +1002,8 @@ public string function show(Node n) {
         case Index(target, index, line): return "([] " + show(target) + " " + show(index) + ")"
         case ArrayLit(items, line): return "[" + showList(items) + "]"
         case Lambda(params, body, line): return "(Lambda (" + showList(params) + ") " + show(body) + ")"
+        case NewCollection(collectionType, line): return "(New " + showType(collectionType) + ")"
+        case Passing(word, value, line): return "(" + word + " " + show(value) + ")"
         case Nothing: return "-"
     }
 }

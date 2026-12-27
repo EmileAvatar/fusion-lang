@@ -6,8 +6,10 @@ until self-hosting is fully independent (Task 35).
 - `main.fusion` - the driver: `main.exe program.fusion [--tokens] [--runtime DIR]
   [--leak-check]` - writes program.c next to the source and calls GCC (28.6)
 - `lexer/lexer.fusion` - source bytes -> tokens, the same tokens as the Python lexer (28.2)
-- `parser/ast.fusion` - the syntax tree: enum Node, enum TypeRef (28.3)
-- `parser/parser.fusion` - tokens -> tree; each function returns {node, pos} (28.3)
+- `parser/ast.fusion` - the syntax tree: enum Node, enum TypeRef (28.3); enums, match, List / Map types,
+  `byVal` (35.13a) - variant names can't be keywords (case-insensitive): EnumDecl, MatchStmt, CaseArm
+- `parser/parser.fusion` - tokens -> tree; each function returns {node, pos} (28.3); `--ast` prints the tree, one line per
+  declaration (tests/test_selfhost.py AST_CASES)
 - `codegen/codegen.fusion` - tree -> C, checking types in the same walk (28.4 + 28.5)
 - `settings.toml` - `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)

@@ -10,6 +10,8 @@ public enum TypeRef {
     Named(string name)                      // a struct
     Array(TypeRef element, int size)        // size -1: int[] (any size)
     Func(List<TypeRef> params, TypeRef result)
+    ListOf(TypeRef element)                 // List<T> (35.13a)
+    MapOf(TypeRef key, TypeRef value)       // Map<K, V>
     Unknown
 }
 
@@ -20,6 +22,8 @@ public enum Node {
     Param(string name, TypeRef paramType, Node defaultValue, int line)
     Struct(string name, List<Node> fields, int line)
     Field(string name, TypeRef fieldType, Node defaultValue, int line)
+    EnumDecl(string name, List<Node> values, int line)                  // 35.13a: its values, EnumValue nodes
+    EnumValue(string name, Node value, List<Node> params, int line) // `OK = 200` / `CIRCLE(double radius)`
     // Statements
     Block(List<Node> statements)
     VarDecl(string name, TypeRef varType, Node value, bool isConst, int line)
@@ -31,6 +35,8 @@ public enum Node {
     Break(int line)
     Continue(int line)
     ExprStmt(Node expr, int line)
+    MatchStmt(Node subject, List<Node> cases, int line)                 // 35.13a
+    CaseArm(List<Node> patterns, Node body, int line)                  // no patterns: else / default
     // Expressions
     IntLit(string text, int line)
     FloatLit(string text, int line)
@@ -46,6 +52,8 @@ public enum Node {
     Index(Node target, Node index, int line)
     ArrayLit(List<Node> items, int line)
     Lambda(List<Node> params, Node body, int line)
+    NewCollection(TypeRef collectionType, int line)                 // List<T>() / Map<K, V>() (35.13a)
+    Passing(string word, Node value, int line)                      // byVal x / byRef x / readonly x
     // No node: a missing default value, else branch, return value
     Nothing
 }

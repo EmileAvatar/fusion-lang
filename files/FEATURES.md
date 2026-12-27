@@ -712,6 +712,11 @@ then each point is decided and solved completely. One line per section and per l
 		first; types only on the way (D.401, D.402 - plan: files/taskSummary2.md)
 		[DONE 2026-12-27] 35.12a The list written down (task/selfhost_subset.md "35.12 The fixed list") and a check that the compiler's own source uses nothing off list A - tools/selfhost_subset.py (LIST_A, 115 features), the "subset" check, tests/test_selfhost_subset.py
 		[ ] 35.13 Tier 2 in the self-hosted compiler: List, Map, enums with data, match
+			[DONE 2026-12-27] 35.13a The parser: `List<T>` / `Map<K, V>` / `Dictionary<K, V>` types (nested, `>>` as two tokens), `List<T>()`, `enum` (one line, block, braces, End enum, values, data), `match` (cases with several values, bindings, else / default, the three block styles), `byVal` / `byRef` / `readonly` before a value; `--ast` tested form by form (tests/test_selfhost.py AST_CASES) and on the five tier-2 examples
+			[ ] 35.13b `List<T>` in the code generator
+			[ ] 35.13c `Map<string, T>`
+			[ ] 35.13d Enums: plain, with data, holding themselves
+			[ ] 35.13e `match`
 		[ ] 35.14 The rest of list A: errors, modules and import, bytes, files, run, string... args, the library functions
 		[ ] 35.2 (below) It compiles itself twice - stage 2's and stage 3's C the same; HP.6.6 closes there
 	[ ] 35.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)

@@ -261,6 +261,8 @@ string function mangled(TypeRef t) {
             }
             return "fn_" + ps.join("_") + "_to_" + mangled(result)
         }
+        case ListOf(element): return "List_" + mangled(element)
+        case MapOf(key, value): return "Map_" + mangled(key) + "_" + mangled(value)
         case Unknown: return "unknown"
     }
 }

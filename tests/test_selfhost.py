@@ -187,3 +187,84 @@ def test_selfhost_builds_the_program_the_python_compiler_builds(selfhost, name):
         expected = run_exe(python_dir / f'{name}.exe')
         actual = run_exe(selfhost_dir / f'{name}.exe')
     assert actual == expected     # same output and exit code - and exit 3 / 4 would be a leak
+
+
+# ---------------------------------------------------------------- 35.13a the parser: enums, match, List / Map, byVal
+
+def selfhost_ast(exe: Path, path: Path) -> tuple:
+    result = subprocess.run([str(exe), str(path), '--ast'], capture_output=True, timeout=60)
+    return result.returncode, result.stdout.decode('utf-8', 'replace').replace('\r\n', '\n').strip()
+
+
+# name -> (source, the tree --ast prints); each form the Python parser reads, in every block style it allows
+AST_CASES = {
+    'enum_one_line': ('enum Color: RED, GREEN BLUE\n',
+                      '(Enum Color (Value RED - ()) (Value GREEN - ()) (Value BLUE - ()))'),
+    'enum_block_values': ('enum Status\n    OK = 200\n    NOT_FOUND = 404\n    TEAPOT\n',
+                          '(Enum Status (Value OK 200 ()) (Value NOT_FOUND 404 ()) (Value TEAPOT - ()))'),
+    'enum_braces': ('enum Dir {\n    UP, DOWN\n    LEFT\n}\n',
+                    '(Enum Dir (Value UP - ()) (Value DOWN - ()) (Value LEFT - ()))'),
+    'enum_end': ('enum Dir\n    UP\n    DOWN\nEnd enum\n', '(Enum Dir (Value UP - ()) (Value DOWN - ()))'),
+    'enum_data': ('enum Node\n    Num(int value)\n    Add(Node left, Node right)\n    Leaf\n',
+                  '(Enum Node (Value Num - ((Param int value -))) (Value Add - ((Param Node left -) (Param Node right -)))'
+                  ' (Value Leaf - ()))'),
+    'enum_data_lists': ('enum T {\n    Func(List<T> params, T result)\n    Unknown\n}\n',
+                        '(Enum T (Value Func - ((Param List<T> params -) (Param T result -))) (Value Unknown - ()))'),
+    'match_indented': ('void function f(Light l)\n    match l\n        case RED, YELLOW\n            print("stop")\n'
+                       '        case GREEN: print("go")\n',
+                       '(Function f void ((Param Light l -)) (Block (Match l (Case (RED YELLOW) (Block (Call print "stop")))'
+                       ' (Case (GREEN) (Block (Call print "go"))))))'),
+    'match_bindings_else': ('double function f(Shape s)\n    match s\n        case RECT(w, _): return w\n'
+                            '        else: return 0.0\n',
+                            '(Function f double ((Param Shape s -)) (Block (Match s (Case ((Call RECT w _)) (Block (Return w)))'
+                            ' (Else (Block (Return 0.0))))))'),
+    'match_braces_default': ("void function f(char c) {\n    match c {\n        case '+', '-' {\n            print(\"op\")\n"
+                             "        }\n        case '7': return\n        default: print(\"other\")\n    }\n}\n",
+                             "(Function f void ((Param char c -)) (Block (Match c (Case ('+' '-') (Block (Call print \"op\")))"
+                             " (Case ('7') (Block (Return -))) (Else (Block (Call print \"other\"))))))"),
+    'match_end': ('void function f(int n)\n    match n\n        case 1: print("one")\n    End match\n',
+                  '(Function f void ((Param int n -)) (Block (Match n (Case (1) (Block (Call print "one"))))))'),
+    'collections': ('void function f()\n    List<int> xs = [1, 2]\n    Map<string, int> m = Map<string, int>()\n'
+                    '    List<List<int>> grid = []\n    Map<string, List<string>> groups\n'
+                    '    Dictionary<string, int> d\n    List<string> names = List<string>()\n    xs.add(3)\n',
+                    '(Function f void () (Block (Var List<int> xs [1 2]) (Var Map<string, int> m (New Map<string, int>))'
+                    ' (Var List<List<int>> grid []) (Var Map<string, List<string>> groups -) (Var Map<string, int> d -)'
+                    ' (Var List<string> names (New List<string>)) (Call (. xs add) 3)))'),
+    'collection_parameter_result': ('List<string> function f(Map<string, int> m, List<int> xs) : []\n',
+                                    '(Function f List<string> ((Param Map<string, int> m -) (Param List<int> xs -))'
+                                    ' (Block (Return [])))'),
+    'passing_words': ('void function f(List<int> a)\n    List<int> b = byVal a\n    g(byRef a, readonly a)\n'
+                      '    int byVal = 1\n    print("{byVal}")\n',
+                      '(Function f void ((Param List<int> a -)) (Block (Var List<int> b (byVal a))'
+                      ' (Call g (byRef a) (readonly a)) (Var int byVal 1) (Call print "{byVal}")))'),
+    'less_than_still_compares': ('bool function f(int List, int b)\n    return List < b and b > 2\n',
+                                 '(Function f bool ((Param int List -) (Param int b -)) (Block (Return (and (< List b) (> b 2)))))'),
+}
+
+
+@pytest.mark.parametrize('name', sorted(AST_CASES))
+def test_selfhost_parser_reads_enums_match_and_collections(selfhost, name, tmp_path):
+    source, expected = AST_CASES[name]
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(source, encoding='utf-8', newline='\n')
+    code, out = selfhost_ast(selfhost, path)
+    assert code == 0, out
+    assert out == expected
+
+
+@pytest.mark.parametrize('name', ['syntax_enums', 'syntax_enum_data', 'syntax_match', 'syntax_lists', 'syntax_maps'])
+def test_selfhost_parser_reads_the_tier_2_examples(selfhost, name):
+    code, out = selfhost_ast(selfhost, example_path(name))
+    assert code == 0 and out.startswith('('), out
+
+
+@pytest.mark.parametrize('source, message', [
+    ('void function f(int n)\n    match n\n        print("x")\n', "Expected 'case', 'else' or 'default'"),
+    ('enum\n', "Expected the enum's name after 'enum'"),
+    ('void function f()\n    Map<string int> m\n', "Expected ',' between the Map's key and value types"),
+])
+def test_selfhost_parser_errors_name_what_is_missing(selfhost, source, message, tmp_path):
+    path = tmp_path / 'bad.fusion'
+    path.write_text(source, encoding='utf-8', newline='\n')
+    code, out = selfhost_ast(selfhost, path)
+    assert code != 0 and message in out, out
