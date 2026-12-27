@@ -135,3 +135,40 @@ decide.
 - Gap A: the `run(command)` builtin. Gap B: option 2. Gap C: a shared run-time header.
 - The compiler is written in one block style (braces), as one module per stage: `lexer`,
   `parser`, `checker`, `codegen`, `main`.
+
+---
+
+## 35.12 The fixed list (2026-12-27 - D.401, D.402)
+
+Self-hosting is done on a fixed list, so the compiler being rewritten stops growing (HP.6.6, the review's step 6).
+The list is everything built on the freeze date (D.392), reached in stages; a feature built after it waits until
+after 0.25. The Python compiler is kept afterwards - a backup and for maintenance (D.401). On the way the
+self-hosted compiler checks types only; the Python compiler stays the checker (D.402).
+
+#### List A - what the compiler's own source uses (stage 1: it compiles itself)
+
+Measured with `tools/example_subset.py`'s walk over `selfhost/` (115 features). `tools/selfhost_subset.py` holds
+it as `LIST_A`, and the "subset" check in check.py fails when `selfhost/` uses a feature off it - a feature is
+added there only after it is added here, as a decision.
+
+| Area | What it holds |
+|---|---|
+| Tier 1 (compiled today) | functions, parameters, structs and fields, fixed arrays, `int` `bool` `string` `void`, strings and interpolation (`{name}`, `{@1}`), lambdas, `if` / `while` / `for` over a range or a collection, `break` / `continue` / `return`, `+ - *`, `< <= > >= == !=`, `and` `or` `not`, unary `-` |
+| Collections | `List<T>`, `Map<string, T>`, `List<T>()` / `Map<K, V>()`; `.add .has .indexOf .join .len .removeAt` |
+| Enums | enums with data, holding themselves (`enum Node { Program(List<Node> decls) ... }`), a value's static call; `match` on them |
+| Errors | `T, Error function`, an error captured (`Ship s, err = load()`), error types, `Error("...")`, the active error |
+| Modules | `import`, `public`, a module's struct made by its full name (`codegen.Ctx(...)`) |
+| Program | `main(string... args)`, `exit`, `run` (calls GCC), `readBytes`, `writeText` |
+| Bytes and text | `bytes`, `lenb`, `toBytes`, `charCode`, `fromCharCode`, `split`, `slice`, `left`, `right`, `startsWith`, `endsWith`, `lastIndexOf`, `replace`, `repeat`, `toUpper`, `toHex`, `toInt`, `toString`, `format`, `print`, `len`, `range` |
+| Numbers | `wrapAdd`, `wrapMul` |
+
+Not used, so not needed to self-host: classes, generics, interfaces, `try` / `catch`, the ownership checks, DSLs,
+services, money / decimal, `double` / `float` / `char` values (the tier-1 programs use them; the compiler doesn't).
+
+#### The stages
+
+1. List A (35.13 tier 2: List, Map, enums with data, `match`; 35.14 the rest) - then it compiles itself twice (35.2)
+2. Tiers 2 and 3 of section 1 - the 44 programs of the first subset
+3. The rest of what was built on 2026-12-27 - every SYNTAX_REFERENCE program and example of that day, one topic a
+   sub-task (classes, generics, ownership and its checks, null handling, DSLs, services, numbers ...)
+

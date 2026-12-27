@@ -687,7 +687,7 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 35.2 Bootstrap twice: the compiler compiles itself, and that one compiles itself again
 	[ ] 35.3 The whole test suite runs against it
 	[ ] 35.4 Performance
-	[ ] 35.5 The Python compiler retired; docs
+	[ ] 35.5 The Python compiler no longer the main one - kept as a backup and for maintenance (D.401, the user 2026-12-27); docs
 	[ ] 35.6 No `[PARTIAL]` line left in Decisions.md - each finished or split (user, 2026-11-07)
 	[ ] 35.8 The self-hosted compiler follows files/fusion.ebnf - synced with the Python one 2026-11-25 (built rules apart
 		from PLANNED ones; Gemini's checklist in Notes/Gemini_EBNF_sync_review.md, corrected); the "ebnf" check keeps every
@@ -705,7 +705,12 @@ then each point is decided and solved completely. One line per section and per l
 		Comparable, Service ...) and the classes implementing the basics - what each must write, what Fusion
 		builds from it (user, 2026-11-22 - D.174)
 	[ ] 35.12 A fixed list of the features to self-host on (HP.6.6, the review's step 6) - written down first, so the
-		compiler being rewritten stops growing; anything not on it waits until after
+		compiler being rewritten stops growing; anything not on it waits until after. Everything built on 2026-12-27, list A
+		first; types only on the way (D.401, D.402 - plan: files/taskSummary2.md)
+		[DONE 2026-12-27] 35.12a The list written down (task/selfhost_subset.md "35.12 The fixed list") and a check that the compiler's own source uses nothing off list A - tools/selfhost_subset.py (LIST_A, 115 features), the "subset" check, tests/test_selfhost_subset.py
+		[ ] 35.13 Tier 2 in the self-hosted compiler: List, Map, enums with data, match
+		[ ] 35.14 The rest of list A: errors, modules and import, bytes, files, run, string... args, the library functions
+		[ ] 35.2 (below) It compiles itself twice - stage 2's and stage 3's C the same; HP.6.6 closes there
 	[ ] 35.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 ---

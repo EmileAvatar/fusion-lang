@@ -495,13 +495,9 @@
     <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, times)
         hits += <span class="num">1</span>                                    <span class="com">// one step - never a lost update</span>
 
-<span class="type">void</span> <span class="kw">function</span> <span class="fn">show</span>(<span class="type">string</span> text)
-    <span class="fn">print</span>(text)
-
 <span class="type">void</span> <span class="kw">function</span> <span class="fn">main</span>()
-    <span class="kw">go</span> <span class="fn">show</span>(<span class="str">&quot;hello from a thread&quot;</span>)       <span class="com">// a thread runs the call; main waits for it at the end</span>
     <span class="kw">service</span> <span class="type">int</span> hits = <span class="num">0</span>                 <span class="com">// several threads change it: a service</span>
-    <span class="kw">go</span> <span class="fn">count</span>(hits, <span class="num">10000</span>)
+    <span class="kw">go</span> <span class="fn">count</span>(hits, <span class="num">10000</span>)                <span class="com">// a thread runs the call</span>
     <span class="kw">go</span> <span class="fn">count</span>(hits, <span class="num">10000</span>)
     <span class="fn">print</span>(<span class="str">&quot;hits: {hits}&quot;</span>)                <span class="com">// waits here for both threads given hits: 20000</span>
 
@@ -517,13 +513,12 @@
     shop.<span class="fn">withdraw</span>(<span class="num">50</span>)
     <span class="fn">print</span>(<span class="str">&quot;shop: {shop.balance}&quot;</span>)        <span class="com">// 150</span></code></pre>
       </div>
-      <div class="example-output">hello from a thread
-hits: 20000
+      <div class="example-output">hits: 20000
 bank: 200
 shop: 200
 shop: 150</div>
       <h2>Lessons it uses</h2>
-      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../if-else.html">Fusion If...Else</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../classes.html">Fusion Classes</a> &middot; <a href="../../services-a-first-look.html">Fusion Services: a First Look</a></p>
+      <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../if-else.html">Fusion If...Else</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../classes.html">Fusion Classes</a> &middot; <a href="../../services-a-first-look.html">Fusion Services: a First Look</a></p>
       <div class="pager"><a class="button" href="syntax_service_run.html">&#8249; Several steps as one: service(x).run, and a thread&#x27;s error</a><a class="button next" href="syntax_string_moves.html">Moving strings: [strings] assignment = &quot;move&quot; &#8250;</a></div>
     </main>
 

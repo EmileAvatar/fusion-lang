@@ -10,13 +10,9 @@ void function count(service int hits, int times)     // a service parameter: the
     for i in range(0, times)
         hits += 1                                    // one step - never a lost update
 
-void function show(string text)
-    print(text)
-
 void function main()
-    go show("hello from a thread")       // a thread runs the call; main waits for it at the end
     service int hits = 0                 // several threads change it: a service
-    go count(hits, 10000)
+    go count(hits, 10000)                // a thread runs the call
     go count(hits, 10000)
     print("hits: {hits}")                // waits here for both threads given hits: 20000
 

@@ -8,7 +8,8 @@
   from a template) `[ignore] programs` - those programs' failures not kept, only the newest log in `logs/ignored/`
 - `example_files.py` - where the examples live: the topic folders of `examples/`, finding a program
   by name, the folder of each hand-written demo; used by check.py, verify_examples and the tests
-- `example_subset.py` - lists every construct, type, operator and builtin the examples use (28.1)
+- `example_subset.py` - lists every construct, type, operator and builtin the examples use (28.1); `features_of(path)` -
+  one program's, used by selfhost_subset.py
 - `builtins_doc.py` - makes files/Builtins.md from the compiler's built-ins (28.1.4); used by
   `check.py --builtins` and the "builtins" check
 - `core_types.py` - the "Core types" section of files/Builtins.md (71.7a): the structure behind each core type - a
@@ -49,6 +50,8 @@
 - `claude_status/` - usage and task progress in VS Code's status bar (CLAUDE.md Rule 9): `usage_status.py` (the
   ccusage estimate), `task_status.py` (sets the task; check.py writes it too, to tools/local/ - git ignored),
   `vscode-extension/` (install: its README)
+- `selfhost_subset.py` - list A (35.12a, D.401): the features the self-hosted compiler's own source may use; `--check`
+  (the "subset" check in check.py) fails when `selfhost/` uses one off it
 - `service_cost.py` - what a service costs (42.52e): a plain int, a `service int` by lock and by atomic, one thread
   and four, at GCC's default and -O2 - the results in files/Research/Services/Prototype_cost.md
 - `windows/fusion-file-preview.reg` - Explorer preview pane shows `.fusion` files as text (23.8)

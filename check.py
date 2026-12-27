@@ -531,6 +531,16 @@ def check_settings_doc():
     return not problems, 'files/spec/001-TomlSettings.md up to date' if not problems else 'out of date', '\n'.join(problems)
 
 
+def check_subset():
+    """Task 35.12a: the self-hosted compiler's own source uses nothing off list A (tools/selfhost_subset.py, D.401).
+    In its own process: the parser's notations are module state, and the other checks parse side by side."""
+    result = run([sys.executable, 'tools/selfhost_subset.py', '--check'])
+    off = [line for line in result.stdout.splitlines() if line.startswith('[FAIL]')]
+    if result.returncode == 0:
+        return True, 'selfhost/ keeps to list A', ''
+    return False, f'{len(off)} feature(s) off list A' if off else 'crashed', result.stdout + result.stderr
+
+
 def check_nav():
     """Task 51.5: the navigation lines of the root documents and files/spec/ are current."""
     sys.path.insert(0, str(ROOT / 'tools'))
@@ -880,7 +890,7 @@ def run_checks(quick: bool, docs: bool = False) -> bool:
     elif not quick:
         checks += [('examples', check_examples), ('leaks', check_leaks),
                    ('reference', check_reference_sync), ('builtins', check_builtins), ('editors', check_editors),
-                   ('ebnf', check_ebnf), ('runtime', check_runtime), ('decisions', check_decisions), ('nav', check_nav), ('links', check_links), ('site', check_site), ('settings', check_settings_doc),
+                   ('ebnf', check_ebnf), ('runtime', check_runtime), ('subset', check_subset), ('decisions', check_decisions), ('nav', check_nav), ('links', check_links), ('site', check_site), ('settings', check_settings_doc),
                    ('ascii', check_ascii)]
     all_ok = True
     details = []
