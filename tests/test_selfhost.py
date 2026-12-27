@@ -160,6 +160,8 @@ SLICES = ['hello_world',
           # arrays of structs, returned arrays), equality across types - tier 1 complete
           'structs_demo', 'syntax_structs', 'syntax_equality']
 assert sorted(SLICES) == sorted(TIER_1)
+# Tier 2 (35.13): List, Map, enums, match - one program at a time
+TIER_2_SLICES = ['syntax_lists']
 
 
 def run_exe(exe: Path) -> tuple:
@@ -168,9 +170,14 @@ def run_exe(exe: Path) -> tuple:
     return result.returncode, result.stdout.decode('utf-8', 'replace').replace('\r\n', '\n')
 
 
-@pytest.mark.parametrize('name', SLICES)
+@pytest.mark.parametrize('name', SLICES + TIER_2_SLICES)
 def test_selfhost_builds_the_program_the_python_compiler_builds(selfhost, name):
-    source = example_path(name)
+    assert both_compilers_agree(selfhost, example_path(name))
+
+
+def both_compilers_agree(selfhost, source: Path) -> bool:
+    """Build `source` with both compilers; the two programs print the same and exit the same."""
+    name = source.stem
     with tempfile.TemporaryDirectory() as tmp:
         python_dir, selfhost_dir = Path(tmp) / 'python', Path(tmp) / 'selfhost'
         python_dir.mkdir()
@@ -187,6 +194,7 @@ def test_selfhost_builds_the_program_the_python_compiler_builds(selfhost, name):
         expected = run_exe(python_dir / f'{name}.exe')
         actual = run_exe(selfhost_dir / f'{name}.exe')
     assert actual == expected     # same output and exit code - and exit 3 / 4 would be a leak
+    return True
 
 
 # ---------------------------------------------------------------- 35.13a the parser: enums, match, List / Map, byVal
@@ -268,3 +276,50 @@ def test_selfhost_parser_errors_name_what_is_missing(selfhost, source, message, 
     path.write_text(source, encoding='utf-8', newline='\n')
     code, out = selfhost_ast(selfhost, path)
     assert code != 0 and message in out, out
+
+
+# ---------------------------------------------------------------- 35.13b List<T> in the code generator
+
+LIST_ERROR = 'void function main()\n    List<int> xs = [1, 2]\n    print("start")\n    {}\n    print("never")\n'
+
+# name -> a program; each built by both compilers, the same output and exit code, leak-free
+LIST_PROGRAMS = {
+    'shared_with_a_function': (
+        'void function grow(List<int> xs)\n    xs.add(99)\n\n'
+        'List<int> function make(int n)\n    List<int> r = []\n    for i in range(0, n)\n        r.add(i * i)\n    return r\n\n'
+        'void function main()\n    List<int> a = [1, 2]\n    grow(a)\n    print("{@1}", a.len())\n'
+        '    List<int> b = make(4)\n    print("{@1} {@2}", b[3], b.len())\n    List<int> c = b\n    c.add(5)\n'
+        '    print("{@1}", c.len())\n    a.removeAt(0)\n    print("{@1} {@2}", a.indexOf(99), a.contains(2))\n'),
+    'structs_strings_nested': (
+        'struct Point\n    int x\n    int y\n\nstruct Bag\n    string label\n    List<string> items\n\n'
+        'List<string> function names(int n)\n    List<string> r = List<string>()\n    for i in range(0, n)\n'
+        '        r.add("n{i}")\n    return r\n\n'
+        'int function firstLong(List<string> xs)\n    for i in range(0, xs.len())\n        if len(xs[i]) > 2\n'
+        '            return i\n    return -1\n\n'
+        'string function find(List<string> xs, string want)\n    for x in names(5)\n        if x == want\n'
+        '            return x\n    return "none"\n\n'
+        'void function main()\n    List<Point> ps = [Point(1, 2), Point(3, 4)]\n    ps.add(Point(5, 6))\n    ps[1].x = 30\n'
+        '    int sum = 0\n    for p in ps\n        sum = sum + p.x\n    print("{@1} {@2}", sum, ps[1] == Point(30, 4))\n'
+        '    List<string> ws = names(3)\n    ws[0] = "zero"\n    ws.insert(1, "one")\n    ws.removeAt(2)\n'
+        '    print("{@1}", ws.join(","))\n    print("{@1} {@2}", firstLong(ws), find(ws, "n3"))\n'
+        '    for w in words("a bb ccc")\n        if w == "bb"\n            continue\n        if w == "ccc"\n            break\n'
+        '        print(w)\n    Bag b = Bag("b", ["x"])\n    Bag c = byVal b\n    c.items.add("y")\n'
+        '    print("{@1} {@2}", b.items.len(), c.items.len())\n'
+        '    List<List<string>> grid = [["a"], ["b", "c"]]\n    grid[1].add("d")\n    List<string> row = grid[1]\n'
+        '    print("{@1} {@2} {@3}", row.len(), grid[0][0], len(grid))\n'
+        '    List<int> empty\n    print("{@1} {@2}", empty.len(), empty == [])\n'
+        '    List<string> sorted = ["pear", "apple", "fig"]\n    sorted.sort()\n    print(sorted.join(" "))\n'
+        '    List<double> ds = [2.5, 1.0]\n    ds.sort()\n    print("{@1}", ds[0])\n'
+        '    print("{@1}", "x".split("").len())\n    print("{@1}", join(["p", "q"], "-"))\n'),
+    'index_outside': LIST_ERROR.format('print("{@1}", xs[3])'),
+    'set_outside': LIST_ERROR.format('xs[2] = 1'),
+    'insert_outside': LIST_ERROR.format('xs.insert(5, 1)'),
+    'remove_outside': LIST_ERROR.format('xs.removeAt(-1)'),
+}
+
+
+@pytest.mark.parametrize('name', sorted(LIST_PROGRAMS))
+def test_selfhost_lists_match_the_python_compiler(selfhost, name, tmp_path):
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(LIST_PROGRAMS[name], encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path)

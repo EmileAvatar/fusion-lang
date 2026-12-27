@@ -122,6 +122,7 @@ string, Error function cType(TypeRef t) {
             }
             return Error("an array without a size can't be a value here")
         }
+        case ListOf(element): return "fusion_list_" + mangled(element)
         else: return Error("the type " + typeName(t) + " comes in a later slice")
     }
 }
@@ -325,6 +326,7 @@ List<Node> function children(Node n) {
             return c
         }
         case Param(name, paramType, defaultValue, line): return [defaultValue]
+        case Passing(word, value, line): return [value]
         case Struct(name, fields, line): return fields
         case Field(name, fieldType, defaultValue, line): return [defaultValue]
         case Block(statements): return statements
@@ -480,6 +482,10 @@ Gen, Error function genLen(List<Node> args, int line, Ctx ctx, Map<string, Sig> 
     if isArray(g.typ) {
         return plain(lengthCode(g, line), prim("int"))
     }
+    if isList(g.typ) {
+        Operands o = operands([g])
+        return plain(freeing(o, "int", "(" + o.names[0] + ")->len"), prim("int"))
+    }
     return Error(format("{@1}: len() of a {@2} comes in a later slice", line, typeName(g.typ)))
 }
 
@@ -492,7 +498,7 @@ Gen, Error function genValueCall(string name, TypeRef t, List<Node> args, int li
             }
             List<Gen> values = []
             for i in range(0, args.len()) {
-                values.add(convert(genExpr(args[i], ctx, funcs), params[i], ctx, line, "argument " + toString(i + 1) + " of " + name))
+                values.add(convert(genExprAs(args[i], params[i], ctx, funcs), params[i], ctx, line, "argument " + toString(i + 1) + " of " + name))
             }
             Operands o = operands(values)
             string call = name + "(" + o.names.join(", ") + ")"
@@ -532,6 +538,7 @@ bool function hasHeap(TypeRef t, Map<string, Sig> funcs) {
         case Prim(name): return name == "string"
         case Named(name): return funcs.has("#heap:" + name)
         case Array(element, size): return hasHeap(element, funcs)
+        case ListOf(element): return true
         else: return false
     }
 }
@@ -541,19 +548,33 @@ string function freeStmtOf(TypeRef t, string place) {
     match t {
         case Prim(name): return "fusion_str_free(&" + place + ");"
         case Named(name): return "fusion_free_fu_" + name + "(&" + place + ");"
+        case ListOf(element): return listName(t) + "_free(&" + place + ");"
         else: return ""
     }
 }
 
-// An independent copy of a value of type t
+// The value kept in a new place: a string copied, a List shared (one more holder), a struct
+// copied as its own copy is
 string function copyOf(TypeRef t, string code, Map<string, Sig> funcs) {
     if isPrim(t, "string") {
         return "fusion_str_copy(" + code + ")"
+    }
+    if isList(t) {
+        return listName(t) + "_retain(" + code + ")"
     }
     if isStruct(t, funcs) and hasHeap(t, funcs) {
         return "fusion_copy_fu_" + structName(t) + "(" + code + ")"
     }
     return code
+}
+
+// A deep copy: a List copied with its elements (byVal, a struct's own copy), anything else
+// as copyOf
+string function cloneOf(TypeRef t, string code, Map<string, Sig> funcs) {
+    if isList(t) {
+        return listName(t) + "_clone(" + code + ")"
+    }
+    return copyOf(t, code, funcs)
 }
 
 // A struct value: Point(3, 4), Point(y = 2, x = 1), Player("Ada") - every field may be left
@@ -568,17 +589,22 @@ Gen, Error function structLiteral(string name, List<Node> args, int line, Ctx ct
                 match slots[i] {
                     case Nothing: codes.add(zeroValue(ftype, ctx, funcs))
                     case ArrayLit(items, litLine) {
-                        if not isArray(ftype) {
-                            return Error(format("{@1}: field '{@2}' of {@3} isn't an array", line, fname, name))
+                        if isList(ftype) {
+                            Gen lit = listLiteral(items, ftype, line, ctx, funcs)
+                            codes.add(lit.code)
+                        } else {
+                            if not isArray(ftype) {
+                                return Error(format("{@1}: field '{@2}' of {@3} isn't an array", line, fname, name))
+                            }
+                            List<string> elements = []
+                            for item in items {
+                                elements.add(ownedValue(convert(genExpr(item, ctx, funcs), elementOf(ftype), ctx, line, "an element of '" + fname + "'"), funcs))
+                            }
+                            codes.add("\{" + elements.join(", ") + "\}")
                         }
-                        List<string> elements = []
-                        for item in items {
-                            elements.add(ownedValue(convert(genExpr(item, ctx, funcs), elementOf(ftype), ctx, line, "an element of '" + fname + "'"), funcs))
-                        }
-                        codes.add("\{" + elements.join(", ") + "\}")
                     }
                     else {
-                        Gen v = convert(genExpr(slots[i], ctx, funcs), ftype, ctx, line, "field '" + fname + "' of " + name)
+                        Gen v = convert(genExprAs(slots[i], ftype, ctx, funcs), ftype, ctx, line, "field '" + fname + "' of " + name)
                         if isArray(ftype) {
                             return Error(format("{@1}: an array field from this value comes in a later slice", line))
                         }
@@ -610,6 +636,7 @@ string function eqTest(TypeRef t, string a, string b) {
     match t {
         case Named(name): return "fusion_eq_fu_" + name + "(" + a + ", " + b + ")"
         case Array(element, size): return "fusion_arr_eq_" + mangled(element) + "(" + a + ", " + toString(size) + ", " + b + ", " + toString(size) + ")"
+        case ListOf(element): return listName(t) + "_eq(" + a + ", " + b + ")"
         else: return "(" + a + " == " + b + ")"
     }
 }
@@ -702,10 +729,10 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
                                     if isArray(ftype) {
                                         TypeRef el = elementOf(ftype)
                                         string n = toString(sizeOf(ftype))
-                                        copies.add("for (int i = 0; i < " + n + "; i++) v." + fname + "[i] = " + copyOf(el, "v." + fname + "[i]", funcs) + "; ")
+                                        copies.add("for (int i = 0; i < " + n + "; i++) v." + fname + "[i] = " + cloneOf(el, "v." + fname + "[i]", funcs) + "; ")
                                         frees.add("for (int i = 0; i < " + n + "; i++) " + freeStmtOf(el, "v->" + fname + "[i]") + " ")
                                     } else {
-                                        copies.add("v." + fname + " = " + copyOf(ftype, "v." + fname, funcs) + "; ")
+                                        copies.add("v." + fname + " = " + cloneOf(ftype, "v." + fname, funcs) + "; ")
                                         frees.add(freeStmtOf(ftype, "v->" + fname) + " ")
                                     }
                                 }
@@ -740,6 +767,352 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
     return outLines
 }
 
+// ---------------------------------------------------------------- lists (35.13b)
+//
+// A List is a pointer to a counted block, as in the Python compiler: a place taking a borrowed
+// List shares it (one more holder), byVal and a struct's own copy copy it deeply, and the last
+// holder frees it with its elements. A function given a List changes the caller's.
+
+bool function isList(TypeRef t) {
+    match t {
+        case ListOf(element): return true
+        else: return false
+    }
+}
+
+TypeRef function listElement(TypeRef t) {
+    match t {
+        case ListOf(element): return element
+        else: return TypeRef.Unknown
+    }
+}
+
+// A List type's C name: List<int> -> fusion_list_int, List<List<int>> -> fusion_list_List_int
+string function listName(TypeRef t) : "fusion_list_" + mangled(listElement(t))
+
+// The List types inside a type, inner ones first
+List<TypeRef> function listTypesOf(TypeRef t) {
+    List<TypeRef> found = []
+    match t {
+        case ListOf(element) {
+            for f in listTypesOf(element) {
+                found.add(f)
+            }
+            found.add(t)
+        }
+        case Array(element, size) {
+            for f in listTypesOf(element) {
+                found.add(f)
+            }
+        }
+        case Func(params, result) {
+            for p in params {
+                for f in listTypesOf(p) {
+                    found.add(f)
+                }
+            }
+            for f in listTypesOf(result) {
+                found.add(f)
+            }
+        }
+        else {
+        }
+    }
+    return found
+}
+
+// Every List type written in the tree (variables, parameters, results, fields, List<T>())
+List<TypeRef> function listTypesIn(Node n) {
+    List<TypeRef> found = []
+    TypeRef written = TypeRef.Unknown
+    match n {
+        case Param(name, paramType, defaultValue, line): written = paramType
+        case VarDecl(name, varType, value, isConst, line): written = varType
+        case Function(name, result, params, body, line): written = result
+        case Field(name, fieldType, defaultValue, line): written = fieldType
+        case NewCollection(collectionType, line): written = collectionType
+        else {
+        }
+    }
+    for f in listTypesOf(written) {
+        found.add(f)
+    }
+    for c in children(n) {
+        for f in listTypesIn(c) {
+            found.add(f)
+        }
+    }
+    return found
+}
+
+// A C function: its signature and body - written as a prototype first, the body later
+struct CFun {
+    string sig
+    string body
+}
+
+bool function sortable(TypeRef t) {
+    return isNumber(t) or isPrim(t, "char") or isPrim(t, "string")
+}
+
+// The C functions of one List type
+List<CFun>, Error function listFunctions(TypeRef t, Map<string, Sig> funcs) {
+    TypeRef element = listElement(t)
+    string n = listName(t)
+    string e = cType(element)
+    string freeItem = ""
+    string freeV = ""
+    string freeAt = ""
+    if hasHeap(element, funcs) {
+        freeItem = freeStmtOf(element, "b->items[i]")
+        freeV = freeStmtOf(element, "v")
+        freeAt = freeStmtOf(element, "l->items[i]")
+    }
+    string size = "sizeof(" + e + ")"
+    List<CFun> fs = []
+    fs.add(CFun(n + " " + n + "_new(void)", n + " r = (" + n + ")fusion_alloc(sizeof(struct " + n + "_s)); r->count = 1; r->len = 0; r->cap = 0; r->items = NULL; return r;"))
+    fs.add(CFun(n + " " + n + "_retain(" + n + " l)", "l->count++; return l;"))
+    // One holder less; the last one frees the List and its elements
+    fs.add(CFun("void " + n + "_free(" + n + "* p)", n + " b = *p; *p = NULL; if (!b || --b->count > 0) return; for (int i = 0; i < b->len; i++) \{ " + freeItem + " \} if (b->items) fusion_dealloc(b->items); fusion_dealloc(b);"))
+    fs.add(CFun("void " + n + "_set(" + n + "* dst, " + n + " v)", n + " old = *dst; *dst = v; " + n + "_free(&old);"))
+    fs.add(CFun("void " + n + "_grow(" + n + " l, int need)", "if (need <= l->cap) return; int cap = l->cap < 4 ? 4 : l->cap; while (cap < need) cap *= 2; " + e + "* items = (" + e + "*)fusion_alloc(" + size + " * (size_t)cap); if (l->len > 0) memcpy(items, l->items, " + size + " * (size_t)l->len); if (l->items) fusion_dealloc(l->items); l->items = items; l->cap = cap;"))
+    fs.add(CFun("void " + n + "_add(" + n + " l, " + e + " v)", n + "_grow(l, l->len + 1); l->items[l->len++] = v;"))
+    fs.add(CFun(n + " " + n + "_clone(" + n + " v)", n + " r = " + n + "_new(); " + n + "_grow(r, v->len); for (int i = 0; i < v->len; i++) r->items[i] = " + cloneOf(element, "v->items[i]", funcs) + "; r->len = v->len; return r;"))
+    // An element's place, checked: xs[i] read, set, or a field of it changed
+    string body = "if (i < 0 || i >= l->len) \{ fusion_fail(FUSION_KIND_IndexError, where, \"index %d is outside the list (length %d)\", i, l->len); return NULL; \} return &l->items[i];"
+    fs.add(CFun(e + "* " + n + "_ref(" + n + " l, int i, const char* where)", body))
+    fs.add(CFun("void " + n + "_insert(" + n + " l, int i, " + e + " v, const char* where)", "if (i < 0 || i > l->len) \{ fusion_fail(FUSION_KIND_IndexError, where, \"insert(position %d) is outside the list (length %d)\", i, l->len); " + freeV + " return; \} " + n + "_grow(l, l->len + 1); memmove(l->items + i + 1, l->items + i, " + size + " * (size_t)(l->len - i)); l->items[i] = v; l->len++;"))
+    fs.add(CFun("void " + n + "_removeAt(" + n + " l, int i, const char* where)", "if (i < 0 || i >= l->len) \{ fusion_fail(FUSION_KIND_IndexError, where, \"removeAt(%d) is outside the list (length %d)\", i, l->len); return; \} " + freeAt + " memmove(l->items + i, l->items + i + 1, " + size + " * (size_t)(l->len - i - 1)); l->len--;"))
+    fs.add(CFun("bool " + n + "_eq(" + n + " a, " + n + " b)", "if (a->len != b->len) return false; for (int i = 0; i < a->len; i++) if (!" + eqTest(element, "a->items[i]", "b->items[i]") + ") return false; return true;"))
+    fs.add(CFun("int " + n + "_indexOf(" + n + " l, " + e + " v)", "for (int i = 0; i < l->len; i++) if (" + eqTest(element, "l->items[i]", "v") + ") return i; return -1;"))
+    fs.add(CFun(n + " " + n + "_filter(" + n + " l, bool (*keep)(" + e + "))", n + " r = " + n + "_new(); for (int i = 0; i < l->len; i++) if (keep(l->items[i])) " + n + "_add(r, " + copyOf(element, "l->items[i]", funcs) + "); return r;"))
+    if sortable(element) {
+        // A stable merge sort: equal elements keep their order
+        string order = "return (a > b) - (a < b);"
+        if isPrim(element, "string") {
+            order = "return fusion_str_cmp(a, b);"
+        }
+        fs.add(CFun("int " + n + "_order(" + e + " a, " + e + " b)", order))
+        fs.add(CFun("void " + n + "_msort(" + e + "* a, " + e + "* tmp, int count)", "if (count < 2) return; int h = count / 2; " + n + "_msort(a, tmp, h); " + n + "_msort(a + h, tmp, count - h); int i = 0, j = h, k = 0; while (i < h && j < count) tmp[k++] = " + n + "_order(a[j], a[i]) < 0 ? a[j++] : a[i++]; while (i < h) tmp[k++] = a[i++]; while (j < count) tmp[k++] = a[j++]; memcpy(a, tmp, " + size + " * (size_t)count);"))
+        fs.add(CFun("void " + n + "_sort(" + n + " l)", "if (l->len < 2) return; " + e + "* tmp = (" + e + "*)fusion_alloc(" + size + " * (size_t)l->len); " + n + "_msort(l->items, tmp, l->len); fusion_dealloc(tmp);"))
+    }
+    return fs
+}
+
+// split / join / lines / words: text <-> List<string> (after List<string>'s own functions)
+List<CFun> function textListFunctions() {
+    string n = "fusion_list_string"
+    List<CFun> fs = []
+    // Every piece between separators ("a,,b" -> a, "", b); "" splits into characters
+    fs.add(CFun(n + " fusion_sh_split(fusion_string s, fusion_string sep)", n + " r = " + n + "_new(); if (sep.len == 0) \{ for (int i = 0; i < s.len; ) \{ int k = fusion_utf8_size((unsigned char)s.data[i]); " + n + "_add(r, fusion_str_make(s.data + i, k)); i += k; \} return r; \} int from = 0; for (int i = fusion_find(s, 0, sep.data, sep.len); i >= 0; i = fusion_find(s, from, sep.data, sep.len)) \{ " + n + "_add(r, fusion_str_make(s.data + from, i - from)); from = i + sep.len; \} " + n + "_add(r, fusion_str_make(s.data + from, s.len - from)); return r;"))
+    string body = "long long size = 0; for (int i = 0; i < parts->len; i++) size += parts->items[i].len + (i > 0 ? sep.len : 0); int total = (int)size, o = 0; char* out = (char*)fusion_alloc((size_t)total + 1); for (int i = 0; i < parts->len; i++) \{ if (i > 0) \{ memcpy(out + o, sep.data, (size_t)sep.len); o += sep.len; \} memcpy(out + o, parts->items[i].data, (size_t)parts->items[i].len); o += parts->items[i].len; \} return fusion_str_take(out, total);"
+    fs.add(CFun("fusion_string fusion_sh_join(" + n + " parts, fusion_string sep)", body))
+    // Lines without their "\n" (or "\r\n"); a last newline doesn't make an empty line
+    fs.add(CFun(n + " fusion_sh_lines(fusion_string s)", n + " r = " + n + "_new(); int from = 0; for (int i = 0; i <= s.len; i++) \{ if (i < s.len && s.data[i] != '\\n') continue; if (i == s.len && from == s.len) break; int end = i; if (end > from && s.data[end - 1] == '\\r') end--; " + n + "_add(r, fusion_str_make(s.data + from, end - from)); from = i + 1; \} return r;"))
+    // Words between runs of spaces, tabs and newlines - never an empty word
+    fs.add(CFun(n + " fusion_sh_words(fusion_string s)", n + " r = " + n + "_new(); int i = 0; while (i < s.len) \{ while (i < s.len && fusion_is_space(s.data[i])) i++; int start = i; while (i < s.len && !fusion_is_space(s.data[i])) i++; if (i > start) " + n + "_add(r, fusion_str_make(s.data + start, i - start)); \} return r;"))
+    return fs
+}
+
+// The C of every List type the program uses: typedefs and prototypes (before the structs, which
+// may hold Lists) and bodies (after them, as a List may hold structs)
+struct ListSection {
+    List<string> early
+    List<string> bodies
+}
+
+ListSection, Error function listSection(Node program, List<Node> structs, Map<string, Sig> funcs) {
+    List<TypeRef> types = [TypeRef.ListOf(prim("string"))]
+    for t in listTypesIn(program) {
+        types.add(t)
+    }
+    List<string> early = []
+    List<string> bodies = []
+    for s in structs {
+        match s {
+            case Struct(name, fields, line): early.add("typedef struct fu_" + name + " fu_" + name + ";")
+            else {
+            }
+        }
+    }
+    List<CFun> all = []
+    Map<string, bool> done
+    for t in types {
+        string n = listName(t)
+        if not done.has(n) {
+            done[n] = true
+            early.add("typedef struct " + n + "_s \{ int count; int len; int cap; " + cType(listElement(t)) + "* items; \} *" + n + ";")
+            for f in listFunctions(t, funcs) {
+                all.add(f)
+            }
+            if n == "fusion_list_string" {
+                for f in textListFunctions() {
+                    all.add(f)
+                }
+            }
+        }
+    }
+    for f in all {
+        early.add("static inline " + f.sig + ";")
+        bodies.add("static inline " + f.sig + " \{ " + f.body + " \}")
+    }
+    early.add("")
+    bodies.add("")
+    return ListSection(early, bodies)
+}
+
+// A value worked out where a value of type `expected` is wanted: [..] there is a List
+Gen, Error function genExprAs(Node e, TypeRef expected, Ctx ctx, Map<string, Sig> funcs) {
+    if isList(expected) {
+        match e {
+            case ArrayLit(items, line): return listLiteral(items, expected, line, ctx, funcs)
+            else {
+            }
+        }
+    }
+    return genExpr(e, ctx, funcs)
+}
+
+// [a, b, c] as a new List of type t - each element handed over to it
+Gen, Error function listLiteral(List<Node> items, TypeRef t, int line, Ctx ctx, Map<string, Sig> funcs) {
+    string n = listName(t)
+    TypeRef element = listElement(t)
+    if items.len() == 0 {
+        return Gen(n + "_new()", t, true)
+    }
+    string code = "__extension__ (\{ " + n + " fusion_lit = " + n + "_new(); "
+    for item in items {
+        Gen v = convert(genExprAs(item, element, ctx, funcs), element, ctx, line, "a List element")
+        code = code + n + "_add(fusion_lit, " + ownedValue(v, funcs) + "); "
+    }
+    return Gen(code + "fusion_lit; \})", t, true)
+}
+
+// split / join / lines / words - as functions, or as methods (text.split(","), parts.join(" "))
+Gen, Error function genTextList(string name, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    int want = 2
+    if name == "lines" or name == "words" {
+        want = 1
+    }
+    if args.len() != want {
+        return Error(format("{@1}: {@2}() takes {@3} argument(s), got {@4}", line, name, want, args.len()))
+    }
+    TypeRef strings = TypeRef.ListOf(prim("string"))
+    List<Gen> values = []
+    if name == "join" {
+        values.add(convert(genExprAs(args[0], strings, ctx, funcs), strings, ctx, line, "join's list"))
+        values.add(convert(genExpr(args[1], ctx, funcs), prim("string"), ctx, line, "join's separator"))
+    } else {
+        for a in args {
+            values.add(convert(genExpr(a, ctx, funcs), prim("string"), ctx, line, "the text " + name + "() takes"))
+        }
+    }
+    Operands o = operands(values)
+    string call = "fusion_sh_" + name + "(" + o.names.join(", ") + ")"
+    if name == "join" {
+        return freshString(freeing(o, "fusion_string", call))
+    }
+    return Gen(freeing(o, "fusion_list_string", call), strings, true)
+}
+
+bool function isTextList(string name) : name == "split" or name == "join" or name == "lines" or name == "words"
+
+// A void call, as an expression the statement checks: (call, 0)
+Gen function voidCall(Operands o, string call) : plain(freeing(o, "int", "(" + call + ", 0)"), prim("void"))
+
+// target.method(args) - a List's methods, and split on text
+Gen, Error function genMethod(Node target, string method, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    Gen t = genExpr(target, ctx, funcs)
+    List<Node> all = [target]
+    for a in args {
+        all.add(a)
+    }
+    if isPrim(t.typ, "string") and method == "split" {
+        return genTextList(method, all, line, ctx, funcs)
+    }
+    if not isList(t.typ) {
+        return Error(format("{@1}: a {@2} has no method '{@3}'", line, typeName(t.typ), method))
+    }
+    TypeRef el = listElement(t.typ)
+    string n = listName(t.typ)
+    string place = placeOf(ctx, line)
+    if method == "join" and isPrim(el, "string") {
+        return genTextList(method, all, line, ctx, funcs)
+    }
+    int want = 1
+    if method == "len" or method == "sort" {
+        want = 0
+    } else if method == "insert" or method == "reduce" {
+        want = 2
+    }
+    if args.len() != want {
+        return Error(format("{@1}: {@2}() takes {@3} argument(s), got {@4}", line, method, want, args.len()))
+    }
+    if method == "len" {
+        Operands o = operands([t])
+        return plain(freeing(o, "int", "(" + o.names[0] + ")->len"), prim("int"))
+    }
+    if method == "add" {
+        Gen v = convert(genExprAs(args[0], el, ctx, funcs), el, ctx, line, "the value added")
+        Operands o = operands([t])
+        return voidCall(o, n + "_add(" + o.names[0] + ", " + ownedValue(v, funcs) + ")")
+    }
+    if method == "insert" or method == "removeAt" {
+        Gen i = genExpr(args[0], ctx, funcs)
+        if not isPrim(i.typ, "int") {
+            return Error(format("{@1}: {@2}'s position must be an int, got {@3}", line, method, typeName(i.typ)))
+        }
+        Operands o = operands([t, i])
+        if method == "removeAt" {
+            return voidCall(o, n + "_removeAt(" + o.names[0] + ", " + o.names[1] + ", " + place + ")")
+        }
+        Gen v = convert(genExprAs(args[1], el, ctx, funcs), el, ctx, line, "the value inserted")
+        return voidCall(o, n + "_insert(" + o.names[0] + ", " + o.names[1] + ", " + ownedValue(v, funcs) + ", " + place + ")")
+    }
+    if method == "contains" or method == "indexOf" {
+        Gen v = convert(genExprAs(args[0], el, ctx, funcs), el, ctx, line, "the value looked for")
+        Operands o = operands([t, v])
+        string call = n + "_indexOf(" + o.names[0] + ", " + o.names[1] + ")"
+        if method == "contains" {
+            return plain(freeing(o, "bool", "(" + call + " >= 0)"), prim("bool"))
+        }
+        return plain(freeing(o, "int", call), prim("int"))
+    }
+    if method == "sort" {
+        if not sortable(el) {
+            return Error(format("{@1}: a List<{@2}> can't be sorted by itself", line, typeName(el)))
+        }
+        Operands o = operands([t])
+        return voidCall(o, n + "_sort(" + o.names[0] + ")")
+    }
+    if method == "filter" {
+        Gen f = genExpr(args[0], ctx, funcs)
+        TypeRef wantType = TypeRef.Func([el], prim("bool"))
+        if not sameType(f.typ, wantType) {
+            return Error(format("{@1}: filter needs a {@2}, got {@3}", line, typeName(wantType), typeName(f.typ)))
+        }
+        Operands o = operands([t])
+        return Gen(freeing(o, n, n + "_filter(" + o.names[0] + ", " + f.code + ")"), t.typ, true)
+    }
+    if method == "reduce" {
+        Gen init = genExpr(args[0], ctx, funcs)
+        TypeRef acc = init.typ
+        if hasHeap(acc, funcs) {
+            return Error(format("{@1}: reduce to a {@2} comes in a later slice", line, typeName(acc)))
+        }
+        Gen f = genExpr(args[1], ctx, funcs)
+        TypeRef wantType = TypeRef.Func([acc, el], acc)
+        if not sameType(f.typ, wantType) {
+            return Error(format("{@1}: reduce needs a {@2}, got {@3}", line, typeName(wantType), typeName(f.typ)))
+        }
+        Operands o = operands([t])
+        string ca = cType(acc)
+        string folded = "__extension__ (\{ " + n + " fusion_s = " + o.names[0] + "; " + ca + " fusion_acc = " + init.code + "; for (int fusion_k = 0; fusion_k < fusion_s->len; fusion_k++) fusion_acc = " + f.code + "(fusion_acc, fusion_s->items[fusion_k]); fusion_acc; \})"
+        return plain(freeing(o, ca, folded), acc)
+    }
+    return Error(format("{@1}: List<{@2}> has no method '{@3}'", line, typeName(el), method))
+}
+
 // ---------------------------------------------------------------- expressions
 
 // An operation that can fail, made to stop the program if it did
@@ -766,8 +1139,19 @@ Gen, Error function genStringBinary(string op, Gen l, Gen r, int line) {
 }
 
 Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ctx, Map<string, Sig> funcs) {
-    Gen l = genExpr(left, ctx, funcs)
-    Gen r = genExpr(right, ctx, funcs)
+    // A literal [..] on one side is a List when the other side is one
+    Gen l = plain("", prim("void"))
+    Gen r = plain("", prim("void"))
+    match left {
+        case ArrayLit(items, litLine) {
+            r = genExpr(right, ctx, funcs)
+            l = genExprAs(left, r.typ, ctx, funcs)
+        }
+        else {
+            l = genExpr(left, ctx, funcs)
+            r = genExprAs(right, l.typ, ctx, funcs)
+        }
+    }
     if op == "and" or op == "&&" or op == "or" or op == "||" {
         if not isPrim(l.typ, "bool") or not isPrim(r.typ, "bool") {
             return Error(format("{@1}: '{@2}' needs two bools, got {@3} and {@4}", line, op, typeName(l.typ), typeName(r.typ)))
@@ -824,10 +1208,12 @@ Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ct
         }
         return plain(freeing(o, "bool", test), prim("bool"))
     }
-    if (op == "==" or op == "!=") and sameType(l.typ, r.typ) and (isStruct(l.typ, funcs) or isArray(l.typ)) {
+    if (op == "==" or op == "!=") and sameType(l.typ, r.typ) and (isStruct(l.typ, funcs) or isArray(l.typ) or isList(l.typ)) {
         string test = ""
         Operands o = operands([l, r])
-        if isArray(l.typ) {
+        if isList(l.typ) {
+            test = listName(l.typ) + "_eq(" + o.names[0] + ", " + o.names[1] + ")"
+        } else if isArray(l.typ) {
             test = "fusion_arr_eq_" + mangled(elementOf(l.typ)) + "(" + l.code + ", " + lengthCode(l, line) + ", " + r.code + ", " + lengthCode(r, line) + ")"
         } else {
             test = "fusion_eq_fu_" + structName(l.typ) + "(" + o.names[0] + ", " + o.names[1] + ")"
@@ -952,6 +1338,7 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     string name = ""
     match callee {
         case Name(n, nameLine): name = n
+        case Member(target, method, memberLine): return genMethod(target, method, args, line, ctx, funcs)
         else: return Error(format("{@1}: calling this comes in a later slice", line))
     }
     if name == "format" {
@@ -966,6 +1353,9 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     if funcs.has("#" + name) {
         return structLiteral(name, args, line, ctx, funcs)
     }
+    if not funcs.has(name) and isTextList(name) {
+        return genTextList(name, args, line, ctx, funcs)
+    }
     if not funcs.has(name) {
         return Error(format("{@1}: unknown function '{@2}'", line, name))
     }
@@ -973,10 +1363,9 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     List<Node> slots = arrange(name, sig, args, line, false)
     List<Gen> values = []
     for i in range(0, slots.len()) {
-        Gen a = genExpr(slots[i], ctx, funcs)
         match sig.params[i] {
             case Param(pname, ptype, pdefault, pline) {
-                values.add(convert(a, ptype, ctx, line, "argument '" + pname + "' of " + name + "()"))
+                values.add(convert(genExprAs(slots[i], ptype, ctx, funcs), ptype, ctx, line, "argument '" + pname + "' of " + name + "()"))
             }
             else {
             }
@@ -993,6 +1382,23 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
         return plain("(" + code + ").data", sig.result)       // the array inside the wrapper
     }
     return Gen(code, sig.result, hasHeap(sig.result, funcs))
+}
+
+// xs[i]: the element's place, checked - so it can be read, set, or a field of it changed. From
+// a List that isn't stored, the element is copied out before the List is freed
+Gen, Error function listIndex(Gen t, Node index, int line, Ctx ctx, Map<string, Sig> funcs) {
+    Gen i = genExpr(index, ctx, funcs)
+    if not isPrim(i.typ, "int") {
+        return Error(format("{@1}: an index must be an int, got {@2}", line, typeName(i.typ)))
+    }
+    TypeRef el = listElement(t.typ)
+    string ce = cType(el)
+    if t.fresh or i.fresh {
+        Operands o = operands([t, i])
+        string at = "(*" + checked(ce + "*", listName(t.typ) + "_ref(" + o.names[0] + ", " + o.names[1] + ", " + placeOf(ctx, line) + ")") + ")"
+        return Gen(freeing(o, ce, copyOf(el, at, funcs)), el, hasHeap(el, funcs))
+    }
+    return plain("(*" + checked(ce + "*", listName(t.typ) + "_ref(" + t.code + ", " + i.code + ", " + placeOf(ctx, line) + ")") + ")", el)
 }
 
 string function charLiteral(string text) {
@@ -1096,6 +1502,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
         }
         case Index(target, index, line) {
             Gen t = genExpr(target, ctx, funcs)
+            if isList(t.typ) {
+                return listIndex(t, index, line, ctx, funcs)
+            }
             if not isArray(t.typ) {
                 return Error(format("{@1}: indexing a {@2} comes in a later slice", line, typeName(t.typ)))
             }
@@ -1136,6 +1545,20 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
             return Error(format("{@1}: '{@2}' on {@3} comes in a later slice", line, op, typeName(o.typ)))
         }
         case Call(callee, args, line): return genCall(callee, args, line, ctx, funcs)
+        case NewCollection(collectionType, line) {
+            if isList(collectionType) {
+                return Gen(listName(collectionType) + "_new()", collectionType, true)
+            }
+            return Error(format("{@1}: a {@2} comes in a later slice", line, typeName(collectionType)))
+        }
+        case Passing(word, value, line) {
+            // byVal: a copy of its own - a List with its elements; byRef / readonly: the value itself
+            Gen g = genExpr(value, ctx, funcs)
+            if word == "byVal" and not g.fresh and hasHeap(g.typ, funcs) {
+                return Gen(cloneOf(g.typ, g.code, funcs), g.typ, true)
+            }
+            return g
+        }
         else: return Error("this expression comes in a later slice")
     }
 }
@@ -1325,6 +1748,31 @@ List<string>, Error function genLoopBody(Node body, Ctx ctx, Map<string, Sig> fu
     return genBlock(body, inner, funcs, depth)
 }
 
+// `for x in xs` over a List: each element in turn (borrowed), through a hidden index. A List
+// that isn't stored is held until the loop ends - and freed by a return inside it
+List<string>, Error function genForList(string name, Gen g, Node body, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    TypeRef el = listElement(g.typ)
+    string held = "fusion_l" + toString(depth)
+    string i = "fusion_i" + toString(depth)
+    List<string> lines = [pad(depth) + "\{", pad(depth + 1) + cType(g.typ) + " " + held + " = " + g.code + ";"]
+    Ctx inner = ctx
+    if g.fresh {
+        inner.owned.add(freeStmtOf(g.typ, held))
+    }
+    inner.vars[name] = el
+    lines.add(pad(depth + 1) + "for (int " + i + " = 0; " + i + " < " + held + "->len; " + i + " += 1) \{")
+    lines.add(pad(depth + 2) + cType(el) + " " + name + " = " + held + "->items[" + i + "];")
+    for l in genLoopBody(body, inner, funcs, depth + 2) {
+        lines.add(l)
+    }
+    lines.add(pad(depth + 1) + "\}")
+    if g.fresh {
+        lines.add(pad(depth + 1) + freeStmtOf(g.typ, held))
+    }
+    lines.add(pad(depth) + "\}")
+    return lines
+}
+
 // `for i in range(a, b)` / `range(a, b, step)` - a C for loop
 List<string>, Error function genForRange(string name, List<Node> args, Node body, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
     if args.len() < 2 or args.len() > 3 {
@@ -1393,6 +1841,9 @@ string, Error function zeroValue(TypeRef t, Ctx ctx, Map<string, Sig> funcs) {
     if isArray(t) {
         return "\{0\}"
     }
+    if isList(t) {
+        return listName(t) + "_new()"
+    }
     if isPrim(t, "string") {
         return "FUSION_STR(\"\")"
     }
@@ -1457,7 +1908,7 @@ Out, Error function genReturn(Node value, int line, Ctx ctx, Map<string, Sig> fu
             if isArray(ctx.result) {
                 v = arrayReturn(value, line, ctx, funcs)
             } else {
-                v = convert(genExpr(value, ctx, funcs), ctx.result, ctx, line, "the returned value")
+                v = convert(genExprAs(value, ctx.result, ctx, funcs), ctx.result, ctx, line, "the returned value")
             }
             if frees.len() == 0 {
                 return Out([pad(depth) + "return " + ownedValue(v, funcs) + ";"], ctx)
@@ -1527,7 +1978,7 @@ Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int de
                     init = zeroValue(varType, ctx, funcs)
                 }
                 else {
-                    Gen v = convert(genExpr(value, ctx, funcs), varType, ctx, line, "'" + name + "'")
+                    Gen v = convert(genExprAs(value, varType, ctx, funcs), varType, ctx, line, "'" + name + "'")
                     init = ownedValue(v, funcs)
                 }
             }
@@ -1543,7 +1994,10 @@ Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int de
         }
         case Assign(target, value, line) {
             Gen t = genExpr(target, ctx, funcs)
-            Gen v = convert(genExpr(value, ctx, funcs), t.typ, ctx, line, "the value")
+            Gen v = convert(genExprAs(value, t.typ, ctx, funcs), t.typ, ctx, line, "the value")
+            if isList(t.typ) {
+                return Out([pad(depth) + listName(t.typ) + "_set(&" + t.code + ", " + ownedValue(v, funcs) + ");"], ctx)
+            }
             if isArray(t.typ) {
                 return Out([pad(depth) + "memcpy(" + t.code + ", " + v.code + ", sizeof " + t.code + ");"], ctx)
             }
@@ -1593,6 +2047,9 @@ Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int de
                 lines.add(pad(depth) + "\}")
                 return Out(lines, ctx)
             }
+            if isList(g.typ) {
+                return Out(genForList(name, g, body, line, ctx, funcs, depth), ctx)
+            }
             return Error(format("{@1}: a for loop over a {@2} comes in a later slice", line, typeName(g.typ)))
         }
         case Return(value, line): return genReturn(value, line, ctx, funcs, depth)
@@ -1631,8 +2088,8 @@ Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int de
                         return Out([pad(depth) + "FUSION_CHECK_VOID(" + g.code + ");"], ctx)
                     }
                     if g.fresh {
-                        // A string nobody keeps: freed at once
-                        return Out([pad(depth) + "\{ fusion_string fusion_d = " + g.code + "; fusion_str_free(&fusion_d); \}"], ctx)
+                        // A value nobody keeps: freed at once
+                        return Out([pad(depth) + "\{ " + cType(g.typ) + " fusion_d = " + g.code + "; " + freeStmtOf(g.typ, "fusion_d") + " \}"], ctx)
                     }
                     return Out([pad(depth) + g.code + ";"], ctx)
                 }
@@ -1832,16 +2289,29 @@ public string, Error function generate(Node program, string path) {
         }
     }
     List<string> outLines = ["#include \"fusion_runtime.h\"", ""]
-    outLines.add("// A run-time error ends the program (the self-hosted compiler has no try / catch yet)")
-    outLines.add("#define FUSION_CHECK(T, e) __extension__ (\{ T fusion_r = (e); if (fusion_failed) \{ fusion_uncaught(); exit(1); \} fusion_r; \})")
-    outLines.add("#define FUSION_CHECK_VOID(e) do \{ (void)(e); if (fusion_failed) \{ fusion_uncaught(); exit(1); \} \} while (0)")
+    outLines.add("// A run-time error ends the program (the self-hosted compiler has no try / catch yet) - at once,")
+    outLines.add("// so what is still held then isn't a leak (as with fusion_fatal)")
+    outLines.add("#ifdef FUSION_LEAK_CHECK")
+    outLines.add("#define FUSION_END_FAILED() do \{ fusion_leak_skip = 1; fusion_uncaught(); exit(1); \} while (0)")
+    outLines.add("#else")
+    outLines.add("#define FUSION_END_FAILED() do \{ fusion_uncaught(); exit(1); \} while (0)")
+    outLines.add("#endif")
+    outLines.add("#define FUSION_CHECK(T, e) __extension__ (\{ T fusion_r = (e); if (fusion_failed) FUSION_END_FAILED(); fusion_r; \})")
+    outLines.add("#define FUSION_CHECK_VOID(e) do \{ (void)(e); if (fusion_failed) FUSION_END_FAILED(); \} while (0)")
     outLines.add("")
     // Array equality for the built-in element types - before the structs, whose equality
     // helpers may use them for array fields
     for p in ["int", "float", "double", "bool", "char", "string"] {
         outLines.add(arrayEqHelper(TypeRef.Prim(p)))
     }
+    ListSection lists = listSection(program, structs, funcs)
+    for l in lists.early {
+        outLines.add(l)
+    }
     for l in structSection(structs, funcs) {
+        outLines.add(l)
+    }
+    for l in lists.bodies {
         outLines.add(l)
     }
     // The struct each returned array travels in

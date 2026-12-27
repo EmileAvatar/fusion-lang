@@ -713,7 +713,7 @@ then each point is decided and solved completely. One line per section and per l
 		[DONE 2026-12-27] 35.12a The list written down (task/selfhost_subset.md "35.12 The fixed list") and a check that the compiler's own source uses nothing off list A - tools/selfhost_subset.py (LIST_A, 115 features), the "subset" check, tests/test_selfhost_subset.py
 		[ ] 35.13 Tier 2 in the self-hosted compiler: List, Map, enums with data, match
 			[DONE 2026-12-27] 35.13a The parser: `List<T>` / `Map<K, V>` / `Dictionary<K, V>` types (nested, `>>` as two tokens), `List<T>()`, `enum` (one line, block, braces, End enum, values, data), `match` (cases with several values, bindings, else / default, the three block styles), `byVal` / `byRef` / `readonly` before a value; `--ast` tested form by form (tests/test_selfhost.py AST_CASES) and on the five tier-2 examples
-			[ ] 35.13b `List<T>` in the code generator
+			[DONE 2026-12-27] 35.13b `List<T>` in the code generator: a counted block per element type, as the Python compiler's (shared when passed or assigned, deep-copied by `byVal` and a struct's copy); literals, `List<T>()`, `.add .insert .removeAt .len .contains .indexOf .sort .filter .reduce .join`, `xs[i]` read / set / a field of it (checked), `for x in xs`, `==`, Lists in structs and Lists of Lists, `split` / `join` / `lines` / `words`; an uncaught error ends the program without a leak report (no `try` yet); syntax_lists in the slices, LIST_PROGRAMS in tests/test_selfhost.py
 			[ ] 35.13c `Map<string, T>`
 			[ ] 35.13d Enums: plain, with data, holding themselves
 			[ ] 35.13e `match`

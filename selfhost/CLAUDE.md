@@ -10,7 +10,8 @@ until self-hosting is fully independent (Task 35).
   `byVal` (35.13a) - variant names can't be keywords (case-insensitive): EnumDecl, MatchStmt, CaseArm
 - `parser/parser.fusion` - tokens -> tree; each function returns {node, pos} (28.3); `--ast` prints the tree, one line per
   declaration (tests/test_selfhost.py AST_CASES)
-- `codegen/codegen.fusion` - tree -> C, checking types in the same walk (28.4 + 28.5)
+- `codegen/codegen.fusion` - tree -> C, checking types in the same walk (28.4 + 28.5); `List<T>` (35.13b) - a counted block
+  per element type, its C functions written once per type (`listSection`), shared when passed, deep-copied by `byVal`
 - `settings.toml` - `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

@@ -84,4 +84,4 @@ compiler's code follows its rules (28.1.2 - big lists as read-only parameters, n
 selfhost build time is watched.
 
 ## Next
-- **Next Action:** 35.13b - `List<T>` in the self-hosted code generator
+- **Next Action:** 35.13c - `Map<string, T>` in the self-hosted code generator
