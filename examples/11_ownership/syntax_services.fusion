@@ -1,0 +1,33 @@
+class Account
+    public int balance = 0
+    constructor(int balance)
+        this.balance = balance
+    public void function withdraw(int amount)
+        if balance >= amount
+            balance -= amount
+
+void function count(service int hits, int times)     // a service parameter: the caller's service itself
+    for i in range(0, times)
+        hits += 1                                    // one step - never a lost update
+
+void function show(string text)
+    print(text)
+
+void function main()
+    go show("hello from a thread")       // a thread runs the call; main waits for it at the end
+    service int hits = 0                 // several threads change it: a service
+    go count(hits, 10000)
+    go count(hits, 10000)
+    print("hits: {hits}")                // waits here for both threads given hits: 20000
+
+    service Account bank = Account(1000)
+    go bank.withdraw(800)                // a method on a service: the whole method one step
+    go bank.withdraw(800)
+    print("bank: {bank.balance}")        // 200 - one 800 passes, never -600
+
+    Account shop = Account(500)          // a plain object
+    go shop.withdraw(300)                // given to threads: a service for the time
+    go shop.withdraw(300)
+    print("shop: {shop.balance}")        // 200 - then plain again
+    shop.withdraw(50)
+    print("shop: {shop.balance}")        // 150

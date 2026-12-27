@@ -628,8 +628,8 @@ then each point is decided and solved completely. One line per section and per l
 	From Claude Opus 5.6's review (2026-12-25): [files/Research/Languages/Fusion_Review_and_Suggestions.md](Research/Languages/Fusion_Review_and_Suggestions.md)
 	[DONE 2026-12-25] HP.2 README (review C2, C3, C8): "no data races" (a check and a change sent as two requests can
 		still race - `run` joins them); a circle of objects warned about until `Weak<T>` (38.3); DSLs among the features
-	[POSTPONED to 42.52f] HP.3 README Feature 5 (review C1): the two `go` threads aren't waited for, so `print` may show
-		1000 - rewritten once Q.245 is answered
+	[DONE 2026-12-27] HP.3 README Feature 5 (review C1): rewritten to the prototype - it runs as shown, the parent waiting
+		where it reads the balance (D.397); tests/test_services_suite.py facet 14 runs it from README
 	[DONE 2026-12-25] HP.4 `files/Service.md` (review C4, C7): group rule 7 by D.261 (copied at `run`, put back if it
 		fails); its settings named in camelCase (`maxUnitWarn`, `maxUnit`, `workerThreadType`, `fileLock`)
 	[DONE 2026-12-25] HP.5 The review's questions and larger ideas filed: Q.243, Q.244 in `OpenQuestions.md` (Task 72);
@@ -645,7 +645,7 @@ then each point is decided and solved completely. One line per section and per l
 			borrows, byRef / readonly / byVal in the signature and at the call; Ownership.md truth table 1c; built in 38.14)
 		[DONE 2026-12-26] HP.6.4 Freeze new language features until self-hosting (Q.247 B "for now", D.392): gaps in what
 			is built may still be closed (72.12j, 72.8i, 72.12i), no new syntax or keywords; ideas recorded, not built
-		[ ] HP.6.5 A `service` prototype - one int, one object, `run` and waiting - 42.52; it tests Fusion's boldest claim
+		[DONE 2026-12-27] HP.6.5 A `service` prototype - one int, one object, `run` and waiting - 42.52; it tests Fusion's boldest claim
 			early, the one exception to the freeze
 		[ ] HP.6.6 Self-host on a fixed list of features - 35.12 (Task 35)
 		[POSTPONED to HP.6.6] HP.6.7 Then: `extern "C"` (FUN.011), `Weak<T>` (38.3), the small console (R22 - `new`, `run`,
@@ -1119,7 +1119,7 @@ then each point is decided and solved completely. One line per section and per l
 		from the pool or a new one; `await` waits at that point; every async variable awaited before its scope ends, on
 		every path - else a compile error; a class field awaited by a method its owner must call; `[concurrency] asyncFunctions`
 	[ ] 42.50 A default timeout (D.327): `[concurrency] defaultTimeout = "10min"`, a warning naming it where none is written
-	[ ] 42.52 A `service` prototype (HP.6.5, the review's step 5 - the design: `files/taskSummary2.md`; D.396-D.398):
+	[DONE 2026-12-27] 42.52 A `service` prototype (HP.6.5, the review's step 5 - the design: `files/taskSummary2.md`; D.396-D.398):
 		built before self-hosting, the one exception to the freeze; what it teaches changes the design before the
 		compiler is rewritten
 		[DONE] 42.52a The runtime for threads: the layer (Windows / POSIX), the thread-local state, the leak list - `src/codegen/c_threads.py`, `tests/test_threads_runtime.py`
@@ -1134,7 +1134,7 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-26 - in 42.52i] 42.52h1 Under `[memory] assignment = "share"` (the ownership pass doesn't run) a thread's function storing a field of a plain object it was given (`archive.add(book.names)`) slipped through - now refused: what each function keeps worked out from readonly.py's uses (go_rules.py `_kept_parameters`)
 		[DONE 2026-12-26] 42.52i The full service test suite (the user): tests/test_services_suite.py - facets 1-12 of the plan, every compile error, shared-state tests 5 times; 166 thread and service tests pass 5 runs in a row. It found and fixed: a service passed on inside its own run block, and a run inside a run, waited for themselves for ever - compile errors (D.264); a grandchild never stopped when its parent was blocked waiting for it - a waiting thread now passes the stop on; `account.owner = Person("ann")` wrongly refused; 42.52h1. Kept as prototype limits (errors, tested): a function value given to a thread, a service given to a plain function except by go
 		[DONE 2026-12-27] 42.52e A `service int` / `long` an atomic when every statement on every number service is one step - a store, a compare-and-swap loop (the overflow check kept), a load; one that doesn't fit, or a run block on one, keeps them all locked (c_go.py `plan_atomics`). The cost (files/Research/Services/Prototype_cost.md, tools/service_cost.py): 30-40 ns a change at the default build against 14 for a plain int, almost nothing at -O2 with one thread; atomic 10-25% faster, except four threads on one value at -O2 (the loop retries)
-		[ ] 42.52f README Feature 5 runnable (HP.3), an example, the documents, the lesson
+		[DONE 2026-12-27] 42.52f README Feature 5 runnable (HP.3, a test runs it); the example `examples/13_projects/bank_services/`; SYNTAX_REFERENCE (syntax_services, syntax_service_run); Service.md "The prototype (42.52)" with truth tables A-D; Ownership.md 6; spec 100; fusion.ebnf (go, service, run moved to the built part); Decisions CON.001 / 003 / 012 / 013 PARTIAL, CON.015 BUILT; FeatureTree; the showcase and template; the lesson Fusion Services: a First Look (42.T's part) and the Services sheet
 	[POSTPONED to 42.52] 42.53 A child that fails is recovered or ended without stopping its parent; the parent may rerun its task, with a most-tries limit (the user, 2026-12-26 - D.399; future planning: with 42.2 / 42.14)
 	[ ] 42.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 

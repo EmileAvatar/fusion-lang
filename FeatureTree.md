@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-26
+Updated: 2026-12-27
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -201,14 +201,14 @@ Core goals
    - Million requests [design]       no data races, no deadlocks, small footprint (Task 42)
    - Rename [planned]                before 1.0 (CoreFusion / FusionCore / MaiaFusion)
 
-Concurrency (Task 42) - nothing built yet
-   - service keyword [partial]       one owner, one writer, readers in parallel - service int / long and service parameters built (42.52c)
+Concurrency (Task 42) - a prototype built (42.52)
+   - service keyword [partial]       one owner, one writer, readers in parallel - service int / long, a class's object and service parameters built (42.52c, 42.52d1)
    - async / await [design]          a service on one variable; await waits there; a 10min default timeout, warned (D.326)
    - Temporary + group services [partial]   made by the compiler when threads share resources - a plain object promoted for the time built (42.52d2)
    - Service interface [planned]     BasicService, SharedService, FileService, DatabaseService, HotPathService
    - send / sync checks [planned]    at the thread boundary
    - hotpath [planned]               hotpath functions and services
-   - How a service runs [planned]    plain variable / atomics / mailbox with workers
+   - How a service runs [partial]    plain variable / atomics / mailbox with workers - a lock or atomics built (42.52e)
    - Calls + timeouts [planned]      wait in order, async, completed / failed / timed out / cancelled
    - service(x).run { } [built]      several steps as one (42.52d1)
    - Service settings [planned]      Mailbox, Timeout, Scheduler, Priority, ThreadPool ...
@@ -222,7 +222,8 @@ Concurrency (Task 42) - nothing built yet
    - Interrupts [design]             from the OS, passed down; handlers per service
    - Locks [design]                  off by default, only in unsafe
    - Split resources [design]        a database split by table, one writer each
-   - go f(x) [partial]               a thread runs the call; the compiler places the wait (42.52b)
+   - go f(x) [built]                 a thread runs the call; the compiler places the wait; a thread's error at the wait (42.52b)
+   - A parent's error [built]        stops its threads safely - a CancelledError at their next loop pass (42.52g)
    - async / await [design]
    - Machine-fit defaults [design]   default settings and timeouts per resource
    - Service gaps [designed]         a failed run put back, request states, no waiting on itself, tiers (42.45)

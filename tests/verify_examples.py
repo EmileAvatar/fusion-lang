@@ -370,6 +370,7 @@ EXPECTED_OUTPUTS = {
     'arrays_demo': 'First score: 10\nUpdated first score: 99\nNumber of scores: 5\nSum of [10, 20, 30, 40, 50] = 150\nAll array tests passed!',
     'functions_demo': 'Hello, World!\nHello, Fusion!\nWelcome, Fusion!\noffset(10) = 5, offset(10, 2) = 12\nsum: 6, 150, 15\nAfter doubleAll, middle of small = 4\ntripled = 15, added = 105, squared = 49, viaName = 21\nAll function tests passed!',
     'strings_demo': 'a = apple, b = banana\noriginal = quiet, loud = LOUD\na == apple: true, a < b: true\nAda 555-0100 / Grace 555-0123\nGrace: found, Alan: missing\nAda Lovelace! has 13 characters, starts with A\n[Lovelace] [ADA] [spaced]\ncontains Love: true, index of Love: 4\n42 doubled is 84\nAll string tests passed!',
+    'bank_services': 'threads started\nrequests: 20000\nbalance: 10000\nafter 20 withdrawals: 0, refused 10\nshop: 200, refused 1\nshop: 250\ncaught: Small has 100, not 500',
     'shop': 'Receipt\n-------\nCoffee beans.. R 12.99\nMug........... R 8.50\nFilters....... R 3.99\n-------\nSubtotal...... R 25.48\nTotal + VAT... R 29.30',
     'control_flow': '95 -> A\n80 -> B\n50 -> C\n12 -> F\ncountdown: 3 2 1 go\nfirst primes: 2, 3, 5, 7, 11, 13, 17, 19\nrow 1: 1 2\nrow 2: 2 4 6 8\nrow 3: 3 6 9 12 15 18\n15 is at 2, 99 is at -1\npears: sold out\nin stock: 10',
     'expressions': '2 + 3 * 4 = 14   (2 + (3 * 4))\n(2 + 3) * 4 = 20   ((2 + 3) * 4)\n100 / 5 / 2 - 1 = 9   (((100 / 5) / 2) - 1)\n7 = 7   7',

@@ -57,7 +57,7 @@ pre { margin: 0; padding: 10px 14px; background: var(--code-bg); border-top: 1px
 <!-- /fusion-sheet-bar -->
 <header id="top"><h1>Fusion grammar</h1>
 <p class="sub">files/fusion.ebnf, one card per entry - written by tools/ebnf_html.py; do not edit by hand. A task links to files/FEATURES.md (a finished one to the archive), a decision to Decisions.md.</p>
-<div class="legend"><span><i class="dot built"></i>built (100)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
+<div class="legend"><span><i class="dot built"></i>built (101)</span><span><i class="dot planned"></i>planned / postponed / partial (9)</span><span><i class="dot rejected"></i>rejected (0)</span><span><i class="dot notbuilt"></i>not built yet (6)</span></div>
 <div class="intro">Fusion Programming Language - EBNF Grammar
 
 No version number until the compiler hosts itself (FEATURES 35.7).
@@ -83,7 +83,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#types">Types</a>
 <div class="rules"><a href="#types-type">type</a>, <a href="#types-unit-type">unit_type</a>, <a href="#types-primitive-type">primitive_type</a>, <a href="#types-named-type">named_type</a>, <a href="#types-named-type">qualified_name</a>, <a href="#types-function-type">function_type</a>, <a href="#types-array-suffix">array_suffix</a>, <a href="#types-array-brackets">array_brackets</a></div>
 <a class="sec" href="#statements">Statements</a>
-<div class="rules"><a href="#statements-statement">statement</a>, <a href="#statements-variable-declaration">variable_declaration</a>, <a href="#statements-variable-declaration">value</a>, <a href="#statements-string-settings">string_settings</a>, <a href="#statements-string-settings">string_setting</a>, <a href="#statements-template-declaration">template_declaration</a>, <a href="#statements-assignment">assignment</a>, <a href="#statements-return-statement">return_statement</a>, <a href="#statements-throw-statement">throw_statement</a>, <a href="#statements-unchecked-statement">unchecked_statement</a>, <a href="#statements-with-statement">with_statement</a></div>
+<div class="rules"><a href="#statements-service-declaration">service_declaration</a>, <a href="#statements-service-declaration">service_run</a>, <a href="#statements-service-declaration">go_statement</a>, <a href="#statements-statement">statement</a>, <a href="#statements-variable-declaration">variable_declaration</a>, <a href="#statements-variable-declaration">value</a>, <a href="#statements-string-settings">string_settings</a>, <a href="#statements-string-settings">string_setting</a>, <a href="#statements-template-declaration">template_declaration</a>, <a href="#statements-assignment">assignment</a>, <a href="#statements-return-statement">return_statement</a>, <a href="#statements-throw-statement">throw_statement</a>, <a href="#statements-unchecked-statement">unchecked_statement</a>, <a href="#statements-with-statement">with_statement</a></div>
 <a class="sec" href="#control-flow">Control flow</a>
 <div class="rules"><a href="#control-flow-if-statement">if_statement</a>, <a href="#control-flow-for-statement">for_statement</a>, <a href="#control-flow-for-statement">loop_label</a>, <a href="#control-flow-foreach-statement">foreach_statement</a>, <a href="#control-flow-iterable">iterable</a>, <a href="#control-flow-while-statement">while_statement</a>, <a href="#control-flow-loop-statement">loop_statement</a>, <a href="#control-flow-do-while-statement">do_while_statement</a>, <a href="#control-flow-with-part">with_part</a>, <a href="#control-flow-with-part">check_line</a>, <a href="#control-flow-match-statement">match_statement</a>, <a href="#control-flow-match-case">match_case</a>, <a href="#control-flow-match-case">match_else</a>, <a href="#control-flow-match-case">case_body</a>, <a href="#control-flow-match-expression">match_expression</a>, <a href="#control-flow-match-expression">value_case</a>, <a href="#control-flow-pattern">pattern</a>, <a href="#control-flow-try-statement">try_statement</a></div>
 <a class="sec" href="#expressions-lowest-precedence-first">Expressions (lowest precedence first)</a>
@@ -105,7 +105,7 @@ semicolons - a statement ends at the end of its line.</div>
 <a class="sec" href="#keywords-src-lexer-keywords-py">Keywords (src/lexer/keywords.py)</a>
 <a class="sec" href="#operator-precedence-highest-first">Operator precedence (highest first)</a>
 <a class="sec" href="#planned-designed-not-built">Planned - designed, not built</a>
-<div class="rules"><a href="#planned-designed-not-built-money-literal">money_literal</a>, <a href="#planned-designed-not-built-duration-literal">duration_literal</a>, <a href="#planned-designed-not-built-loop-statement">loop_statement</a>, <a href="#planned-designed-not-built-property-declaration">property_declaration</a>, <a href="#planned-designed-not-built-property-index">property_index</a>, <a href="#planned-designed-not-built-accessors">accessors</a>, <a href="#planned-designed-not-built-accessor">accessor</a>, <a href="#planned-designed-not-built-fixed-size-type">fixed_size_type</a>, <a href="#planned-designed-not-built-shared-declaration">shared_declaration</a>, <a href="#planned-designed-not-built-pointer-type">pointer_type</a>, <a href="#planned-designed-not-built-service-declaration">service_declaration</a>, <a href="#planned-designed-not-built-service-declaration">service_class</a>, <a href="#planned-designed-not-built-service-declaration">service_run</a>, <a href="#planned-designed-not-built-service-declaration">service_setting</a>, <a href="#planned-designed-not-built-service-declaration">service_group</a>, <a href="#planned-designed-not-built-service-declaration">hotpath_function</a>, <a href="#planned-designed-not-built-go-statement">go_statement</a>, <a href="#planned-designed-not-built-go-statement">await_expression</a>, <a href="#planned-designed-not-built-go-statement">async_function</a>, <a href="#planned-designed-not-built-go-statement">channel_send</a>, <a href="#planned-designed-not-built-go-statement">channel_receive</a>, <a href="#planned-designed-not-built-annotation">annotation</a>, <a href="#planned-designed-not-built-unsafe-block">unsafe_block</a></div></nav>
+<div class="rules"><a href="#planned-designed-not-built-money-literal">money_literal</a>, <a href="#planned-designed-not-built-duration-literal">duration_literal</a>, <a href="#planned-designed-not-built-loop-statement">loop_statement</a>, <a href="#planned-designed-not-built-property-declaration">property_declaration</a>, <a href="#planned-designed-not-built-property-index">property_index</a>, <a href="#planned-designed-not-built-accessors">accessors</a>, <a href="#planned-designed-not-built-accessor">accessor</a>, <a href="#planned-designed-not-built-fixed-size-type">fixed_size_type</a>, <a href="#planned-designed-not-built-shared-declaration">shared_declaration</a>, <a href="#planned-designed-not-built-pointer-type">pointer_type</a>, <a href="#planned-designed-not-built-hotpath-service">hotpath_service</a>, <a href="#planned-designed-not-built-hotpath-service">service_class</a>, <a href="#planned-designed-not-built-hotpath-service">service_setting</a>, <a href="#planned-designed-not-built-hotpath-service">service_group</a>, <a href="#planned-designed-not-built-hotpath-service">hotpath_function</a>, <a href="#planned-designed-not-built-await-expression">await_expression</a>, <a href="#planned-designed-not-built-await-expression">async_function</a>, <a href="#planned-designed-not-built-await-expression">channel_send</a>, <a href="#planned-designed-not-built-await-expression">channel_receive</a>, <a href="#planned-designed-not-built-annotation">annotation</a>, <a href="#planned-designed-not-built-unsafe-block">unsafe_block</a></div></nav>
 <main>
 <h2 id="layout-and-block-styles">Layout and block styles</h2>
 <div class="card" id="layout-and-block-styles-1">
@@ -343,12 +343,14 @@ Task 63 (D.241-D.243): some names - in { } or Python&#x27;s from ... import; `as
 </div>
 <div class="card" id="functions-passing">
 <div class="head">
-<span class="task">-</span>
+<a class="task" href="../../FEATURES.md#task-42">42.52c</a>
 <span class="status built">built</span>
-<div class="comment">words, special only before a type or a value</div>
+<div class="comment">words, special only before a type or a value;
+    `service Account account` - the caller&#x27;s service itself, another handle to it (42.52c, Q.248 A)</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">passing</span> <span class="o">=</span> <span class="s">&quot;byVal&quot;</span> <span class="o">|</span> <span class="s">&quot;byValue&quot;</span> <span class="o">|</span> <span class="s">&quot;byRef&quot;</span> <span class="o">;</span>          <span class="c">(* words, special only before a type or a value *)</span></pre>
+<pre><span class="rule">passing</span> <span class="o">=</span> <span class="s">&quot;byVal&quot;</span> <span class="o">|</span> <span class="s">&quot;byValue&quot;</span> <span class="o">|</span> <span class="s">&quot;byRef&quot;</span> <span class="o">|</span> <span class="s">&quot;service&quot;</span> <span class="o">;</span>   <span class="c">(* words, special only before a type or a value;
+    `service Account account` - the caller&#x27;s service itself, another handle to it (42.52c, Q.248 A) *)</span></pre>
 </div>
 <div class="card" id="functions-type-parameters">
 <div class="head">
@@ -464,11 +466,28 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
 <pre><span class="rule">array_brackets</span> <span class="o">=</span> <span class="s">&quot;[&quot;</span> <span class="o">[</span> <span class="nt">integer_literal</span> <span class="o">|</span> <span class="nt">identifier</span> <span class="o">]</span> <span class="s">&quot;]&quot;</span> <span class="o">{</span> <span class="o">[</span> <span class="s">&quot;,&quot;</span> <span class="o">]</span> <span class="s">&quot;[&quot;</span> <span class="o">[</span> <span class="nt">integer_literal</span> <span class="o">|</span> <span class="nt">identifier</span> <span class="o">]</span> <span class="s">&quot;]&quot;</span> <span class="o">}</span> <span class="o">;</span></pre>
 </div>
 <h2 id="statements">Statements</h2>
+<div class="card" id="statements-service-declaration">
+<div class="head">
+<a class="task" href="../../FEATURES.md#task-42">42.52</a>
+<span class="status built">built</span>
+<div class="comment">The service prototype (Task 42.52, D.396-D.398): `service int hits = 0`, `service Account a = Account(1000)` -
+   an int, a long or a class&#x27;s object, always with a value; each statement on it one step, the compiler&#x27;s lock
+   or an atomic (42.52e). `service(a).run` - several statements as one step, the service given back on every
+   way out. `go f(x)` / `go x.method()` - a thread runs a call that gives nothing; the parent waits where a
+   value the thread was given is next used, or at the block&#x27;s end (D.397); a plain object given to threads is a
+   service for the time (D.398). The rest of services - a service class, settings, groups, hotpath - is in the
+   PLANNED part</div>
+<a class="top" href="#top">top</a>
+</div>
+<pre><span class="rule">service_declaration</span> <span class="o">=</span> <span class="s">&quot;service&quot;</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">;</span>
+<span class="rule">service_run</span>         <span class="o">=</span> <span class="s">&quot;service&quot;</span> <span class="s">&quot;(&quot;</span> <span class="nt">identifier</span> <span class="s">&quot;)&quot;</span> <span class="s">&quot;.&quot;</span> <span class="s">&quot;run&quot;</span> <span class="nt">block</span> <span class="o">;</span>
+<span class="rule">go_statement</span>        <span class="o">=</span> <span class="s">&quot;go&quot;</span> <span class="nt">expression</span> <span class="o">;</span></pre>
+</div>
 <div class="card" id="statements-statement">
 <div class="head">
-<a class="task" href="../../../task/featuresArchive.md">56.3</a>
+<a class="task" href="../../FEATURES.md#task-42">42.52</a>
 <span class="status built">built</span>
-<div class="comment">`break outer` - the labelled loop (56.3) in a check only (56.4) constants: checked while compiling; else while running,
+<div class="comment">the service prototype (42.52) - below `break outer` - the labelled loop (56.3) in a check only (56.4) constants: checked while compiling; else while running,
                                                   left out of a release build (62.2, D.238) a call: print(&quot;hi&quot;), list.add(3); `section(&quot;A&quot;) { para(&quot;x&quot;) }` - a
                                         builder block on the object the call makes (72.2, D.329)</div>
 <a class="top" href="#top">top</a>
@@ -489,6 +508,9 @@ Task 62.1 (D.237): a size may name a const worked out while compiling - int[BUFF
     <span class="o">|</span> <span class="nt">unchecked_statement</span>
     <span class="o">|</span> <span class="nt">with_statement</span>
     <span class="o">|</span> <span class="nt">return_statement</span>
+    <span class="o">|</span> <span class="nt">service_declaration</span>                       <span class="c">(* the service prototype (42.52) - below *)</span>
+    <span class="o">|</span> <span class="nt">service_run</span>
+    <span class="o">|</span> <span class="nt">go_statement</span>
     <span class="o">|</span> <span class="s">&quot;break&quot;</span> <span class="o">[</span> <span class="nt">identifier</span> <span class="o">]</span>                    <span class="c">(* `break outer` - the labelled loop (56.3) *)</span>
     <span class="o">|</span> <span class="s">&quot;exit&quot;</span> <span class="s">&quot;loop&quot;</span> <span class="o">[</span> <span class="nt">identifier</span> <span class="o">]</span>              <span class="c">(* in a check only (56.4) *)</span>
     <span class="o">|</span> <span class="s">&quot;assert&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="s">&quot;,&quot;</span> <span class="nt">string_literal</span> <span class="o">]</span>   <span class="c">(* constants: checked while compiling; else while running,
@@ -1470,29 +1492,28 @@ Either quotes (71.2f, D.305): each escapes its own; one character in &#x27;...&#
 </div>
 <pre><span class="rule">pointer_type</span> <span class="o">=</span> <span class="o">(</span> <span class="s">&quot;Shared&quot;</span> <span class="o">|</span> <span class="s">&quot;Weak&quot;</span> <span class="o">)</span> <span class="s">&quot;&lt;&quot;</span> <span class="nt">type</span> <span class="s">&quot;&gt;&quot;</span> <span class="o">;</span></pre>
 </div>
-<div class="card" id="planned-designed-not-built-service-declaration">
+<div class="card" id="planned-designed-not-built-hotpath-service">
 <div class="head">
 <a class="task" href="../../FEATURES.md#task-42">42</a>
 <span class="status planned">planned</span>
-<div class="comment">Task 42 (Service.md): services</div>
+<div class="comment">Task 42 (Service.md): services - the rest; `service` variables, parameters, `run` and `go` are built (42.52,
+   in Statements above); a service of other types, at module level or as a field - 42.1</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">service_declaration</span>  <span class="o">=</span> <span class="o">[</span> <span class="s">&quot;hotpath&quot;</span> <span class="o">]</span> <span class="s">&quot;service&quot;</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span> <span class="o">;</span>
+<pre><span class="rule">hotpath_service</span>      <span class="o">=</span> <span class="s">&quot;hotpath&quot;</span> <span class="s">&quot;service&quot;</span> <span class="nt">type</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">[</span> <span class="nt">block</span> <span class="o">]</span> <span class="o">;</span>   <span class="c">(* 42.24 *)</span>
 <span class="rule">service_class</span>        <span class="o">=</span> <span class="s">&quot;service&quot;</span> <span class="nt">class_declaration</span> <span class="o">;</span>
-<span class="rule">service_run</span>          <span class="o">=</span> <span class="s">&quot;service&quot;</span> <span class="s">&quot;(&quot;</span> <span class="nt">expression</span> <span class="s">&quot;)&quot;</span> <span class="s">&quot;.&quot;</span> <span class="s">&quot;run&quot;</span> <span class="nt">block</span> <span class="o">;</span>
 <span class="rule">service_setting</span>      <span class="o">=</span> <span class="s">&quot;service&quot;</span> <span class="s">&quot;(&quot;</span> <span class="nt">expression</span> <span class="s">&quot;)&quot;</span> <span class="s">&quot;.&quot;</span> <span class="nt">identifier</span> <span class="s">&quot;=&quot;</span> <span class="nt">expression</span> <span class="o">;</span>
 <span class="rule">service_group</span>        <span class="o">=</span> <span class="s">&quot;service&quot;</span> <span class="s">&quot;(&quot;</span> <span class="nt">identifier</span> <span class="o">{</span> <span class="s">&quot;,&quot;</span> <span class="nt">identifier</span> <span class="o">}</span> <span class="s">&quot;)&quot;</span> <span class="nt">identifier</span> <span class="o">;</span>
 <span class="rule">hotpath_function</span>     <span class="o">=</span> <span class="s">&quot;hotpath&quot;</span> <span class="nt">function_declaration</span> <span class="o">;</span>          <span class="c">(* Task 42.23 *)</span></pre>
 </div>
-<div class="card" id="planned-designed-not-built-go-statement">
+<div class="card" id="planned-designed-not-built-await-expression">
 <div class="head">
 <a class="task" href="../../../Decisions.md">CON.012</a>
 <span class="status planned">planned</span>
-<div class="comment">CON.012: threads and async; channels - &quot;&lt;-&quot; read by the lexer only</div>
+<div class="comment">CON.012: async; channels - &quot;&lt;-&quot; read by the lexer only (`go` is built - 42.52)</div>
 <a class="top" href="#top">top</a>
 </div>
-<pre><span class="rule">go_statement</span>     <span class="o">=</span> <span class="s">&quot;go&quot;</span> <span class="nt">expression</span> <span class="o">;</span>
-<span class="rule">await_expression</span> <span class="o">=</span> <span class="s">&quot;await&quot;</span> <span class="nt">expression</span> <span class="o">;</span>
+<pre><span class="rule">await_expression</span> <span class="o">=</span> <span class="s">&quot;await&quot;</span> <span class="nt">expression</span> <span class="o">;</span>
 <span class="rule">async_function</span>   <span class="o">=</span> <span class="s">&quot;async&quot;</span> <span class="nt">function_declaration</span> <span class="o">;</span>
 <span class="rule">channel_send</span>     <span class="o">=</span> <span class="nt">expression</span> <span class="s">&quot;&lt;-&quot;</span> <span class="nt">expression</span> <span class="o">;</span>
 <span class="rule">channel_receive</span>  <span class="o">=</span> <span class="s">&quot;&lt;-&quot;</span> <span class="nt">expression</span> <span class="o">;</span></pre>

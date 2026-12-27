@@ -746,6 +746,23 @@
           ]
         },
         {
+          "title": "Fusion Services: a First Look",
+          "example": "11_ownership/syntax_services",
+          "text": "Several threads changing one value is where most programs go wrong: two read a balance of 1000 at once, both withdraw 800, both succeed. In Fusion you say what is shared and the compiler protects it. go f(x) runs a call on a thread of its own; values are copied into it. A service - service int hits = 0, or service Account bank = Account(1000) - is shared instead: every statement on it is one step, so hits += 1 never loses an update and a method runs whole. A plain object given to threads becomes a service for the time, then plain again. The parent waits by itself where it next uses a value it gave a thread - no join to write, no thread forgotten. This is a first prototype (Task 42.52); the mailbox, settings and groups come later.",
+          "items": [
+            {
+              "title": "Several steps as one",
+              "example": "11_ownership/syntax_service_run",
+              "text": "A check and the change it guards must be one step, or another thread slips in between. service(account).run makes the block one step: no other thread touches account until it ends, and a return, break or error leaving it gives the service back. A thread that fails throws its error where the parent waits for it - a catch there handles it; an error leaving the parent stops its threads safely at their next loop pass."
+            },
+            {
+              "title": "A bank of threads",
+              "example": "13_projects/bank_services/main",
+              "text": "The whole prototype in one program: a service int and a service Account changed by four threads at once, twenty withdrawals racing for 10000 where exactly ten pass every run, a plain object given to two threads, and a thread's error caught by the parent."
+            }
+          ]
+        },
+        {
           "group": "Fusion Programs"
         },
         {

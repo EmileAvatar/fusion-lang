@@ -262,9 +262,9 @@ MEM.013 [BUILT] `[memory] ownership = "strict" | "relaxed"` - every ownership ru
 MEM.014 [DESIGN] Where memory goes is FSMA's: consts in a const Data Stack (very large ones their own), small unshared strings on the stack, large strings and Lists in their Data Stacks, a Data Stack chosen by the compiler or the developer, arenas (D.251, D.252, D.254, R11)
 
 #### CON - concurrency
-CON.001 [PLANNED] `service`: shared state with one owner (reserved keyword); version one (42.0-42.2)
+CON.001 [PARTIAL] `service`: shared state with one owner (reserved keyword); version one (42.0-42.2) - the prototype built: int, long, a class's object, service parameters (42.52)
 CON.002 [PLANNED] One writer: the service's worker; readers in parallel (42.18)
-CON.003 [PLANNED] Temporary services when two or more threads use one variable (42.19)
+CON.003 [PARTIAL] Temporary services when two or more threads use one variable (42.19) - built for one shared value per thread (42.52d2, D.398)
 CON.004 [PLANNED] A thread using two or more resources: a group service - written or made by the compiler (42.20)
 CON.005 [PLANNED] A `Service` interface: BasicService, SharedService, FileService, DatabaseService, HotPathService (42.21)
 CON.006 [PLANNED] send / sync worked out at the thread boundary (42.22)
@@ -273,10 +273,10 @@ CON.008 [DESIGN] Group services, service classes, the Thread class, schedulers (
 CON.009 [POSTPONED] Cluster threads over several servers
 CON.010 [PLANNED] Resources as services: files, sockets, databases (42.5); `final` clean-up (42.4)
 CON.011 [DESIGN] Default settings that fit the machine (42.6); default timeouts per resource (42.8)
-CON.012 [DESIGN] `async` / `await` - a service on one variable, no colouring (D.326); `go f(x)`; thread interrupts checked in loops; channels (`<-` read by the lexer only)
-CON.013 [PLANNED] The compiler picks how a service runs: a plain variable (one thread), atomics (a simple value), a mailbox with workers (42.0)
+CON.012 [PARTIAL] `async` / `await` - a service on one variable, no colouring (D.326); `go f(x)`; thread interrupts checked in loops; channels (`<-` read by the lexer only) - built: `go f(x)`, a stop checked at each loop pass (42.52b, 42.52g)
+CON.013 [PARTIAL] The compiler picks how a service runs: a plain variable (one thread), atomics (a simple value), a mailbox with workers (42.0) - built: a lock or atomics (42.52e)
 CON.014 [PLANNED] Calls wait in order; `async` to not wait; one request at a time (not re-entrant) (42.0)
-CON.015 [PLANNED] `service(x).run { }` - several steps as one (42.0)
+CON.015 [BUILT] `service(x).run { }` - several steps as one (42.0, 42.52d1)
 CON.016 [PLANNED] A timeout means the caller stopped waiting; a request ends completed / failed / timed out / cancelled (42.0)
 CON.017 [PLANNED] Settings with `service(x).X = ...`: Mailbox, WhenFull, Timeout, Scheduler, Priority, Rule, WorkerThreadType, ThreadPool (42.2, 42.14)
 CON.018 [PLANNED] Every thread has an ID, a parent and a place in the hierarchy; the hierarchy decides who gets a resource (42.7, 42.9)

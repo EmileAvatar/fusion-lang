@@ -225,24 +225,29 @@ value, or a queue served by a worker thread for anything larger.
 
 ```fusion
 class Account
-    int balance = 1000
+    public int balance = 1000
 
-void function withdraw(Account account, int amount)
-    // The check and the change are one step: no other thread can
-    // slip in between them, so two withdrawals can't both pass.
+// The check and the change are one step: no other thread can
+// slip in between them, so two withdrawals can't both pass.
+void function withdraw(service Account account, int amount)
     service(account).run
         if account.balance >= amount
             account.balance -= amount
 
+void function count(service int requests)
+    requests += 1                         // a simple value: one atomic step, no lock
+
 void function main()
     service Account account = Account()   // shared state: one owner, one writer
-    service int requests = 0              // a simple value: runs as an atomic
+    service int requests = 0
 
     go withdraw(account, 800)             // two threads withdraw at the same time
     go withdraw(account, 800)
-    requests += 2                         // one indivisible step - no lock written
+    go count(requests)
+    go count(requests)
 
-    print(account.balance)                // reads a copy: 200, never -600
+    print("balance: {account.balance}")   // waits for the threads given account: 200, never -600
+    print("requests: {requests}")         // 2
 ```
 
 **Why this solves it:**
@@ -260,7 +265,7 @@ void function main()
   requests on one machine
 
 Manual locking stays available as a last resort. The full design: [files/Service.md](files/Service.md), the traps it
-answers: [files/Concurrency_Traps.md](files/Concurrency_Traps.md). Services are designed and will be built in Task 42.
+answers: [files/Concurrency_Traps.md](files/Concurrency_Traps.md). A first prototype of services is built (Task 42.52) - the program above runs as shown; the rest of the design follows in Task 42.
 
 ### Feature 6 - A C Generator: Native Programs Through C
 

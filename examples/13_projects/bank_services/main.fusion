@@ -1,0 +1,59 @@
+// Services: shared state without locks - a bank changed by many threads at once (Task 42.52)
+import bank.*
+
+// a service parameter: the caller's service itself, not a copy
+void function count(service int requests, int times)
+    for i in range(0, times)
+        requests += 1                            // one step - never a lost update
+
+void function payIn(service Account account, int times)
+    for i in range(0, times)
+        account.deposit(1)                       // a method on a service: one step
+
+// several statements as one step - no other thread slips in between the check and the change
+void function takeOut(service Account account, int amount)
+    service(account).run
+        if account.balance >= amount
+            account.balance -= amount
+        else
+            account.refused += 1
+
+void function overdraw(service Account account, int amount)
+    service(account).run
+        if account.balance < amount
+            throw Error("{account.name} has {account.balance}, not {amount}")
+        account.balance -= amount
+
+void function main()
+    service int requests = 0                     // a number several threads change
+    service Account bank = Account("Bank", 0)    // an object several threads change
+
+    // 1. Four threads at once - no lock written, nothing lost
+    go count(requests, 10000)
+    go count(requests, 10000)
+    go payIn(bank, 5000)
+    go payIn(bank, 5000)
+    print("threads started")                     // needs neither - runs at once
+    print("requests: {requests}")                // waits here for the two threads given requests
+    print("balance: {bank.balance}")             // and here for the two given bank
+
+    // 2. Twenty withdrawals of 1000 race for 10000 - exactly ten pass, every run
+    for i in range(0, 20)
+        go takeOut(bank, 1000)
+    print("after 20 withdrawals: {bank.balance}, refused {bank.refused}")
+
+    // 3. A plain object given to threads: a service for the time, then plain again
+    Account shop = Account("Shop", 1000)
+    go shop.withdraw(800)
+    go shop.withdraw(800)                        // one passes, one is refused - never -600
+    print("shop: {shop.balance}, refused {shop.refused}")
+    shop.deposit(50)                             // plain again: a normal call
+    print("shop: {shop.balance}")
+
+    // 4. A thread that fails: its error is thrown where the parent waits
+    service Account small = Account("Small", 100)
+    try
+        go overdraw(small, 500)
+        print("small: {small.balance}")
+    catch Error e
+        print("caught: {e.message}")

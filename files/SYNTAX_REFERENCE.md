@@ -3204,6 +3204,105 @@ kept; `byVal` gives a copy that may change, `byRef` is an error. A readonly numb
 is a copy, so `readonly` does nothing there (a warning). `const` on an object is deep: nothing in it
 may change, except in its own set-up block. Every case: files/Ownership.md "Truth table 4b".
 
+#### Threads and services: `go`, `service`
+
+<!-- example: syntax_services | task: 42.52 | folder: 11_ownership -->
+```fusion
+class Account
+    public int balance = 0
+    constructor(int balance)
+        this.balance = balance
+    public void function withdraw(int amount)
+        if balance >= amount
+            balance -= amount
+
+void function count(service int hits, int times)     // a service parameter: the caller's service itself
+    for i in range(0, times)
+        hits += 1                                    // one step - never a lost update
+
+void function show(string text)
+    print(text)
+
+void function main()
+    go show("hello from a thread")       // a thread runs the call; main waits for it at the end
+    service int hits = 0                 // several threads change it: a service
+    go count(hits, 10000)
+    go count(hits, 10000)
+    print("hits: {hits}")                // waits here for both threads given hits: 20000
+
+    service Account bank = Account(1000)
+    go bank.withdraw(800)                // a method on a service: the whole method one step
+    go bank.withdraw(800)
+    print("bank: {bank.balance}")        // 200 - one 800 passes, never -600
+
+    Account shop = Account(500)          // a plain object
+    go shop.withdraw(300)                // given to threads: a service for the time
+    go shop.withdraw(300)
+    print("shop: {shop.balance}")        // 200 - then plain again
+    shop.withdraw(50)
+    print("shop: {shop.balance}")        // 150
+```
+`go f(x)` / `go x.method()` runs a call that gives nothing on a thread of its own. Values are copied into it; a
+`service` - an `int`, a `long` or a class's object, always with a value - is shared: each statement on it is one
+step under the compiler's lock (or one atomic for a number service whose every use is a single step). A plain object,
+List or Map given to threads becomes a service for the time (D.398). The parent waits where it next uses a value a
+thread was given, and at the end of the block that started it (D.397) - never a lost thread. The rules and their
+truth tables: files/Service.md "The prototype (42.52)".
+
+#### Several steps as one: `service(x).run`, and a thread's error
+
+<!-- example: syntax_service_run | task: 42.52 | folder: 11_ownership -->
+```fusion
+class Person
+    public string name = ""
+    constructor(string name)
+        this.name = name
+
+class Account
+    public int balance = 0
+    public Person owner
+    constructor(int balance)
+        this.balance = balance
+
+void function takeOut(service Account account, int amount)
+    service(account).run                         // the check and the change: one step
+        if account.balance >= amount
+            account.balance -= amount
+
+void function overdraw(service Account account, int amount)
+    service(account).run
+        if account.balance < amount
+            throw Error("only {account.balance}, not {amount}")
+        account.balance -= amount
+
+void function main()
+    service Account account = Account(1000)
+    for i in range(0, 5)
+        go takeOut(account, 300)                 // five threads race for 1000
+    print("left: {account.balance}")             // 100 - exactly three pass, every run
+
+    try
+        go overdraw(account, 500)                // the thread fails ...
+        print("started")                         // needs nothing from it: runs at once
+    catch Error e                                // ... its error thrown at the wait, the end of try
+        print("caught: {e.message}")
+
+    service(account).run                         // the owner is null: with a check it runs on
+        string owner = account.owner?.name ?? "none"
+        print("owner: {owner}")
+    try
+        service(account).run
+            print(account.owner.name)            // no check: a NullError - the service given back
+    catch NullError e
+        print("caught a NullError")
+    print("left: {account.balance}")             // the service is free again
+```
+Inside `service(x).run` no other thread touches `x` until the block ends - a `return`, `break` or error leaving it
+gives the service back. A thread's error is thrown where the parent waits for it (D.396); several failing are one
+Error with a line each. An error leaving the parent stops its threads safely, at their next loop pass or call, with a
+CancelledError (D.399, D.400). Not in the prototype - each a compile error: a service of another type, a service as a
+field, one statement or thread with two services (groups, 42.3), `go` or a second service inside `run`.
+
 #### The null guard: `?.` and `??`
 
 <!-- example: syntax_null_guard | task: 52.8 | folder: 10_errors_and_null -->

@@ -237,6 +237,12 @@ throw <ErrorType>("<message>"[, <field> = <value>])
 
 unchecked <block>                                   // whole-number + - * wrap around here
 
+go <function>(<args>) | go <object>.<method>(<args>)   // a thread runs a call that gives nothing; the
+                                                    // parent waits where it next uses what it gave (42.52b)
+service <int | long | Class> <Name> = <value>       // shared by threads: each statement one step (42.52c, d1)
+<Type> function <name>(service <Type> <param>)      // a service parameter - the caller's service itself
+service(<Name>).run <block>                         // several statements as one step (42.52d1)
+
 
 // =============================================================================================
 // 12. Expressions [built] - the less common ones

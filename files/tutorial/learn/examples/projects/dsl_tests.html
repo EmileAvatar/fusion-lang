@@ -228,6 +228,11 @@
         <a href="../../ownership-one-writer.html">One writer</a>
         <a href="../../ownership-moving-strings.html">Moving strings</a>
       </details>
+      <details>
+        <summary><a href="../../services-a-first-look.html">Fusion Services: a First Look</a></summary>
+        <a href="../../services-a-first-look-several-steps-as-one.html">Several steps as one</a>
+        <a href="../../services-a-first-look-a-bank-of-threads.html">A bank of threads</a>
+      </details>
       <div class="sidebar-group">Fusion Programs</div>
       <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
       <a href="../../namespaces.html">Fusion Namespaces</a>
@@ -442,6 +447,8 @@
         <a href="../../examples/ownership/syntax_one_writer.html">One writer, and storing this</a>
         <a href="../../examples/ownership/syntax_readonly.html">readonly parameters: read, never changed</a>
         <a href="../../examples/ownership/syntax_readonly_result.html">A readonly result, and a deep const</a>
+        <a href="../../examples/ownership/syntax_service_run.html">Several steps as one: service(x).run, and a thread&#x27;s error</a>
+        <a href="../../examples/ownership/syntax_services.html">Threads and services: go, service</a>
         <a href="../../examples/ownership/syntax_string_moves.html">Moving strings: [strings] assignment = &quot;move&quot;</a>
       </details>
       <details>
@@ -455,6 +462,7 @@
       </details>
       <details open>
         <summary><a href="../../examples-projects.html">Projects</a></summary>
+        <a href="../../examples/projects/bank_services.html">bank_services (a project)</a>
         <a class="active" href="../../examples/projects/dsl_tests.html">dsl_tests (a project)</a>
         <a href="../../examples/projects/expressions.html">expressions (a project)</a>
         <a href="../../examples/projects/notations.html">notations (a project)</a>
@@ -471,7 +479,7 @@
 
     <main class="content">
       <h1>dsl_tests (a project)</h1>
-      <div class="pager"><a class="button" href="../../examples-projects.html">&#8249; Projects</a><a class="button next" href="expressions.html">expressions (a project) &#8250;</a></div>
+      <div class="pager"><a class="button" href="bank_services.html">&#8249; bank_services (a project)</a><a class="button next" href="expressions.html">expressions (a project) &#8250;</a></div>
       <p>A DSL&#x27;s errors and tests (Task 72.16): parcels sent in normal code, then with the Parcels DSL. Beside it, the DSL author&#x27;s tests: python main.py tests.fusion --expand --expect expected.txt</p>
       <div class="example">
         <div class="example-title">examples/13_projects/dsl_tests/main.fusion</div>
@@ -524,7 +532,7 @@ notation post {parcel...} to {place} as a statement : <span class="fn">send</spa
 1 kg to Cape Town</div>
       <h2>Lessons it uses</h2>
       <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../operators-and-or-not.html">and, or, not</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../classes.html">Fusion Classes</a> &middot; <a href="../../modules-and-imports.html">Fusion Modules and Imports</a> &middot; <a href="../../dsl-errors-and-tests.html">Fusion DSL Errors and Tests</a></p>
-      <div class="pager"><a class="button" href="../../examples-projects.html">&#8249; Projects</a><a class="button next" href="expressions.html">expressions (a project) &#8250;</a></div>
+      <div class="pager"><a class="button" href="bank_services.html">&#8249; bank_services (a project)</a><a class="button next" href="expressions.html">expressions (a project) &#8250;</a></div>
     </main>
 
   </div>

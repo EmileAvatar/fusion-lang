@@ -228,6 +228,11 @@
         <a href="../../ownership-one-writer.html">One writer</a>
         <a href="../../ownership-moving-strings.html">Moving strings</a>
       </details>
+      <details>
+        <summary><a href="../../services-a-first-look.html">Fusion Services: a First Look</a></summary>
+        <a href="../../services-a-first-look-several-steps-as-one.html">Several steps as one</a>
+        <a href="../../services-a-first-look-a-bank-of-threads.html">A bank of threads</a>
+      </details>
       <div class="sidebar-group">Fusion Programs</div>
       <a href="../../modules-and-imports.html">Fusion Modules and Imports</a>
       <a href="../../namespaces.html">Fusion Namespaces</a>
@@ -442,6 +447,8 @@
         <a href="../../examples/ownership/syntax_one_writer.html">One writer, and storing this</a>
         <a href="../../examples/ownership/syntax_readonly.html">readonly parameters: read, never changed</a>
         <a href="../../examples/ownership/syntax_readonly_result.html">A readonly result, and a deep const</a>
+        <a href="../../examples/ownership/syntax_service_run.html">Several steps as one: service(x).run, and a thread&#x27;s error</a>
+        <a href="../../examples/ownership/syntax_services.html">Threads and services: go, service</a>
         <a class="active" href="../../examples/ownership/syntax_string_moves.html">Moving strings: [strings] assignment = &quot;move&quot;</a>
       </details>
       <details>
@@ -455,6 +462,7 @@
       </details>
       <details>
         <summary><a href="../../examples-projects.html">Projects</a></summary>
+        <a href="../../examples/projects/bank_services.html">bank_services (a project)</a>
         <a href="../../examples/projects/dsl_tests.html">dsl_tests (a project)</a>
         <a href="../../examples/projects/expressions.html">expressions (a project)</a>
         <a href="../../examples/projects/notations.html">notations (a project)</a>
@@ -471,7 +479,7 @@
 
     <main class="content">
       <h1>Moving strings: [strings] assignment = &quot;move&quot;</h1>
-      <div class="pager"><a class="button" href="syntax_readonly_result.html">&#8249; A readonly result, and a deep const</a><span></span></div>
+      <div class="pager"><a class="button" href="syntax_services.html">&#8249; Threads and services: go, service</a><span></span></div>
       <p>With <code>&quot;move&quot;</code> a string is owned as a List is: assigning or storing it hands it over, passing it to a function lends it, <code>byVal</code> copies. It needs <code>[memory] ownership = &quot;strict&quot;</code> (the default) - for restricted memory or strict ownership (D.244; every case: Ownership.md truth table 1b). A List, a Map, an object and a struct holding one move; numbers, strings and plain structs are copied. Moving in only one branch of an <code>if</code>, or in a loop without a new value each pass, is an error where the name is used next. &quot;move&quot; is the default (D.102); <code>&quot;share&quot;</code> keeps two names on one object.</p>
       <div class="example">
         <div class="example-title">examples/11_ownership/syntax_string_moves.fusion</div>
@@ -490,7 +498,7 @@
       <div class="example-output">new Ann Lee Ann Lee</div>
       <h2>Lessons it uses</h2>
       <p><a href="../../variables-declaring.html">Declaring</a> &middot; <a href="../../strings-strings.html">Strings</a> &middot; <a href="../../strings-interpolation.html">Interpolation</a> &middot; <a href="../../for-loop-for.html">for</a> &middot; <a href="../../functions.html">Fusion Functions</a> &middot; <a href="../../ownership-moving-strings.html">Moving strings</a></p>
-      <div class="pager"><a class="button" href="syntax_readonly_result.html">&#8249; A readonly result, and a deep const</a><span></span></div>
+      <div class="pager"><a class="button" href="syntax_services.html">&#8249; Threads and services: go, service</a><span></span></div>
     </main>
 
   </div>

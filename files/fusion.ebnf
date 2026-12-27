@@ -143,7 +143,8 @@ parameter =
 
 parameter_name = identifier | primitive_type | "end" ;
 
-passing = "byVal" | "byValue" | "byRef" ;          (* words, special only before a type or a value *)
+passing = "byVal" | "byValue" | "byRef" | "service" ;   (* words, special only before a type or a value;
+    `service Account account` - the caller's service itself, another handle to it (42.52c, Q.248 A) *)
 
 (* Task 33, D.166-D.167: <T>, <K, V>; a condition per name - `T extends Vehicle` / `T : Vehicle`
    (a class, a struct, Number or a basic type), `T implements Comparable, Printable`, or both,
@@ -204,6 +205,17 @@ array_brackets = "[" [ integer_literal | identifier ] "]" { [ "," ] "[" [ intege
 
 (* ========== Statements ========== *)
 
+(* The service prototype (Task 42.52, D.396-D.398): `service int hits = 0`, `service Account a = Account(1000)` -
+   an int, a long or a class's object, always with a value; each statement on it one step, the compiler's lock
+   or an atomic (42.52e). `service(a).run` - several statements as one step, the service given back on every
+   way out. `go f(x)` / `go x.method()` - a thread runs a call that gives nothing; the parent waits where a
+   value the thread was given is next used, or at the block's end (D.397); a plain object given to threads is a
+   service for the time (D.398). The rest of services - a service class, settings, groups, hotpath - is in the
+   PLANNED part *)
+service_declaration = "service" type identifier "=" expression ;
+service_run         = "service" "(" identifier ")" "." "run" block ;
+go_statement        = "go" expression ;
+
 statement =
       variable_declaration
     | template_declaration
@@ -220,6 +232,9 @@ statement =
     | unchecked_statement
     | with_statement
     | return_statement
+    | service_declaration                       (* the service prototype (42.52) - below *)
+    | service_run
+    | go_statement
     | "break" [ identifier ]                    (* `break outer` - the labelled loop (56.3) *)
     | "exit" "loop" [ identifier ]              (* in a check only (56.4) *)
     | "assert" expression [ "," string_literal ]   (* constants: checked while compiling; else while running,
@@ -681,16 +696,15 @@ shared_declaration = "shared" type identifier "=" expression ;
 (* Task 38 (MEM.005): Shared<T> / Weak<T> - counted and weak handles beside single ownership *)
 pointer_type = ( "Shared" | "Weak" ) "<" type ">" ;
 
-(* Task 42 (Service.md): services *)
-service_declaration  = [ "hotpath" ] "service" type identifier "=" expression [ block ] ;
+(* Task 42 (Service.md): services - the rest; `service` variables, parameters, `run` and `go` are built (42.52,
+   in Statements above); a service of other types, at module level or as a field - 42.1 *)
+hotpath_service      = "hotpath" "service" type identifier "=" expression [ block ] ;   (* 42.24 *)
 service_class        = "service" class_declaration ;
-service_run          = "service" "(" expression ")" "." "run" block ;
 service_setting      = "service" "(" expression ")" "." identifier "=" expression ;
 service_group        = "service" "(" identifier { "," identifier } ")" identifier ;
 hotpath_function     = "hotpath" function_declaration ;          (* Task 42.23 *)
 
-(* CON.012: threads and async; channels - "<-" read by the lexer only *)
-go_statement     = "go" expression ;
+(* CON.012: async; channels - "<-" read by the lexer only (`go` is built - 42.52) *)
 await_expression = "await" expression ;
 async_function   = "async" function_declaration ;
 channel_send     = expression "<-" expression ;

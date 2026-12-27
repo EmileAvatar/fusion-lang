@@ -395,6 +395,15 @@ print(acc.balance)        // the parent needs acc: it waits here for both thread
 - The service is a `SharedService` (files/Service.md "The Service interface"); like every basic
   service it has one worker thread (D27)
 
+**Built in the prototype (42.52d2, D.398):** a plain object, List or Map given to threads - `go f(x)` or
+`go x.method()` - becomes one service for all of them from its first `go` until the parent waits for them; each
+thread's whole call is one request under it (a lock in the function, not a worker yet); used by the parent alone it
+stays a normal value. Not yet: table 7's one-thread rows (a single thread is a service too, not a borrow), readers
+in parallel, the `autoService` note. Refused - a compile error: a value worked out, one the function keeps (stored
+in a field, a List, a module variable), one made in the loop that starts the thread or read by its condition, two
+shared values to one thread (groups). `byVal x` gives the thread its own copy. The truth tables:
+files/Service.md "The prototype (42.52)".
+
 ---
 
 ## 7. Several variables: the group service (D.077)

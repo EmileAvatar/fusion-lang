@@ -1,5 +1,29 @@
 # Fusion Compiler - Git Ignore File
 
+# Keys, certificates and secrets - never in the repository (CLAUDE.md Rule 0). They live outside the repo
+# folder entirely; these patterns are a safety net only, in case one is ever dropped in by mistake.
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+*.keystore
+*.jks
+*.cer
+*.crt
+*.der
+*.csr
+*.ppk
+id_rsa*
+id_ed25519*
+id_ecdsa*
+.env
+.env.*
+*.secret
+*.secrets
+secrets.*
+credentials.*
+
 # Python cache and bytecode
 __pycache__/
 *.pyc

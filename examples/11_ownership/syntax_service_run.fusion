@@ -1,0 +1,43 @@
+class Person
+    public string name = ""
+    constructor(string name)
+        this.name = name
+
+class Account
+    public int balance = 0
+    public Person owner
+    constructor(int balance)
+        this.balance = balance
+
+void function takeOut(service Account account, int amount)
+    service(account).run                         // the check and the change: one step
+        if account.balance >= amount
+            account.balance -= amount
+
+void function overdraw(service Account account, int amount)
+    service(account).run
+        if account.balance < amount
+            throw Error("only {account.balance}, not {amount}")
+        account.balance -= amount
+
+void function main()
+    service Account account = Account(1000)
+    for i in range(0, 5)
+        go takeOut(account, 300)                 // five threads race for 1000
+    print("left: {account.balance}")             // 100 - exactly three pass, every run
+
+    try
+        go overdraw(account, 500)                // the thread fails ...
+        print("started")                         // needs nothing from it: runs at once
+    catch Error e                                // ... its error thrown at the wait, the end of try
+        print("caught: {e.message}")
+
+    service(account).run                         // the owner is null: with a check it runs on
+        string owner = account.owner?.name ?? "none"
+        print("owner: {owner}")
+    try
+        service(account).run
+            print(account.owner.name)            // no check: a NullError - the service given back
+    catch NullError e
+        print("caught a NullError")
+    print("left: {account.balance}")             // the service is free again

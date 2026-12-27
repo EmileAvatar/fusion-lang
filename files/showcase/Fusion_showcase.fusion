@@ -1081,7 +1081,7 @@ void function memory() {
 
 
 // =============================================================================================
-// 18. Concurrency (no task yet)
+// 18. Concurrency (Task 42 - a prototype built, 42.52)
 // =============================================================================================
 
 // [designed] async functions and await - a service on one variable (D.326); a timeout as any service
@@ -1090,11 +1090,49 @@ async string, Error function download(string url) {
     return response.body
 }
 
+class Account {
+    public int balance = 0
+    constructor(int balance) { this.balance = balance }
+    public void function withdraw(int amount) { if balance >= amount { balance -= amount } }
+}
+
+// [built] A service parameter: the caller's service itself, not a copy (42.52c)
+void function count(service int hits, int times) {
+    for i in range(0, times) {
+        hits += 1                       // one step - never a lost update; an atomic here (42.52e)
+    }
+}
+
+void function takeOut(service Account account, int amount) {
+    service(account).run {              // [built] several statements as one step (42.52d1)
+        if account.balance >= amount {
+            account.balance -= amount
+        }
+    }
+}
+
+void function services() {
+    service int hits = 0                // [built] a service: shared by threads (42.52c)
+    service Account account = Account(1000)   // [built] a class's object as a service (42.52d1)
+    go count(hits, 10000)               // [built] go: a thread runs the call (42.52b)
+    go count(hits, 10000)
+    go takeOut(account, 800)
+    go takeOut(account, 800)
+    print("{hits}")                     // [built] the parent waits here for the threads given hits (D.397)
+    Account plain = Account(500)
+    go plain.withdraw(300)              // [built] a plain object given to threads: a service for the time (D.398)
+    go plain.withdraw(300)
+    try {
+        go takeOut(account, 1)
+    } catch Error e {                   // [built] a thread's error thrown where the parent waits (D.396)
+        print(e.message)
+    }                                   // [built] an error leaving the parent stops its threads safely (D.399)
+}
+
 void function concurrency() {
     // [designed] Channels: threads share data by sending it
     Channel<int> updates = Channel.create<int>()
-    // [designed] go: run a function on another thread
-    go producer(updates)
+    go producer(updates)                // go itself is built (above); channels are designed
     int first = updates.receive()
     // [designed] A mutex, locked for the length of a using block
     Mutex lock = Mutex()

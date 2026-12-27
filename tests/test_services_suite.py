@@ -869,3 +869,17 @@ void function main()
     int o = other
     print("{o}")
 ''') == ['20000', '2']
+
+
+# ---------------------------------------------------------------- 14. README Feature 5 runs as shown (HP.3, 42.52f)
+
+@REPEAT
+def test_14_readme_feature_5_runs_as_shown(attempt):
+    from pathlib import Path
+    text = Path(__file__).resolve().parent.parent.joinpath('README.md').read_text(encoding='utf-8')
+    section = text[text.index('### Feature 5'):text.index('### Feature 6')]
+    start = section.index('```fusion\n') + len('```fusion\n')
+    program = section[start:section.index('```', start)]
+    code, out, err = compile_and_run(program)
+    assert code == 0, err
+    assert out.replace('\r\n', '\n').splitlines() == ['balance: 200', 'requests: 2']

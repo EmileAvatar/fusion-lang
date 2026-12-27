@@ -61,7 +61,7 @@
     </aside>
 
     <main class="content">
-      <h1 id="the-problem">Services <span class="tag">designed - Task 42</span></h1>
+      <h1 id="the-problem">Services <span class="tag">designed - Task 42, a prototype built (42.52)</span></h1>
       <p class="lead">Shared state without locks: a resource becomes a service, instead of every caller guarding it by
         hand.</p>
 
@@ -76,11 +76,11 @@
 
       <h2 id="using-a-service">Using a service</h2>
       <div class="example">
-        <div class="example-title">Example (designed - not built yet)</div>
+        <div class="example-title">Example (runs in the prototype - Task 42.52)</div>
 <pre class="fusion"><code><span class="kw">class</span> <span class="type">Account</span>
-    <span class="type">int</span> balance = <span class="num">1000</span>
+    <span class="kw">public</span> <span class="type">int</span> balance = <span class="num">1000</span>
 
-<span class="kw">void</span> <span class="kw">function</span> <span class="fn">withdraw</span>(<span class="type">Account</span> account, <span class="type">int</span> amount)
+<span class="kw">void</span> <span class="kw">function</span> <span class="fn">withdraw</span>(<span class="kw">service</span> <span class="type">Account</span> account, <span class="type">int</span> amount)
     <span class="com">// The check and the change are one step: no other thread can</span>
     <span class="com">// slip in between them, so two withdrawals can't both pass.</span>
     <span class="kw">service</span>(account).<span class="kw">run</span>
@@ -91,7 +91,7 @@
     <span class="kw">service</span> <span class="type">Account</span> account = <span class="type">Account</span>()   <span class="com">// shared state: one owner, one writer</span>
     <span class="kw">go</span> <span class="fn">withdraw</span>(account, <span class="num">800</span>)             <span class="com">// two threads withdraw at the same time</span>
     <span class="kw">go</span> <span class="fn">withdraw</span>(account, <span class="num">800</span>)
-    <span class="fn">print</span>(account.balance)                <span class="com">// 200, never -600</span></code></pre>
+    <span class="fn">print</span>(<span class="str">"{account.balance}"</span>)          <span class="com">// waits for both threads: 200, never -600</span></code></pre>
       </div>
 
       <h2 id="why-it-solves-them">Why it solves them</h2>
@@ -105,13 +105,16 @@
       <p>A service only one thread uses needs no protection at all - it compiles to an ordinary variable, at no cost.</p>
       <h3 id="atomics">Atomics</h3>
       <p>A simple value such as an <code>int</code> that several threads change uses the CPU's atomic instructions:
-        <code>requests += 2</code> is one indivisible step, with no lock.</p>
+        <code>requests += 2</code> is one indivisible step, with no lock. Built in the prototype (42.52e), beside a
+        lock for an object.</p>
       <h3 id="a-mailbox">A mailbox</h3>
       <p>Anything larger gets a queue of requests - its mailbox - served by a worker thread, one request at a time.
         A caller sends a request and, unless it says <code>async</code>, waits for the reply; a service finishes one
         request before it starts the next.</p>
-      <div class="note">Services are designed, not built yet (Task 42) - these pages show the plan. The full design is
-        in the project's files/Service.md.</div>
+      <div class="note">A first prototype is built (Task 42.52): <code>go</code>, <code>service int</code> /
+        <code>long</code> / a class's object, service parameters, <code>service(x).run</code>, a plain object given to
+        threads, the waits and errors - the lesson Fusion Services: a First Look. The mailbox, settings and groups are
+        designed, not built yet - the full design is in the project's files/Service.md.</div>
     </main>
 
   </div>

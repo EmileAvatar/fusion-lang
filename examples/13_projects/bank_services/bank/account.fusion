@@ -1,0 +1,18 @@
+// Module bank: an account - a plain class; nothing in it knows about threads (Task 42.52)
+public class Account
+    public string name = ""
+    public int balance = 0
+    public int refused = 0
+    constructor(string name, int balance)
+        this.name = name
+        this.balance = balance
+
+    public void function deposit(int amount)
+        balance += amount
+
+    // the check and the change in one method: as a service, the whole method is one step
+    public void function withdraw(int amount)
+        if balance >= amount
+            balance -= amount
+        else
+            refused += 1

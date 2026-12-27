@@ -2,7 +2,9 @@
 
 # 100 Concurrency
 
-**Status:** [DESIGN] - nothing is built yet beyond reserved words (section 5). files/FEATURES.md Task 42.
+**Status:** [PARTIAL] - a prototype is built (Task 42.52, section 5): `go`, `service int` / `long` / a class's object,
+service parameters, `service(x).run`, a plain object promoted for the time, the waits the compiler places, a thread's
+error and a parent's error, atomics; the rest is [DESIGN]. files/FEATURES.md Task 42.
 Gathered 2026-11-10 (Task 51.5a) from every concurrency source; decisions and clashes are settled later
 (section 6). The full detail lives in:
 - [files/Service.md](../Service.md) - the `service` reference
@@ -22,7 +24,7 @@ Gathered 2026-11-10 (Task 51.5a) from every concurrency source; decisions and cl
 | 2 | [Traps](#2-traps) | The 23 traps, and which part of the service model solves each |
 | 3 | [The service model](#3-the-service-model) | Fusion's primary way: rules, settings, ownership, forms, hot path, threads, channels, kinds of threads, sleep and wake, baseline timings |
 | 4 | [Other models](#4-other-models) | Threads, mutex, read-write lock, semaphore, atomics, condition variables, channels, async / await, ... |
-| 5 | [What is built](#5-what-is-built) | Today: reserved words only |
+| 5 | [What is built](#5-what-is-built) | The service prototype (42.52) - what it covers and what it leaves out |
 | 6 | [To settle](#6-to-settle) | The clashes found and the user's answers - PROPOSED until threads are built |
 
 Status words used below: **decided** (an ACTIVE decision in Decisions.md), **planned** (an agreed
@@ -186,9 +188,9 @@ service Car honda = Honda(Color.Black)      // a class object
 | # | Rule | Status |
 |---|---|---|
 | 1 | **One owner.** Each statement or call on a service is one indivisible step; anything read out is a **copy**; copying a service variable gives another **handle** | decided (D.067) |
-| 2 | **The compiler decides how it runs:** one thread - a plain variable (no cost); a simple value - CPU atomics; anything else - a mailbox served by workers from a shared pool, never a thread per service | planned (CON.013) |
+| 2 | **The compiler decides how it runs:** one thread - a plain variable (no cost); a simple value - CPU atomics; anything else - a mailbox served by workers from a shared pool, never a thread per service | partial - the prototype: a lock, or atomics for a number service (42.52e); no mailbox yet (CON.013) |
 | 3 | **Code runs in order:** after `counter += 1`, `print(counter)` shows the new value; `async` at the call to not wait; one request at a time (not re-entrant) | decided (D.068) |
-| 4 | **Several steps as one:** `service(x).run { ... }` - a one-time atomic operation where it is written | planned (CON.015) |
+| 4 | **Several steps as one:** `service(x).run { ... }` - a one-time atomic operation where it is written | built (42.52d1) |
 | 5 | **A timeout means the caller stopped waiting**, not that the work was undone; a request ends completed, failed, timed out or cancelled | planned (CON.016) |
 
 ```fusion
@@ -230,9 +232,9 @@ void function worker(Order order, Totals totals) {
 
 | Form | What it does | Status |
 |---|---|---|
-| `service <type> <name> = value` | Declares a service | planned (42.1) |
+| `service <type> <name> = value` | Declares a service | partial - int, long and a class's object in a function (42.52c, 42.52d1); other types, fields, module level 42.1 |
 | `service(name).Setting = value` | Changes a setting - only the creating thread | planned (42.2) |
-| `service(name).run { ... }` | A one-time atomic operation | planned (CON.015) |
+| `service(name).run { ... }` | A one-time atomic operation | built (42.52d1) |
 | `async` at a call | Sends a request without waiting for its reply | decided (D.068) |
 | `service class Name { ... }` | Every object is a service; each method one atomic step | planned, after version one (42.3b) |
 | `service(a, b, ...) group` | Two or more variables become one service | decided (D.077), after version one (42.3) |
@@ -295,7 +297,7 @@ Rules in a service (files/Service.md, FEATURES 42.18 - planned):
 
 | Rule | Detail | Status |
 |---|---|---|
-| Temporary service | Two or more threads use one variable: the compiler makes `service(x)`; the threads borrow it, one whole call at a time; the parent's own use is a request too; the last thread ends - the variable owns its value again | decided (D.017, 42.19) |
+| Temporary service | Two or more threads use one variable: the compiler makes `service(x)`; the threads borrow it, one whole call at a time; the parent's own use is a request too; the last thread ends - the variable owns its value again | decided (D.017, 42.19); built in the prototype for one shared value per thread (42.52d2, D.398) |
 | send / sync | **send** - a value goes to another thread and the sender no longer has it; **sync** - many threads use it through a service; never written, worked out by the compiler; errors say send / copy / service | decided (D.028, 42.22) |
 | Group service | A thread using two or more resources: they become one service - written or made by the compiler; it owns them while its requests run; no thread holds two separate services | decided (D.077, 42.3, 42.20) |
 | Collections | An array, List or Map used by two or more threads gets a temporary service; `[collections] threads` picks its worker | decided (D.057, 42.17) |
@@ -799,9 +801,14 @@ design: the `check interrupt` block after a loop (Task 56, [3.12](#312-interrupt
 
 | Item | Status |
 |---|---|
-| Keywords `service`, `go`, `async`, `await`, `Unique`, `Shared`, `Weak` | Reserved (src/lexer/keywords.py) - nothing parsed |
-| `<-` | Read by the lexer only |
-| Everything in sections 3 and 4 | Not built - FEATURES Task 42 (services), Task 49 (Lang modules), Task 56 (check) |
+| `go f(...)`, `go x.method()` | Built (42.52b, 42.52d2) - one OS thread each; values copied; the compiler places the waits (D.397) |
+| `service int` / `long`, `service` a class's object, service parameters | Built (42.52c, 42.52d1) - a lock, or atomics for a number service whose every use is one step (42.52e) |
+| `service(x).run` | Built (42.52d1) - given back on every way out |
+| A plain object, List or Map given to threads | Built (42.52d2, D.398) - a service for the time, each thread's whole call one request |
+| A thread's error; a parent's error | Built (42.52b, 42.52g) - thrown where the parent waits (D.396); the children stopped cooperatively with a CancelledError (D.399, D.400) |
+| The cost | Measured (42.52e): files/Research/Services/Prototype_cost.md |
+| Keywords `async`, `await`, `Unique`, `Shared`, `Weak`; `<-` | Reserved / read by the lexer only - nothing parsed |
+| The rest of sections 3 and 4 | Not built - FEATURES Task 42 (services), Task 49 (Lang modules), Task 56 (check); the prototype's limits, each a compile error naming its task: files/Service.md "The prototype (42.52)" |
 
 ---
 

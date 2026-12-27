@@ -4,8 +4,8 @@ The reference for Fusion's `service` design: what it is, how it is used, and eve
 The background (the traps, principles and other languages) is in `files/Concurrency.md`, with an
 overview in `files/Concurrency_Traps.md`. The status is tracked in `files/FEATURES.md` Task 42.
 
-**Status: designed, not built.** Version one was agreed on 2026-10-24, and the settings
-on 2026-10-24 (user).
+**Status: a prototype is built (42.52 - "The prototype" below); the rest designed, not built.** Version one was
+agreed on 2026-10-24, and the settings on 2026-10-24 (user).
 
 ---
 
@@ -556,6 +556,89 @@ allocate.
 | telemetry ingestion, real-time bidding | millions of events a second | yes |
 | a web server, a UI, batch jobs | - | **no** - a BasicService |
 | a game frame, an audio callback | sleeps between turns | `hotpath function` - the checks without the thread |
+
+## The prototype (42.52)
+
+Built 2026-12 before self-hosting - the one exception to the feature freeze (D.392) - to test Fusion's boldest
+claim early: shared state with no data races and no hand-written locks. Decisions: D.396 (a thread that fails),
+D.397 (where the parent waits), D.398 (a value given to threads), D.399 / D.400 (a parent's error stops its
+children). The example: `examples/13_projects/bank_services/`; the tests: `tests/test_go.py`,
+`tests/test_services.py`, `tests/test_services_suite.py`; the cost: files/Research/Services/Prototype_cost.md.
+
+```fusion
+void function count(service int hits, int times)    // a service parameter - the caller's service itself
+    for i in range(0, times)
+        hits += 1                                   // one step - never a lost update
+
+void function takeOut(service Account account, int amount)
+    service(account).run                            // the check and the change: one step
+        if account.balance >= amount
+            account.balance -= amount
+
+void function main()
+    service int hits = 0
+    service Account account = Account(1000)
+    go count(hits, 10000)
+    go count(hits, 10000)
+    go takeOut(account, 800)
+    go takeOut(account, 800)
+    print("hits: {hits}")                           // waits for the two given hits: 20000
+    print("left: {account.balance}")                // waits for the two given account: 200
+```
+
+#### Truth table A - a statement on a service
+
+| # | Statement | `service int hits` | `service Account account` |
+|---|---|---|---|
+| 1 | read: `print("{hits}")`, `int n = account.balance` | one step: the value copied out | one step: copied out |
+| 2 | change: `hits += 1`, `account.balance -= 5` | one step - no lost update | one step |
+| 3 | a method: `account.withdraw(50)` | - | one step - the whole method |
+| 4 | a statement naming two services | compile error - groups 42.3 | the same |
+| 5 | a service never given to a thread or a function | a warning: no other thread uses it | the same |
+| 6 | `service Account a = null` / no value | compile error - a service always holds a value | the same |
+| 7 | taken out: `Account b = account`, `return account`, `list.add(account)` | - | compile error - nothing escapes; `byVal account` copies it |
+
+#### Truth table B - `service(x).run`
+
+| # | Case | Result |
+|---|---|---|
+| 1 | `service(account).run` on a service or a service parameter | one step: no other thread touches it until the block ends |
+| 2 | inside it, `account.withdraw(5)`, ifs and loops | in the same step - used in place |
+| 3 | `go`, a second service, a run inside a run, or the service passed on inside it | compile error - 42.3 / it would wait for itself (D.264) |
+| 4 | `return` / `break` / an error leaving the block | the service given back on the way out |
+| 5 | `service(n).run` where `n` isn't a service | compile error naming it |
+| 6 | a null field inside it: `account.owner.name` | a NullError, the service given back, a `catch` handles it; `account.owner?.name` runs on |
+
+#### Truth table C - what a thread is given (`go f(...)` / `go x.m(...)`)
+
+| # | Given | Result |
+|---|---|---|
+| 1 | int, double, bool, a plain struct, a string | copied |
+| 2 | a service | the same service - another handle |
+| 3 | a plain object, List or Map - `go f(x)`, `go x.m()` | a service until the parent waits for the threads (D.398); each thread's whole call one request; then plain again |
+| 4 | the same plain `x` to several threads, by either form | one service for all of them |
+| 5 | `byVal x` | a deep copy - the thread's own |
+| 6 | a value worked out, one the function keeps, one made in the loop that starts the thread or read by its condition | compile error |
+| 7 | `go f(...)` where f gives a value | compile error - a value: `async` (42.49) |
+| 8 | two services or shared values to one thread | compile error - groups 42.3 / 42.20 |
+
+#### Truth table D - where the parent waits, and errors
+
+| # | Case | Result |
+|---|---|---|
+| 1 | the parent uses a value a running thread was given | it waits there for every thread given it (D.397) |
+| 2 | a thread no later statement needs | waited for at the end of the block that started it |
+| 3 | threads started in a loop | waited for after the loop, or where a value is needed - never at each pass |
+| 4 | one thread fails | the others run on; its error thrown where the parent waits (D.396) |
+| 5 | two or more fail | one Error: "2 threads failed:" and a line each, in the order started |
+| 6 | an error leaves the parent's block | each child asked to stop at its next safe point (a loop pass, a function's start) - a CancelledError unwinds it; the parent waits, its error lists each child (D.399, D.400) |
+| 7 | the parent's error caught inside that block | nothing stops |
+
+**How it runs:** each `go` one OS thread (no pool yet); a service a block - a lock, its handles, the value - freed
+with its last handle; a number service an atomic when every statement on every number service is a single step
+(42.52e), else a lock. **Left out**, each a compile error naming its task: a service of another type, as a class
+field or at module level (42.1); settings, a mailbox, timeouts (42.2, 42.14); groups (42.3, 42.20); `async` /
+`await` (42.49); a worker pool (42.0).
 
 ## Decided in Task 59 (2026-12-06 - D.261-D.266, FEATURES 42.45)
 
