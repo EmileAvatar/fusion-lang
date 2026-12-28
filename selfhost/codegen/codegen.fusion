@@ -269,6 +269,7 @@ string function mangled(TypeRef t) {
         case ListOf(element): return "List_" + mangled(element)
         case MapOf(key, value): return "Map_" + mangled(key) + "_" + mangled(value)
         case Boxed(inner): return "Box_" + mangled(inner)
+        case Fails(value): return mangled(value)
         case Unknown: return "unknown"
     }
 }

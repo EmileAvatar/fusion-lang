@@ -247,6 +247,19 @@ AST_CASES = {
                       ' (Call g (byRef a) (readonly a)) (Var int byVal 1) (Call print "{byVal}")))'),
     'less_than_still_compares': ('bool function f(int List, int b)\n    return List < b and b > 2\n',
                                  '(Function f bool ((Param int List -) (Param int b -)) (Block (Return (and (< List b) (> b 2)))))'),
+    # 35.14a: import, public, `T, Error function`, a capture, `string... args`
+    'imports': ('import lexer\nimport lexer.Token\n\nvoid function main()\n    print("x")\n',
+                '(Import lexer)\n(Import lexer.Token)\n(Function main void () (Block (Call print "x")))'),
+    'public_declarations': ('public struct P\n    int x\n\npublic enum E: A\n\npublic int function f() : 1\n',
+                            '(Struct P (Field int x -))\n(Enum E (Value A - ()))\n(Function f int () (Block (Return 1)))'),
+    'fails_function': ('int, Error function f(int x)\n    if x < 0\n        return Error("negative")\n    return x\n\n'
+                       'Parsed, Error function g() : h()\n',
+                       '(Function f int, Error ((Param int x -)) (Block (If (< x 0) (Block (Return (Call Error "negative"))) -)'
+                       ' (Return x)))\n(Function g Parsed, Error () (Block (Return (Call h ))))'),
+    'capture': ('void function main(string... args)\n    int v, Error err = f(1)\n    if err\n        print(err.message)\n'
+                '    List<int> xs, Error e2 = g()\n',
+                '(Function main void ((Param string[] args -)) (Block (Capture int v err (Call f 1))'
+                ' (If err (Block (Call print (. err message))) -) (Capture List<int> xs e2 (Call g ))))'),
 }
 
 
@@ -266,8 +279,17 @@ def test_selfhost_parser_reads_the_tier_2_examples(selfhost, name):
     assert code == 0 and out.startswith('('), out
 
 
+@pytest.mark.parametrize('module', ['main.fusion', 'lexer/lexer.fusion', 'parser/ast.fusion', 'parser/parser.fusion',
+                                    'codegen/codegen.fusion'])
+def test_selfhost_parser_reads_its_own_source(selfhost, module):
+    """35.14a: every file of the compiler's own source parses - imports, `T, Error` functions, captures"""
+    code, out = selfhost_ast(selfhost, ROOT / 'selfhost' / module)
+    assert code == 0 and out.startswith('('), out[:300]
+
+
 @pytest.mark.parametrize('source, message', [
     ('void function f(int n)\n    match n\n        print("x")\n', "Expected 'case', 'else' or 'default'"),
+    ('void function f()\n    int v, string s = g()\n', "Expected 'Error' - a second name holds the error"),
     ('enum\n', "Expected the enum's name after 'enum'"),
     ('void function f()\n    Map<string int> m\n', "Expected ',' between the Map's key and value types"),
 ])

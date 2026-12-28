@@ -204,6 +204,15 @@ bool function isFunctionTypeStart(List<Token> toks, int pos) {
     return kindAt(toks, t.pos) == Tok.IDENTIFIER or kindAt(toks, t.pos) == Tok.FUNCTION
 }
 
+// `Parsed, Error function` - a type, then `, Error function` (35.14a)
+bool function failsStart(List<Token> toks, int pos) {
+    int after = typeEnd(toks, pos)
+    if after < 0 {
+        return false
+    }
+    return kindAt(toks, after) == Tok.COMMA and kindAt(toks, after + 1) == Tok.IDENTIFIER and textAt(toks, after + 1) == "Error" and kindAt(toks, after + 2) == Tok.FUNCTION
+}
+
 bool function isDeclarationStart(List<Token> toks, int pos) {
     return isPrimitive(kindAt(toks, pos)) or isFunctionTypeStart(toks, pos) or isStructTypeStart(toks, pos)
 }
@@ -603,6 +612,19 @@ Parsed, Error function parseVarDecl(List<Token> toks, int pos, bool isConst) {
     string name = textAt(toks, pos)
     int line = lineAt(toks, pos)
     pos = pos + 1
+    if kindAt(toks, pos) == Tok.COMMA and not isConst {
+        // `T x, Error err = f()` - the value, or the error f() ended with (35.14a)
+        if kindAt(toks, pos + 1) != Tok.IDENTIFIER or textAt(toks, pos + 1) != "Error" {
+            return Error(expected(toks, pos + 1, "'Error' - a second name holds the error: T x, Error err = f()"))
+        }
+        if kindAt(toks, pos + 2) != Tok.IDENTIFIER {
+            return Error(expected(toks, pos + 2, "the error's name"))
+        }
+        string errName = textAt(toks, pos + 2)
+        pos = want(toks, pos + 3, Tok.ASSIGN, "'=' and the call whose error is kept")
+        Parsed v = parseExpression(toks, pos, false)
+        return Parsed(Node.Capture(name, t.typ, errName, v.node, line), v.pos)
+    }
     Node value = Node.Nothing
     if kindAt(toks, pos) == Tok.ASSIGN {
         Parsed v = parseExpression(toks, pos + 1, false)
@@ -887,6 +909,25 @@ public Node, Error function parseProgram(List<Token> toks) {
     List<Node> decls = []
     int pos = skipNewlines(toks, 0)
     while kindAt(toks, pos) != Tok.EOF {
+        if kindAt(toks, pos) == Tok.IMPORT {
+            // `import lexer`, `import lexer.Token` (35.14a)
+            int line = lineAt(toks, pos)
+            if kindAt(toks, pos + 1) != Tok.IDENTIFIER {
+                return Error(expected(toks, pos + 1, "a module's name after 'import'"))
+            }
+            string path = textAt(toks, pos + 1)
+            pos = pos + 2
+            while kindAt(toks, pos) == Tok.DOT and kindAt(toks, pos + 1) == Tok.IDENTIFIER {
+                path = path + "." + textAt(toks, pos + 1)
+                pos = pos + 2
+            }
+            decls.add(Node.Import(path, line))
+            pos = skipNewlines(toks, pos)
+            continue
+        }
+        if kindAt(toks, pos) == Tok.PUBLIC {
+            pos = pos + 1                // read; who may use what isn't checked yet (D.402)
+        }
         if kindAt(toks, pos) == Tok.STRUCT {
             Parsed s = parseStruct(toks, pos + 1)
             decls.add(s.node)
@@ -895,11 +936,17 @@ public Node, Error function parseProgram(List<Token> toks) {
             Parsed e = parseEnum(toks, pos + 1)
             decls.add(e.node)
             pos = e.pos
-        } else if isDeclarationStart(toks, pos) {
+        } else if isDeclarationStart(toks, pos) or failsStart(toks, pos) {
             TypeParsed t = parseType(toks, pos)
-            pos = skipNewlines(toks, t.pos)
+            TypeRef result = t.typ
+            pos = t.pos
+            if kindAt(toks, pos) == Tok.COMMA {
+                result = TypeRef.Fails(t.typ)         // `T, Error function` (35.14a)
+                pos = pos + 2
+            }
+            pos = skipNewlines(toks, pos)
             pos = want(toks, pos, Tok.FUNCTION, "'function' after the type")
-            Parsed f = parseFunction(toks, pos, t.typ)
+            Parsed f = parseFunction(toks, pos, result)
             decls.add(f.node)
             pos = f.pos
         } else {
@@ -932,6 +979,7 @@ public string function showType(TypeRef t) {
         case ListOf(element): return "List<" + showType(element) + ">"
         case MapOf(key, value): return "Map<" + showType(key) + ", " + showType(value) + ">"
         case Boxed(inner): return showType(inner)
+        case Fails(value): return showType(value) + ", Error"
         case Unknown: return "?"
     }
 }
@@ -962,6 +1010,8 @@ public string function show(Node n) {
         case EnumValue(name, value, params, line): return "(Value " + name + " " + show(value) + " (" + showList(params) + "))"
         case Block(statements): return "(Block " + showList(statements) + ")"
         case VarDecl(name, varType, value, isConst, line): return "(Var " + showType(varType) + " " + name + " " + show(value) + ")"
+        case Capture(name, varType, errName, value, line): return "(Capture " + showType(varType) + " " + name + " " + errName + " " + show(value) + ")"
+        case Import(path, line): return "(Import " + path + ")"
         case Assign(target, value, line): return "(Assign " + show(target) + " " + show(value) + ")"
         case If(condition, then, otherwise, line): return "(If " + show(condition) + " " + show(then) + " " + show(otherwise) + ")"
         case While(condition, body, line): return "(While " + show(condition) + " " + show(body) + ")"

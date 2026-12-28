@@ -31,6 +31,25 @@ Ideas not scheduled yet keep their own open questions in `files/FutureFeatures.m
 
 ## Open
 
-Next question: Q.255.
+Next question: Q.256.
+
+#### Q.255 The stack the self-hosted compiler needs (35.14a - found 2026-12-28)
+
+The Python-built self-hosted compiler couldn't parse its own source: "parsePrimary() went too deep - the stack is
+full". An enum with data is one C struct holding every variant's fields (Task 25.4), so a `Node` is about 1.5 KB (107
+fields), and the parser's functions hold dozens of temporaries of it - `parsePrimary` 86 KB of stack, about 340 KB
+per nested expression. Windows gives a program 1 MB (Linux and macOS 8 MB); `-O2` only halves the frames.
+
+```text
+A (done for now, so 35.14 goes on): Windows programs get an 8 MB stack too - one link flag in main.py
+   (-Wl,--stack,8388608); the compiler's own source parses, about 24 nested expressions fit
+B: as A, and the size a setting - [build] stackSize = "8MB" (a new setting, after the freeze)
+C: the lasting fix - an enum with data as a C union in both compilers: a value as big as its biggest variant
+   (Node about 1.5 KB -> about 100 bytes), frames about 10x smaller, and far less memory for every tree
+   (the small-footprint goal); a bigger change to the Python compiler's enum code (every field read)
+```
+
+Suggested: **A now, and C before 35.2** - A is enough for 35.14; C is what Fusion's memory goals need, and the
+self-hosted compiler's own code generator would use the same layout.
 
 [< Decisions](Decisions.md) | [Main](Main.md) | [Spec](files/spec/index.md) | [README >](README.md) <!-- nav -->

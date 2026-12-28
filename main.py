@@ -250,6 +250,10 @@ def compile_c_to_executable(c_file: str, exe_file: str, report=None) -> int:
     """
     # GCC command
     gcc_cmd = ['gcc', c_file, '-o', exe_file, '-lm'] + ([] if os.name == 'nt' else ['-pthread'])   # threads (42.52a)
+    if os.name == 'nt':
+        # An 8 MB stack, as Linux and macOS give a program's main thread - Windows' own is 1 MB (35.14a, Q.255:
+        # the self-hosted compiler's parser needs the room - an enum with data is one big struct today)
+        gcc_cmd.append('-Wl,--stack,8388608')
 
     try:
         result = subprocess.run(

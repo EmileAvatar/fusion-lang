@@ -13,11 +13,13 @@ public enum TypeRef {
     ListOf(TypeRef element)                 // List<T> (35.13a)
     MapOf(TypeRef key, TypeRef value)       // Map<K, V>
     Boxed(TypeRef inner)                    // code generator only: an enum's field holding the enum itself (35.13d)
+    Fails(TypeRef value)                    // a function's result `T, Error` - its value, or an Error (35.14a)
     Unknown
 }
 
 public enum Node {
     Program(List<Node> decls)
+    Import(string path, int line)                                    // `import lexer` / `import lexer.Token` (35.14a)
     // Declarations
     Function(string name, TypeRef result, List<Node> params, Node body, int line)
     Param(string name, TypeRef paramType, Node defaultValue, int line)
@@ -28,6 +30,7 @@ public enum Node {
     // Statements
     Block(List<Node> statements)
     VarDecl(string name, TypeRef varType, Node value, bool isConst, int line)
+    Capture(string name, TypeRef varType, string errName, Node value, int line)   // `T x, Error err = f()` (35.14a)
     Assign(Node target, Node value, int line)
     If(Node condition, Node then, Node otherwise, int line)
     While(Node condition, Node body, int line)

@@ -55,7 +55,7 @@ generics, interfaces, `try` / `catch`, ownership checks, DSLs, services, money /
 each ends with the suite green. **Done when:** step 5's test passes - HP.6.6 closes there; list B goes on under
 Task 35.
 
-#### 35.14 The rest of list A in the self-hosted compiler - the detailed plan (waiting for approval - Q.254 answered: D.403)
+#### 35.14 The rest of list A in the self-hosted compiler - the detailed plan (approved 2026-12-28 - Q.254: D.403)
 
 **Settings:** none. **Target:** everything else list A holds (task/selfhost_subset.md "35.12 The fixed list"), so
 the self-hosted compiler can build its own source - 35.2 then checks it does so twice, the same. The compiler's
@@ -83,4 +83,4 @@ step. **Risk:** the compiler's own source is about 5,400 lines today (more after
 (28.1.2's rules: big lists read-only parameters, never returned per node).
 
 ## Next
-- **Next Action:** 35.14 - the plan above waits for approval; then 35.14a (the parser)
+- **Next Action:** 35.14b - errors in the self-hosted code generator (every failure travels; statements' temporaries freed on the way)
