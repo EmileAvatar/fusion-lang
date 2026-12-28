@@ -13,6 +13,7 @@ import shutil
 import tempfile
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -40,7 +41,12 @@ def _fingerprint() -> str:
             stat = path.stat()
             digest.update(f'{path.relative_to(ROOT)}:{stat.st_size}:{stat.st_mtime_ns}\n'.encode())
     digest.update(str((ROOT / 'main.py').stat().st_mtime_ns).encode())
+    digest.update(STAGE.encode())
     return digest.hexdigest()
+
+
+# FUSION_SELFHOST_STAGE=2 (35.14e): the tests run on the compiler the self-hosted one builds from its own source
+STAGE = os.environ.get('FUSION_SELFHOST_STAGE', '1')
 
 
 def _build_folder(fingerprint: str) -> Path:
@@ -55,6 +61,13 @@ def _build_selfhost(fingerprint: str) -> None:
     result = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(_build_folder(fingerprint) / 'main.fusion')],
                             capture_output=True, text=True, timeout=300)
     assert result.returncode == 0, result.stdout + result.stderr
+    if STAGE == '2':
+        stage2 = _build_folder(fingerprint) / 'stage2'
+        shutil.copytree(ROOT / 'selfhost', stage2, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype'))
+        result = subprocess.run([str(_build_folder(fingerprint) / 'main.exe'), str(stage2 / 'main.fusion'),
+                                 '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=300)
+        assert result.returncode == 0, result.stdout.decode('utf-8', 'replace')
     (BUILD_DIR / 'fingerprint').write_text(fingerprint, encoding='utf-8')
 
 
@@ -64,7 +77,7 @@ def selfhost():
     import os
     import time
     fingerprint = _fingerprint()
-    exe = _build_folder(fingerprint) / 'main.exe'
+    exe = _build_folder(fingerprint) / ('stage2/main.exe' if STAGE == '2' else 'main.exe')
     done = BUILD_DIR / 'fingerprint'
     lock = Path(str(BUILD_DIR) + '.lock')
     BUILD_DIR.mkdir(exist_ok=True)
@@ -465,3 +478,22 @@ def test_selfhost_builtins_match_the_python_compiler(selfhost, tmp_path):
     path = tmp_path / 'builtins.fusion'
     path.write_text(BUILTINS_PROGRAM, encoding='utf-8', newline='\n')
     assert both_compilers_agree(selfhost, path, stderr=True, own_folder=True)
+
+
+# ---------------------------------------------------------------- 35.2 the bootstrap: it compiles itself, twice
+def bootstrap(compiler: Path, folder: Path) -> Path:
+    """selfhost/ copied into `folder` and built there by `compiler` - the new compiler's main.exe (its C beside it)"""
+    shutil.copytree(ROOT / 'selfhost', folder, ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype'))
+    built = subprocess.run([str(compiler), str(folder / 'main.fusion'), '--runtime', str(ROOT / 'runtime')],
+                           capture_output=True, timeout=300)
+    assert built.returncode == 0, built.stdout.decode('utf-8', 'replace')
+    return folder / 'main.exe'
+
+
+def test_selfhost_compiles_itself_twice_to_the_same_c(selfhost, tmp_path):
+    """The Python-built compiler builds selfhost/ (stage 2); stage 2 builds it again (stage 3) - the C each wrote is
+    the same, byte for byte: the compiler written in Fusion reproduces itself (HP.6.6, D.401)"""
+    stage2 = bootstrap(selfhost, tmp_path / 'stage2')
+    stage3 = bootstrap(stage2, tmp_path / 'stage3')
+    assert stage3.exists()
+    assert (tmp_path / 'stage2' / 'main.c').read_bytes() == (tmp_path / 'stage3' / 'main.c').read_bytes()

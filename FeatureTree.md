@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-27
+Updated: 2026-12-28
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -16,7 +16,7 @@ Core
    - Compiler                 Fusion -> C -> native .exe via GCC (compiler in Python)
    - Settings per project     settings.toml / .yaml / .json / .ini; features become settings with safe defaults
    - Safety modes             [safety] mode = safe / strict / unsafe
-   - Self-host test run       lexer, parser, checker, C generator written in Fusion (tier 1)
+   - Self-host test run       lexer, parser, checker, C generator written in Fusion - it builds itself, twice to the same C (35.2)
    - Never trust code         a library is checked by what its signature promises
 
 Syntax
@@ -198,7 +198,7 @@ Tooling
 
 ```
 Core goals
-   - Self-hosting [planned]          the Fusion-written compiler compiles itself; Python retired (Task 35)
+   - Self-hosting [partial]          the Fusion-written compiler compiles itself on list A (35.2); the whole language next (35.1); Python kept as a backup (D.401)
    - Million requests [design]       no data races, no deadlocks, small footprint (Task 42)
    - Rename [planned]                before 1.0 (CoreFusion / FusionCore / MaiaFusion)
 

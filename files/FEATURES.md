@@ -647,8 +647,8 @@ then each point is decided and solved completely. One line per section and per l
 			is built may still be closed (72.12j, 72.8i, 72.12i), no new syntax or keywords; ideas recorded, not built
 		[DONE 2026-12-27] HP.6.5 A `service` prototype - one int, one object, `run` and waiting - 42.52; it tests Fusion's boldest claim
 			early, the one exception to the freeze
-		[ ] HP.6.6 Self-host on a fixed list of features - 35.12 (Task 35)
-		[POSTPONED to HP.6.6] HP.6.7 Then: `extern "C"` (FUN.011), `Weak<T>` (38.3), the small console (R22 - `new`, `run`,
+		[DONE 2026-12-28] HP.6.6 Self-host on a fixed list of features - 35.12 (Task 35): the self-hosted compiler builds itself, twice to the same C (35.2); 35.15 next (the user: as soon as self-hosting is done)
+		[ ] HP.6.7 After 35.15: `extern "C"` (FUN.011), `Weak<T>` (38.3), the small console (R22 - `new`, `run`,
 			`build`, `test`, `check`), checked text (72.4) and grammar modules (72.5), GC (38.10)
 	[DONE 2026-12-26] HP.7 The sample `files/showcase/fusion.toml` parses again - 72.11 had put `[units]` inside a
 		two-line comment (since 2026-12-17), and `[build] mode` was written twice; nothing checked it
@@ -687,7 +687,7 @@ then each point is decided and solved completely. One line per section and per l
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
 	[ ] 35.1 The self-hosted compiler covers the whole language
-	[ ] 35.2 Bootstrap twice: the compiler compiles itself, and that one compiles itself again
+	[DONE 2026-12-28] 35.2 Bootstrap twice: the compiler compiles itself, and that one compiles itself again - the Python-built compiler writes stage 2's C, stage 2 writes stage 3's, the same byte for byte (2.6 MB); a test (test_selfhost_compiles_itself_twice_to_the_same_c) and `check.py --selfhost`; on list A - list B (the rest of the language) is 35.1
 	[ ] 35.3 The whole test suite runs against it
 	[ ] 35.4 Performance
 	[ ] 35.5 The Python compiler no longer the main one - kept as a backup and for maintenance (D.401, the user 2026-12-27); docs
@@ -717,13 +717,13 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-27] 35.13c `Map<K, V>` in the code generator (string, char, int and byte keys): a counted block in the order keys were added with a hash index, as the Python compiler's; `Map<K, V>()`, `m[k]` read (a KeyError when missing) and set (added or replaced), `.len .has .get(k, default) .remove .keys()`, `.toList()`, `for k in m`, `==`, Maps in structs, Lists as values, `byVal`; `text[i]` (a char) on the way; syntax_maps in the slices
 			[DONE 2026-12-27] 35.13d Enums in the code generator, as the Python compiler's: a plain enum an int (numbers counting up or given, null when not set), `{e}` / `.toString()` its name, `.toInt()`, `==`, `values()`, `fromString` (UnknownValueError), a Map key, a struct field with a default; an enum with data a struct (its tag and each value's fields - copied, freed, compared as one), `Shape.RECT(height = 3.0, width = 2.0)`; holding itself - the field boxed (`TypeRef.Boxed`); `match` on an enum (bindings, `_`, else; every value needs a case - null checked first) and on values, the part 35.13d needed; `formatNumber` on the way; syntax_enums / syntax_enum_data in the slices, ENUM_PROGRAMS (a tree, data on the heap, the run-time errors)
 			[DONE 2026-12-27] 35.13e `match`: `break` in a case ends the match (what the case holds freed, a goto to its end), a loop inside a case keeps its own break, `continue` acts on the loop; on an int, char or string an else is needed; syntax_match in the slices, `match_break` in ENUM_PROGRAMS
-		[ ] 35.14 The rest of list A: errors, modules and import, bytes, files, run, string... args, the library functions
+		[DONE 2026-12-28] 35.14 The rest of list A: errors, modules and import, bytes, files, run, string... args, the library functions
 			[DONE 2026-12-28] 35.14a The parser: `import a` / `import a.Name` (Import), `public` (read, not checked - D.402), `T, Error function` (the result `TypeRef.Fails`), `T x, Error err = f()` (Capture); its own source parses (a test per file); Windows programs get an 8 MB stack as Linux and macOS do (main.py) - an enum with data is one big struct, the parser's frames large (Q.255)
 			[DONE 2026-12-28] 35.14b Errors: every failure travels (returned and run-time), captured (`T x, Error err = f()`) or ending the program with its call trace; `Error` (`.message`, `.code`, `if err`, `not err`), `return Error(msg[, code])`; values in flight freed through local labels in each expression (codegen.fusion "failures"); tests compare stderr too (ERROR_PROGRAMS)
 			[DONE 2026-12-28] 35.14c Modules - one file a module (D.403): parser/ast.fusion moved into parser.fusion; each imported module read once (`<folder>/<name>/<name>.fusion`), its names `m__f` (C `fu_m__f`, the trace `m.f`) - `m.f()`, `m.Type`, `import m.Name` then `Name`, a local hiding a module's name; the test build folder per version of the sources
 			[DONE 2026-12-28] 35.14d Program and library functions - a table (`builtin`): exit, run, readBytes, writeText, toBytes, charCode, fromCharCode, slice, left, right, startsWith, endsWith, lastIndexOf, replace, repeat, toUpper, toHex, toInt, wrapAdd, wrapMul, lenb, toString; as functions and as methods; `main(string... args)`, `bytes`, `byte`; the driver gives a Windows program an 8 MB stack (asks GCC its target - Q.255). The self-hosted compiler now builds its own source
-			[ ] 35.14e It builds itself (stage 2 passes the self-hosted tests)
-		[ ] 35.2 (below) It compiles itself twice - stage 2's and stage 3's C the same; HP.6.6 closes there
+			[DONE 2026-12-28] 35.14e It builds itself: stage 2 (built by the self-hosted compiler from its own source) passes every test in tests/test_selfhost.py (`FUSION_SELFHOST_STAGE=2`)
+		[DONE 2026-12-28] 35.2 (below) It compiles itself twice - stage 2's and stage 3's C the same; HP.6.6 closes there
 		[ ] 35.15 Read and list a folder's files on every system - Windows, Linux, macOS and others (the user, 2026-12-27 - D.403, Q.254 C): as soon as 35.2 is done - a built-in in both compilers and the runtime (its name and form decided then), each system's own calls behind one function; then the self-hosted compiler reads a module of several files, and parser/ast.fusion goes back to its own file. Added after the freeze by the user's decision - an exception to D.401
 	[ ] 35.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 

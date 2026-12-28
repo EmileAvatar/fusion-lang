@@ -27,7 +27,8 @@ summary - full output only for what failed:
     python check.py --runtime         write runtime/fusion_runtime.h from the compiler (28.1.3)
     python check.py --selfhost        build the Fusion-written compiler (selfhost/), build every
                                       tier 1 program with both compilers, compare what they
-                                      print (and the leak check), with timings (28.7)
+                                      print (and the leak check), with timings (28.7); then it
+                                      builds itself twice - stage 2's and 3's C the same (35.2)
 
 Checks:
     tests     pytest (every end-to-end test already runs under the string leak check); on every
@@ -299,7 +300,7 @@ def check_runtime():
 
 
 def selfhost_report():
-    """Task 28.7: the Fusion-written compiler against the Python one, program by program."""
+    """Task 28.7: the Fusion-written compiler against the Python one, program by program; then 35.2, the bootstrap."""
     import shutil
     import time
     from tests.test_runtime_header import TIER_1
@@ -338,7 +339,25 @@ def selfhost_report():
         print(f'{name:36} {times[0]:7.2f}s {times[1]:8.2f}s  {result}')
     print(f'{"total":36} {totals[0]:7.2f}s {totals[1]:8.2f}s')
     print(f'\n{same}/{len(TIER_1)} the same (output, exit code, leak check) - both times include GCC')
-    return 0 if same == len(TIER_1) else 1
+    # 35.2: it compiles itself, twice - stage 2's C (written by the Python-built compiler) and stage 3's (written by
+    # stage 2) the same, byte for byte
+    with tempfile.TemporaryDirectory() as tmp:
+        compiler, stages = exe, []
+        for stage in ('stage2', 'stage3'):
+            folder = Path(tmp) / stage
+            shutil.copytree(ROOT / 'selfhost', folder, ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype'))
+            t = time.perf_counter()
+            b = run([str(compiler), str(folder / 'main.fusion'), '--runtime', str(ROOT / 'runtime')], timeout=300)
+            if b.returncode != 0:
+                print(f'[FAIL] {stage}: {(b.stdout or b.stderr).strip()[-300:]}')
+                return 1
+            print(f'built {stage} in {time.perf_counter() - t:.1f} s (with GCC)')
+            compiler = folder / 'main.exe'
+            stages.append((folder / 'main.c').read_bytes())
+        twice = stages[0] == stages[1]
+        print(('[OK] ' if twice else '[FAIL] ') + f'stage 2 and stage 3 wrote {"the same" if twice else "different"} '
+              f'C ({len(stages[0]):,} bytes)')
+    return 0 if same == len(TIER_1) and twice else 1
 
 
 def write_runtime():
