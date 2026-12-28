@@ -17,6 +17,68 @@ void function fail(string message) {
     exit(1)
 }
 
+// The folder a file is in ("" when none is named)
+string function folderOf(string path) {
+    string p = replace(path, "\\", "/")
+    int slash = lastIndexOf(p, "/")
+    if slash < 0 {
+        return ""
+    }
+    return left(p, slash + 1)
+}
+
+// The modules a program uses - each one file, <folder>/<name>/<name>.fusion next to the program (D.403) - read and
+// parsed once each, in the order first imported; the ones they import as well
+struct Imported {
+    List<Node> programs
+    List<string> names
+    List<string> paths
+}
+
+Imported function loadModules(Node program, string folder) {
+    Imported found          // empty lists, filled below
+    List<Node> waiting = [program]
+    while waiting.len() > 0 {
+        Node p = waiting[0]
+        waiting.removeAt(0)
+        match p {
+            case Program(decls) {
+                for d in decls {
+                    match d {
+                        case Import(ipath, line) {
+                            string name = split(ipath, ".")[0]
+                            if found.names.indexOf(name) < 0 {
+                                string mpath = folder + name + "/" + name + ".fusion"
+                                bytes data, Error readError = readBytes(mpath)
+                                if readError {
+                                    fail(format("line {@1}: module '{@2}' not found - looked for {@3}", line, name, mpath))
+                                }
+                                List<Token> toks, Error lexError = lexer.tokenize(data, mpath)
+                                if lexError {
+                                    fail(lexError.message)
+                                }
+                                Node m, Error parseError = parser.parseProgram(toks)
+                                if parseError {
+                                    fail(mpath + ":" + parseError.message)
+                                }
+                                found.programs.add(m)
+                                found.names.add(name)
+                                found.paths.add(mpath)
+                                waiting.add(m)
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+            }
+            else {
+            }
+        }
+    }
+    return found
+}
+
 void function main(string... args) {
     if len(args) == 0 {
         print("usage: main.exe program.fusion [--tokens] [--runtime DIR] [--leak-check]")
@@ -60,9 +122,10 @@ void function main(string... args) {
         print(parser.show(program))
         return
     }
-    string code, Error genError = codegen.generate(program, path)
+    Imported mods = loadModules(program, folderOf(path))
+    string code, Error genError = codegen.generate(program, path, mods.programs, mods.names, mods.paths)
     if genError {
-        fail(path + ":" + genError.message)
+        fail(genError.message)
     }
 
     string stem = path

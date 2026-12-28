@@ -9461,3 +9461,11 @@ owns, adds its trace line and returns - the Python compiler's way.
 | 35.14b | Errors: the `Error` type (`.message`, `if err`), `return Error(...)`, every failure travelling (statements' temporaries freed on the way), a capture, an uncaught one with its call trace - closing the gap 35.13d noted | small programs: returned and run-time errors, captured and not, with strings / Lists / enums in flight |
 
 **As built:** not statement-level temporaries but a chain of local labels (`__label__`) in each GCC statement expression - each frees the temporaries worked out so far and jumps on; the statement's failure block (written before it) frees what the function owns, adds the trace line and returns; a capture takes the error instead.
+
+## 35.14c Modules in the self-hosted compiler (done 2026-12-28) - from the 35.14 plan, verbatim
+
+| Step | What | Tests (built by both compilers: the same output and exit code, leak-free) |
+|---|---|---|
+| 35.14c | Modules - one file a module (D.403): selfhost/parser/ast.fusion moves into parser.fusion, `<folder>/<folder>.fusion` read; each imported module read and parsed once, its names `fu_<module>__<name>` (as the Python compiler's), `mod.f()`, `mod.Struct(...)`, `import mod.Name` then `Name` alone; `public` read, not checked (D.402) | a program of three modules (an enum, a struct and functions shared) |
+
+**As built:** the names are resolved before the code is written (codegen.fusion "modules": `resolveNode`, the scopes followed block by block), so the code generator sees one program; selfhost/main.fusion reads the modules (`loadModules`).

@@ -720,7 +720,7 @@ then each point is decided and solved completely. One line per section and per l
 		[ ] 35.14 The rest of list A: errors, modules and import, bytes, files, run, string... args, the library functions
 			[DONE 2026-12-28] 35.14a The parser: `import a` / `import a.Name` (Import), `public` (read, not checked - D.402), `T, Error function` (the result `TypeRef.Fails`), `T x, Error err = f()` (Capture); its own source parses (a test per file); Windows programs get an 8 MB stack as Linux and macOS do (main.py) - an enum with data is one big struct, the parser's frames large (Q.255)
 			[DONE 2026-12-28] 35.14b Errors: every failure travels (returned and run-time), captured (`T x, Error err = f()`) or ending the program with its call trace; `Error` (`.message`, `.code`, `if err`, `not err`), `return Error(msg[, code])`; values in flight freed through local labels in each expression (codegen.fusion "failures"); tests compare stderr too (ERROR_PROGRAMS)
-			[ ] 35.14c Modules - one file a module (D.403)
+			[DONE 2026-12-28] 35.14c Modules - one file a module (D.403): parser/ast.fusion moved into parser.fusion; each imported module read once (`<folder>/<name>/<name>.fusion`), its names `m__f` (C `fu_m__f`, the trace `m.f`) - `m.f()`, `m.Type`, `import m.Name` then `Name`, a local hiding a module's name; the test build folder per version of the sources
 			[ ] 35.14d Program and library functions
 			[ ] 35.14e It builds itself (stage 2 passes the self-hosted tests)
 		[ ] 35.2 (below) It compiles itself twice - stage 2's and stage 3's C the same; HP.6.6 closes there

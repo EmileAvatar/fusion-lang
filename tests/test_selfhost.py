@@ -43,11 +43,16 @@ def _fingerprint() -> str:
     return digest.hexdigest()
 
 
+def _build_folder(fingerprint: str) -> Path:
+    """A folder of its own for each version of the sources - so a file moved out of selfhost/ is never left in the copy"""
+    return BUILD_DIR / f'selfhost-{fingerprint[:16]}'
+
+
 def _build_selfhost(fingerprint: str) -> None:
     """Copy selfhost/ into BUILD_DIR and build it there (the caller holds the lock)."""
-    shutil.copytree(ROOT / 'selfhost', BUILD_DIR / 'selfhost', dirs_exist_ok=True,
+    shutil.copytree(ROOT / 'selfhost', _build_folder(fingerprint), dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype'))
-    result = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(BUILD_DIR / 'selfhost' / 'main.fusion')],
+    result = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(_build_folder(fingerprint) / 'main.fusion')],
                             capture_output=True, text=True, timeout=300)
     assert result.returncode == 0, result.stdout + result.stderr
     (BUILD_DIR / 'fingerprint').write_text(fingerprint, encoding='utf-8')
@@ -59,7 +64,7 @@ def selfhost():
     import os
     import time
     fingerprint = _fingerprint()
-    exe = BUILD_DIR / 'selfhost' / 'main.exe'
+    exe = _build_folder(fingerprint) / 'main.exe'
     done = BUILD_DIR / 'fingerprint'
     lock = Path(str(BUILD_DIR) + '.lock')
     BUILD_DIR.mkdir(exist_ok=True)
@@ -282,8 +287,7 @@ def test_selfhost_parser_reads_the_tier_2_examples(selfhost, name):
     assert code == 0 and out.startswith('('), out
 
 
-@pytest.mark.parametrize('module', ['main.fusion', 'lexer/lexer.fusion', 'parser/ast.fusion', 'parser/parser.fusion',
-                                    'codegen/codegen.fusion'])
+@pytest.mark.parametrize('module', ['main.fusion', 'lexer/lexer.fusion', 'parser/parser.fusion', 'codegen/codegen.fusion'])
 def test_selfhost_parser_reads_its_own_source(selfhost, module):
     """35.14a: every file of the compiler's own source parses - imports, `T, Error` functions, captures"""
     code, out = selfhost_ast(selfhost, ROOT / 'selfhost' / module)
@@ -410,3 +414,41 @@ def test_selfhost_error_mistakes_are_named(selfhost, source, message, tmp_path):
     built = subprocess.run([str(selfhost), str(path), '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=60)
     out = built.stdout.decode('utf-8', 'replace') + built.stderr.decode('utf-8', 'replace')
     assert built.returncode != 0 and message in out, out
+
+
+# ---------------------------------------------------------------- 35.14c modules: one file a module (D.403)
+# A program of three modules - an enum, a struct and functions shared; m.f, m.Type, `import m.Name` then Name alone, a
+# local hiding a module's name, and an error's trace through the modules (util.pick, shapes.deep)
+MODULE_PROGRAM = {
+    'main.fusion': 'import util\nimport util.Level\nimport shapes\nimport shapes.Shape\n\nstring function wrap(string s) : "main " + s\n\nvoid function main() {\n    util.Box b = util.Box("b", 3)\n    print(util.wrap(b.label))\n    print(wrap("x"))\n    print(util.twice("t"))\n    string inner = "local"\n    print(inner)\n    Level l = Level.HIGH\n    util.Level l2 = util.Level.LOW\n    print("{l} {l2}")\n    Shape c = shapes.circle("c")\n    print(shapes.describe(c))\n    print(shapes.describe(Shape.Square(4)))\n    List<Shape> all = [c, shapes.Shape.Square(5)]\n    print(shapes.describe(all[1]))\n    int v, Error e = util.pick([1], -1)\n    print("{v} {e.message}")\n    int d = shapes.deep([1])\n    print("{d}")\n}\n',
+    'util/util.fusion': 'public struct Box {\n    string label\n    int size\n}\n\npublic enum Level {\n    LOW\n    HIGH\n}\n\nstring function inner(string s) : "[" + s + "]"\n\npublic string function wrap(string s) : inner(s)\n\npublic int, Error function pick(List<int> ns, int i) {\n    if i < 0 {\n        return Error("negative")\n    }\n    return ns[i]\n}\n\n// a parameter with a function\'s name hides it\npublic string function twice(string wrap) : wrap + wrap\n',
+    'shapes/shapes.fusion': 'import util\nimport util.Box\n\npublic enum Shape {\n    Circle(Box box, int r)\n    Square(int side)\n}\n\npublic string function describe(Shape s) {\n    match s {\n        case Circle(box, r): return util.wrap(box.label) + " r={r}"\n        case Square(side): return util.wrap("square") + " {side}"\n    }\n}\n\npublic Shape function circle(string label) : Shape.Circle(Box(label, 1), 2)\n\npublic int function deep(List<int> ns) : util.pick(ns, 9)\n',
+}
+
+
+def write_program(folder: Path, files: dict) -> Path:
+    for rel, text in files.items():
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_text(text, encoding='utf-8', newline='\n')
+    return folder / 'main.fusion'
+
+
+def test_selfhost_modules_match_the_python_compiler(selfhost, tmp_path):
+    python_main = write_program(tmp_path / 'python', MODULE_PROGRAM)
+    selfhost_main = write_program(tmp_path / 'selfhost', MODULE_PROGRAM)
+    built = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(python_main)], capture_output=True, text=True,
+                           timeout=120)
+    assert built.returncode == 0, built.stdout + built.stderr
+    built = subprocess.run([str(selfhost), str(selfhost_main), '--leak-check', '--runtime', str(ROOT / 'runtime')],
+                           capture_output=True, timeout=120)
+    assert built.returncode == 0, built.stdout.decode('utf-8', 'replace')
+    expected = run_exe(python_main.with_suffix('.exe'), stderr=True)
+    assert run_exe(selfhost_main.with_suffix('.exe'), stderr=True) == expected
+    assert expected[0] == 1 and 'at shapes.deep (shapes.fusion:' in expected[2]
+
+
+def test_selfhost_names_a_missing_module(selfhost, tmp_path):
+    main = write_program(tmp_path, {'main.fusion': 'import nowhere\n\nvoid function main()\n    print("x")\n'})
+    built = subprocess.run([str(selfhost), str(main), '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=60)
+    out = built.stdout.decode('utf-8', 'replace')
+    assert built.returncode != 0 and "module 'nowhere' not found" in out, out

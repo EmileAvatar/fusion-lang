@@ -4,17 +4,20 @@ Built by the Python compiler (`python main.py ...`). The Python compiler stays t
 until self-hosting is fully independent (Task 35).
 
 - `main.fusion` - the driver: `main.exe program.fusion [--tokens] [--runtime DIR]
-  [--leak-check]` - writes program.c next to the source and calls GCC (28.6)
+  [--leak-check]` - writes program.c next to the source and calls GCC (28.6); reads each imported module once, `<folder>/<name>/<name>.fusion` next to the program (35.14c)
 - `lexer/lexer.fusion` - source bytes -> tokens, the same tokens as the Python lexer (28.2)
-- `parser/ast.fusion` - the syntax tree: enum Node, enum TypeRef (28.3); enums, match, List / Map types,
-  `byVal` (35.13a) - variant names can't be keywords (case-insensitive): EnumDecl, MatchStmt, CaseArm; `import`, `public`, `T, Error` results (`TypeRef.Fails`), captures (35.14a)
-- `parser/parser.fusion` - tokens -> tree; each function returns {node, pos} (28.3); `--ast` prints the tree, one line per
-  declaration (tests/test_selfhost.py AST_CASES)
+- `parser/parser.fusion` - the syntax tree (enum Node, enum TypeRef - 28.3; enums, match, List / Map types, `byVal` -
+  35.13a; variant names can't be keywords, case-insensitive: EnumDecl, MatchStmt, CaseArm; `import`, `public`, `T, Error`
+  results `TypeRef.Fails`, captures - 35.14a), then tokens -> tree; each function returns {node, pos} (28.3); `--ast`
+  prints the tree, one line per declaration (tests/test_selfhost.py AST_CASES). The tree was parser/ast.fusion until
+  35.14c - one file a module (D.403) until a folder can be listed (35.15)
 - `codegen/codegen.fusion` - tree -> C, checking types in the same walk (28.4 + 28.5); `List<T>` (35.13b) - a counted block
   per element type, its C functions written once per type (`listSection`), shared when passed, deep-copied by `byVal`;
   `Map<K, V>` (35.13c) - the same, keys in the order added plus a hash index; enums (35.13d) - a plain one an int, one
   with data a struct (its tag and each value's fields, `enumStruct`), a field holding the enum itself boxed
-  (`TypeRef.Boxed`, code generator only); `match` (`genMatch`) on an enum and on values, `break` in a case ending the match (35.13e); errors (35.14b) - every failure travels: a check jumps to `unwind()`, each expression puts its own label there (freeing its temporaries so far), the statement its failure block (trace line, frees, return), a capture takes the error
+  (`TypeRef.Boxed`, code generator only); `match` (`genMatch`) on an enum and on values, `break` in a case ending the match (35.13e); errors (35.14b) - every failure travels: a check jumps to `unwind()`, each expression puts its own label there (freeing its temporaries so far), the statement its failure block (trace line, frees, return), a capture takes the error;
+  modules (35.14c) - before the code is written each name gets its full name (`m__f`, C `fu_m__f`: `resolveNode`, scopes
+  followed so a local hides a module's name), the program and its modules one list of declarations
 - `settings.toml` - `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

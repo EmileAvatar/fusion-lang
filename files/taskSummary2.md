@@ -64,7 +64,6 @@ source uses plain `Error` only (no error types of its own), no `try` / `catch`.
 | Step | What | Tests (built by both compilers: the same output and exit code, leak-free) |
 |---|---|---|
 | 35.14a | Parser: `import a` / `import a.Name`, `public`, `T, Error function` (the result type marked as one that can fail), `T x, Error err = f()` (a capture), `string... args`, `Error(...)` | `--ast` for each form (AST_CASES) |
-| 35.14c | Modules - one file a module (D.403): selfhost/parser/ast.fusion moves into parser.fusion, `<folder>/<folder>.fusion` read; each imported module read and parsed once, its names `fu_<module>__<name>` (as the Python compiler's), `mod.f()`, `mod.Struct(...)`, `import mod.Name` then `Name` alone; `public` read, not checked (D.402) | a program of three modules (an enum, a struct and functions shared) |
 | 35.14d | Program and library: `main(string... args)`, `exit`, `run`, `readBytes`, `writeText`, `bytes` (`len`, `data[i]`), `lenb`, `toBytes`, `charCode`, `fromCharCode`, `slice`, `left`, `right`, `startsWith`, `endsWith`, `lastIndexOf`, `replace`, `repeat`, `toUpper`, `toHex`, `toInt`, `toString`, `wrapAdd`, `wrapMul` - a table of name, runtime C function and types, as the Python compiler's | small programs per group; the arguments and a file written then read |
 | 35.14e | It builds itself: the Python-built compiler builds `selfhost/` (stage 2) and stage 2 passes tests/test_selfhost.py's programs; each gap found fixed here | stage 2 run on the slices |
 
@@ -73,4 +72,4 @@ step. **Risk:** the compiler's own source is about 5,400 lines today (more after
 (28.1.2's rules: big lists read-only parameters, never returned per node).
 
 ## Next
-- **Next Action:** 35.14c - modules in the self-hosted compiler (one file a module, D.403: ast.fusion moves into parser.fusion; names `fu_<module>__<name>`)
+- **Next Action:** 35.14d - the program and library built-ins in the self-hosted code generator, as a table (name, runtime C function, types)

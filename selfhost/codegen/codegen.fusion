@@ -3443,11 +3443,12 @@ string, Error function prototype(string name, TypeRef result, List<Node> params)
     return cType(result) + " fu_" + name + "(" + paramList(params) + ")"
 }
 
-List<string>, Error function genFunction(Node f, string file, Map<string, Sig> funcs) {
+List<string>, Error function genFunction(Node f, Map<string, Sig> funcs) {
     match f {
         case Function(name, result, params, body, line) {
             bool isMain = name == "main"
-            Ctx ctx = Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, name, isFails(result))
+            string file = baseName(noted(funcs, "#source:" + name))
+            Ctx ctx = Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, noted(funcs, "#trace:" + name), isFails(result))
             List<string> outLines = [prototype(name, result, params) + " \{"]
             if isMain {
                 outLines.add("    fusion_init(argc, argv);")
@@ -3517,15 +3518,309 @@ Sig function structSig(string name, List<Node> fields) {
     return Sig(TypeRef.Named(name), params)
 }
 
-public string, Error function generate(Node program, string path) {
-    string file = baseName(path)
-    List<Node> decls = []
-    match program {
-        case Program(ds): decls = ds
-        else: return Error("not a program")
+// ---------------------------------------------------------------- modules (35.14c)
+//
+// Before the code is written, every name is given its full name, as the Python compiler's: a module's own function,
+// struct or enum `f` in module `m` is `m__f` (its C name fu_m__f); `m.f` and `m.Type` (after `import m`) and
+// `Name` alone (after `import m.Name`) mean the same. The program's own names stay as they are. Local variables
+// hide the module's names - each block's are followed in order, as the code generator's are.
+
+// What a module's names mean
+struct Scope {
+    string mod                   // "" the program itself
+    Map<string, string> names       // a name used alone -> its full name: the module's own, and `import m.Name`
+    List<string> modules            // the modules imported: m.f, m.Type
+}
+
+string function fullName(string mod, string name) {
+    if mod == "" {
+        return name
     }
-    // Every function's signature first - a function may call one declared after it
+    return mod + "__" + name
+}
+
+string function declName(Node d) {
+    match d {
+        case Function(name, result, params, body, line): return name
+        case Struct(name, fields, line): return name
+        case EnumDecl(name, values, line): return name
+        else: return ""
+    }
+}
+
+// A module's scope: its own declarations, then what it imports
+Scope function scopeOf(string mod, List<Node> decls) {
+    Scope sc = Scope(mod, Map<string, string>(), [])
+    for d in decls {
+        string n = declName(d)
+        if n != "" and not (mod == "" and n == "main") {
+            sc.names[n] = fullName(mod, n)
+        }
+    }
+    for d in decls {
+        match d {
+            case Import(path, line) {
+                List<string> parts = split(path, ".")
+                if sc.modules.indexOf(parts[0]) < 0 {
+                    sc.modules.add(parts[0])
+                }
+                if parts.len() == 2 and not sc.names.has(parts[1]) {
+                    sc.names[parts[1]] = parts[0] + "__" + parts[1]
+                }
+            }
+            else {
+            }
+        }
+    }
+    return sc
+}
+
+TypeRef function resolveType(TypeRef t, Scope sc) {
+    match t {
+        case Named(name) {
+            int dot = lastIndexOf(name, ".")
+            if dot > 0 {
+                string mod = left(name, dot)
+                if sc.modules.indexOf(mod) >= 0 {
+                    return TypeRef.Named(mod + "__" + right(name, len(name) - dot - 1))      // m.Type
+                }
+                return t
+            }
+            if sc.names.has(name) {
+                return TypeRef.Named(sc.names[name])
+            }
+            return t
+        }
+        case Array(element, size): return TypeRef.Array(resolveType(element, sc), size)
+        case Func(params, result) {
+            List<TypeRef> ps = []
+            for p in params {
+                ps.add(resolveType(p, sc))
+            }
+            return TypeRef.Func(ps, resolveType(result, sc))
+        }
+        case ListOf(element): return TypeRef.ListOf(resolveType(element, sc))
+        case MapOf(key, value): return TypeRef.MapOf(resolveType(key, sc), resolveType(value, sc))
+        case Fails(value): return TypeRef.Fails(resolveType(value, sc))
+        else: return t
+    }
+}
+
+// A new list of the names - a block's own, so the ones declared in it don't reach the code after it
+List<string> function namesCopy(List<string> names) {
+    List<string> c = []
+    for n in names {
+        c.add(n)
+    }
+    return c
+}
+
+List<Node> function resolveAll(List<Node> nodes, Scope sc, List<string> locals) {
+    List<Node> done = []
+    for n in nodes {
+        done.add(resolveNode(n, sc, locals))
+    }
+    return done
+}
+
+// The names a case's pattern binds: Circle(label, r) -> label, r
+List<string> function patternNames(List<Node> patterns) {
+    List<string> found = []
+    for p in patterns {
+        match p {
+            case Call(callee, args, line) {
+                for a in args {
+                    match a {
+                        case Name(n, nameLine): found.add(n)
+                        else {
+                        }
+                    }
+                }
+            }
+            else {
+            }
+        }
+    }
+    return found
+}
+
+// The tree with its names in full; `locals` the variables in scope (they hide the module's names)
+Node function resolveNode(Node n, Scope sc, List<string> locals) {
+    match n {
+        case Function(name, result, params, body, line) {
+            List<string> inner = namesCopy(locals)
+            for p in params {
+                match p {
+                    case Param(pname, ptype, pdefault, pline): inner.add(pname)
+                    else {
+                    }
+                }
+            }
+            string full = name
+            if not (sc.mod == "" and name == "main") {
+                full = fullName(sc.mod, name)
+            }
+            return Node.Function(full, resolveType(result, sc), resolveAll(params, sc, locals), resolveNode(body, sc, inner), line)
+        }
+        case Param(name, ptype, pdefault, line): return Node.Param(name, resolveType(ptype, sc), resolveNode(pdefault, sc, locals), line)
+        case Struct(name, fields, line): return Node.Struct(fullName(sc.mod, name), resolveAll(fields, sc, locals), line)
+        case Field(name, ftype, fdefault, line): return Node.Field(name, resolveType(ftype, sc), resolveNode(fdefault, sc, locals), line)
+        case EnumDecl(name, values, line): return Node.EnumDecl(fullName(sc.mod, name), resolveAll(values, sc, locals), line)
+        case EnumValue(name, value, params, line): return Node.EnumValue(name, resolveNode(value, sc, locals), resolveAll(params, sc, locals), line)
+        case Block(statements) {
+            List<string> inner = namesCopy(locals)
+            List<Node> done = []
+            for s in statements {
+                done.add(resolveNode(s, sc, inner))
+                match s {
+                    case VarDecl(name, varType, value, isConst, line): inner.add(name)
+                    case Capture(name, varType, errName, value, line) {
+                        inner.add(name)
+                        inner.add(errName)
+                    }
+                    else {
+                    }
+                }
+            }
+            return Node.Block(done)
+        }
+        case VarDecl(name, varType, value, isConst, line): return Node.VarDecl(name, resolveType(varType, sc), resolveNode(value, sc, locals), isConst, line)
+        case Capture(name, varType, errName, value, line): return Node.Capture(name, resolveType(varType, sc), errName, resolveNode(value, sc, locals), line)
+        case Assign(target, value, line): return Node.Assign(resolveNode(target, sc, locals), resolveNode(value, sc, locals), line)
+        case If(condition, then, otherwise, line): return Node.If(resolveNode(condition, sc, locals), resolveNode(then, sc, locals), resolveNode(otherwise, sc, locals), line)
+        case While(condition, body, line): return Node.While(resolveNode(condition, sc, locals), resolveNode(body, sc, locals), line)
+        case For(name, iterable, body, line) {
+            List<string> inner = namesCopy(locals)
+            inner.add(name)
+            return Node.For(name, resolveNode(iterable, sc, locals), resolveNode(body, sc, inner), line)
+        }
+        case Return(value, line): return Node.Return(resolveNode(value, sc, locals), line)
+        case ExprStmt(expr, line): return Node.ExprStmt(resolveNode(expr, sc, locals), line)
+        case MatchStmt(subject, cases, line): return Node.MatchStmt(resolveNode(subject, sc, locals), resolveAll(cases, sc, locals), line)
+        case CaseArm(patterns, body, line) {
+            // the patterns name an enum's values (or are values) - left as written
+            List<string> inner = namesCopy(locals)
+            for b in patternNames(patterns) {
+                inner.add(b)
+            }
+            return Node.CaseArm(patterns, resolveNode(body, sc, inner), line)
+        }
+        case Name(name, line) {
+            if locals.indexOf(name) < 0 and sc.names.has(name) {
+                return Node.Name(sc.names[name], line)
+            }
+            return n
+        }
+        case Binary(op, left, right, line): return Node.Binary(op, resolveNode(left, sc, locals), resolveNode(right, sc, locals), line)
+        case Unary(op, operand, line): return Node.Unary(op, resolveNode(operand, sc, locals), line)
+        case Call(callee, args, line): return Node.Call(resolveNode(callee, sc, locals), resolveAll(args, sc, locals), line)
+        case NamedArg(name, value, line): return Node.NamedArg(name, resolveNode(value, sc, locals), line)
+        case Member(target, member, line) {
+            match target {
+                case Name(m, nameLine) {
+                    if locals.indexOf(m) < 0 and not sc.names.has(m) and sc.modules.indexOf(m) >= 0 {
+                        return Node.Name(m + "__" + member, line)             // m.f, m.Type
+                    }
+                }
+                else {
+                }
+            }
+            return Node.Member(resolveNode(target, sc, locals), member, line)
+        }
+        case Index(target, index, line): return Node.Index(resolveNode(target, sc, locals), resolveNode(index, sc, locals), line)
+        case ArrayLit(items, line): return Node.ArrayLit(resolveAll(items, sc, locals), line)
+        case Lambda(params, body, line) {
+            List<string> inner = namesCopy(locals)
+            for p in params {
+                match p {
+                    case Param(pname, ptype, pdefault, pline): inner.add(pname)
+                    else {
+                    }
+                }
+            }
+            return Node.Lambda(resolveAll(params, sc, locals), resolveNode(body, sc, inner), line)
+        }
+        case NewCollection(collectionType, line): return Node.NewCollection(resolveType(collectionType, sc), line)
+        case Passing(word, value, line): return Node.Passing(word, resolveNode(value, sc, locals), line)
+        else: return n
+    }
+}
+
+List<Node> function declsOf(Node program) {
+    match program {
+        case Program(ds): return ds
+        else: return []
+    }
+}
+
+// A text kept in the signature table (as a Prim type's name): "#source:f" the file f is in, "#trace:f" its trace name
+string function noted(Map<string, Sig> funcs, string key) {
+    match funcs[key].result {
+        case Prim(text): return text
+        else: return ""
+    }
+}
+
+// The program and the modules it uses as one list of declarations, every name in full; where each function comes
+// from (its file, the name its trace shows) kept in the signature table - see noted()
+List<Node> function combined(Node program, string path, List<Node> modules, List<string> names, List<string> paths, Map<string, Sig> funcs) {
+    List<Node> all = []
+    for i in range(0, modules.len() + 1) {
+        Node p = program
+        string mod = ""
+        string source = path
+        if i > 0 {
+            p = modules[i - 1]
+            mod = names[i - 1]
+            source = paths[i - 1]
+        }
+        List<Node> decls = declsOf(p)
+        Scope sc = scopeOf(mod, decls)
+        for d in decls {
+            match d {
+                case Import(ipath, line) {
+                }
+                else {
+                    Node r = resolveNode(d, sc, [])
+                    match r {
+                        case Function(fname, result, params, body, line) {
+                            string shown = declName(d)
+                            if mod != "" {
+                                shown = mod + "." + shown
+                            }
+                            funcs["#source:" + fname] = Sig(TypeRef.Prim(source), [])
+                            funcs["#trace:" + fname] = Sig(TypeRef.Prim(shown), [])
+                        }
+                        else {
+                        }
+                    }
+                    all.add(r)
+                }
+            }
+        }
+    }
+    return all
+}
+
+// The program and the modules it imports (each read and parsed once - selfhost/main.fusion) as C. An error names the
+// file it is in
+public string, Error function generate(Node program, string path, List<Node> modules, List<string> names, List<string> paths) {
+    string code, Error err = generateAll(program, path, modules, names, paths)
+    if err {
+        if startsWith(err.message, "@") {
+            return Error(right(err.message, len(err.message) - 1))
+        }
+        return Error(path + ":" + err.message)
+    }
+    return code
+}
+
+string, Error function generateAll(Node mainProgram, string path, List<Node> modules, List<string> names, List<string> paths) {
+    string file = baseName(path)
     Map<string, Sig> funcs
+    List<Node> decls = combined(mainProgram, path, modules, names, paths, funcs)
+    Node program = Node.Program(decls)
+    // Every function's signature first - a function may call one declared after it
     List<Node> functions = []
     List<Node> structs = []
     List<Node> enums = []
@@ -3687,7 +3982,12 @@ public string, Error function generate(Node program, string path) {
         }
     }
     for f in functions {
-        for l in genFunction(f, file, funcs) {
+        string source = noted(funcs, "#source:" + declName(f))
+        List<string> fl, Error ferr = genFunction(f, funcs)
+        if ferr {
+            return Error("@" + source + ":" + ferr.message)       // the file the function is in
+        }
+        for l in fl {
             outLines.add(l)
         }
     }
