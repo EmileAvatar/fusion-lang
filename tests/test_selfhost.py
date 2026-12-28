@@ -169,9 +169,10 @@ assert sorted(SLICES) == sorted(TIER_1)
 TIER_2_SLICES = ['syntax_lists', 'syntax_maps', 'syntax_enums', 'syntax_enum_data', 'syntax_match']
 
 
-def run_exe(exe: Path, stderr: bool = False) -> tuple:
+def run_exe(exe: Path, stderr: bool = False, own_folder: bool = False) -> tuple:
+    """own_folder: run in the program's folder - for a program that writes a file (35.14d)"""
     result = subprocess.run([str(exe), '--headless'], capture_output=True, timeout=60,
-                            stdin=subprocess.DEVNULL)
+                            stdin=subprocess.DEVNULL, cwd=str(exe.parent) if own_folder else None)
     out = (result.returncode, result.stdout.decode('utf-8', 'replace').replace('\r\n', '\n'))
     if stderr:         # an error's message and its trace as well (35.14b)
         out += (result.stderr.decode('utf-8', 'replace').replace('\r\n', '\n'),)
@@ -183,7 +184,7 @@ def test_selfhost_builds_the_program_the_python_compiler_builds(selfhost, name):
     assert both_compilers_agree(selfhost, example_path(name))
 
 
-def both_compilers_agree(selfhost, source: Path, stderr: bool = False) -> bool:
+def both_compilers_agree(selfhost, source: Path, stderr: bool = False, own_folder: bool = False) -> bool:
     """Build `source` with both compilers; the two programs print the same and exit the same."""
     name = source.stem
     with tempfile.TemporaryDirectory() as tmp:
@@ -199,8 +200,8 @@ def both_compilers_agree(selfhost, source: Path, stderr: bool = False) -> bool:
                                 '--runtime', str(ROOT / 'runtime')],
                                capture_output=True, timeout=120)
         assert built.returncode == 0, built.stdout.decode('utf-8', 'replace')
-        expected = run_exe(python_dir / f'{name}.exe', stderr)
-        actual = run_exe(selfhost_dir / f'{name}.exe', stderr)
+        expected = run_exe(python_dir / f'{name}.exe', stderr, own_folder)
+        actual = run_exe(selfhost_dir / f'{name}.exe', stderr, own_folder)
     assert actual == expected     # same output and exit code - and exit 3 / 4 would be a leak
     return True
 
@@ -452,3 +453,15 @@ def test_selfhost_names_a_missing_module(selfhost, tmp_path):
     built = subprocess.run([str(selfhost), str(main), '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=60)
     out = built.stdout.decode('utf-8', 'replace')
     assert built.returncode != 0 and "module 'nowhere' not found" in out, out
+
+
+# ---------------------------------------------------------------- 35.14d the program's and the library's built-ins
+# Each called as the compiler's own source calls it - as a function, and as a method; the program's arguments, a file
+# written and read back, a command run, a file that isn't there captured, and exit's code
+BUILTINS_PROGRAM = 'void function main(string... args) {\n    int n = len(args)\n    print("args {n}")\n    for i in range(0, len(args)) {\n        string a = args[i]\n        print(a)\n    }\n    string s = "Hello, world"\n    print(toString(lenb("\u00e91")))\n    bytes b = toBytes(s)\n    int first = b[0]\n    int bl = len(b)\n    print("{first} {bl}")\n    string part = toString(slice(b, 7, 5))\n    print(part)\n    print(toString(charCode(\'A\')))\n    char c = fromCharCode(66)\n    print("" + c)\n    print(left(s, 5) + "|" + right(s, 5))\n    bool sw = startsWith(s, "Hell")\n    bool ew = endsWith(s, "xx")\n    print("{sw} {ew}")\n    print(toString(lastIndexOf(s, "o")))\n    print(replace(s, "o", "0"))\n    print(repeat("ab", 3))\n    print(toUpper(s))\n    print(toHex(255) + " " + toHex(255).toUpper())\n    print(toString(toInt("42") + 1))\n    print(toString(wrapMul(wrapAdd(2147483647, 1), 3)))\n    writeText("out.txt", "written\\n")\n    bytes back = readBytes("out.txt")\n    print(toString(back))\n    int code = run("exit 3")\n    print(toString(code))\n    bytes none, Error err = readBytes("no_such_file.txt")\n    print(err.message)\n    exit(4)\n}\n'
+
+
+def test_selfhost_builtins_match_the_python_compiler(selfhost, tmp_path):
+    path = tmp_path / 'builtins.fusion'
+    path.write_text(BUILTINS_PROGRAM, encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path, stderr=True, own_folder=True)

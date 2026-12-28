@@ -162,8 +162,14 @@ string, Error function cType(TypeRef t) {
             if name == "string" {
                 return "fusion_string"
             }
+            if name == "bytes" {
+                return "fusion_bytes"
+            }
             if name == "char" {
                 return "fusion_char"
+            }
+            if name == "byte" {
+                return "uint8_t"
             }
             return name
         }
@@ -199,6 +205,9 @@ Gen, Error function convert(Gen g, TypeRef target, Ctx ctx, int line, string wha
             return plain(left(g.code, len(g.code) - 1), target)    // a literal, at full precision
         }
         return plain("((double)" + g.code + ")", target)
+    }
+    if isPrim(target, "int") and isPrim(g.typ, "byte") {
+        return plain("((int)" + g.code + ")", target)       // a byte is a small int
     }
     if isPrim(target, "double") and isPrim(g.typ, "int") {
         return plain("((double)" + g.code + ")", target)
@@ -615,14 +624,170 @@ List<string>, Error function genLambdaFunction(Node lambda, Ctx ctx, Map<string,
     }
 }
 
+// ---------------------------------------------------------------- built-in functions (35.14d)
+//
+// The program's and the library's functions, as a table - the Python compiler's (_STRING_BUILTINS): each one's
+// parameters, result and run-time C function; "where" when it is told its place ("file:line") - those can fail.
+// Called as a function (left(s, 3)) or as a method of its first value (s.left(3)).
+
+struct Builtin {
+    string cName            // "" none of this name
+    List<TypeRef> params
+    TypeRef result
+    bool placed             // given "file:line" - it can fail
+    string extra            // more arguments, after the values: toHex's width, toBytes's byte order
+}
+
+Builtin function builtin(string name) {
+    TypeRef i = prim("int")
+    TypeRef s = prim("string")
+    TypeRef b = prim("bytes")
+    TypeRef v = prim("void")
+    if name == "exit" {
+        return Builtin("fusion_exit", [i], v, false, "")
+    }
+    if name == "run" {
+        return Builtin("fusion_run", [s], i, true, "")
+    }
+    if name == "readBytes" {
+        return Builtin("fusion_readBytes", [s], b, true, "")
+    }
+    if name == "writeText" {
+        return Builtin("fusion_writeText", [s, s], v, true, "")
+    }
+    if name == "toBytes" {
+        return Builtin("fusion_str_toBytes", [s], b, false, ", false")
+    }
+    if name == "charCode" {
+        return Builtin("fusion_charCode", [prim("char")], i, false, "")
+    }
+    if name == "fromCharCode" {
+        return Builtin("fusion_fromCharCode", [i], prim("char"), true, "")
+    }
+    if name == "slice" {
+        return Builtin("fusion_bytes_slice", [b, i, i], b, true, "")
+    }
+    if name == "left" {
+        return Builtin("fusion_str_left", [s, i], s, true, "")
+    }
+    if name == "right" {
+        return Builtin("fusion_str_right", [s, i], s, true, "")
+    }
+    if name == "startsWith" {
+        return Builtin("fusion_str_startsWith", [s, s], prim("bool"), false, "")
+    }
+    if name == "endsWith" {
+        return Builtin("fusion_str_endsWith", [s, s], prim("bool"), false, "")
+    }
+    if name == "lastIndexOf" {
+        return Builtin("fusion_str_lastIndexOf", [s, s], i, false, "")
+    }
+    if name == "replace" {
+        return Builtin("fusion_str_replace", [s, s, s], s, true, "")
+    }
+    if name == "repeat" {
+        return Builtin("fusion_str_repeat", [s, i], s, true, "")
+    }
+    if name == "toUpper" {
+        return Builtin("fusion_str_toUpper", [s], s, false, "")
+    }
+    if name == "toHex" {
+        return Builtin("fusion_int_toHex", [i], s, true, ", 0")
+    }
+    if name == "toInt" {
+        return Builtin("fusion_str_toInt", [s], i, true, "")
+    }
+    if name == "wrapAdd" {
+        return Builtin("fusion_wrap_add", [i, i], i, false, "")
+    }
+    if name == "wrapMul" {
+        return Builtin("fusion_wrap_mul", [i, i], i, false, "")
+    }
+    return Builtin("", [], v, false, "")
+}
+
+bool function isBuiltin(string name) : builtin(name).cName != "" or name == "lenb" or name == "toString"
+
+// A call to a built-in: its values made to fit, worked out once each (a new string freed after), the call checked
+// when it can fail
+Gen, Error function genBuiltin(string name, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    if name == "lenb" or name == "toString" {
+        return genTextOf(name, args, line, ctx, funcs)
+    }
+    Builtin bi = builtin(name)
+    if args.len() != bi.params.len() {
+        return Error(format("{@1}: {@2}() takes {@3} value(s), got {@4}", line, name, bi.params.len(), args.len()))
+    }
+    List<Gen> values = []
+    for k in range(0, args.len()) {
+        values.add(convert(genExprAs(args[k], bi.params[k], ctx, funcs), bi.params[k], ctx, line, format("value {@1} of {@2}()", k + 1, name)))
+    }
+    Operands o = operands(values)
+    string call = bi.cName + "(" + o.names.join(", ") + bi.extra
+    if bi.placed {
+        call = call + ", " + placeOf(ctx, line)
+    }
+    call = call + ")"
+    if isPrim(bi.result, "void") {
+        if bi.placed {
+            return plain(freeing(o, "int", checkedVoid(call)), bi.result)
+        }
+        return voidCall(o, call)
+    }
+    string ct = cType(bi.result)
+    bool fresh = hasHeap(bi.result, funcs)
+    if bi.placed {
+        string free = ""
+        if fresh {
+            free = freeStmtOf(bi.result, "fusion_r") + " "
+        }
+        call = checkedFree(ct, call, free)
+    }
+    return Gen(freeing(o, ct, call), bi.result, fresh)
+}
+
+// lenb(text) - its size in bytes; toString(x) - an int's digits, bytes' text (checked to be UTF-8)
+Gen, Error function genTextOf(string name, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    if args.len() != 1 {
+        return Error(format("{@1}: {@2}() takes one value, got {@3}", line, name, args.len()))
+    }
+    Gen g = genExpr(args[0], ctx, funcs)
+    Operands o = operands([g])
+    string x = o.names[0]
+    if name == "lenb" {
+        if not isPrim(g.typ, "string") {
+            return Error(format("{@1}: lenb() needs a string, got {@2}", line, typeName(g.typ)))
+        }
+        return plain(freeing(o, "int", "(" + x + ").len"), prim("int"))
+    }
+    if isPrim(g.typ, "int") or isPrim(g.typ, "byte") {
+        return freshString(freeing(o, "fusion_string", "fusion_int_to_str(" + x + ")"))
+    }
+    if isPrim(g.typ, "bool") or isPrim(g.typ, "char") {
+        return freshString(freeing(o, "fusion_string", "fusion_" + typeName(g.typ) + "_to_str(" + x + ")"))
+    }
+    if isPrim(g.typ, "bytes") {
+        return freshString(freeing(o, "fusion_string", checkedFree("fusion_string", "fusion_bytes_toString(" + x + ", " + placeOf(ctx, line) + ")", "fusion_str_free(&fusion_r); ")))
+    }
+    if isPrim(g.typ, "string") {
+        return Gen(ownedValue(g, funcs), g.typ, true)
+    }
+    return Error(format("{@1}: toString() of a {@2} comes in a later slice", line, typeName(g.typ)))
+}
+
 // len(x): a string's characters, an array's size
 Gen, Error function genLen(List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
     if args.len() != 1 {
         return Error(format("{@1}: len() takes one value", line))
     }
     Gen g = genExpr(args[0], ctx, funcs)
-    if isPrim(g.typ, "string") {
-        return plain("(" + g.code + ").chars", prim("int"))
+    if isPrim(g.typ, "string") or isPrim(g.typ, "bytes") {
+        string field = ".chars"
+        if isPrim(g.typ, "bytes") {
+            field = ".len"           // bytes: how many
+        }
+        Operands o = operands([g])
+        return plain(freeing(o, "int", "(" + o.names[0] + ")" + field), prim("int"))
     }
     if isArray(g.typ) {
         return plain(lengthCode(g, line), prim("int"))
@@ -680,7 +845,7 @@ string function structName(TypeRef t) {
 // Whether values of this type own heap memory: strings, and structs or arrays holding them
 bool function hasHeap(TypeRef t, Map<string, Sig> funcs) {
     match t {
-        case Prim(name): return name == "string"
+        case Prim(name): return name == "string" or name == "bytes"
         case Named(name): return name == "Error" or funcs.has("#heap:" + name)
         case Array(element, size): return hasHeap(element, funcs)
         case ListOf(element): return true
@@ -710,7 +875,7 @@ string function freeStmtOf(TypeRef t, string place) {
 // The value kept in a new place: a string copied, a List shared (one more holder), a struct
 // copied as its own copy is
 string function copyOf(TypeRef t, string code, Map<string, Sig> funcs) {
-    if isPrim(t, "string") {
+    if isPrim(t, "string") or isPrim(t, "bytes") {
         return "fusion_str_copy(" + code + ")"
     }
     if isList(t) {
@@ -2024,6 +2189,9 @@ Gen, Error function genMethod(Node target, string method, List<Node> args, int l
     if isPrim(t.typ, "string") and method == "split" {
         return genTextList(method, all, line, ctx, funcs)
     }
+    if not isList(t.typ) and not isMap(t.typ) and isBuiltin(method) {
+        return genBuiltin(method, all, line, ctx, funcs)            // s.left(3), code.toHex()
+    }
     if isMap(t.typ) {
         return genMapMethod(t, method, args, line, ctx, funcs)
     }
@@ -2172,6 +2340,11 @@ Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ct
         }
         return plain("(" + l.code + " " + c + " " + r.code + ")", prim("bool"))
     }
+    // A byte with an int, or two bytes: worked as ints (data[i] == 34) - 35.14d
+    if (isPrim(l.typ, "byte") or isPrim(r.typ, "byte")) and (isPrim(l.typ, "int") or isPrim(l.typ, "byte")) and (isPrim(r.typ, "int") or isPrim(r.typ, "byte")) {
+        l = convert(l, prim("int"), ctx, line, "the left side")
+        r = convert(r, prim("int"), ctx, line, "the right side")
+    }
     if op == "===" or op == "!==" {
         if sameType(l.typ, r.typ) {
             // The same type: === is ==, !== is !=
@@ -2293,6 +2466,15 @@ Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ct
     if (op == "==" or op == "!=") and sameType(l.typ, r.typ) and (isPrim(l.typ, "bool") or isPrim(l.typ, "char")) {
         return plain("(" + l.code + " " + op + " " + r.code + ")", prim("bool"))
     }
+    // "" + c, c + "": a character joined to text
+    if op == "+" and isPrim(l.typ, "string") and isPrim(r.typ, "char") {
+        Operands o = operands([l, r])
+        return freshString(freeing(o, "fusion_string", "fusion_str_concat_char(" + o.names[0] + ", " + o.names[1] + ")"))
+    }
+    if op == "+" and isPrim(l.typ, "char") and isPrim(r.typ, "string") {
+        Operands o = operands([l, r])
+        return freshString(freeing(o, "fusion_string", "fusion_char_concat_str(" + o.names[0] + ", " + o.names[1] + ")"))
+    }
     return Error(format("{@1}: '{@2}' on {@3} and {@4} comes in a later slice", line, op, typeName(l.typ), typeName(r.typ)))
 }
 
@@ -2400,6 +2582,9 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     }
     if not funcs.has(name) and name == "formatNumber" {
         return genFormatNumber(args, line, ctx, funcs)
+    }
+    if not funcs.has(name) and isBuiltin(name) {
+        return genBuiltin(name, args, line, ctx, funcs)
     }
     if not funcs.has(name) and name == "Error" {
         return Error(format("{@1}: an Error is returned - return Error(\"...\")", line))
@@ -2551,14 +2736,16 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
             if not isStruct(t.typ, funcs) {
                 return Error(format("{@1}: a {@2} has no field '{@3}'", line, typeName(t.typ), member))
             }
-            if t.fresh {
-                return Error(format("{@1}: a field of a value that isn't stored comes in a later slice", line))
-            }
             Sig s = funcs["#" + structName(t.typ)]
             for f in s.params {
                 match f {
                     case Param(fname, ftype, fdefault, fline) {
                         if fname == member {
+                            if t.fresh {
+                                // f().field: the field copied out, then the value freed (35.14d)
+                                Operands o = operands([t])
+                                return Gen(freeing(o, cType(ftype), copyOf(ftype, o.names[0] + "." + member, funcs)), ftype, hasHeap(ftype, funcs))
+                            }
                             return plain(t.code + "." + member, ftype)
                         }
                     }
@@ -2592,6 +2779,15 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                 }
                 Operands o = operands([t, i])
                 return plain(freeing(o, "fusion_char", checked("fusion_char", "fusion_str_at(" + o.names[0] + ", " + o.names[1] + ", " + placeOf(ctx, line) + ")")), prim("char"))
+            }
+            if isPrim(t.typ, "bytes") {
+                // a byte of them, checked
+                Gen i = genExpr(index, ctx, funcs)
+                if not isPrim(i.typ, "int") {
+                    return Error(format("{@1}: an index must be an int, got {@2}", line, typeName(i.typ)))
+                }
+                Operands o = operands([t, i])
+                return plain(freeing(o, "uint8_t", checked("uint8_t", "fusion_bytes_at(" + o.names[0] + ", " + o.names[1] + ", " + placeOf(ctx, line) + ")")), prim("byte"))
             }
             if not isArray(t.typ) {
                 return Error(format("{@1}: indexing a {@2} comes in a later slice", line, typeName(t.typ)))
@@ -2965,7 +3161,7 @@ string, Error function zeroValue(TypeRef t, Ctx ctx, Map<string, Sig> funcs) {
     if isMap(t) {
         return mapName(t) + "_new()"
     }
-    if isPrim(t, "string") {
+    if isPrim(t, "string") or isPrim(t, "bytes") {
         return "FUSION_STR(\"\")"
     }
     if isPrim(t, "bool") {
@@ -3452,6 +3648,21 @@ List<string>, Error function genFunction(Node f, Map<string, Sig> funcs) {
             List<string> outLines = [prototype(name, result, params) + " \{"]
             if isMain {
                 outLines.add("    fusion_init(argc, argv);")
+                for p in params {
+                    match p {
+                        case Param(pname, ptype, pdefault, pline) {
+                            // main(string... args): the program's arguments, as the Python compiler gives them (35.14d)
+                            if not sameType(ptype, TypeRef.Array(prim("string"), -1)) {
+                                return Error(format("{@1}: main takes the program's arguments as string... {@2}", line, pname))
+                            }
+                            outLines.add("    int fusion_len_" + pname + " = 0;")
+                            outLines.add("    fusion_string* " + pname + " = fusion_program_args(argc, argv, &fusion_len_" + pname + ");")
+                            outLines.add("    (void)" + pname + "; (void)fusion_len_" + pname + ";")
+                        }
+                        else {
+                        }
+                    }
+                }
             } else {
                 // Endless recursion is a StackOverflowError, as in the Python compiler
                 outLines.add("    if (fusion_stack_low()) \{")

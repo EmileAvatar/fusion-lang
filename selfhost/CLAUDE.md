@@ -4,7 +4,7 @@ Built by the Python compiler (`python main.py ...`). The Python compiler stays t
 until self-hosting is fully independent (Task 35).
 
 - `main.fusion` - the driver: `main.exe program.fusion [--tokens] [--runtime DIR]
-  [--leak-check]` - writes program.c next to the source and calls GCC (28.6); reads each imported module once, `<folder>/<name>/<name>.fusion` next to the program (35.14c)
+  [--leak-check]` - writes program.c next to the source and calls GCC (28.6); reads each imported module once, `<folder>/<name>/<name>.fusion` next to the program (35.14c); asks GCC its target (`gcc -dumpmachine`) - a Windows program gets an 8 MB stack (35.14d, Q.255)
 - `lexer/lexer.fusion` - source bytes -> tokens, the same tokens as the Python lexer (28.2)
 - `parser/parser.fusion` - the syntax tree (enum Node, enum TypeRef - 28.3; enums, match, List / Map types, `byVal` -
   35.13a; variant names can't be keywords, case-insensitive: EnumDecl, MatchStmt, CaseArm; `import`, `public`, `T, Error`
@@ -17,7 +17,8 @@ until self-hosting is fully independent (Task 35).
   with data a struct (its tag and each value's fields, `enumStruct`), a field holding the enum itself boxed
   (`TypeRef.Boxed`, code generator only); `match` (`genMatch`) on an enum and on values, `break` in a case ending the match (35.13e); errors (35.14b) - every failure travels: a check jumps to `unwind()`, each expression puts its own label there (freeing its temporaries so far), the statement its failure block (trace line, frees, return), a capture takes the error;
   modules (35.14c) - before the code is written each name gets its full name (`m__f`, C `fu_m__f`: `resolveNode`, scopes
-  followed so a local hides a module's name), the program and its modules one list of declarations
+  followed so a local hides a module's name), the program and its modules one list of declarations;
+  built-ins (35.14d) - `builtin(name)` is the table: each one's C function, parameters, result, whether it can fail
 - `settings.toml` - `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

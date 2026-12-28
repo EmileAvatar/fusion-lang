@@ -27,6 +27,20 @@ string function folderOf(string path) {
     return left(p, slash + 1)
 }
 
+// What GCC builds for - `gcc -dumpmachine`: x86_64-w64-mingw32, x86_64-linux-gnu, ... ("" when it can't say). Its
+// answer is written where the C file goes, which is written over next
+string function gccTarget(string cPath) {
+    if run("gcc -dumpmachine > \"{cPath}\"") != 0 {
+        return ""
+    }
+    bytes answer, Error readError = readBytes(cPath)
+    if readError {
+        return ""
+    }
+    string text, Error textError = toString(answer)
+    return text
+}
+
 // The modules a program uses - each one file, <folder>/<name>/<name>.fusion next to the program (D.403) - read and
 // parsed once each, in the order first imported; the ones they import as well
 struct Imported {
@@ -134,10 +148,15 @@ void function main(string... args) {
     }
     string cPath = stem + ".c"
     string exePath = stem + ".exe"
+    string target = gccTarget(cPath)
     writeText(cPath, code)
     string flags = ""
     if leakCheck {
         flags = "-DFUSION_LEAK_CHECK "
+    }
+    if lastIndexOf(target, "mingw") >= 0 or lastIndexOf(target, "cygwin") >= 0 or lastIndexOf(target, "windows") >= 0 {
+        // An 8 MB stack, as Linux and macOS give a program's main thread - Windows' own is 1 MB (as main.py, Q.255)
+        flags = flags + "-Wl,--stack,8388608 "
     }
     int built = run("gcc {flags}-I\"{runtime}\" \"{cPath}\" -o \"{exePath}\" -lm")
     if built != 0 {

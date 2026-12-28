@@ -9469,3 +9469,11 @@ owns, adds its trace line and returns - the Python compiler's way.
 | 35.14c | Modules - one file a module (D.403): selfhost/parser/ast.fusion moves into parser.fusion, `<folder>/<folder>.fusion` read; each imported module read and parsed once, its names `fu_<module>__<name>` (as the Python compiler's), `mod.f()`, `mod.Struct(...)`, `import mod.Name` then `Name` alone; `public` read, not checked (D.402) | a program of three modules (an enum, a struct and functions shared) |
 
 **As built:** the names are resolved before the code is written (codegen.fusion "modules": `resolveNode`, the scopes followed block by block), so the code generator sees one program; selfhost/main.fusion reads the modules (`loadModules`).
+
+## 35.14d The program and library built-ins (done 2026-12-28) - from the 35.14 plan, verbatim
+
+| Step | What | Tests (built by both compilers: the same output and exit code, leak-free) |
+|---|---|---|
+| 35.14d | Program and library: `main(string... args)`, `exit`, `run`, `readBytes`, `writeText`, `bytes` (`len`, `data[i]`), `lenb`, `toBytes`, `charCode`, `fromCharCode`, `slice`, `left`, `right`, `startsWith`, `endsWith`, `lastIndexOf`, `replace`, `repeat`, `toUpper`, `toHex`, `toInt`, `toString`, `wrapAdd`, `wrapMul` - a table of name, runtime C function and types, as the Python compiler's | small programs per group; the arguments and a file written then read |
+
+**As built:** `builtin(name)` in codegen.fusion is the table (C function, parameters, result, whether it is told its place, extra arguments); `bytes`, `byte` (as an int in arithmetic), `string + char`, a field of a value not stored. The driver asks GCC what it builds for (`gcc -dumpmachine`) and gives a Windows program the 8 MB stack, as main.py does (Q.255). With this the self-hosted compiler builds its own source, and that build builds it again to the same C.
