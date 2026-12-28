@@ -5,8 +5,10 @@
 // show a value. The C follows what the Python compiler writes for the same program with
 // the shared run-time header (runtime/fusion_runtime.h, 28.1.3).
 //
-// A run-time error ends the program, as uncaught (tier 1 has no try - user decision
-// 2026-10-24): FUSION_CHECK runs an operation that can fail and stops if it did.
+// Every failure travels, as in the Python compiler (35.14b): one returned (`return Error(...)`) and a run-time one
+// (an index outside a List) alike. An operation that can fail is followed by a jump; the statement around it frees
+// what is owned so far and returns (main: the error is printed, with its trace) - or a capture takes the error:
+// `string s, Error err = f()`. Values already worked out inside the expression are freed on the way (see unwind).
 //
 // Strings are values, freed automatically (as in the Python compiler):
 // - an expression is "fresh" when its string is new and nobody else owns it (a call's
@@ -48,6 +50,8 @@ struct Ctx {
     int loopOwned
     string matchEnd         // inside a match's case (not in a loop inside it): break jumps to this label (35.13e)
     int matchOwned          // how many were owned when that match began
+    string funcName         // the function's name - for the trace of an error passing through it (35.14b)
+    bool fails              // a `T, Error function`: `return Error(...)` allowed
 }
 
 // A statement's C lines - and the context after it (a declaration adds a variable)
@@ -66,8 +70,32 @@ string function cText(string text) {
     s = replace(s, "\t", "\\t")
     s = replace(s, "\r", "\\r")
     s = replace(s, "\0", "\\000")
+    s = replace(s, "`", "\\140")         // a backtick never appears in the C as itself - see unwind()
     return s
 }
+
+// ---------------------------------------------------------------- failures (35.14b)
+//
+// An operation that can fail jumps to `unwind()` - a name that is no C label yet. The expression around it puts its
+// own label in its place, one that frees the temporaries it worked out so far and jumps on (to `unwind()` again,
+// for the expression around that); the statement, at the top, puts its failure block's label in the last ones.
+// Labels are declared local (__label__) in each expression, named by its size - an expression inside another is
+// always smaller, so an inner label never hides an outer one.
+
+string function unwind() : "`unwind`"
+
+bool function canFail(string code) : lastIndexOf(code, unwind()) >= 0
+
+bool function anyCanFail(List<string> codes) {
+    for c in codes {
+        if canFail(c) {
+            return true
+        }
+    }
+    return false
+}
+
+string function jumpTo(string code, string label) : replace(code, unwind(), label)
 
 // Text inside a printf format: % doubled as well
 string function cFormat(string text) : replace(cText(text), "%", "%%")
@@ -103,6 +131,29 @@ bool function isNumber(TypeRef t) : isPrim(t, "int") or isPrim(t, "float") or is
 
 string function typeName(TypeRef t) : parser.showType(t)
 
+// The value a `T, Error` function gives when it doesn't fail: T (any other type is itself)
+TypeRef function valueType(TypeRef t) {
+    match t {
+        case Fails(value): return value
+        else: return t
+    }
+}
+
+bool function isFails(TypeRef t) {
+    match t {
+        case Fails(value): return true
+        else: return false
+    }
+}
+
+// The built-in Error (fusion_error): its message, its code, and whether there is one (`if err`)
+bool function isError(TypeRef t) {
+    match t {
+        case Named(name): return name == "Error"
+        else: return false
+    }
+}
+
 bool function sameType(TypeRef a, TypeRef b) : typeName(a) == typeName(b)
 
 string, Error function cType(TypeRef t) {
@@ -116,7 +167,12 @@ string, Error function cType(TypeRef t) {
             }
             return name
         }
-        case Named(name): return "fu_" + name
+        case Named(name) {
+            if name == "Error" {
+                return "fusion_error"
+            }
+            return "fu_" + name
+        }
         case Func(params, result): return funcTypeName(t)
         case Array(element, size) {
             if size >= 0 {
@@ -127,6 +183,7 @@ string, Error function cType(TypeRef t) {
         case ListOf(element): return "fusion_list_" + mangled(element)
         case MapOf(key, value): return mapName(t)
         case Boxed(inner): return "struct fu_" + structName(inner) + "*"
+        case Fails(value): return cType(value)
         else: return Error("the type " + typeName(t) + " comes in a later slice")
     }
 }
@@ -147,7 +204,7 @@ Gen, Error function convert(Gen g, TypeRef target, Ctx ctx, int line, string wha
         return plain("((double)" + g.code + ")", target)
     }
     if isPrim(target, "float") and isPrim(g.typ, "int") {
-        return plain("FUSION_CHECK(float, fusion_int_to_float(" + g.code + ", " + placeOf(ctx, line) + "))", target)
+        return plain(checked("float", "fusion_int_to_float(" + g.code + ", " + placeOf(ctx, line) + ")"), target)
     }
     if isArray(target) and isArray(g.typ) and sameType(elementOf(target), elementOf(g.typ)) {
         // int[] takes an array of any size, with its length next to it; int[3] exactly 3
@@ -175,8 +232,10 @@ string function ownedValue(Gen g, Map<string, Sig> funcs) {
 // Operands worked out once, in order, into temporaries when any of them is a fresh string
 // (which is freed after use); otherwise used as they are
 struct Operands {
-    List<string> names
-    List<string> decls
+    List<string> names      // each operand as the expression uses it: its temporary, or its own code
+    List<string> temps      // the temporaries, in order - with their C types, codes and frees ("" when not fresh)
+    List<string> types
+    List<string> codes
     List<string> frees
 }
 
@@ -187,31 +246,80 @@ Operands, Error function operands(List<Gen> gs) {
             anyFresh = true
         }
     }
-    List<string> names = []
-    List<string> decls = []
-    List<string> frees = []
+    Operands o = Operands([], [], [], [], [])
     for i in range(0, gs.len()) {
         Gen g = gs[i]
         if not anyFresh or isArray(g.typ) {
-            names.add(g.code)
+            o.names.add(g.code)
         } else {
             string name = "fusion_o" + toString(i + 1)
-            decls.add(cType(g.typ) + " " + name + " = " + g.code + "; ")
-            names.add(name)
+            string free = ""
             if g.fresh {
-                frees.add(freeStmtOf(g.typ, name) + " ")
+                free = freeStmtOf(g.typ, name) + " "
             }
+            o = withTemp(o, name, cType(g.typ), g.code, free)
+            o.names.add(name)
         }
     }
-    return Operands(names, decls, frees)
+    return o
+}
+
+Operands function withTemp(Operands o, string name, string ct, string code, string free) {
+    o.temps.add(name)
+    o.types.add(ct)
+    o.codes.add(code)
+    o.frees.add(free)
+    return o
 }
 
 // `expr` (written with the operand names) as one expression that frees the fresh operands
-string function freeing(Operands o, string resultCType, string expr) {
-    if o.decls.len() == 0 {
+string function freeing(Operands o, string resultCType, string expr) : guarded(o, resultCType, expr, false)
+
+// The same, the operands handed over to the value made (a struct, a List) - freed only if something fails
+string function holding(Operands o, string resultCType, string expr) : guarded(o, resultCType, expr, true)
+
+string function guarded(Operands o, string resultCType, string expr, bool keep) {
+    if o.temps.len() == 0 {
         return expr
     }
-    return "__extension__ (\{ " + o.decls.join("") + resultCType + " fusion_v = " + expr + "; " + o.frees.join("") + "fusion_v; \})"
+    string after = ""
+    if not keep {
+        after = o.frees.join("")
+    }
+    if not canFail(expr) and not anyCanFail(o.codes) {
+        string s = "__extension__ (\{ "
+        for i in range(0, o.temps.len()) {
+            s = s + o.types[i] + " " + o.temps[i] + " = " + o.codes[i] + "; "
+        }
+        return s + resultCType + " fusion_v = " + expr + "; " + after + "fusion_v; \})"
+    }
+    // Something can fail: label j is where a failure while working out temporary j goes - it frees the ones
+    // before it, newest first; the last label (n + 1) is the operation's own
+    int size = lenb(expr)
+    for c in o.codes {
+        size = size + lenb(c)
+    }
+    string key = "fusion_u" + toString(size) + "_"
+    int n = o.temps.len()
+    List<string> labels = []
+    for j in range(1, n + 2) {
+        labels.add(key + toString(j))
+    }
+    string s = "__extension__ (\{ __label__ " + labels.join(", ") + "; "
+    for i in range(0, n) {
+        s = s + o.types[i] + " " + o.temps[i] + "; "
+    }
+    s = s + "if (0) \{ "
+    int j = n + 1
+    while j >= 2 {
+        s = s + labels[j - 1] + ":; " + o.frees[j - 2]
+        j = j - 1
+    }
+    s = s + labels[0] + ":; goto " + unwind() + "; \} "
+    for i in range(0, n) {
+        s = s + o.temps[i] + " = " + jumpTo(o.codes[i], labels[i]) + "; "
+    }
+    return s + resultCType + " fusion_v = " + jumpTo(expr, labels[n]) + "; " + after + "fusion_v; \})"
 }
 
 // ---------------------------------------------------------------- arrays and function types
@@ -461,7 +569,7 @@ Ctx function lambdaCtx(List<Node> params, Ctx outer) {
             }
         }
     }
-    return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0, "", 0)
+    return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0, "", 0, "lambda", false)
 }
 
 List<TypeRef> function paramTypes(List<Node> params) {
@@ -493,7 +601,15 @@ List<string>, Error function genLambdaFunction(Node lambda, Ctx ctx, Map<string,
         case Lambda(params, body, line) {
             Ctx inner = lambdaCtx(params, ctx)
             Gen b = genExpr(body, inner, funcs)
-            return ["static " + cType(b.typ) + " " + lambdaName(lambda) + "(" + paramList(params) + ") \{", "    return " + ownedValue(b, funcs) + ";", "\}", ""]
+            inner.result = b.typ
+            inner.funcName = lambdaName(lambda)
+            List<string> lines = ["static " + cType(b.typ) + " " + lambdaName(lambda) + "(" + paramList(params) + ") \{"]
+            for l in settle(["    return " + ownedValue(b, funcs) + ";"], inner, line, 1) {
+                lines.add(l)
+            }
+            lines.add("\}")
+            lines.add("")
+            return lines
         }
         else: return Error("not a lambda")
     }
@@ -532,7 +648,7 @@ Gen, Error function genValueCall(string name, TypeRef t, List<Node> args, int li
             Operands o = operands(values)
             string call = name + "(" + o.names.join(", ") + ")"
             if isPrim(result, "void") {
-                return plain(freeing(o, "int", "(" + call + ", 0)"), result)
+                return plain(freeing(o, "int", checkedVoid(call)), result)
             }
             string ct = cType(result)
             return Gen(freeing(o, ct, checked(ct, call)), result, isPrim(result, "string"))
@@ -565,7 +681,7 @@ string function structName(TypeRef t) {
 bool function hasHeap(TypeRef t, Map<string, Sig> funcs) {
     match t {
         case Prim(name): return name == "string"
-        case Named(name): return funcs.has("#heap:" + name)
+        case Named(name): return name == "Error" or funcs.has("#heap:" + name)
         case Array(element, size): return hasHeap(element, funcs)
         case ListOf(element): return true
         case MapOf(key, value): return true
@@ -578,7 +694,12 @@ bool function hasHeap(TypeRef t, Map<string, Sig> funcs) {
 string function freeStmtOf(TypeRef t, string place) {
     match t {
         case Prim(name): return "fusion_str_free(&" + place + ");"
-        case Named(name): return "fusion_free_fu_" + name + "(&" + place + ");"
+        case Named(name) {
+            if name == "Error" {
+                return "fusion_error_free(&" + place + ");"
+            }
+            return "fusion_free_fu_" + name + "(&" + place + ");"
+        }
         case ListOf(element): return listName(t) + "_free(&" + place + ");"
         case MapOf(key, value): return mapName(t) + "_free(&" + place + ");"
         case Boxed(inner): return "fusion_box_free_fu_" + structName(inner) + "(&" + place + ");"
@@ -602,6 +723,9 @@ string function copyOf(TypeRef t, string code, Map<string, Sig> funcs) {
         case Boxed(inner): return "fusion_box_copy_fu_" + structName(inner) + "(" + code + ")"
         else {
         }
+    }
+    if isError(t) {
+        return "fusion_error_copy(" + code + ")"
     }
     if isStruct(t, funcs) and hasHeap(t, funcs) {
         return "fusion_copy_fu_" + structName(t) + "(" + code + ")"
@@ -661,6 +785,30 @@ Gen, Error function structLiteral(string name, List<Node> args, int line, Ctx ct
         }
     }
     TypeRef t = TypeRef.Named(name)
+    if anyCanFail(codes) {
+        // A field that fails: the ones worked out before it are freed
+        Operands o = Operands([], [], [], [], [])
+        for i in range(0, codes.len()) {
+            match s.params[i] {
+                case Param(fname, ftype, fdefault, fline) {
+                    if isArray(ftype) {
+                        o.names.add(codes[i])
+                    } else {
+                        string temp = "fusion_h" + toString(i + 1)
+                        string free = ""
+                        if hasHeap(ftype, funcs) {
+                            free = freeStmtOf(ftype, temp) + " "
+                        }
+                        o = withTemp(o, temp, cType(ftype), codes[i], free)
+                        o.names.add(temp)
+                    }
+                }
+                else {
+                }
+            }
+        }
+        return Gen(holding(o, "fu_" + name, "(fu_" + name + ")\{" + o.names.join(", ") + "\}"), t, hasHeap(t, funcs))
+    }
     return Gen("(fu_" + name + ")\{" + codes.join(", ") + "\}", t, hasHeap(t, funcs))
 }
 
@@ -1109,11 +1257,33 @@ Gen, Error function genEnumCall(string ename, string method, List<Node> args, in
     }
     List<Node> slots = arrange(ename + "." + method, Sig(t, params), args, line, false)
     List<string> inits = [".tag = " + cNumber(enumNumber(v))]
+    List<string> values = []
     for i in range(0, slots.len()) {
         match params[i] {
             case Param(pname, ptype, pdefault, pline) {
                 Gen g = convert(genExprAs(slots[i], ptype, ctx, funcs), ptype, ctx, line, "'" + pname + "' of " + ename + "." + method)
-                string value = ownedValue(g, funcs)
+                values.add(ownedValue(g, funcs))
+            }
+            else {
+            }
+        }
+    }
+    // A value that fails: the ones worked out before it are freed
+    bool fails = anyCanFail(values)
+    Operands o = Operands([], [], [], [], [])
+    for i in range(0, values.len()) {
+        match params[i] {
+            case Param(pname, ptype, pdefault, pline) {
+                string value = values[i]
+                if fails {
+                    string temp = "fusion_h" + toString(i + 1)
+                    string free = ""
+                    if hasHeap(ptype, funcs) {
+                        free = freeStmtOf(ptype, temp) + " "
+                    }
+                    o = withTemp(o, temp, cType(ptype), value, free)
+                    value = temp
+                }
                 if sameType(ptype, t) {
                     value = "fusion_box_make_" + c + "(" + value + ")"     // the enum inside itself
                 }
@@ -1123,7 +1293,7 @@ Gen, Error function genEnumCall(string ename, string method, List<Node> args, in
             }
         }
     }
-    return Gen("(" + c + ")\{" + inits.join(", ") + "\}", t, hasHeap(t, funcs))
+    return Gen(holding(o, c, "(" + c + ")\{" + inits.join(", ") + "\}"), t, hasHeap(t, funcs))
 }
 
 // A method on an enum value: toString() - its name; toInt() - a plain enum's number (null a NullError)
@@ -1273,7 +1443,12 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
             return Error(format("{@1}: this match on {@2} doesn't handle {@3} - add a case for {@4}, or an else (or _)", line, ename, missing.join(", "), them))
         }
         coversAll = true
-        lines.add(pad(depth + 1) + "if (" + tag + " == FUSION_ENUM_NULL) \{ fusion_null_fail(" + placeOf(ctx, line) + ", \"a match on a null " + cText(ename) + " with no case for null\"); FUSION_END_FAILED(); \}")
+        lines.add(pad(depth + 1) + "if (" + tag + " == FUSION_ENUM_NULL) \{")
+        lines.add(pad(depth + 2) + "fusion_null_fail(" + placeOf(ctx, line) + ", \"a match on a null " + cText(ename) + " with no case for null\");")
+        for l in failCode(inner, line, depth + 2) {
+            lines.add(l)
+        }
+        lines.add(pad(depth + 1) + "\}")
     }
     for i in range(0, cases.len()) {
         match cases[i] {
@@ -1643,7 +1818,7 @@ List<CFun>, Error function mapFunctions(TypeRef t, Map<string, Sig> funcs) {
     if hasHeap(value, funcs) {
         freeEntry = freeEntry + freeStmtOf(value, "m->vals[i]")
     }
-    Ctx blank = Ctx(Map<string, TypeRef>(), "", TypeRef.Unknown, false, [], 0, "", 0)
+    Ctx blank = Ctx(Map<string, TypeRef>(), "", TypeRef.Unknown, false, [], 0, "", 0, "", false)
     string zero = zeroValue(value, blank, funcs)
     string freeOld = ""
     if hasHeap(value, funcs) {
@@ -1772,10 +1947,24 @@ Gen, Error function listLiteral(List<Node> items, TypeRef t, int line, Ctx ctx, 
     if items.len() == 0 {
         return Gen(n + "_new()", t, true)
     }
-    string code = "__extension__ (\{ " + n + " fusion_lit = " + n + "_new(); "
+    List<string> values = []
     for item in items {
         Gen v = convert(genExprAs(item, element, ctx, funcs), element, ctx, line, "a List element")
-        code = code + n + "_add(fusion_lit, " + ownedValue(v, funcs) + "); "
+        values.add(ownedValue(v, funcs))
+    }
+    string code = "__extension__ (\{ " + n + " fusion_lit = " + n + "_new(); "
+    string label = ""
+    if anyCanFail(values) {
+        // An element that fails: the List made so far is freed, with the elements in it
+        label = "fusion_ul" + toString(lenb(values.join("")))
+        code = "__extension__ (\{ __label__ " + label + "; " + n + " fusion_lit = " + n + "_new(); if (0) \{ " + label + ":; " + n + "_free(&fusion_lit); goto " + unwind() + "; \} "
+    }
+    for v in values {
+        string item = v
+        if label != "" {
+            item = jumpTo(v, label)
+        }
+        code = code + n + "_add(fusion_lit, " + item + "); "
     }
     return Gen(code + "fusion_lit; \})", t, true)
 }
@@ -1927,8 +2116,17 @@ Gen, Error function genMethod(Node target, string method, List<Node> args, int l
 
 // ---------------------------------------------------------------- expressions
 
-// An operation that can fail, made to stop the program if it did
-string function checked(string cType, string code) : "FUSION_CHECK(" + cType + ", " + code + ")"
+// An operation that can fail, followed by the jump taken if it did (see unwind)
+string function checked(string cType, string code) : checkedFree(cType, code, "")
+
+// The same, its result freed first if it did (a function returns a value with nothing to free when it fails,
+// but a run-time function may not)
+string function checkedFree(string cType, string code, string free) {
+    return "__extension__ (\{ " + cType + " fusion_r = " + code + "; if (fusion_failed) \{ " + free + "goto " + unwind() + "; \} fusion_r; \})"
+}
+
+// A call with no value, followed by the same jump
+string function checkedVoid(string code) : "__extension__ (\{ " + code + "; if (fusion_failed) goto " + unwind() + "; 0; \})"
 
 Gen, Error function genStringBinary(string op, Gen l, Gen r, int line) {
     Operands o = operands([l, r])
@@ -2172,7 +2370,7 @@ Gen, Error function genFormatNumber(List<Node> args, int line, Ctx ctx, Map<stri
     }
     Gen p = convert(genExpr(args[1], ctx, funcs), prim("string"), ctx, line, "formatNumber's pattern")
     Operands o = operands([v, p])
-    return freshString(freeing(o, "fusion_string", checked("fusion_string", "fusion_formatNumber(" + o.names[0] + ", " + digits + ", " + o.names[1] + ", " + placeOf(ctx, line) + ")")))
+    return freshString(freeing(o, "fusion_string", checkedFree("fusion_string", "fusion_formatNumber(" + o.names[0] + ", " + digits + ", " + o.names[1] + ", " + placeOf(ctx, line) + ")", "fusion_str_free(&fusion_r); ")))
 }
 
 Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
@@ -2203,6 +2401,9 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     if not funcs.has(name) and name == "formatNumber" {
         return genFormatNumber(args, line, ctx, funcs)
     }
+    if not funcs.has(name) and name == "Error" {
+        return Error(format("{@1}: an Error is returned - return Error(\"...\")", line))
+    }
     if not funcs.has(name) {
         return Error(format("{@1}: unknown function '{@2}'", line, name))
     }
@@ -2220,15 +2421,16 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     }
     Operands o = operands(values)
     string call = "fu_" + name + "(" + o.names.join(", ") + ")"
-    if isPrim(sig.result, "void") {
-        return plain(freeing(o, "int", "(" + call + ", 0)"), sig.result)
+    TypeRef result = valueType(sig.result)
+    if isPrim(result, "void") {
+        return plain(freeing(o, "int", checkedVoid(call)), result)
     }
-    string ct = cType(sig.result)
+    string ct = cType(result)
     string code = freeing(o, ct, checked(ct, call))
-    if isArray(sig.result) {
-        return plain("(" + code + ").data", sig.result)       // the array inside the wrapper
+    if isArray(result) {
+        return plain("(" + code + ").data", result)       // the array inside the wrapper
     }
-    return Gen(code, sig.result, hasHeap(sig.result, funcs))
+    return Gen(code, result, hasHeap(result, funcs))
 }
 
 // xs[i]: the element's place, checked - so it can be read, set, or a field of it changed. From
@@ -2334,6 +2536,18 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
             if isEnum(t.typ, funcs) {
                 return Error(format("{@1}: a {@2}'s data is read through match", line, typeName(t.typ)))
             }
+            if isError(t.typ) {
+                if t.fresh {
+                    return Error(format("{@1}: a field of an Error that isn't stored comes in a later slice", line))
+                }
+                if member == "message" {
+                    return plain("(" + t.code + ").message", prim("string"))
+                }
+                if member == "code" {
+                    return plain("(" + t.code + ").code", prim("int"))
+                }
+                return Error(format("{@1}: an Error has no field '{@2}' - it has message and code", line, member))
+            }
             if not isStruct(t.typ, funcs) {
                 return Error(format("{@1}: a {@2} has no field '{@3}'", line, typeName(t.typ), member))
             }
@@ -2415,6 +2629,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
             }
             if (op == "not" or op == "!") and isPrim(o.typ, "bool") {
                 return plain("(!" + o.code + ")", prim("bool"))
+            }
+            if (op == "not" or op == "!") and isError(o.typ) and not o.fresh {
+                return plain("(!(" + o.code + ").active)", prim("bool"))
             }
             return Error(format("{@1}: '{@2}' on {@3} comes in a later slice", line, op, typeName(o.typ)))
         }
@@ -2506,25 +2723,24 @@ Formatted, Error function formatParts(List<StrPart> parts, List<Gen> extraValues
 // The values after print's / format's text: worked out once each, left to right, into
 // temporaries - their declarations, the frees of fresh ones, and the values by name
 struct Extras {
-    List<string> decls
-    List<string> frees
+    Operands temps
     List<Gen> values
 }
 
 Extras, Error function extras(List<Node> args, Ctx ctx, Map<string, Sig> funcs) {
-    List<string> decls = []
-    List<string> frees = []
+    Operands o = Operands([], [], [], [], [])
     List<Gen> values = []
     for i in range(1, args.len()) {
         Gen g = genExpr(args[i], ctx, funcs)
         string temp = "fusion_p" + toString(i)
-        decls.add(cType(g.typ) + " " + temp + " = " + g.code + "; ")
+        string free = ""
         if g.fresh {
-            frees.add(freeStmtOf(g.typ, temp) + " ")
+            free = freeStmtOf(g.typ, temp) + " "
         }
+        o = withTemp(o, temp, cType(g.typ), g.code, free)
         values.add(plain(temp, g.typ))
     }
-    return Extras(decls, frees, values)
+    return Extras(o, values)
 }
 
 // A string's parts as a new string (fusion_str_format) - extraValues are the {@N} values
@@ -2549,10 +2765,7 @@ Gen, Error function genFormat(List<Node> args, int line, Ctx ctx, Map<string, Si
     }
     Extras x = extras(args, ctx, funcs)
     Gen text = genFormatText(parts, x.values, line, ctx, funcs)
-    if x.decls.len() == 0 {
-        return text
-    }
-    return freshString("__extension__ (\{ " + x.decls.join("") + "fusion_string fusion_v = " + text.code + "; " + x.frees.join("") + "fusion_v; \})")
+    return freshString(freeing(x.temps, "fusion_string", text.code))
 }
 
 // print(text, values...) - one printf
@@ -2568,17 +2781,18 @@ List<string>, Error function genPrint(List<Node> args, int line, Ctx ctx, Map<st
             for a in f.args {
                 call = call + ", " + a
             }
-            call = call + ");"
-            if x.decls.len() == 0 {
-                return [pad(depth) + call]
+            call = call + ")"
+            if x.temps.temps.len() == 0 {
+                return [pad(depth) + call + ";"]
             }
-            return [pad(depth) + "\{ " + x.decls.join("") + call + " " + x.frees.join("") + "\}"]
+            return [pad(depth) + "(void)" + freeing(x.temps, "int", call) + ";"]
         }
         else {
             // print(any value): its text
             Gen g = genExpr(args[0], ctx, funcs)
             if g.fresh {
-                return [pad(depth) + "\{ fusion_string fusion_p1 = " + g.code + "; printf(\"%s\\n\", fusion_p1.data); fusion_str_free(&fusion_p1); \}"]
+                Operands o = withTemp(Operands([], [], [], [], []), "fusion_p1", "fusion_string", g.code, "fusion_str_free(&fusion_p1); ")
+                return [pad(depth) + "(void)" + freeing(o, "int", "printf(\"%s\\n\", fusion_p1.data)") + ";"]
             }
             PrintArg a = printArg(g, line, funcs)
             return [pad(depth) + "printf(\"" + a.spec + "\\n\", " + a.code + ");"]
@@ -2687,6 +2901,9 @@ List<string>, Error function genForRange(string name, List<Node> args, Node body
 
 List<string>, Error function genIf(Node condition, Node then, Node otherwise, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
     Gen c = genExpr(condition, ctx, funcs)
+    if isError(c.typ) and not c.fresh {
+        c = plain("(" + c.code + ").active", prim("bool"))        // `if err`: there is an error
+    }
     if not isPrim(c.typ, "bool") {
         return Error(format("{@1}: a condition must be a bool, got {@2}", line, typeName(c.typ)))
     }
@@ -2731,6 +2948,9 @@ string, Error function zeroValue(TypeRef t, Ctx ctx, Map<string, Sig> funcs) {
         case Boxed(inner): return "NULL"
         else {
         }
+    }
+    if isError(t) {
+        return "((fusion_error)\{0\})"
     }
     if isStruct(t, funcs) {
         Gen s = structLiteral(structName(t), [], 0, ctx, funcs)
@@ -2786,6 +3006,9 @@ Gen, Error function arrayReturn(Node value, int line, Ctx ctx, Map<string, Sig> 
 }
 
 Out, Error function genReturn(Node value, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    if isErrorCall(value, ctx) {
+        return genReturnError(value, line, ctx, funcs, depth)
+    }
     List<string> frees = freesFrom(ctx, 0, depth + 1)
     match value {
         case Nothing {
@@ -2866,8 +3089,133 @@ Out, Error function genArrayDecl(string name, TypeRef varType, Node value, int l
     return Out([pad(depth) + cType(element) + " " + name + "[" + toString(size) + "] = " + init + ";"], ctx)
 }
 
-Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int depth) {
+// The line a statement starts on (0 for a bare block)
+int function statementLine(Node s) {
     match s {
+        case VarDecl(name, varType, value, isConst, line): return line
+        case Capture(name, varType, errName, value, line): return line
+        case Assign(target, value, line): return line
+        case If(condition, then, otherwise, line): return line
+        case While(condition, body, line): return line
+        case For(name, iterable, body, line): return line
+        case Return(value, line): return line
+        case MatchStmt(subject, cases, line): return line
+        case Break(line): return line
+        case Continue(line): return line
+        case ExprStmt(expr, line): return line
+        else: return 0
+    }
+}
+
+// What a failure does in a statement: the function's line in the trace, everything owned so far freed, and the
+// function ends - main prints the error (as uncaught) and the program ends
+List<string>, Error function failCode(Ctx ctx, int line, int depth) {
+    List<string> lines = [pad(depth) + "fusion_trace_add(\"" + ctx.funcName + "\", " + placeOf(ctx, line) + ");"]
+    for l in freesFrom(ctx, 0, depth) {
+        lines.add(l)
+    }
+    if ctx.isMain {
+        lines.add(pad(depth) + "fusion_uncaught();")
+        lines.add(pad(depth) + "return 1;")
+    } else if isPrim(ctx.result, "void") {
+        lines.add(pad(depth) + "return;")
+    } else {
+        lines.add(pad(depth) + "return (" + cType(ctx.result) + ")\{0\};")      // a value with nothing to free
+    }
+    return lines
+}
+
+// A statement's lines, its jumps on failure (unwind) given its failure block - written before it, as it frees only
+// what was owned before the statement
+List<string>, Error function settle(List<string> lines, Ctx ctx, int line, int depth) {
+    if not anyCanFail(lines) {
+        return lines
+    }
+    string label = "fusion_fail_" + toString(line) + "_" + toString(depth)
+    List<string> settled = [pad(depth) + "if (0) \{", pad(depth) + label + ":;"]
+    for l in failCode(ctx, line, depth + 1) {
+        settled.add(l)
+    }
+    settled.add(pad(depth) + "\}")
+    for l in lines {
+        settled.add(jumpTo(l, label))
+    }
+    return settled
+}
+
+Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    Out o = genStatementCode(s, ctx, funcs, depth)
+    return Out(settle(o.lines, ctx, statementLine(s), depth), o.ctx)
+}
+
+// `T x, Error err = f()`: x the value - or, if f() failed, x empty and err the error (35.14b)
+Out, Error function genCapture(string name, TypeRef varType, string errName, Node value, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    if isArray(varType) {
+        return Error(format("{@1}: an array caught with its error comes in a later slice", line))
+    }
+    if ctx.vars.has(name) or ctx.vars.has(errName) {
+        return Error(format("{@1}: '{@2}' or '{@3}' is declared already", line, name, errName))
+    }
+    Gen v = convert(genExprAs(value, varType, ctx, funcs), varType, ctx, line, "'" + name + "'")
+    string init = ownedValue(v, funcs)
+    string cap = "fusion_cap_" + toString(line) + "_" + toString(depth)
+    List<string> lines = [pad(depth) + "fusion_error " + errName + " = ((fusion_error)\{0\});"]
+    if canFail(init) {
+        lines.add(pad(depth) + cType(varType) + " " + name + " = " + jumpTo(init, cap) + ";")
+        lines.add(pad(depth) + "if (0) \{ " + cap + ":; " + name + " = " + zeroValue(varType, ctx, funcs) + "; " + errName + " = fusion_take_error(); \}")
+    } else {
+        lines.add(pad(depth) + cType(varType) + " " + name + " = " + init + ";")
+    }
+    TypeRef errType = TypeRef.Named("Error")
+    ctx.vars[errName] = errType
+    ctx.vars[name] = varType
+    ctx.owned.add(freeStmtOf(errType, errName))
+    if hasHeap(varType, funcs) {
+        ctx.owned.add(freeStmtOf(varType, name))
+    }
+    return Out(lines, ctx)
+}
+
+// Whether a node is Error(...) - the built-in, not a variable of that name
+bool function isErrorCall(Node e, Ctx ctx) {
+    match e {
+        case Call(callee, args, line) {
+            match callee {
+                case Name(n, nameLine): return n == "Error" and not ctx.vars.has(n)
+                else: return false
+            }
+        }
+        else: return false
+    }
+}
+
+List<Node> function callArgs(Node e) {
+    match e {
+        case Call(callee, args, line): return args
+        else: return []
+    }
+}
+
+// `return Error(message)` / `Error(message, code)`: the error starts travelling from here (35.14b)
+Out, Error function genReturnError(Node value, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    if not ctx.fails {
+        return Error(format("{@1}: return Error(...) is for a function that can fail - declare it T, Error function", line))
+    }
+    List<Node> args = callArgs(value)
+    if args.len() < 1 or args.len() > 2 {
+        return Error(format("{@1}: Error() takes the message, and a code if wanted: Error(\"text\"), Error(\"text\", 3)", line))
+    }
+    Gen m = convert(genExpr(args[0], ctx, funcs), prim("string"), ctx, line, "the error's message")
+    string code = "0"
+    if args.len() == 2 {
+        code = convert(genExpr(args[1], ctx, funcs), prim("int"), ctx, line, "the error's code").code
+    }
+    return Out([pad(depth) + "fusion_raise(fusion_error_make(" + ownedValue(m, funcs) + ", " + code + ", FUSION_STR(" + placeOf(ctx, line) + ")));", pad(depth) + "goto " + unwind() + ";"], ctx)
+}
+
+Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    match s {
+        case Capture(name, varType, errName, value, line): return genCapture(name, varType, errName, value, line, ctx, funcs, depth)
         case VarDecl(name, varType, value, isConst, line) {
             if isArray(varType) {
                 return genArrayDecl(name, varType, value, line, ctx, funcs, depth)
@@ -3003,7 +3351,8 @@ Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int de
                     }
                     Gen g = genCall(callee, args, callLine, ctx, funcs)
                     if isPrim(g.typ, "void") {
-                        return Out([pad(depth) + "FUSION_CHECK_VOID(" + g.code + ");"], ctx)
+                        // a List's insert / removeAt can fail as well
+                        return Out([pad(depth) + "(void)(" + g.code + ");", pad(depth) + "if (fusion_failed) goto " + unwind() + ";"], ctx)
                     }
                     if g.fresh {
                         // A value nobody keeps: freed at once
@@ -3098,7 +3447,7 @@ List<string>, Error function genFunction(Node f, string file, Map<string, Sig> f
     match f {
         case Function(name, result, params, body, line) {
             bool isMain = name == "main"
-            Ctx ctx = Ctx(Map<string, TypeRef>(), file, result, isMain, [], 0, "", 0)
+            Ctx ctx = Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, name, isFails(result))
             List<string> outLines = [prototype(name, result, params) + " \{"]
             if isMain {
                 outLines.add("    fusion_init(argc, argv);")
@@ -3107,7 +3456,7 @@ List<string>, Error function genFunction(Node f, string file, Map<string, Sig> f
                 outLines.add("    if (fusion_stack_low()) \{")
                 outLines.add("        fusion_fail(FUSION_KIND_StackOverflowError, \"" + file + ":" + toString(line) + "\", \"" + name + "() went too deep - the stack is full (does it call itself without end?)\");")
                 string early = "return;"
-                if not isPrim(result, "void") {
+                if not isPrim(valueType(result), "void") {
                     early = "return (" + cType(result) + ")\{0\};"
                 }
                 outLines.add("        " + early)
@@ -3249,15 +3598,9 @@ public string, Error function generate(Node program, string path) {
         }
     }
     List<string> outLines = ["#include \"fusion_runtime.h\"", ""]
-    outLines.add("// A run-time error ends the program (the self-hosted compiler has no try / catch yet) - at once,")
-    outLines.add("// so what is still held then isn't a leak (as with fusion_fatal)")
-    outLines.add("#ifdef FUSION_LEAK_CHECK")
-    outLines.add("#define FUSION_END_FAILED() do \{ fusion_leak_skip = 1; fusion_uncaught(); exit(1); \} while (0)")
-    outLines.add("#else")
-    outLines.add("#define FUSION_END_FAILED() do \{ fusion_uncaught(); exit(1); \} while (0)")
-    outLines.add("#endif")
-    outLines.add("#define FUSION_CHECK(T, e) __extension__ (\{ T fusion_r = (e); if (fusion_failed) FUSION_END_FAILED(); fusion_r; \})")
-    outLines.add("#define FUSION_CHECK_VOID(e) do \{ (void)(e); if (fusion_failed) FUSION_END_FAILED(); \} while (0)")
+    // Every failure travels (35.14b): the labels it jumps through are declared in each expression, and only
+    // those a failure can reach are used
+    outLines.add("#pragma GCC diagnostic ignored \"-Wunused-label\"")
     outLines.add("")
     // Array equality for the built-in element types - before the structs, whose equality
     // helpers may use them for array fields
@@ -3294,7 +3637,7 @@ public string, Error function generate(Node program, string path) {
     outLines.add("")
     // Function types (typedefs) and lambdas (lifted to C functions) - found by walking the
     // whole tree first, as C needs them declared before use
-    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0, "", 0)
+    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0, "", 0, "", false)
     List<TypeRef> fnTypes = funcTypesIn(program)
     List<Node> lambdas = lambdasIn(program)
     for l in lambdas {

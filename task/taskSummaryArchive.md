@@ -9442,3 +9442,22 @@ as macros both compilers use - less code here, but it changes the Python compile
 **Size:** about 1,500 lines of Fusion in the parser and code generator; a commit per step. **Risk:** the
 compiler's code follows its rules (28.1.2 - big lists as read-only parameters, never returned per node); the
 selfhost build time is watched.
+
+---
+
+## 35.14b Errors in the self-hosted code generator (done 2026-12-28) - from the 35.14 plan, verbatim
+
+**Errors as the Python compiler's (checked 2026-12-27):** every failure travels - an Error returned and a run-time
+one (an index outside a List, a missing key) alike; a caller captures either (`string s, Error err = pick(xs, 5)`),
+nothing leaks on the way, and one nobody captures ends the program with the call trace (`at pick (...)`,
+`at main (...)`). Today the self-hosted compiler stops at once (FUSION_CHECK). *The hard part:* a failure inside an
+expression leaves the temporaries in flight (`name(1) + pick(xs, i)` - `name(1)`'s new string) inside a GCC
+statement expression that never finishes. So each statement's temporaries move out to the statement: declared
+(empty) at its start, freed after it and on its failure path, from where the function's failure path frees what it
+owns, adds its trace line and returns - the Python compiler's way.
+
+| Step | What | Tests (built by both compilers: the same output and exit code, leak-free) |
+|---|---|---|
+| 35.14b | Errors: the `Error` type (`.message`, `if err`), `return Error(...)`, every failure travelling (statements' temporaries freed on the way), a capture, an uncaught one with its call trace - closing the gap 35.13d noted | small programs: returned and run-time errors, captured and not, with strings / Lists / enums in flight |
+
+**As built:** not statement-level temporaries but a chain of local labels (`__label__`) in each GCC statement expression - each frees the temporaries worked out so far and jumps on; the statement's failure block (written before it) frees what the function owns, adds the trace line and returns; a capture takes the error instead.

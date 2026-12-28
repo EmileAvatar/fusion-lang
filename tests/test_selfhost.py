@@ -164,10 +164,13 @@ assert sorted(SLICES) == sorted(TIER_1)
 TIER_2_SLICES = ['syntax_lists', 'syntax_maps', 'syntax_enums', 'syntax_enum_data', 'syntax_match']
 
 
-def run_exe(exe: Path) -> tuple:
+def run_exe(exe: Path, stderr: bool = False) -> tuple:
     result = subprocess.run([str(exe), '--headless'], capture_output=True, timeout=60,
                             stdin=subprocess.DEVNULL)
-    return result.returncode, result.stdout.decode('utf-8', 'replace').replace('\r\n', '\n')
+    out = (result.returncode, result.stdout.decode('utf-8', 'replace').replace('\r\n', '\n'))
+    if stderr:         # an error's message and its trace as well (35.14b)
+        out += (result.stderr.decode('utf-8', 'replace').replace('\r\n', '\n'),)
+    return out
 
 
 @pytest.mark.parametrize('name', SLICES + TIER_2_SLICES)
@@ -175,7 +178,7 @@ def test_selfhost_builds_the_program_the_python_compiler_builds(selfhost, name):
     assert both_compilers_agree(selfhost, example_path(name))
 
 
-def both_compilers_agree(selfhost, source: Path) -> bool:
+def both_compilers_agree(selfhost, source: Path, stderr: bool = False) -> bool:
     """Build `source` with both compilers; the two programs print the same and exit the same."""
     name = source.stem
     with tempfile.TemporaryDirectory() as tmp:
@@ -191,8 +194,8 @@ def both_compilers_agree(selfhost, source: Path) -> bool:
                                 '--runtime', str(ROOT / 'runtime')],
                                capture_output=True, timeout=120)
         assert built.returncode == 0, built.stdout.decode('utf-8', 'replace')
-        expected = run_exe(python_dir / f'{name}.exe')
-        actual = run_exe(selfhost_dir / f'{name}.exe')
+        expected = run_exe(python_dir / f'{name}.exe', stderr)
+        actual = run_exe(selfhost_dir / f'{name}.exe', stderr)
     assert actual == expected     # same output and exit code - and exit 3 / 4 would be a leak
     return True
 
@@ -376,3 +379,34 @@ def test_selfhost_enums_match_the_python_compiler(selfhost, name, tmp_path):
     path = tmp_path / f'{name}.fusion'
     path.write_text(ENUM_PROGRAMS[name], encoding='utf-8', newline='\n')
     assert both_compilers_agree(selfhost, path)
+
+
+# ---------------------------------------------------------------- 35.14b errors: every failure travels
+ERROR_PROGRAMS = {
+    # returned (return Error) and run-time errors alike: caught by a capture, or printed with their trace at main;
+    # strings, Lists, structs and enums worked out before the failure freed on the way (the leak check)
+    'captured_and_uncaught': 'string, Error function pick(List<string> xs, int i)\n    if i < 0\n        return Error("negative")\n    return "got " + xs[i]\n\nstring function name(int n) : "n{n}"\n\nstring, Error function both(List<string> xs, int i)\n    return name(1) + pick(xs, i)\n\nvoid function main()\n    List<string> xs = ["a"]\n    string s, Error err = pick(xs, 5)\n    if err\n        print("caught: " + err.message)\n    string t, Error e2 = both(xs, -1)\n    if e2\n        print("caught: " + e2.message)\n    print(pick(xs, 0))\n    print(pick(xs, 3))\n',
+    'failing_conditions_and_loops': 'enum Kind\n    A\n    B\n\nstring function name(int n) : "n{n}"\n\nint function at(List<int> ns, int i) : ns[i]\n\nint, Error function chain(List<int> ns, int i)\n    string s = name(1)\n    if at(ns, 0) > 5\n        return 1\n    else if at(ns, i) > 0\n        return 2\n    return 3\n\nint, Error function looping(List<int> ns)\n    int i = 0\n    string s = name(2)\n    while at(ns, i) > 0\n        string t = name(i)\n        i = i + 1\n    return i\n\nList<int> function grab(List<List<int>> ls, int i) : ls[i]\n\nint, Error function each(List<List<int>> ls, int i)\n    int total = 0\n    for n in grab(ls, i)\n        total = total + n\n    return total\n\nKind function kindAt(List<Kind> ks, int i) : ks[i]\n\nstring, Error function which(List<Kind> ks, int i)\n    match kindAt(ks, i)\n        case A: return "a"\n        case B: return "b"\n\nvoid function main()\n    List<int> ns = [1, 2]\n    int a, Error e1 = chain(ns, 4)\n    print("1 {a} {e1.message}")\n    int b, Error e2 = looping(ns)\n    print("2 {b} {e2.message}")\n    int c, Error e3 = each([[1, 2], [3]], 2)\n    print("3 {c} {e3.message}")\n    int d, Error e4 = each([[1, 2], [3]], 1)\n    print("4 {d}")\n    string w, Error e5 = which([Kind.A], 3)\n    print("5 {w}|{e5.message}")\n',
+    'trace_through_functions': 'int function deep(List<int> ns, int i)\n    string s = "held"\n    return ns[i]\n\nint function mid(List<int> ns)\n    List<string> keep = ["k"]\n    return deep(ns, 3) + 1\n\nvoid function main()\n    List<int> ns = [1]\n    string t = "t"\n    for i in range(0, 3)\n        string inside = "x{i}"\n        if i == 2\n            int v = mid(ns)\n            print("{v}")\n        print(inside)\n',
+    'values_in_flight': 'struct Pair\n    string a\n    string b\n\nenum Shape\n    Circle(string label, int r)\n    Square(string label)\n\nstring, Error function pick(List<string> xs, int i)\n    if i < 0\n        return Error("negative", 7)\n    return "got " + xs[i]\n\nstring function name(int n) : "n{n}"\n\nList<string>, Error function many(List<string> xs, int i)\n    return [name(1), name(2), pick(xs, i), name(3)]\n\nPair, Error function pair(List<string> xs, int i)\n    return Pair(name(4), pick(xs, i))\n\nShape, Error function shape(List<string> xs, int i)\n    return Shape.Circle(name(5) + pick(xs, i), 3)\n\nint function idx(List<int> ns, int i)\n    string held = name(9)\n    return ns[i] + len(held)\n\nint function key(Map<string, int> m, string k)\n    for x in ["p", "q"]\n        string inLoop = x + name(1)\n        if x == "q"\n            return m[k]\n    return 0\n\nstring, Error function inMatch(Shape s, List<string> xs)\n    match s\n        case Circle(label, r)\n            string t = label + pick(xs, r)\n            return t\n        case Square(label): return label\n\nint function rem(List<string> xs)\n    string w = name(3)\n    xs.removeAt(5)\n    return 1\n\nvoid function main()\n    List<string> xs = ["a"]\n    string s, Error err = name(1) + pick(xs, 9) + name(2)\n    print("1 {s}|{err.message}")\n    string s2, Error e2 = name(1) + pick(xs, -1)\n    print("2 {e2.message} {e2.code}")\n    List<string> ys, Error e3 = many(xs, 4)\n    int n3 = ys.len()\n    print("3 {n3} {e3.message}")\n    List<string> ok, Error e4 = many(xs, 0)\n    int n4 = ok.len()\n    bool b4 = not e4\n    print("4 {n4} {b4}")\n    Pair p, Error e5 = pair(xs, 2)\n    print("5 {p.a}|{e5.message}")\n    Shape sh, Error e6 = shape(xs, 8)\n    print("6 {e6.message}")\n    int v, Error e7 = idx([1, 2], 5)\n    print("7 {v} {e7.message}")\n    Map<string, int> m = Map<string, int>()\n    m["x"] = 1\n    int k, Error e8 = key(m, "nope")\n    print("8 {k} {e8.message}")\n    string f, Error e9 = format("{@1} and {@2}", name(1), pick(xs, 3))\n    print("9 {f}|{e9.message}")\n    string g, Error e10 = inMatch(Shape.Circle("c", 6), xs)\n    print("10 {e10.message}")\n    string h, Error e11 = inMatch(Shape.Square("sq"), xs)\n    bool b11 = not e11\n    print("11 {h} {b11}")\n    int n, Error e12 = rem(xs)\n    print("12 {n} {e12.message}")\n    print(name(7) + pick(xs, -2))\n',
+}
+
+
+@pytest.mark.parametrize('name', sorted(ERROR_PROGRAMS))
+def test_selfhost_errors_match_the_python_compiler(selfhost, name, tmp_path):
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(ERROR_PROGRAMS[name], encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path, stderr=True)
+
+
+@pytest.mark.parametrize('source, message', [
+    ('int function f()\n    return Error("no")\n\nvoid function main()\n    print("x")\n',
+     'return Error(...) is for a function that can fail'),
+    ('void function main()\n    string s, Error e = "a"\n    print(e.text)\n', "an Error has no field 'text'"),
+])
+def test_selfhost_error_mistakes_are_named(selfhost, source, message, tmp_path):
+    path = tmp_path / 'bad.fusion'
+    path.write_text(source, encoding='utf-8', newline='\n')
+    built = subprocess.run([str(selfhost), str(path), '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=60)
+    out = built.stdout.decode('utf-8', 'replace') + built.stderr.decode('utf-8', 'replace')
+    assert built.returncode != 0 and message in out, out
