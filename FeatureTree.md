@@ -110,6 +110,7 @@ Functions & errors
    - readonly results         readonly Engine function getEngine()
    - Built-ins                96 functions, 16 List and 7 Map methods (files/Builtins.md)
    - Files, args, console     read/write files, program arguments, input, exit, run
+   - Folders [planned]        list a folder's files on Windows, Linux, macOS and others (35.15, D.403 - after self-hosting)
    - Recursion guard          endless recursion is a catchable StackOverflowError
    - Wrapping on purpose      wrapAdd / wrapSub / wrapMul
 

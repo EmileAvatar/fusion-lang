@@ -719,6 +719,7 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-27] 35.13e `match`: `break` in a case ends the match (what the case holds freed, a goto to its end), a loop inside a case keeps its own break, `continue` acts on the loop; on an int, char or string an else is needed; syntax_match in the slices, `match_break` in ENUM_PROGRAMS
 		[ ] 35.14 The rest of list A: errors, modules and import, bytes, files, run, string... args, the library functions; a run-time error's call trace (`at main (...)`) - the Python build prints it, the self-hosted one doesn't yet (the tests compare stdout and the exit code only)
 		[ ] 35.2 (below) It compiles itself twice - stage 2's and stage 3's C the same; HP.6.6 closes there
+		[ ] 35.15 Read and list a folder's files on every system - Windows, Linux, macOS and others (the user, 2026-12-27 - D.403, Q.254 C): as soon as 35.2 is done - a built-in in both compilers and the runtime (its name and form decided then), each system's own calls behind one function; then the self-hosted compiler reads a module of several files, and parser/ast.fusion goes back to its own file. Added after the freeze by the user's decision - an exception to D.401
 	[ ] 35.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 ---
