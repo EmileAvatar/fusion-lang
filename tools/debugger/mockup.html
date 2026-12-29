@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fusion Debugger Admin - mockup (35.18a)</title>
+<!--
+  The layout of the Dev Admin as approved (35.18a) - static, sample data only, kept as the reference.
+  The real pages, with live data, are tools/debugger/page/ (35.18c), shown in the system's web view (D.408).
+  Sample names are made up: no PC, user, drive or container of anyone's is named.
+-->
+<style>
+  :root { --bg:#1e1f22; --panel:#2b2d31; --line:#3c3f45; --text:#dcdde1; --dim:#8b8e96;
+          --ok:#4fbf6a; --fail:#e5534b; --run:#d7a536; --blue:#4c8dd6; --grey:#55585f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 13px "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  .window { max-width: 1280px; margin: 16px auto; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .titlebar { background:#111214; padding:6px 12px; font-weight:600; display:flex; justify-content:space-between; }
+  .titlebar span { color:var(--dim); font-weight:400; }
+  .toolbar { display:flex; gap:10px; align-items:center; padding:8px 12px; background:var(--panel);
+             border-bottom:1px solid var(--line); }
+  .toolbar .spacer { flex:1; }
+  .toolbar input[type=number] { width:48px; }
+  button { background:#3a3d44; color:var(--text); border:1px solid #4a4e56; border-radius:4px; padding:5px 10px;
+           font:inherit; cursor:pointer; }
+  button:hover { background:#454952; }
+  button.primary { background:#2f5f9e; border-color:#3a72bd; }
+  button.stop { background:#7a2b28; border-color:#9b3733; }
+  button:disabled { color:var(--grey); background:#2f3136; border-color:#3a3c41; cursor:not-allowed; }
+  input, select { background:#1b1c1f; color:var(--text); border:1px solid #4a4e56; border-radius:4px; padding:4px 6px; font:inherit; }
+  .main { display:grid; grid-template-columns: 290px 1fr; min-height: 760px; }
+  .side { background:var(--panel); border-right:1px solid var(--line); padding:10px; }
+  .side h3 { margin:14px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
+  .side h3:first-child { margin-top:0; }
+  .buttons { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .buttons .wide { grid-column: 1 / 3; }
+  .note { color:var(--dim); font-size:12px; margin:4px 0 0; }
+  .status { margin-top:6px; border:1px solid var(--line); border-radius:4px; padding:6px 8px; background:#232428; }
+  .status div { display:flex; justify-content:space-between; padding:2px 0; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .ok { color:var(--ok); } .fail { color:var(--fail); } .run { color:var(--run); } .dim { color:var(--dim); }
+  .content { display:grid; grid-template-rows: auto 1fr; }
+  section { padding:10px 12px; }
+  section h2 { margin:0 0 8px; font-size:14px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--dim); font-weight:500; font-size:12px; }
+  tr.busy td { color:var(--dim); font: 12px Consolas, monospace; border-bottom:none; padding-top:1px; padding-bottom:1px; }
+  tr.busy td:first-child { padding-left:28px; }
+  .tabs { display:flex; gap:2px; border-bottom:1px solid var(--line); }
+  .tab { padding:6px 12px; border:1px solid var(--line); border-bottom:none; border-radius:4px 4px 0 0;
+         background:#26282c; color:var(--dim); cursor:pointer; }
+  .tab.on { background:#16171a; color:var(--text); }
+  .logbar { display:flex; gap:10px; align-items:center; padding:6px 0; }
+  .logbar .spacer { flex:1; }
+  .logarea { display:grid; grid-template-columns: 1fr 330px; gap:10px; }
+  pre.log { margin:0; background:#16171a; border:1px solid var(--line); border-radius:4px; padding:8px 10px;
+            height:340px; overflow:auto; font: 12px/1.45 Consolas, "Cascadia Mono", monospace; }
+  .failed { border:1px solid var(--line); border-radius:4px; background:#16171a; height:340px; overflow:auto; }
+  .failed h4 { margin:0; padding:6px 8px; font-size:12px; color:var(--dim); border-bottom:1px solid var(--line); }
+  .failed .item { padding:5px 8px; border-bottom:1px solid #26282c; font: 12px Consolas, monospace; cursor:pointer; }
+  .failed .item.on { background:#2a3a52; }
+  .failed .why { padding:8px; color:var(--dim); font: 12px Consolas, monospace; white-space:pre-wrap; }
+  .hidden { display:none; }
+  .pages { display:flex; gap:2px; padding:8px 12px 0; background:var(--panel); border-bottom:1px solid var(--line); }
+  .page-tab { padding:7px 16px; border:1px solid var(--line); border-bottom:none; border-radius:5px 5px 0 0;
+              background:#24262a; color:var(--dim); cursor:pointer; font-weight:500; }
+  .page-tab.on { background:var(--bg); color:var(--text); }
+  /* PC specs & memory */
+  .specs { padding:12px; display:grid; gap:12px; }
+  .tiles { display:grid; grid-template-columns: repeat(5, 1fr); gap:10px; }
+  .tile { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+  .tile .k { color:var(--dim); font-size:12px; }
+  .tile .v { font-size:24px; font-weight:600; margin-top:2px; }
+  .tile .s { color:var(--dim); font-size:12px; margin-top:2px; }
+  .meter { height:6px; background:#34363c; border-radius:3px; margin-top:8px; overflow:hidden; }
+  .meter i { display:block; height:100%; background:var(--c1); border-radius:3px; }
+  .row2 { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 12px; position:relative; }
+  .card h2 { margin:0 0 2px; font-size:14px; }
+  .card .sub { color:var(--dim); font-size:12px; margin-bottom:6px; }
+  .legend-row { display:flex; gap:14px; font-size:12px; color:var(--text); margin:2px 0 4px; }
+  .key { display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px; }
+  svg text { fill: var(--dim); font: 11px "Segoe UI", system-ui, sans-serif; }
+  .tip { position:absolute; pointer-events:none; background:#0f1012; border:1px solid var(--line); border-radius:4px;
+         padding:5px 8px; font-size:12px; color:var(--text); display:none; white-space:nowrap; }
+  .num { text-align:right; font-variant-numeric: tabular-nums; }
+  .up { color:var(--text); } .why-dim { color:var(--dim); }
+  :root { --c1:#338ced; --c2:#e76624; --c3:#00a888; }
+  .legend { max-width:1280px; margin:0 auto 24px; color:var(--dim); font-size:12px; }
+  .legend li { margin:3px 0; }
+</style>
+</head>
+<body>
+
+<div class="window">
+  <div class="titlebar">Fusion Debugger Admin <span>debugging only - reads logs, runs a fixed list of commands</span></div>
+
+  <!-- the top bar: when the data was last read, how often, pause, the local settings -->
+  <div class="toolbar">
+    <span class="dim">Updated</span> <b>14:02:31</b>
+    <span class="dim">every</span> <input type="number" value="2" min="1"> <span class="dim">s</span>
+    <button>Pause</button>
+    <button>Refresh now</button>
+    <span class="spacer"></span>
+    <span class="dim">Repo:</span> <span>fusion-lang</span>
+    <button title="tools/local/debugger.toml - work folder, data folder, WSL distro, refresh time">Settings...</button>
+  </div>
+
+  <!-- the pages: a ttk.Notebook in the real window -->
+  <div class="pages" id="pages">
+    <div class="page-tab on" data-page="runs">Runs &amp; logs</div>
+    <div class="page-tab" data-page="specs">PC specs &amp; memory</div>
+  </div>
+
+  <div class="main" id="page-runs">
+    <!-- the commands: every one a button - no box to type a shell command into (Rule 0) -->
+    <div class="side">
+      <h3>This PC (Windows)</h3>
+      <div class="buttons">
+        <button class="primary wide">Run all checks</button>
+        <button>Quick (tests)</button>
+        <button>Docs checks</button>
+        <button>Selfhost</button>
+        <button>Failures report</button>
+        <select class="wide"><option>Example: wordcount</option><option>Example: hello_world</option></select>
+        <button class="wide">Run the example</button>
+      </div>
+
+      <h3>Linux - Docker</h3>
+      <div class="buttons">
+        <button class="primary">All checks</button>
+        <button>Quick</button>
+        <button class="wide">Re-run the failed tests</button>
+        <button>Rebuild image</button>
+        <button>Open shell</button>
+      </div>
+
+      <h3>Linux - WSL</h3>
+      <div class="buttons">
+        <button disabled>All checks</button>
+        <button disabled>Quick</button>
+        <button class="wide">Set up WSL (once)</button>
+      </div>
+      <p class="note">WSL: no distro set up yet - open it once from the Start menu, then "Set up WSL". The buttons
+        grey out while their tool is missing.</p>
+
+      <h3>Systems</h3>
+      <div class="status">
+        <div><span><span class="dot" style="background:var(--ok)"></span>Docker</span><span>running, 29.x</span></div>
+        <div><span class="dim">&nbsp;&nbsp;&nbsp;image fusion-linux</span><span class="dim">587 MB</span></div>
+        <div><span><span class="dot" style="background:var(--run)"></span>WSL</span><span>no distro of its own</span></div>
+        <div><span><span class="dot" style="background:var(--ok)"></span>GCC</span><span>14.2</span></div>
+        <div><span><span class="dot" style="background:var(--ok)"></span>Python</span><span>3.12</span></div>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- what is running: each run started here, with its Stop; Docker runs show their busiest processes -->
+      <section>
+        <h2>Running</h2>
+        <table>
+          <tr><th>Run</th><th>Where</th><th>Started</th><th>Time</th><th>Stage</th><th>State</th><th></th></tr>
+          <tr><td>All checks</td><td>Docker</td><td>13:58:02</td><td>4m 29s</td><td>tests (1 of 15)</td>
+              <td class="run">running</td><td><button class="stop">Stop</button></td></tr>
+          <tr class="busy"><td colspan="7">262s  99.8%  python main.py /tmp/fusion_selfhost_build/.../main.fusion</td></tr>
+          <tr class="busy"><td colspan="7">271s   4.4%  python -m pytest tests/ -q (worker 3 of 12)</td></tr>
+          <tr><td>Docs checks</td><td>This PC</td><td>14:01:40</td><td>0m 51s</td><td>site</td>
+              <td class="run">running</td><td><button class="stop">Stop</button></td></tr>
+          <tr><td>Quick</td><td>This PC</td><td>13:41:15</td><td>2m 33s</td><td>-</td>
+              <td class="ok">[OK] finished</td><td><button>Log</button></td></tr>
+          <tr><td>Quick</td><td>Docker</td><td>13:30:09</td><td>2m 09s</td><td>-</td>
+              <td class="fail">[FAIL] 1 failed</td><td><button>Log</button></td></tr>
+        </table>
+      </section>
+
+      <!-- the logs: one tab each, followed live or held; the failed tests beside, click one for its reason -->
+      <section>
+        <div class="tabs" id="tabs">
+          <div class="tab on" data-log="linux">linux</div>
+          <div class="tab" data-log="check">check</div>
+          <div class="tab" data-log="compile">compile</div>
+          <div class="tab" data-log="example">example</div>
+          <div class="tab" data-log="failures">failures (2 open)</div>
+        </div>
+        <div class="logbar">
+          <label><input type="checkbox" checked> Follow (newest lines)</label>
+          <span class="spacer"></span>
+          <input type="text" placeholder="Search the log..." size="28">
+          <button>Find</button>
+          <button>Open the folder</button>
+        </div>
+        <div class="logarea">
+<pre class="log" id="log-linux"><span class="dim">[..] 0m 30s - still running; busiest (seconds, %cpu, command):</span>
+<span class="dim">    29 98.0 python main.py /tmp/fusion_selfhost_build/selfhost-1a2b/main.fusion</span>
+<span class="dim">[..] 1m 00s - still running; busiest (seconds, %cpu, command):</span>
+<span class="dim">    11 96.1 as --64 -o /tmp/cc81.o /tmp/cc80.s</span>
+tests     <span class="ok">[OK]  </span> 5252 passed, 9 skipped in 142.9s
+examples  <span class="ok">[OK]  </span> 31/31 (12s)
+leaks     <span class="ok">[OK]  </span> 177/177 clean (8s)
+reference <span class="ok">[OK]  </span> 146 in sync (1s)
+subset    <span class="ok">[OK]  </span> selfhost/ keeps to list A (8s)
+links     <span class="fail">[FAIL]</span> 2 broken (2s) - logs/last/check.log
+site      <span class="ok">[OK]  </span> every link leads somewhere (42s)
+ascii     <span class="ok">[OK]  </span> ok (2s)
+<span class="fail">[FAIL] finished in 3m 12s (exit 1)</span></pre>
+<pre class="log hidden" id="log-check">tests     <span class="ok">[OK]  </span> 5253 passed, 8 skipped in 281s
+examples  <span class="ok">[OK]  </span> 31/31 (36s)
+...</pre>
+<pre class="log hidden" id="log-compile">compile examples/01_basics/hello_world.fusion
+  lexer 2 ms, parser 4 ms, semantic 6 ms, codegen 9 ms, gcc 412 ms
+<span class="ok">[OK]</span> hello_world.exe</pre>
+<pre class="log hidden" id="log-example">wordcount: built, ran, output the same as expected <span class="ok">[OK]</span></pre>
+<pre class="log hidden" id="log-failures"><span class="fail">open</span>      2026-12-29 06:29  links   2 broken - Main.md:190 Notes/
+<span class="ok">resolved</span>  2026-12-29 06:17  tests   test_site_links - fixed: file order by case</pre>
+          <div class="failed">
+            <h4>Failed in this run (2)</h4>
+            <div class="item on">links: Main.md:190 Notes/</div>
+            <div class="item">links: files/FEATURES.md:165 ../Notes/06/GoVsRust.md</div>
+            <div class="why">no such file - Notes/ is local-only (git-ignored), missing on this copy
+
+[Re-run]  [Open the file at the line]</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- page 2: the PC, the build's footprint now, and the memory trail kept over time -->
+  <div class="specs hidden" id="page-specs">
+    <div class="tiles">
+      <div class="tile"><div class="k">PC - CPU now</div><div class="v">63%</div>
+        <div class="s">12 logical cores</div><div class="meter"><i style="width:63%"></i></div></div>
+      <div class="tile"><div class="k">PC - memory used</div><div class="v">11.4 GB</div>
+        <div class="s">of 31.9 GB (36%)</div><div class="meter"><i style="width:36%"></i></div></div>
+      <div class="tile"><div class="k">The build - CPU</div><div class="v">41%</div>
+        <div class="s">All checks, Docker - 14 processes</div><div class="meter"><i style="width:41%;background:var(--c2)"></i></div></div>
+      <div class="tile"><div class="k">The build - memory</div><div class="v">1.9 GB</div>
+        <div class="s">peak this run 2.4 GB</div><div class="meter"><i style="width:6%;background:var(--c2)"></i></div></div>
+      <div class="tile"><div class="k">Memory trail</div><div class="v">1,284</div>
+        <div class="s">measurements kept, 31 days</div><div class="s">data folder: outside the repo</div></div>
+    </div>
+
+    <div class="row2">
+      <div class="card" id="cpu-card">
+        <h2>CPU - last 5 minutes</h2><div class="sub">% of the whole PC; the build is part of the PC's line</div>
+        <div class="legend-row"><span><i class="key" style="background:var(--c1)"></i>Whole PC</span>
+          <span><i class="key" style="background:var(--c2)"></i>The build</span></div>
+        <svg id="cpu" width="100%" height="170" viewBox="0 0 560 170" preserveAspectRatio="none"></svg>
+        <div class="tip"></div>
+      </div>
+      <div class="card" id="mem-card">
+        <h2>Memory - last 5 minutes</h2><div class="sub">GB in use; the build is part of the PC's line</div>
+        <div class="legend-row"><span><i class="key" style="background:var(--c1)"></i>Whole PC</span>
+          <span><i class="key" style="background:var(--c2)"></i>The build</span></div>
+        <svg id="mem" width="100%" height="170" viewBox="0 0 560 170" preserveAspectRatio="none"></svg>
+        <div class="tip"></div>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="card">
+        <h2>This PC</h2>
+        <table>
+          <tr><td class="dim">System</td><td>Windows 11 (x64)</td></tr>
+          <tr><td class="dim">CPU</td><td>12 logical cores, 3.7 GHz</td></tr>
+          <tr><td class="dim">Memory</td><td>31.9 GB</td></tr>
+          <tr><td class="dim">Data folder</td><td>free 594 GB <span class="dim">(set in Settings...)</span></td></tr>
+          <tr><td class="dim">Docker</td><td>running - its limit 15.6 GB, 12 cores</td></tr>
+          <tr><td class="dim">Tools</td><td>GCC 14.2, Python 3.12</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h2>The build's processes now</h2>
+        <table>
+          <tr><th>Process</th><th class="num">CPU</th><th class="num">Memory</th><th class="num">Peak</th></tr>
+          <tr><td>python main.py .../selfhost/main.fusion</td><td class="num">99%</td><td class="num">412 MB</td><td class="num">468 MB</td></tr>
+          <tr><td>gcc selfhost/main.c</td><td class="num">96%</td><td class="num">286 MB</td><td class="num">301 MB</td></tr>
+          <tr><td>python -m pytest (12 workers)</td><td class="num">38%</td><td class="num">1.1 GB</td><td class="num">1.3 GB</td></tr>
+          <tr><td>check.py</td><td class="num">1%</td><td class="num">38 MB</td><td class="num">41 MB</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="trail-card">
+      <h2>Memory trail - the peak of each program, run by run</h2>
+      <div class="sub">Each build adds a point; kept in the data folder (memory/), outside the repo and Dropbox</div>
+      <div class="logbar" style="padding:2px 0 6px">
+        <label class="dim">Show</label>
+        <select><option>Fusion compiler (main.py)</option><option>Self-hosted compiler</option><option>Example: wordcount</option></select>
+        <label class="dim">compiling</label>
+        <select><option>selfhost/main.fusion</option><option>every example</option></select>
+        <label class="dim">on</label>
+        <select><option>Windows</option><option>Docker (Linux)</option><option>WSL</option></select>
+        <span class="spacer"></span>
+        <label><input type="checkbox"> Table view</label>
+        <button>Export CSV</button>
+      </div>
+      <svg id="trail" width="100%" height="190" viewBox="0 0 1180 190" preserveAspectRatio="none"></svg>
+      <div class="tip"></div>
+      <table style="margin-top:8px">
+        <tr><th>Program</th><th>Where</th><th class="num">Last peak</th><th class="num">Before</th><th class="num">Change</th><th class="num">Runs kept</th></tr>
+        <tr><td>Fusion compiler - selfhost/main.fusion</td><td>Windows</td><td class="num">468 MB</td><td class="num">471 MB</td><td class="num">-0.6%</td><td class="num">42</td></tr>
+        <tr><td>Self-hosted compiler - its own source</td><td>Windows</td><td class="num">96 MB</td><td class="num">96 MB</td><td class="num">0%</td><td class="num">42</td></tr>
+        <tr><td>Example: wordcount</td><td>Windows</td><td class="num">1.2 MB</td><td class="num">1.2 MB</td><td class="num">0%</td><td class="num">40</td></tr>
+        <tr><td>Example: syntax_threads</td><td>Docker</td><td class="num">3.4 MB</td><td class="num">2.9 MB</td><td class="num fail">+17% - check</td><td class="num">12</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<ul class="legend">
+  <li><b>This is a mockup</b> (35.18a): sample data, nothing runs. Click the log tabs to see each one.</li>
+  <li><b>PC specs &amp; memory</b>: the numbers and lines are made-up sample data. The real page reads the PC, each
+      run's processes (and the Docker container's) every few seconds, and adds each program's peak memory to the trail.</li>
+  <li><b>Stop</b> stops the run (an interrupt to check.py, as Ctrl+C) - never the container; after 20 s it is ended.</li>
+  <li><b>Re-run the failed tests</b> passes only test names taken from the failures list, checked against tests/.</li>
+  <li>Every PC-specific value (work folder, WSL distro) is found, or set under Settings... in the git-ignored
+      tools/local/debugger.toml - nothing is written into the code.</li>
+</ul>
+
+<script>
+  // Only for the mockup: switch the page shown
+  document.querySelectorAll('.page-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.page-tab').forEach(function (t) { t.classList.remove('on'); });
+      tab.classList.add('on');
+      document.getElementById('page-runs').classList.toggle('hidden', tab.dataset.page !== 'runs');
+      document.getElementById('page-specs').classList.toggle('hidden', tab.dataset.page !== 'specs');
+    });
+  });
+
+  if (location.hash === '#specs') { document.querySelector('.page-tab[data-page="specs"]').click(); }
+
+  // Sample data (made up, for the layout only): one point every 5 s for 5 minutes
+  function wave(n, base, swing, seed) {
+    var out = [], x = seed;
+    for (var i = 0; i < n; i++) { x = (x * 9301 + 49297) % 233280; out.push(base + swing * Math.sin(i / 7) + (x / 233280 - 0.5) * swing); }
+    return out;
+  }
+  var cpuPc = wave(60, 58, 14, 7), cpuBuild = cpuPc.map(function (v) { return v * 0.65; });
+  var memPc = wave(60, 11.2, 0.5, 3), memBuild = memPc.map(function (v) { return v - 9.4; });
+  var trail = wave(42, 470, 8, 11);
+
+  // A line chart on one axis, with a crosshair and a tooltip (the Tkinter window draws the same on a Canvas)
+  function lineChart(svgId, series, opts) {
+    var svg = document.getElementById(svgId), W = opts.w, H = opts.h, L = 44, R = 10, T = 8, B = 22;
+    var n = series[0].data.length, max = opts.max, min = opts.min || 0;
+    function X(i) { return L + (W - L - R) * i / (n - 1); }
+    function Y(v) { return T + (H - T - B) * (1 - (v - min) / (max - min)); }
+    var ns = 'http://www.w3.org/2000/svg', html = '';
+    for (var g = 0; g <= 4; g++) {
+      var v = min + (max - min) * g / 4, y = Y(v);
+      html += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="#34363c" stroke-width="1"/>';
+      html += '<text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + opts.fmt(v) + '</text>';
+    }
+    html += '<text x="' + L + '" y="' + (H - 4) + '">' + opts.left + '</text>';
+    html += '<text x="' + (W - R) + '" y="' + (H - 4) + '" text-anchor="end">' + opts.right + '</text>';
+    series.forEach(function (s) {
+      var d = s.data.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
+      html += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round"/>';
+    });
+    html += '<line id="' + svgId + '-x" y1="' + T + '" y2="' + (H - B) + '" stroke="#8b8e96" stroke-width="1" visibility="hidden"/>';
+    html += '<rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="transparent" id="' + svgId + '-hit"/>';
+    svg.innerHTML = html;
+    var tip = svg.parentNode.querySelector('.tip'), cross = document.getElementById(svgId + '-x');
+    document.getElementById(svgId + '-hit').addEventListener('mousemove', function (e) {
+      var box = svg.getBoundingClientRect(), px = (e.clientX - box.left) * W / box.width;
+      var i = Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1))));
+      cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+      tip.innerHTML = '<b>' + opts.at(i) + '</b><br>' + series.map(function (s) {
+        return '<i class="key" style="background:' + s.color + '"></i>' + s.name + ': ' + opts.fmt(s.data[i]);
+      }).join('<br>');
+      tip.style.display = 'block';
+      tip.style.left = (e.clientX - svg.parentNode.getBoundingClientRect().left + 14) + 'px';
+      tip.style.top = (e.clientY - svg.parentNode.getBoundingClientRect().top - 10) + 'px';
+    });
+    document.getElementById(svgId + '-hit').addEventListener('mouseleave', function () {
+      cross.setAttribute('visibility', 'hidden'); tip.style.display = 'none';
+    });
+  }
+  function ago(i) { var s = (59 - i) * 5; return s ? s + ' s ago' : 'now'; }
+  lineChart('cpu', [{ name: 'Whole PC', color: '#338ced', data: cpuPc }, { name: 'The build', color: '#e76624', data: cpuBuild }],
+            { w: 560, h: 170, max: 100, fmt: function (v) { return Math.round(v) + '%'; }, left: '5 min ago', right: 'now', at: ago });
+  lineChart('mem', [{ name: 'Whole PC', color: '#338ced', data: memPc }, { name: 'The build', color: '#e76624', data: memBuild }],
+            { w: 560, h: 170, max: 16, fmt: function (v) { return v.toFixed(1) + ' GB'; }, left: '5 min ago', right: 'now', at: ago });
+  lineChart('trail', [{ name: 'Peak', color: '#338ced', data: trail }],
+            { w: 1180, h: 190, min: 400, max: 500, fmt: function (v) { return Math.round(v) + ' MB'; },
+              left: 'run 1 (2026-11-28)', right: 'run 42 (today)', at: function (i) { return 'run ' + (i + 1); } });
+
+  // Only for the mockup: switch the log tab shown
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('on'); });
+      document.querySelectorAll('pre.log').forEach(function (p) { p.classList.add('hidden'); });
+      tab.classList.add('on');
+      document.getElementById('log-' + tab.dataset.log).classList.remove('hidden');
+    });
+  });
+</script>
+</body>
+</html>

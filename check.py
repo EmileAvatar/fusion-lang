@@ -103,6 +103,16 @@ def run(cmd, **kwargs):
                           errors='replace', stdin=subprocess.DEVNULL, env=env, **kwargs)
 
 
+def run_trail(cmd, program: str, what: str = '', **kwargs):
+    """run(), and when the Dev Admin asks for the memory trail (FUSION_MEMORY_TRAIL - 35.18b2) the program's peak
+    memory written to it too; check.py itself never needs the Dev Admin or psutil."""
+    if not os.environ.get('FUSION_MEMORY_TRAIL'):
+        return run(cmd, **kwargs)
+    from tools.debugger.footprint import measured
+    kwargs.setdefault('cwd', ROOT)
+    return measured(cmd, program, what, env=dict(os.environ, FUSION_NO_LOG='1'), stdin=subprocess.DEVNULL, **kwargs)
+
+
 # ---------------------------------------------------------------- individual checks
 
 def parallel_args() -> list:
@@ -306,7 +316,7 @@ def selfhost_report():
     import time
     from tests.test_runtime_header import TIER_1
     started = time.perf_counter()
-    built = run([sys.executable, 'main.py', 'selfhost/main.fusion'], timeout=300)
+    built = run_trail([sys.executable, 'main.py', 'selfhost/main.fusion'], 'Python compiler', 'selfhost/main.fusion', timeout=300)
     if built.returncode != 0:
         print('[FAIL] building selfhost/main.fusion:\n' + built.stdout + built.stderr)
         return 1
@@ -323,17 +333,18 @@ def selfhost_report():
                 shutil.copy(example_path(name), folder)
             times = []
             t = time.perf_counter()
-            a = run([sys.executable, 'main.py', str(folders[0] / f'{name}.fusion')], timeout=120)
+            a = run_trail([sys.executable, 'main.py', str(folders[0] / f'{name}.fusion')], 'Python compiler', name, timeout=120)
             times.append(time.perf_counter() - t)
             t = time.perf_counter()
-            b = run([str(exe), str(folders[1] / f'{name}.fusion'), '--leak-check',
-                     '--runtime', str(ROOT / 'runtime')], timeout=120)
+            b = run_trail([str(exe), str(folders[1] / f'{name}.fusion'), '--leak-check',
+                           '--runtime', str(ROOT / 'runtime')], 'Self-hosted compiler', name, timeout=120)
             times.append(time.perf_counter() - t)
             totals = [totals[0] + times[0], totals[1] + times[1]]
             if a.returncode != 0 or b.returncode != 0:
                 result = 'BUILD FAILED: ' + (b.stdout or a.stderr).strip().splitlines()[-1][:80]
             else:
-                outputs = [run([str(built_program(f / name)), '--headless'], timeout=60) for f in folders]
+                outputs = [run_trail([str(built_program(f / name)), '--headless'], f'example: {name}',
+                                     f'built by {f.name}', timeout=60) for f in folders]
                 ok = (outputs[0].returncode, outputs[0].stdout) == (outputs[1].returncode, outputs[1].stdout)
                 same += ok
                 result = 'same' if ok else f'DIFFERENT (exit {outputs[0].returncode} / {outputs[1].returncode})'
@@ -348,7 +359,8 @@ def selfhost_report():
             folder = Path(tmp) / stage
             shutil.copytree(ROOT / 'selfhost', folder, ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype', 'main', 'stage2'))
             t = time.perf_counter()
-            b = run([str(compiler), str(folder / 'main.fusion'), '--runtime', str(ROOT / 'runtime')], timeout=300)
+            b = run_trail([str(compiler), str(folder / 'main.fusion'), '--runtime', str(ROOT / 'runtime')],
+                          'Self-hosted compiler', f'itself ({stage})', timeout=300)
             if b.returncode != 0:
                 print(f'[FAIL] {stage}: {(b.stdout or b.stderr).strip()[-300:]}')
                 return 1

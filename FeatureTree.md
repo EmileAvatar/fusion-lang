@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-28
+Updated: 2026-12-29
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -325,6 +325,8 @@ Settings & tooling
    - Build kinds [design]            JIT, library, WebAssembly
    - fusionlib modules [design]      file formats, images, math, networking, graphics, audio
    - Tools [design]                  formatter, debugger protocol, hot reload, bytecode VM
+   - Dev Admin [partial]             watches a build and its program - tabs, CPU and memory, a memory trail; off unless asked for; a backend for any dashboard (D.407, spec 171) - built for Fusion's own development (35.18), for every developer in Task 75
+   - [preCommands] STOP [design]     a program answers a stop only when its developer turns it on (D.406)
    - Run examples on the site [idea] a Run button on each example, in a sandbox - no local files (L15.5, after self-hosting)
    - IDE module [design]
    - config.fusion writes settings [postponed]

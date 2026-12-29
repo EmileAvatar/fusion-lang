@@ -66,6 +66,14 @@
   `--setup-wsl` once for WSL
 - `linux/Dockerfile` - the image: GCC 14, Python 3.11 and files/requirements.txt in a venv, on Debian
 - `linux/setup_wsl.sh` - WSL's one-time set-up (GCC 14 as `gcc` in ~/.fusion-linux/bin, a venv), run by `--setup-wsl`
+- `debugger/` - the Dev Admin (35.18, files/spec/171-DevAdmin.md - how to use it: its README.md): `admin.py` starts
+  it (a pywebview window, `--browser`, `--no-window`); `server.py` the backend - HTTP on 127.0.0.1, a token each start,
+  the Host checked; `runs.py` the fixed command table, runs started / stopped (the runner's own stop for Linux) and
+  kept (records in the data folder, old ones moved); `sources.py` logs, failures, check.py's stage, Docker, WSL;
+  `footprint.py` CPU and memory (psutil), `run_measured` a finished child's peak, the memory trail - written by
+  check.py's selfhost and verify_examples only when FUSION_MEMORY_TRAIL is set; `config.py` the git-ignored
+  `tools/local/debugger.toml` and the data folder (never inside the repo); `page/` the pages; `mockup.html` the
+  approved layout (35.18a)
 - `system_names.py` - what differs by system, in one place for the tests, check.py and the tools (35.17b1, `[OS]`):
   `EXE` and `built_program(path)` - the name of the program main.py builds (`.exe` on Windows, none elsewhere)
 - `windows/fusion-file-preview.reg` - Explorer preview pane shows `.fusion` files as text (23.8)

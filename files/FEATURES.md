@@ -114,6 +114,7 @@ then the open tasks, the postponed ones, and the phase's goal last.
 | [43](#task-43) | Core modules design (fusionlib) | 3 | open |
 | [72](#task-72) | DSLs: internal, external and a developer's own | 3 | open |
 | [74](#task-74) | A Fusion skill - NN.S, an AI taught how Fusion works | 3 | open |
+| [75](#task-75) | The Dev Admin for every developer | 3 | open |
 | [49](#task-49) | Multi-language support: `Lang.<language>.Fusion` modules | 3 | postponed to 35 |
 | [54](#task-54) | Precepts: a project that behaves like C, Java, Python, Rust | 3 | postponed to 35 |
 | [60](#task-60) | Script libraries: Lua, JavaScript, a Fusion interpreter, the compiler as a library | 3 | postponed to 35 |
@@ -624,6 +625,13 @@ then each point is decided and solved completely. One line per section and per l
 	GCC, Clang, rustc and Roslyn survive deep recursion, where Rust, Swift, Zig, C++, OCaml and Java keep a value with several shapes
 	[ ] R26.1 Carrying on on a fresh stack when it runs low (Clang's runWithSufficientStackSpace, rustc's stacker) - after 35.16,
 		with the self-hosted compiler's needs measured
+
+
+#### R27 Watching a program - how other languages, game engines and servers do it (2026-12-29, for the Dev Admin) [index](#index)
+	File: [files/spec/171-DevAdmin.md](spec/171-DevAdmin.md) section 14 - Java, .NET, Go, Rust, Python, Node, Erlang, C / C++,
+	Zig, Swift; Unity, Unreal Insights, Godot, Tracy, Remotery, the GPU tools; OpenTelemetry, Prometheus, Perfetto, eBPF
+	[DONE 2026-12-29 - D.412] R27.1 What the Dev Admin takes from it - Q.261 A (a Perfetto trace export, OTLP / Prometheus, bounded buffers and its own
+		footprint, a run's record kept and reopened)
 ---
 
 <a id="hp"></a>
@@ -741,7 +749,17 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-29] 35.17b1 `tools/system_names.py` (`EXE`, `built_program`) - the programs main.py builds named right on every system (21 files); the runner shows its output live, a progress line with the busiest processes, Ctrl+C / `--stop` / `--timeout` stop the run (never the container), `--cmd`; nothing PC-specific (tools/local/linux.toml)
 			[DONE 2026-12-29] 35.17b2 Every check passes on Linux (Docker): fixed what it found - `nanosleep` undeclared under strict C (threads, a real compiler bug), the self-hosted driver's `.exe`, a Windows path's file name in debug_log, missing example output on a fresh copy and the file order by case in the Learn pages, links into the local-only Notes/
 			[ ] 35.17b3 The same in WSL's Ubuntu - once its user is made (open the Ubuntu app once), `--setup-wsl`, then `--wsl`
-		[ ] 35.18 The Debugger Admin (user, 2026-12-29 - debugging only): a Tkinter desktop window on any PC and system (nothing PC- or user-specific) - what is running (runs, Docker containers and their busiest processes, WSL) with a Stop on each, every command a button (Windows checks; Docker / WSL runs, re-run failed tests, rebuild, set-up), the logs and failures read in the window; an HTML mockup reviewed first (35.18a), then the data and commands (b), the window (c), a how-to README (d) - plan in taskSummary2.md
+		[DONE 2026-12-29] 35.18 The Dev Admin's first version, for Fusion's own development (D.407-D.412, files/spec/171-DevAdmin.md; for every
+			developer later - Task 75): what is running, the logs, every command a button, the memory trail - on any PC and
+			system (nothing PC- or user-specific); plan in taskSummary2.md
+			[DONE 2026-12-29] 35.18a The HTML mockup `tools/debugger/mockup.html` - two tabs, Runs & logs and PC specs & memory - approved
+			[DONE 2026-12-29] 35.18b The backend `tools/debugger/` - the data (logs, runs, Docker, WSL), the fixed command table, runs started
+				and stopped, bounded buffers, each run's record kept and reopened (D.412); HTTP on 127.0.0.1 with a token (D.409)
+			[DONE 2026-12-29] 35.18b2 The footprint - the PC's, each run's and the Dev Admin's own CPU and memory (psutil), the memory trail
+				in the data folder outside the repo (`FUSION_MEMORY_TRAIL` asked of check.py only by the Dev Admin)
+			[DONE 2026-12-29] 35.18c The window - the mockup's pages served by the backend, in the system's web view (pywebview - D.408),
+				or in a browser where pywebview is missing
+			[DONE 2026-12-29] 35.18d `tools/debugger/README.md` - how to use it; tools/CLAUDE.md, CLAUDE.md "How to run", Main.md
 	[ ] 35.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 ---
@@ -1116,6 +1134,12 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 42.37 A service's interrupt handler `service(x).setCheckInterrupt(signal, data) { }` (user, 2026-11-10 -
 		spec 100 3.14) - with the loop's check interrupt (42.27); no `exit loop` / `continue loop` in it (D.132 proposed); not handled:
 			Shutdown terminates, Pause suspends, others nothing; interrupts only from the OS, passed down
+		[ ] 42.37b `[preCommands]` (D.406, SET.033 - user 2026-12-29): commands a program answers only when its developer
+			turns them on - `STOP = false` the first (when true: a stop from the system - Ctrl+C, a service stop, a
+			close - stops the program cleanly, its loops' stop checks and finally parts run); nothing added that the
+			developer did not ask for; `[OS]` windows console events and service control, linux / macos signals
+		[ ] 42.37c A debug control channel (D.406): only in a debug build, for the Dev Admin (35.18, Task 75.11) - stop, log level,
+			status; never in a release program; local only, the same user, a fixed list of commands (Rule 0)
 	[ ] 42.38 Locks off by default (D.125 proposed): `[concurrency] locks` in settings.toml, a lock inside
 		`unsafe`; the setting into 001-TomlSettings once decided
 		The compiler unlocks a lock at the end of the scope it is declared in, even if the developer
@@ -1358,6 +1382,28 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] 74.2 Once designed: the rule (CLAUDE.md, as Rule 1.7) and an `NN.S` line in every open task, as `NN.T`
 	[ ] 74.3 A check, as the tutorial's (73.3), that the skill names every built feature
 	[ ] 74.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
+
+<a id="task-75"></a>
+#### 75 The Dev Admin for every developer (user, 2026-12-29 - D.407-D.412) [ ] [index](#index)
+	The first version (35.18) is for Fusion's own development; this task makes it part of Fusion's tooling - the place to
+	come back to and build on. Spec: files/spec/171-DevAdmin.md; research R27
+	[ ] 75.1 `fusion admin`, `--admin` and `[admin]` in fusion.toml (D.410 - enabled, dataFolder, trail, keepRuns, in
+		fusionSettings.xml): a build reports to it, never waits for it, never fails because of it (spec 171 section 2)
+	[ ] 75.2 Tab 1 for a developer's app - compiled, run, its output and failures; tab 2 the running program's resources
+	[ ] 75.3 The backend for other fronts - the asks of spec 171 section 5 settled, documented and tested
+	[ ] 75.4 A named pipe / Unix socket beside HTTP (D.409 B, later) - `[OS]` windows: a named pipe; linux / macos: a Unix socket
+	[ ] 75.5 A run exported as a Chrome / Perfetto trace - opened in ui.perfetto.dev, nothing sent away (D.412)
+	[ ] 75.6 OTLP and a Prometheus `/metrics` answer - Grafana and other dashboards read Fusion's data (D.412)
+	[ ] 75.7 The VS Code panel - the same pages in Fusion's extension (Task 36)
+	[ ] 75.8 A developer's own tabs (spec 171 section 6, `[admin] tabsFolder`) - designed first: how a tab is added, what
+		it may ask, how a developer adds their own data
+	[ ] 75.9 Keys by reference (spec 171 section 7, `[admin.credentials.<name>]` - env, file, aws, others); a path inside
+		the project refused; never stored, logged or shown (Rule 0)
+	[ ] 75.10 Left running - closing the window keeps it in the background (`[OS]` windows: the tray; macos: the menu bar;
+		linux: the tray where the desktop has one)
+	[ ] 75.11 A running debug program watched without a restart - through the debug control channel (42.37c)
+	[ ] 75.12 Written in Fusion once Fusion can; in fusionlib.IDE as Fusion Monitor (D.411, spec 183)
+	[ ] 75.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 <a id="task-49"></a>
 #### 49 Multi-language support: `Lang.<language>.Fusion` modules (user, 2026-11-03) [POSTPONED to 35] [index](#index)

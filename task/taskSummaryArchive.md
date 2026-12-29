@@ -9545,3 +9545,87 @@ generics, interfaces, `try` / `catch`, ownership checks, DSLs, services, money /
 **Size:** steps 3-4 are the bulk - the codegen grows by perhaps 1,500-2,500 lines. A step a session or two;
 each ends with the suite green. **Done when:** step 5's test passes - HP.6.6 closes there; list B goes on under
 Task 35.
+
+## 35.17b1-b2 and 35.18a (complete 2026-12-29 - every check passes on Linux in Docker; the mockup approved) - the plan as it stood, verbatim
+
+## 35.17b Linux runs and 35.18 the debug monitor (plan - waiting for the user's approval, 2026-12-29)
+
+#### 35.17b The tests run on Linux (CLAUDE.md Rule 0b)
+
+The first Docker run (`linux_check.py --quick`) never ended: on Linux main.py writes `main`, not `main.exe`
+(main.py:225), and the self-host fixture waits for `main.exe` (tests/test_selfhost.py:80), so it rebuilt the
+compiler again and again. About 60 test and tool files (150 places) name `.exe` themselves.
+
+**Settings:** none.
+
+| Step | What | Tests |
+|---|---|---|
+| 35.17b1 | One helper for a program's executable - `exe_path(path)`: `.exe` on windows, none on linux / macos / other (`[OS]`, one place) - in a small shared module the tests, check.py and tools import; every `.exe` they write themselves replaced by it (`.gitignore`-style patterns and Windows-only branches kept, each with its `[OS]` note) | the Windows suite as before |
+| 35.17b2 | The full Linux run in Docker: `python tools/linux/linux_check.py`; each failure fixed, or scheduled with its reason | every check `[OK]` on Linux too |
+| 35.17b3 | WSL's Ubuntu (once its user is made): `--setup-wsl`, then `--wsl` - the same result | the same |
+
+#### 35.18 The Debugger Admin - what is running, the logs, the commands as buttons (user, 2026-12-29 - debugging only)
+
+**First the spec (user, 2026-12-29):** it becomes part of Fusion's tooling - an independent app left running, off
+unless asked for, HTML tabs and a backend any front can use (VS Code, a developer's own dashboards), a developer's
+own tabs, no key stored: `files/spec/171-DevAdmin.md` (D.407) with Q.257-Q.260. The steps below are revised to the
+spec once it and the questions are settled - Q.257 decides whether the window is Tkinter at all.
+
+A desktop window (Python's Tkinter - not Fusion yet), designed first as an HTML page the user reviews. The user
+does not want to read logs by hand or type Python commands: every command is a button, every log is read in the
+window. It runs on any PC and system - nothing names this PC, its user, its drives or a particular container or
+distro (they are found, or set in the git-ignored `tools/local/` - user, 2026-12-29).
+
+**Two pages (user, 2026-12-29 - mockup approved, then this added):** **Runs & logs** (the approved mockup) and **PC
+specs & memory** - the PC's CPU and memory now, the build's own (every process of the run, or its Docker container),
+the last 5 minutes as lines, the PC's details, and the **memory trail**: the peak memory of the Fusion compiler, the
+self-hosted compiler and each example program, run by run, kept so a growth shows (a start of the trail of memory).
+
+**Storage (user, 2026-12-29):** Dropbox holds the raw code and samples only - its space is limited. The memory trail,
+the run logs it keeps and Docker's work go in the data folder outside it (this PC: the E drive, set in the local
+file - never in the code), as JSON Lines a month (`<data folder>/memory/2026-12.jsonl`), exported as CSV on request.
+
+**Settings:** none in Fusion's settings (a tool). Its own: `tools/local/debugger.toml` (git-ignored, made on first
+start, changed from the window) - the refresh time, the work folder, the data folder, the WSL distro.
+
+**Security (Rule 0):** the buttons run a fixed list of commands only (check.py's and linux_check.py's options) - no
+box to type a shell command into; test names picked from the failures list, checked against `tests/` before they
+are passed on; listens on no port; shows no secrets.
+
+| Step | What | Tests |
+|---|---|---|
+| 35.18a | The HTML mockup `tools/debugger/mockup.html` (static, sample data) for the user to review. **Top bar:** last updated, pause, refresh every N s. **Running:** each run started from the window (what, where - Windows / Docker / WSL, time, its stage), each Docker container (up, CPU, memory) with its busiest processes and command lines, WSL's distros and state - a **Stop** button on each run (the runner's stop, never the container). **Commands (buttons):** on Windows - all checks, quick, docs, selfhost, one example; on Linux - Docker all / quick, WSL all / quick, re-run the failed tests (picked from the list), rebuild the image, set up WSL; **Logs:** tabs for check / compile / linux / example and each open failure (logs/failures), followed live or held, a search box, the failed tests listed with their reason (click: the detail) | the user's review - the layout changed until approved |
+| 35.18b | The data and the commands, in `tools/debugger/debugger_data.py` (no window code): each source a function returning plain values - logs' tails, check.py's stage, `docker ps` / `stats` / `images` / `exec ps`, `wsl -l -v`, the failed tests out of a log; each command a named entry in one table (its arguments fixed); runs started as child processes, their output to a log, stoppable; a missing tool (no Docker, no WSL) shown as "not installed", never a crash; `[OS]` notes (WSL only on windows; linux / macos: Docker, or the checks run directly) | tests with sample command output; the command table (no free text reaches a shell); a run started and stopped |
+| 35.18b2 | The footprint, in `tools/debugger/footprint.py`: the PC's CPU and memory, each process's (CPU, memory now, its peak) - `psutil` (a dev tool's package, in files/requirements.txt; nothing the compiler needs); a run's processes (the run and its children), a Docker run's from `docker stats`; `[OS]` the peak - windows: the process's peak working set; linux / macos: the largest seen while polling, and `ru_maxrss` for a finished child; the trail written by check.py's examples and selfhost steps only when the Debugger asks (`FUSION_MEMORY_TRAIL=<folder>` - check.py never needs it) | sample processes measured; a trail written and read back; the folder outside the repo |
+| 35.18c | The window, `tools/debugger/debugger.py`: the approved layout in Tkinter; the data read in a background thread (the window never freezes); a log followed live or scrolled back and held; the buttons greyed while their tool is missing or a run of theirs is going | started and closed by a test where a display exists; by hand on Windows, and in WSL (`python3-tk`) |
+| 35.18d | `tools/debugger/README.md` - how to use it: start it, each panel and button, what Stop does, the local settings file, first-time set-up on a new PC (Docker Desktop / WSL / Linux / macOS); tools/CLAUDE.md, CLAUDE.md "How to run", Main.md | the docs checks |
+
+**Order:** 35.17b first (the Linux run shows what still breaks), then 35.18a - the mockup reviewed before the
+window is built.
+
+## 35.18 The Dev Admin's first version (complete 2026-12-29 - tools/debugger/, 29 tests) - the plan, verbatim
+
+#### 35.18 The Dev Admin, for Fusion's own development (spec files/spec/171-DevAdmin.md)
+
+**Settings:** Fusion's `[admin]` settings are designed (fusionSettings.xml, Task 75) - not read by this version. Its own:
+`tools/local/debugger.toml` (git-ignored, written on first start) - `data_folder` (default `~/.fusion-admin`; this PC
+`E:/Fusion/admin`), `refresh` (seconds), `keep_runs` (200).
+
+**Shape:** one backend in Python (`tools/debugger/`), HTTP on 127.0.0.1 with a token made at each start (D.409); the
+pages (from the approved mockup) served by it and shown in the system's web view through pywebview (D.408) - or in
+the browser when pywebview is missing; nothing listens unless it is started. psutil and pywebview are a dev tool's
+packages (`tools/debugger/requirements.txt`) - the compiler and check.py never need them.
+
+**Security (Rule 0):** only 127.0.0.1; every ask carries the token (a header; the page gets it once in its address);
+the Host header must be 127.0.0.1:port (no DNS rebinding); a fixed table of commands, their arguments fixed - a test
+name only from the failures list, checked against `tests/`; no key, password or token stored but the start token,
+in the data folder, readable by this user only.
+
+| Step | What | Tests |
+|---|---|---|
+| 35.18b | `config.py` (the local file, the data folder); `sources.py` - logs' tails, the open failures, check.py's stage (task_status.json), the Linux runner's current run, `docker ps` / `stats`, `wsl -l -v` - a missing tool "not installed", never a crash; `runs.py` - the fixed command table, a run a child process (`[OS]` windows: its own process group, stopped by Ctrl+Break; linux / macos: its own session, SIGINT, then SIGTERM / SIGKILL after a grace), its output in a bounded buffer and a log file, each finished run's record (`runs/<month>/<id>.json`, the log beside it), more than `keep_runs` moved to `old/`; `server.py` - the asks of spec 171 section 5 | sample command output read; the table refuses anything else; a run started, stopped, its record kept and read back; the buffer's bound; the token and Host checks |
+| 35.18b2 | `footprint.py` - the PC's CPU and memory, a run's processes (the run and its children), the Dev Admin's own, the last 5 minutes kept (bounded); `run_measured` - a finished child's peak memory (`[OS]` windows: its peak working set, read from its handle; linux / macos / other Unix: `ru_maxrss` from `wait4`); the trail - `memory/<month>.jsonl` in the data folder, written by check.py's examples and `--selfhost` only when `FUSION_MEMORY_TRAIL=<folder>` is set (the Dev Admin sets it for its own runs) | a child's peak measured; a trail written and read back; nothing written without the variable |
+| 35.18c | The pages `tools/debugger/page/` (index.html, admin.css, admin.js) - the mockup's two tabs with live data, refreshed every N s, a run's log followed live or held, the kept runs listed and two compared; `admin.py` - starts the backend, opens the window (pywebview), or the browser | the page served with the token, refused without it; started and closed by a test with no window (`--no-window`) |
+| 35.18d | `tools/debugger/README.md` - how to use it (start, each panel and button, Stop, the local file, set-up on a new PC); tools/CLAUDE.md, CLAUDE.md "How to run", Main.md | the docs checks |
+
+**Order:** b, b2, c, d - the suite green after each.

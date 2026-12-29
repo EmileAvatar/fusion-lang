@@ -439,6 +439,30 @@
     </setting>
   </section>
 
+  <section name="preCommands" description="Commands a running program answers - only those its developer turns on; Fusion adds none by itself (D.406)">
+    <setting name="STOP" type="bool" default="false" task="42.37b" status="designed">
+      <description>true: a stop from the system stops the program cleanly - its loops' stop checks and finally parts run. [OS] windows: Ctrl+C / Ctrl+Break, the console closing, a service stop; linux / macos / other Unix: SIGINT, SIGTERM</description>
+    </setting>
+  </section>
+
+  <section name="admin" description="The Dev Admin - watching a build and the program it makes; off unless turned on (D.407, D.410, files/spec/171-DevAdmin.md). A key it needs is named by where it is loaded from in [admin.credentials.NAME] (from = env / file / aws, and its name, path or profile) - never the key itself (Rule 0)">
+    <setting name="enabled" type="bool" default="false" task="75.1" status="designed">
+      <description>true: every build of this project reports to the Dev Admin, as --admin on each call; a build never waits for it or fails because of it</description>
+    </setting>
+    <setting name="dataFolder" type="text" default="~/.fusion-admin" task="75.1" status="designed">
+      <description>Where the memory trail, the runs' records and kept logs go - outside the project, never in the repo. [OS] ~ is the running user's home - windows: %USERPROFILE%; linux / macos / other Unix: $HOME</description>
+    </setting>
+    <setting name="tabsFolder" type="text" default="" task="75.8" status="designed">
+      <description>The folder of the project's own tabs (HTML / CSS / JS), apart from Fusion's; empty: none</description>
+    </setting>
+    <setting name="trail" type="bool" default="true" task="75.1" status="designed">
+      <description>Keep the memory trail - each program's peak memory, run by run</description>
+    </setting>
+    <setting name="keepRuns" type="int" min="1" default="200" task="75.1" status="designed">
+      <description>How many runs' records are kept in the data folder; older ones moved to old/, never deleted (D.412)</description>
+    </setting>
+  </section>
+
   <section name="backend" description="What the compiler produces">
     <setting name="target" type="choice" default="c" task="40">
       <description>c: C compiled by GCC</description>

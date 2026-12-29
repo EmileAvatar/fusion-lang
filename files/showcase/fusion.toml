@@ -363,6 +363,28 @@ output = "exe"
 # development, examples and testing (default false; --headless never waits)
 waitAtExit = false
 
+[preCommands]
+# Commands a running program answers - only those the developer turns on; Fusion adds none by itself (D.406)
+# [designed] true: a stop from the system (Ctrl+C, a service stop, SIGTERM) stops the program cleanly (42.37b)
+STOP = false
+
+[admin]
+# The Dev Admin - watching a build and the program it makes; off unless turned on (D.407, D.410)
+# [designed] true: every build of this project reports to the Dev Admin, as --admin on each call (75.1)
+enabled = false
+# [designed] where the trail, the runs' records and kept logs go - outside the project (75.1)
+dataFolder = "~/.fusion-admin"
+# [designed] the folder of the project's own tabs; empty: none (75.8)
+tabsFolder = ""
+# [designed] keep the memory trail of each program (75.1)
+trail = true
+# [designed] how many runs' records are kept; older ones moved to old/ (D.412, 75.1)
+keepRuns = 200
+# [designed] a key is named by where it is loaded from - never the key itself (Rule 0, 75.9):
+# [admin.credentials.ordersApi]
+# from = "env"
+# name = "ORDERS_API_TOKEN"
+
 [docs]
 # [built] An @param naming no parameter of its function is a warning (D.281, 69.2)
 checkParams = true

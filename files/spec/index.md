@@ -42,6 +42,7 @@ Ideas not decided or scheduled yet: [files/future/index.md](../future/index.md).
 | [150 Modules](150-Modules.md) | Modules as folders, `import`, name rules, `--interface`, public / internal / private, namespaces; the earlier design |
 | [160 Game Example](160-GameExample.md) | A complete space game - the whole intended language in one program |
 | [170 Build](170-Build.md) | Compilation modes, the settings file (four formats, finding it, rules), build commands, targets, libraries |
+| [171 Dev Admin](171-DevAdmin.md) | Watching a build and the program it makes: off unless asked for, an independent app, its tabs, a backend for other dashboards, a developer's own tabs, keys never stored |
 | [180 Standard Library](180-StandardLibrary.md) | What the standard library covers: collections, math, files, text and binary formats, languages, images; more library areas |
 | [181 fusionlib Core](181-fusionlib-Core.md) | fusionlib overview; the core libraries: Core (strings, interpolation, templates), Math, Collections, Threading, IO |
 | [182 fusionlib Extended](182-fusionlib-Extended.md) | The additional libraries: Net, Data, System, Lang, GUI, Graphics, Audio, Crypto, Database, Web, AI, ... |

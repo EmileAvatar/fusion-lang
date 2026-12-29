@@ -15,6 +15,7 @@ Usage:
 
 import datetime
 import io
+import locale
 import os
 import subprocess
 import sys
@@ -177,13 +178,20 @@ def run_executable(exe_path: Path, input_data: str = "") -> tuple[int, str, str]
         Tuple of (exit_code, stdout, stderr)
     """
     try:
-        result = subprocess.run(
-            [str(exe_path)],
-            input=input_data,
-            capture_output=True,
-            text=True,
-            timeout=10
-        )
+        if os.environ.get('FUSION_MEMORY_TRAIL'):
+            # the Dev Admin's memory trail asked for (35.18b2): the program's peak memory written too
+            from tools.debugger.footprint import measured
+            result = measured([str(exe_path)], f'example: {Path(exe_path).stem}', 'verify_examples',
+                              input=input_data, timeout=10,
+                              encoding=locale.getpreferredencoding(False), errors='strict')  # as text=True
+        else:
+            result = subprocess.run(
+                [str(exe_path)],
+                input=input_data,
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
         return result.returncode, result.stdout, result.stderr
 
     except subprocess.TimeoutExpired:

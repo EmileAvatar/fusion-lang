@@ -1,0 +1,5 @@
+# The Dev Admin's own packages (35.18 - tools/debugger/README.md) - a dev tool's; the compiler and check.py never need them
+# psutil: the PC's, the runs' and its own CPU and memory
+psutil>=5.9
+# pywebview: its window, in the system's own web view - [OS] windows: WebView2; macos: WebKit; linux: WebKitGTK or Qt (see the README)
+pywebview>=5.0
