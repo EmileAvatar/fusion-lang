@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 TOPICS = [
     ('Program, output and input', ['print', 'write', 'format', 'exit', 'readLine', 'isEndOfInput', 'run']),
     ('Files', ['readText', 'readLines', 'writeText', 'appendText', 'readBytes', 'writeBytes',
-               'fileExists', 'deleteFile']),
+               'fileExists', 'deleteFile', 'listFiles']),
     ('Core', ['len', 'range', 'charCode', 'fromCharCode', 'toByte', 'toShort', 'wrapAdd', 'wrapSub',
               'wrapMul']),
     ('Text - inspect and search', ['isEmpty', 'isBlank', 'isDigits', 'isLetters', 'isAscii',

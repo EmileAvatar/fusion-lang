@@ -4,13 +4,13 @@ Built by the Python compiler (`python main.py ...`). The Python compiler stays t
 until self-hosting is fully independent (Task 35).
 
 - `main.fusion` - the driver: `main.exe program.fusion [--tokens] [--runtime DIR]
-  [--leak-check]` - writes program.c next to the source and calls GCC (28.6); reads each imported module once, `<folder>/<name>/<name>.fusion` next to the program (35.14c); asks GCC its target (`gcc -dumpmachine`) - a Windows program gets an 8 MB stack (35.14d, Q.255)
+  [--leak-check]` - writes program.c next to the source and calls GCC (28.6); reads each imported module once - its folder `<folder>/<name>/` next to the program, every `.fusion` file in it, sorted, each its own entry (35.15d; codegen `moduleDecls` gives them one scope); asks GCC its target (`gcc -dumpmachine`) - a Windows program gets an 8 MB stack (35.14d, Q.255)
 - `lexer/lexer.fusion` - source bytes -> tokens, the same tokens as the Python lexer (28.2)
-- `parser/parser.fusion` - the syntax tree (enum Node, enum TypeRef - 28.3; enums, match, List / Map types, `byVal` -
+- `parser/parser.fusion` - the parser (the tree it builds in ast.fusion - 28.3; enums, match, List / Map types, `byVal` -
   35.13a; variant names can't be keywords, case-insensitive: EnumDecl, MatchStmt, CaseArm; `import`, `public`, `T, Error`
   results `TypeRef.Fails`, captures - 35.14a), then tokens -> tree; each function returns {node, pos} (28.3); `--ast`
-  prints the tree, one line per declaration (tests/test_selfhost.py AST_CASES). The tree was parser/ast.fusion until
-  35.14c - one file a module (D.403) until a folder can be listed (35.15)
+  prints the tree, one line per declaration (tests/test_selfhost.py AST_CASES)
+- `parser/ast.fusion` - the syntax tree: enum Node, enum TypeRef (28.3) - the other file of module parser (35.15d)
 - `codegen/codegen.fusion` - tree -> C, checking types in the same walk (28.4 + 28.5); `List<T>` (35.13b) - a counted block
   per element type, its C functions written once per type (`listSection`), shared when passed, deep-copied by `byVal`;
   `Map<K, V>` (35.13c) - the same, keys in the order added plus a hash index; enums (35.13d) - a plain one an int, one

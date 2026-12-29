@@ -462,6 +462,30 @@ def test_selfhost_modules_match_the_python_compiler(selfhost, tmp_path):
     assert expected[0] == 1 and 'at shapes.deep (shapes.fusion:' in expected[2]
 
 
+# 35.15d - a module a folder: two files of util, each using the other's names (a private function, a struct), a file
+# that isn't .fusion left out, and a trace naming the file the function is in
+SPLIT_MODULE_PROGRAM = {
+    'main.fusion': 'import util\n\nvoid function main() {\n    util.Box b = util.make("b")\n    print(util.show(b))\n    int v = util.fail(2)\n    print("{v}")\n}\n',
+    'util/a.fusion': 'public struct Box {\n    string label\n    int size\n}\n\npublic string function show(Box b) : bracket(b.label) + " {b.size}"\n\npublic int function fail(int n) : limited(n)\n',
+    'util/b.fusion': 'string function bracket(string s) : "[" + s + "]"\n\npublic Box function make(string label) : Box(label, 7)\n\nint, Error function limited(int n) {\n    if n > 1 {\n        return Error("too big")\n    }\n    return n\n}\n',
+    'util/notes.txt': 'not Fusion\n',
+}
+
+
+def test_selfhost_module_of_two_files(selfhost, tmp_path):
+    python_main = write_program(tmp_path / 'python', SPLIT_MODULE_PROGRAM)
+    selfhost_main = write_program(tmp_path / 'selfhost', SPLIT_MODULE_PROGRAM)
+    built = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(python_main)], capture_output=True, text=True,
+                           timeout=120)
+    assert built.returncode == 0, built.stdout + built.stderr
+    built = subprocess.run([str(selfhost), str(selfhost_main), '--leak-check', '--runtime', str(ROOT / 'runtime')],
+                           capture_output=True, timeout=120)
+    assert built.returncode == 0, built.stdout.decode('utf-8', 'replace')
+    expected = run_exe(built_program(python_main), stderr=True)
+    assert run_exe(built_program(selfhost_main), stderr=True) == expected
+    assert '[b] 7' in expected[1] and 'b.fusion:' in expected[2], expected
+
+
 def test_selfhost_names_a_missing_module(selfhost, tmp_path):
     main = write_program(tmp_path, {'main.fusion': 'import nowhere\n\nvoid function main()\n    print("x")\n'})
     built = subprocess.run([str(selfhost), str(main), '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=60)
@@ -478,6 +502,16 @@ BUILTINS_PROGRAM = 'void function main(string... args) {\n    int n = len(args)\
 def test_selfhost_builtins_match_the_python_compiler(selfhost, tmp_path):
     path = tmp_path / 'builtins.fusion'
     path.write_text(BUILTINS_PROGRAM, encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path, stderr=True, own_folder=True)
+
+
+# ---------------------------------------------------------------- 35.15 listFiles - a folder's files, sorted
+LIST_FILES_PROGRAM = 'void function main() {\n    writeText("fusion_lf_b.txt", "b")\n    writeText("fusion_lf_a.txt", "a")\n    List<string> names = listFiles(".")\n    for n in names {\n        if startsWith(n, "fusion_lf_") {\n            print(n)\n        }\n    }\n    List<string> none, Error err = listFiles("no_such_folder")\n    print(err.message)\n}\n'
+
+
+def test_selfhost_list_files_matches_the_python_compiler(selfhost, tmp_path):
+    path = tmp_path / 'listfiles.fusion'
+    path.write_text(LIST_FILES_PROGRAM, encoding='utf-8', newline='\n')
     assert both_compilers_agree(selfhost, path, stderr=True, own_folder=True)
 
 

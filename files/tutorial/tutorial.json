@@ -784,6 +784,10 @@
           "example": "12_files_and_programs/syntax_files"
         },
         {
+          "title": "Fusion The Files of a Folder",
+          "example": "12_files_and_programs/syntax_list_files"
+        },
+        {
           "title": "Fusion Running Programs",
           "example": "12_files_and_programs/syntax_run"
         },

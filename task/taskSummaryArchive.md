@@ -9629,3 +9629,19 @@ in the data folder, readable by this user only.
 | 35.18d | `tools/debugger/README.md` - how to use it (start, each panel and button, Stop, the local file, set-up on a new PC); tools/CLAUDE.md, CLAUDE.md "How to run", Main.md | the docs checks |
 
 **Order:** b, b2, c, d - the suite green after each.
+
+---
+
+## 35.15 listFiles (done 2026-12-29)
+
+#### 35.15 `listFiles(folder)` on every system (D.404 - Q.256 A)
+
+**Settings:** none. Every system-dependent line gets its `[OS]` note (CLAUDE.md Rule 0b).
+
+| Step | What | Tests |
+|---|---|---|
+| 35.15a | The runtime: `fusion_string* fusion_listFiles(fusion_string folder, int* count, const char* where)` - a plain array, so each compiler wraps it in its own List type; the names sorted (byte order), folders left out; a missing folder a FileError. `[OS]` windows: FindFirstFileW / FindNextFileW, the names UTF-16 -> UTF-8 (as the program's arguments are); linux / macos / other Unix: opendir / readdir, `stat` to tell a file from a folder (d_type isn't on every file system) | a C-level test through a program: files a, b, c and a folder - three names, in order |
+| 35.15b | The Python compiler: `listFiles(folder)` -> `List<string>`, can fail (FileError); files/SYNTAX_REFERENCE.md "Files" an example; Builtins.md | the example program; a missing folder captured, and uncaught (its trace) |
+| 35.15c | The self-hosted compiler: in the built-ins table, and on list A (tools/selfhost_subset.py, task/selfhost_subset.md) | both compilers on the same program: the same output |
+| 35.15d | A module a folder again: the self-hosted driver reads every `.fusion` file in `<folder>/<name>/`, sorted, as one module - as the Python compiler does; parser/ast.fusion back in its own file | a module of two files; the bootstrap (35.2) still the same C |
+| 35.15e | Linux: the tests above run under WSL or Docker once one is installed (the user) | the same output on both systems |

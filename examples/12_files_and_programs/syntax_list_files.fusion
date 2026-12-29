@@ -1,0 +1,13 @@
+void function main()
+    writeText("fusion_list_b.txt", "b")
+    writeText("fusion_list_a.txt", "a")
+    for name in listFiles(".")                     // this folder: every file in it, sorted
+        if name.startsWith("fusion_list_")
+            print(name)                            // fusion_list_a.txt, then fusion_list_b.txt
+    deleteFile("fusion_list_a.txt")
+    deleteFile("fusion_list_b.txt")
+    try
+        List<string> none = listFiles("no_such_folder")
+        print("{@1}", none.len())
+    catch FileNotFoundError e
+        print(e.message)                           // listFiles: no folder 'no_such_folder'

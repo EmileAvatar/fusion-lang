@@ -2087,6 +2087,28 @@ void function main()
     print("{@1}", fileExists(path))
 ```
 
+#### The files of a folder - `listFiles` (Task 35.15)
+
+The names of the files in a folder, its folders left out, sorted by their bytes - the same order on every system
+(D.404). A missing folder is a FileNotFoundError, a file in its place a FileError.
+
+<!-- example: syntax_list_files | task: 35.15 | folder: 12_files_and_programs -->
+```fusion
+void function main()
+    writeText("fusion_list_b.txt", "b")
+    writeText("fusion_list_a.txt", "a")
+    for name in listFiles(".")                     // this folder: every file in it, sorted
+        if name.startsWith("fusion_list_")
+            print(name)                            // fusion_list_a.txt, then fusion_list_b.txt
+    deleteFile("fusion_list_a.txt")
+    deleteFile("fusion_list_b.txt")
+    try
+        List<string> none = listFiles("no_such_folder")
+        print("{@1}", none.len())
+    catch FileNotFoundError e
+        print(e.message)                           // listFiles: no folder 'no_such_folder'
+```
+
 #### Program arguments, console input, exit
 
 <!-- example: syntax_program_io | task: 18.5.4 | folder: 12_files_and_programs -->

@@ -6,7 +6,7 @@ read and written byte for byte - no newline translation. readText needs valid UT
 (a UTF-8 byte-order mark at the start is dropped, as C# does); binary files use
 readBytes. Failures - a missing file, no permission - are run-time errors naming the file
 and the reason, until error handling (Task 21) makes them catchable; check first with
-fileExists. readLines is made on demand with the List code (c_collections.py).
+fileExists. readLines and listFiles (35.15) are made on demand with the List code (c_collections.py).
 """
 
 FILES_LIBRARY = r'''
@@ -144,6 +144,122 @@ static inline void fusion_deleteFile(fusion_string path, const char* where) {
     if (failed) fusion_file_fail(errno == ENOENT ? FUSION_KIND_FileNotFoundError : FUSION_KIND_DeleteError,
                                  where, path, "deleteFile: can't delete '%s' (%s)", p, strerror(errno));
     free(p);
+}
+// listFiles(folder) (35.15, D.404): the names of the files in a folder - its folders left out - sorted by their
+// bytes, so every system gives the same order; a missing folder is a FileNotFoundError, a file in its place a
+// FileReadError, a folder it may not read a PermissionError. A plain array (malloc - freed by the caller) of names
+// each made with fusion_str_make, so each compiler wraps it in its own List type; NULL and 0 on an error.
+// [OS] windows: FindFirstFileW / FindNextFileW, each name UTF-16 -> UTF-8 (as the program's arguments are);
+// linux / macos / other Unix: opendir / readdir, and stat to tell a file from a folder (d_type isn't on every
+// file system)
+#ifdef _WIN32
+#include <wchar.h>
+typedef struct { unsigned long attributes; unsigned long times[6]; unsigned long sizeHigh, sizeLow, reserved0, reserved1;
+                 wchar_t name[260]; wchar_t shortName[14]; } fusion_find_data;
+__declspec(dllimport) void* __stdcall FindFirstFileW(const wchar_t* pattern, fusion_find_data* data);
+__declspec(dllimport) int __stdcall FindNextFileW(void* handle, fusion_find_data* data);
+__declspec(dllimport) int __stdcall FindClose(void* handle);
+__declspec(dllimport) unsigned long __stdcall GetLastError(void);
+#else
+#include <dirent.h>
+#endif
+static int fusion_name_order(const void* a, const void* b) {
+    const fusion_string* x = (const fusion_string*)a;
+    const fusion_string* y = (const fusion_string*)b;
+    int n = x->len < y->len ? x->len : y->len;
+    int c = memcmp(x->data, y->data, (size_t)n);
+    return c != 0 ? c : (x->len > y->len) - (x->len < y->len);
+}
+static inline void fusion_names_add(fusion_string** names, int* count, int* cap, const char* text, int len) {
+    if (*count == *cap) {
+        *cap = *cap ? *cap * 2 : 16;
+        *names = (fusion_string*)realloc(*names, sizeof(fusion_string) * (size_t)*cap);
+    }
+    (*names)[(*count)++] = fusion_str_make(text, len);
+}
+static inline fusion_string* fusion_list_folder(fusion_string folder, int* count, const char* where) {
+    char* p = fusion_path_text(folder);
+    fusion_string* names = NULL;
+    int cap = 0;
+    *count = 0;
+#ifdef _WIN32
+    wchar_t* w = fusion_wide(p);
+    unsigned long attributes = GetFileAttributesW(w);
+    if (attributes == 0xFFFFFFFFul || !(attributes & 0x10ul)) {
+        free(w);
+        if (attributes == 0xFFFFFFFFul)
+            fusion_file_fail(FUSION_KIND_FileNotFoundError, where, folder, "listFiles: no folder '%s'", p);
+        else
+            fusion_file_fail(FUSION_KIND_FileReadError, where, folder, "listFiles: '%s' is a file, not a folder", p);
+        free(p);
+        return NULL;
+    }
+    size_t n = wcslen(w);
+    wchar_t* pattern = (wchar_t*)malloc(sizeof(wchar_t) * (n + 3));
+    memcpy(pattern, w, sizeof(wchar_t) * n);
+    if (n > 0 && w[n - 1] != L'\\' && w[n - 1] != L'/') pattern[n++] = L'\\';
+    pattern[n++] = L'*';
+    pattern[n] = 0;
+    free(w);
+    fusion_find_data found;
+    void* handle = FindFirstFileW(pattern, &found);
+    free(pattern);
+    if (handle == (void*)(long long)-1) {
+        unsigned long why = GetLastError();
+        if (why != 2ul && why != 18ul) {           // 2: no file matched, 18: no more files - an empty folder
+            fusion_file_fail(why == 5ul ? FUSION_KIND_PermissionError : FUSION_KIND_FileReadError, where, folder,
+                             "listFiles: can't read the folder '%s' (error %lu)", p, why);
+            free(p);
+            return NULL;
+        }
+    } else {
+        do {
+            if (found.attributes & 0x10ul) continue;   // a folder
+            int size = WideCharToMultiByte(65001, 0, found.name, -1, NULL, 0, NULL, NULL);
+            char* text = (char*)malloc((size_t)(size > 0 ? size : 1));
+            if (size > 0) WideCharToMultiByte(65001, 0, found.name, -1, text, size, NULL, NULL);
+            fusion_names_add(&names, count, &cap, text, size > 0 ? size - 1 : 0);
+            free(text);
+        } while (FindNextFileW(handle, &found));
+        FindClose(handle);
+    }
+#else
+    struct stat info;
+    if (stat(p, &info) != 0 || !S_ISDIR(info.st_mode)) {
+        int missing = stat(p, &info) != 0;
+        fusion_file_fail(missing ? (errno == EACCES ? FUSION_KIND_PermissionError : FUSION_KIND_FileNotFoundError)
+                                 : FUSION_KIND_FileReadError, where, folder,
+                         missing ? "listFiles: no folder '%s'" : "listFiles: '%s' is a file, not a folder", p);
+        free(p);
+        return NULL;
+    }
+    DIR* dir = opendir(p);
+    if (!dir) {
+        fusion_file_fail(errno == EACCES ? FUSION_KIND_PermissionError : FUSION_KIND_FileReadError, where, folder,
+                         "listFiles: can't read the folder '%s' (%s)", p, strerror(errno));
+        free(p);
+        return NULL;
+    }
+    size_t base = strlen(p);
+    struct dirent* entry;
+    while ((entry = readdir(dir)) != NULL) {
+        const char* name = entry->d_name;
+        if (name[0] == '.' && (name[1] == 0 || (name[1] == '.' && name[2] == 0))) continue;
+        size_t len = strlen(name);
+        char* full = (char*)malloc(base + len + 2);
+        memcpy(full, p, base);
+        size_t at = base;
+        if (at > 0 && full[at - 1] != '/') full[at++] = '/';
+        memcpy(full + at, name, len + 1);
+        int file = stat(full, &info) == 0 && S_ISREG(info.st_mode);
+        free(full);
+        if (file) fusion_names_add(&names, count, &cap, name, (int)len);
+    }
+    closedir(dir);
+#endif
+    free(p);
+    if (*count > 1) qsort(names, (size_t)*count, sizeof(fusion_string), fusion_name_order);
+    return names;
 }
 // run(command) (Task 28.1.1): the command goes to the system shell (cmd /c on Windows,
 // /bin/sh -c elsewhere); waits until it ends and returns its exit code. A program that

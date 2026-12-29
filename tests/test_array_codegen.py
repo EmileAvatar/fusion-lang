@@ -8,8 +8,8 @@ Tests that:
 - const arrays emit the const keyword
 - Generated code actually compiles and runs correctly with GCC
 """
-
 import os
+import re
 import subprocess
 import tempfile
 
@@ -92,7 +92,8 @@ End function
 """
     c_code = compile_and_generate(code)
     assert 'int n = 5;' in c_code, f"Got:\n{c_code}"
-    assert 'len(' not in c_code, f"len() should not appear as a runtime call:\n{c_code}"
+    # a call of len itself - not strlen / wcslen in the runtime's own helpers (35.15)
+    assert not re.search(r'(?<![A-Za-z_])len\(', c_code), f"len() should not appear as a runtime call:\n{c_code}"
 
 
 def test_const_array_codegen():

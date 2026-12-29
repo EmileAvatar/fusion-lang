@@ -1173,6 +1173,14 @@ class CollectionsMixin:
                 f'{lst} r = fusion_str_lines(text);',
                 'fusion_str_free(&text);',
                 'return r;'],
+            # listFiles(folder) (35.15, D.404): the run-time's sorted names, in a List<string>
+            f'{lst} fusion_listFiles(fusion_string folder, const char* where)': [
+                'int n = 0;',
+                'fusion_string* names = fusion_list_folder(folder, &n, where);',
+                f'{lst} r = {lst}_new();',
+                f'for (int i = 0; i < n; i++) {lst}_add(r, names[i]);',
+                'free(names);',
+                'return r;'],
             # Words between runs of spaces, tabs and newlines - never an empty word
             f'{lst} fusion_str_words(fusion_string s)': [
                 f'{lst} r = {lst}_new();',

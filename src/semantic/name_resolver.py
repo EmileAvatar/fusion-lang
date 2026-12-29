@@ -76,7 +76,7 @@ MUTATING_BUILTINS = {'setInt', 'setInt16'}
 CORE_BUILTINS = {'range', 'len', 'charCode', 'fromCharCode', 'toByte', 'wrapAdd', 'wrapSub', 'wrapMul',
                  'toShort'}
 STD_BUILTINS = {'print', 'write', 'readLine', 'isEndOfInput', 'exit', 'readText', 'readLines',
-                'writeText', 'appendText', 'readBytes', 'writeBytes', 'fileExists',
+                'writeText', 'appendText', 'readBytes', 'writeBytes', 'fileExists', 'listFiles',
                 'deleteFile', 'run'}
 
 
@@ -328,6 +328,7 @@ class NameResolver:
             'readBytes': ([string_type], bytes_type),
             'writeBytes': ([string_type, bytes_type], void_type),
             'fileExists': ([string_type], bool_type),
+            'listFiles': ([string_type], string_list),         # 35.15 - the files of a folder, sorted
             'deleteFile': ([string_type], void_type),
             # Console input, exit (18.5.4)
             'readLine': ([], string_type),

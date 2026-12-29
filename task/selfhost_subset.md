@@ -158,7 +158,7 @@ added there only after it is added here, as a decision.
 | Enums | enums with data, holding themselves (`enum Node { Program(List<Node> decls) ... }`), a value's static call; `match` on them |
 | Errors | `T, Error function`, an error captured (`Ship s, err = load()`), error types, `Error("...")`, the active error |
 | Modules | `import`, `public`, a module's struct made by its full name (`codegen.Ctx(...)`) |
-| Program | `main(string... args)`, `exit`, `run` (calls GCC), `readBytes`, `writeText` |
+| Program | `main(string... args)`, `exit`, `run` (calls GCC), `readBytes`, `writeText`, `listFiles` (35.15) |
 | Bytes and text | `bytes`, `lenb`, `toBytes`, `charCode`, `fromCharCode`, `split`, `slice`, `left`, `right`, `startsWith`, `endsWith`, `lastIndexOf`, `replace`, `repeat`, `toUpper`, `toHex`, `toInt`, `toString`, `format`, `print`, `len`, `range` |
 | Numbers | `wrapAdd`, `wrapMul` |
 

@@ -47,7 +47,7 @@ LIST_A = {
     'type MapType', 'type StructType', 'type EnumType', 'type ErrorType',
     # Built-in functions
     'builtin print', 'builtin len', 'builtin range', 'builtin format', 'builtin exit', 'builtin run',
-    'builtin readBytes', 'builtin writeText', 'builtin lenb', 'builtin toBytes', 'builtin charCode',
+    'builtin readBytes', 'builtin writeText', 'builtin listFiles', 'builtin lenb', 'builtin toBytes', 'builtin charCode',
     'builtin fromCharCode', 'builtin split', 'builtin slice', 'builtin left', 'builtin right',
     'builtin startsWith', 'builtin endsWith', 'builtin lastIndexOf', 'builtin replace', 'builtin repeat',
     'builtin toUpper', 'builtin toHex', 'builtin toInt', 'builtin toString', 'builtin wrapAdd', 'builtin wrapMul',

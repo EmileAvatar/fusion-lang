@@ -652,6 +652,9 @@ Builtin function builtin(string name) {
     if name == "readBytes" {
         return Builtin("fusion_readBytes", [s], b, true, "")
     }
+    if name == "listFiles" {
+        return Builtin("fusion_sh_listFiles", [s], TypeRef.ListOf(s), true, "")
+    }
     if name == "writeText" {
         return Builtin("fusion_writeText", [s, s], v, true, "")
     }
@@ -1853,7 +1856,7 @@ List<CFun>, Error function listFunctions(TypeRef t, Map<string, Sig> funcs) {
     return fs
 }
 
-// split / join / lines / words: text <-> List<string> (after List<string>'s own functions)
+// split / join / lines / words: text <-> List<string>; listFiles (35.15) (after List<string>'s own functions)
 List<CFun> function textListFunctions() {
     string n = "fusion_list_string"
     List<CFun> fs = []
@@ -1864,6 +1867,8 @@ List<CFun> function textListFunctions() {
     // Lines without their "\n" (or "\r\n"); a last newline doesn't make an empty line
     fs.add(CFun(n + " fusion_sh_lines(fusion_string s)", n + " r = " + n + "_new(); int from = 0; for (int i = 0; i <= s.len; i++) \{ if (i < s.len && s.data[i] != '\\n') continue; if (i == s.len && from == s.len) break; int end = i; if (end > from && s.data[end - 1] == '\\r') end--; " + n + "_add(r, fusion_str_make(s.data + from, end - from)); from = i + 1; \} return r;"))
     // Words between runs of spaces, tabs and newlines - never an empty word
+    // listFiles(folder) (35.15, D.404): the run-time's sorted names of a folder's files, in a List<string>
+    fs.add(CFun(n + " fusion_sh_listFiles(fusion_string folder, const char* where)", "int count = 0; fusion_string* names = fusion_list_folder(folder, &count, where); " + n + " r = " + n + "_new(); for (int i = 0; i < count; i++) " + n + "_add(r, names[i]); free(names); return r;"))
     fs.add(CFun(n + " fusion_sh_words(fusion_string s)", n + " r = " + n + "_new(); int i = 0; while (i < s.len) \{ while (i < s.len && fusion_is_space(s.data[i])) i++; int start = i; while (i < s.len && !fusion_is_space(s.data[i])) i++; if (i > start) " + n + "_add(r, fusion_str_make(s.data + start, i - start)); \} return r;"))
     return fs
 }
@@ -3972,6 +3977,19 @@ string function noted(Map<string, Sig> funcs, string key) {
     }
 }
 
+// Every declaration of one module - its files are several entries of the same name (35.15)
+List<Node> function moduleDecls(List<Node> modules, List<string> names, string mod) {
+    List<Node> all = []
+    for k in range(0, modules.len()) {
+        if names[k] == mod {
+            for d in declsOf(modules[k]) {
+                all.add(d)
+            }
+        }
+    }
+    return all
+}
+
 // The program and the modules it uses as one list of declarations, every name in full; where each function comes
 // from (its file, the name its trace shows) kept in the signature table - see noted()
 List<Node> function combined(Node program, string path, List<Node> modules, List<string> names, List<string> paths, Map<string, Sig> funcs) {
@@ -3986,7 +4004,11 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
             source = paths[i - 1]
         }
         List<Node> decls = declsOf(p)
-        Scope sc = scopeOf(mod, decls)
+        List<Node> visible = decls
+        if i > 0 {
+            visible = moduleDecls(modules, names, mod)     // a module of several files: all its names (35.15)
+        }
+        Scope sc = scopeOf(mod, visible)
         for d in decls {
             match d {
                 case Import(ipath, line) {

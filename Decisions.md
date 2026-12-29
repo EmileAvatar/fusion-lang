@@ -186,7 +186,7 @@ FUN.015 [BUILT] Built-in error types in a tree (IndexError, KeyError, FileError,
 FUN.016 [BUILT] A readonly result: `readonly Engine function getEngine()` - the caller gets a read-only borrow; part of the signature (50.1, D.110)
 FUN.017 [BUILT] `readonly` on a copy (a number result, `f(readonly n)`) is a warning, not an error (50.4, D.113)
 FUN.018 [DESIGN] Design by contract: `requires` / `ensures` on a function, `invariant` on a class - proved while compiling where possible, else checked while running as `assert` is: a debug build only, left out of a release build (D.320, L5.11)
-FUN.019 [DESIGN] Files and folders on every system: `listFiles(folder)` - a folder's file names, sorted, on Windows, Linux, macOS and others, each system's calls behind the one built-in (D.403, D.404, 35.15)
+FUN.019 [BUILT] Files and folders on every system: `listFiles(folder)` - a folder's file names, sorted (by bytes), on Windows, Linux, macOS and others, each system's calls behind the one built-in (D.403, D.404, 35.15)
 
 #### NUL - null
 NUL.001 [BUILT] Value types are never null; class objects and enums can be

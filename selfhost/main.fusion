@@ -41,7 +41,7 @@ string function gccTarget(string cPath) {
     return text
 }
 
-// The modules a program uses - each one file, <folder>/<name>/<name>.fusion next to the program (D.403) - read and
+// The modules a program uses - each a folder, <folder>/<name>/ next to the program, every .fusion file in it (35.15) - read and
 // parsed once each, in the order first imported; the ones they import as well
 struct Imported {
     List<Node> programs
@@ -62,23 +62,39 @@ Imported function loadModules(Node program, string folder) {
                         case Import(ipath, line) {
                             string name = split(ipath, ".")[0]
                             if found.names.indexOf(name) < 0 {
-                                string mpath = folder + name + "/" + name + ".fusion"
-                                bytes data, Error readError = readBytes(mpath)
-                                if readError {
-                                    fail(format("line {@1}: module '{@2}' not found - looked for {@3}", line, name, mpath))
+                                // every .fusion file of its folder, sorted (35.15) - each its own entry, so a trace
+                                // names its file; the code generator reads one module's names across them all
+                                string mfolder = folder + name + "/"
+                                List<string> files, Error listError = listFiles(mfolder)
+                                if listError {
+                                    fail(format("line {@1}: module '{@2}' not found - looked for the folder {@3}", line, name, mfolder))
                                 }
-                                List<Token> toks, Error lexError = lexer.tokenize(data, mpath)
-                                if lexError {
-                                    fail(lexError.message)
+                                int read = 0
+                                for f in files {
+                                    if endsWith(f, ".fusion") {
+                                        string mpath = mfolder + f
+                                        bytes data, Error readError = readBytes(mpath)
+                                        if readError {
+                                            fail(readError.message)
+                                        }
+                                        List<Token> toks, Error lexError = lexer.tokenize(data, mpath)
+                                        if lexError {
+                                            fail(lexError.message)
+                                        }
+                                        Node m, Error parseError = parser.parseProgram(toks)
+                                        if parseError {
+                                            fail(mpath + ":" + parseError.message)
+                                        }
+                                        found.programs.add(m)
+                                        found.names.add(name)
+                                        found.paths.add(mpath)
+                                        waiting.add(m)
+                                        read = read + 1
+                                    }
                                 }
-                                Node m, Error parseError = parser.parseProgram(toks)
-                                if parseError {
-                                    fail(mpath + ":" + parseError.message)
+                                if read == 0 {
+                                    fail(format("line {@1}: module '{@2}' has no .fusion file in {@3}", line, name, mfolder))
                                 }
-                                found.programs.add(m)
-                                found.names.add(name)
-                                found.paths.add(mpath)
-                                waiting.add(m)
                             }
                         }
                         else {

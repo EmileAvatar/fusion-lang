@@ -1594,6 +1594,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         'writeText': ('fusion_writeText', True), 'appendText': ('fusion_appendText', True),
         'readBytes': ('fusion_readBytes', True), 'writeBytes': ('fusion_writeBytes', True),
         'fileExists': ('fusion_fileExists', False), 'deleteFile': ('fusion_deleteFile', True),
+        'listFiles': ('fusion_listFiles', True),   # 35.15
         'readLine': ('fusion_readLine', False), 'isEndOfInput': ('fusion_isEndOfInput', False),
         'exit': ('fusion_exit', False),   # 18.5.4
         'run': ('fusion_run', True),      # 28.1.1
@@ -1698,7 +1699,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
                              else 'FUSION_DEFAULT_ENCODING')
             c_type = {'int': 'int', 'string': 'fusion_string', 'bytes': 'fusion_bytes', 'bool': 'bool'}[result]
             return self.checked_code(f'{c_function}({", ".join(codes)}, {self._where(node)})', c_type)
-        if name in ('split', 'join', 'lines', 'words', 'readLines'):
+        if name in ('split', 'join', 'lines', 'words', 'readLines', 'listFiles'):
             self.text_list_helpers()   # made on demand, after List<string> (Task 18.5.3)
         # With any optional arguments filled in by their defaults (Task 18.3.6)
         arguments = list(node.resolved_arguments or node.arguments)
