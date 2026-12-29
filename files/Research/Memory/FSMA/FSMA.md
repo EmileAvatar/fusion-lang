@@ -50,6 +50,16 @@ started 2026-11-24.
 | `<General>` | the catch-all: one-time, short-lived, or fitting nowhere else | taken from size-class free lists (Gemini agrees) and freed one by one | with the program, or by owner |
 | `<String: StringPool>` | each distinct string, stored once and reused (interned) | interned | with the program, or by its owner |
 | `<Type: NamePool>` | a named pool of one type plus its children (form 2 of Single, named) | from a slab or slots | per pool |
+| `<Call>` - the primary stack (user, 2026-12-28) | the call stack: each frame's small values (the primary types), return addresses | a frame, pushed and popped by the machine | with the thread |
+
+- **The primary stack is one kind among the others (user, 2026-12-28 - D.405, R26):** the program's call stack is a
+  Data Stack like the rest, sized by `[build] stackSize` (default 8MB on every system), holding the small values;
+  larger ones go to the heap's Data Stacks. FSMA makes **more call stacks when needed**:
+  - each thread's and each service worker's own (A6, A11);
+  - a fresh one when deep recursion runs low, the way Clang and rustc do (R26.1);
+  - a small fixed one for a hot-path service, made at set-up (A7).
+  - Each place it depends on the system carries its `[OS]` note (CLAUDE.md Rule 0b); the research is in
+    `files/Research/Memory/Stack_and_enum_layout.md`.
 
 - **Reset or destroy:** a stack is either reset (its memory kept and reused) or destroyed (its memory given back). This is chosen per stack.
 - **`<Mixed>` against `<Scoped>`:**

@@ -355,6 +355,8 @@ platform = "windows-x64"
 mode = "debug"
 # [designed] speed | size | none
 optimize = "none"
+# [designed] The main thread's stack, the same on every system (D.405, 35.16) - Windows' own is 1 MB
+stackSize = "8MB"
 # [designed] exe | lib (a DLL / shared library)
 output = "exe"
 # [built] Wait for a key before the window closes, so the output can be read - for

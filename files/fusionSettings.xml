@@ -429,6 +429,9 @@
       <value>size</value>
       <value>none</value>
     </setting>
+    <setting name="stackSize" type="bytes" default="8MB" task="35.16" status="designed">
+      <description>The main thread's stack, the same on every system (D.405) - [OS] windows: a link flag (its own is 1 MB); macos: a link flag; linux: raised at start (the system's own is 8 MB)</description>
+    </setting>
     <setting name="output" type="choice" default="exe" status="designed">
       <description>exe, or lib - a DLL / shared library</description>
       <value>exe</value>

@@ -362,6 +362,10 @@ then each point is decided and solved completely. One line per section and per l
 			does GCC vectorise the row loop? No new syntax
 		[ ] R11.19c Alignment, growth (a new allocation and a copy - never free), the last part-block of AoSoA, views
 			that cannot outlive the Data Stack; the file's ten benchmarks (section 10) - with L16.0, L16.7
+	[ ] R11.20 The primary stack is one Data Stack kind, `<Call>` (user, 2026-12-28 - FSMA.md section 2, D.405, R26): small
+		values there, larger ones on the heap; FSMA makes more call stacks when needed - a thread's or service worker's own,
+		a fresh one for deep recursion (R26.1), a small fixed one for a hot-path service; 35.16 the first step, the rest
+		with Task 42
 	[ ] R11.7 The decisions for the user, then a task (with Task 38 / 42); measured against today's counting (L16.0)
 
 #### R12 From source to machine code: the pipeline, IR, ABI and x86-64 - for Tasks 40 and 41 (user, 2026-11-26) [ ] [index](#index)
@@ -614,6 +618,12 @@ then each point is decided and solved completely. One line per section and per l
 	[ ] R25.1 Review it against Fusion's own design and tests (Rule 3c if another AI wrote it) - what we have, what is new,
 		what to schedule; its area codes against Decisions.md's
 
+
+#### R26 The stack and large values - how other languages do it (2026-12-28, for Q.255) [index](#index)
+	File: [files/Research/Memory/Stack_and_enum_layout.md](Research/Memory/Stack_and_enum_layout.md) - each system's stack, how
+	GCC, Clang, rustc and Roslyn survive deep recursion, where Rust, Swift, Zig, C++, OCaml and Java keep a value with several shapes
+	[ ] R26.1 Carrying on on a fresh stack when it runs low (Clang's runWithSufficientStackSpace, rustc's stacker) - after 35.16,
+		with the self-hosted compiler's needs measured
 ---
 
 <a id="hp"></a>
@@ -724,7 +734,14 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-28] 35.14d Program and library functions - a table (`builtin`): exit, run, readBytes, writeText, toBytes, charCode, fromCharCode, slice, left, right, startsWith, endsWith, lastIndexOf, replace, repeat, toUpper, toHex, toInt, wrapAdd, wrapMul, lenb, toString; as functions and as methods; `main(string... args)`, `bytes`, `byte`; the driver gives a Windows program an 8 MB stack (asks GCC its target - Q.255). The self-hosted compiler now builds its own source
 			[DONE 2026-12-28] 35.14e It builds itself: stage 2 (built by the self-hosted compiler from its own source) passes every test in tests/test_selfhost.py (`FUSION_SELFHOST_STAGE=2`)
 		[DONE 2026-12-28] 35.2 (below) It compiles itself twice - stage 2's and stage 3's C the same; HP.6.6 closes there
-		[ ] 35.15 Read and list a folder's files on every system - Windows, Linux, macOS and others (the user, 2026-12-27 - D.403, Q.254 C): as soon as 35.2 is done - a built-in in both compilers and the runtime (its name and form decided then), each system's own calls behind one function; then the self-hosted compiler reads a module of several files, and parser/ast.fusion goes back to its own file. Added after the freeze by the user's decision - an exception to D.401
+		[ ] 35.15 `listFiles(folder)` on every system (D.403, D.404 - Q.256 A): a folder's file names, sorted, a missing folder a FileError; in the runtime ([OS] windows FindFirstFileW, others opendir / readdir), both compilers and list A; then a module may be a folder of several files again - parser/ast.fusion back in its own file. Added after the freeze by the user's decision - an exception to D.401
+		[ ] 35.16 The stack and large values (D.405 - Q.255; research R26): `[build] stackSize` built (default 8 MB on every system); an enum with data a C union in both compilers, a big variant on the heap - before list B (35.1)
+		[ ] 35.17 Every system-dependent place already written gets its `[OS]` note (CLAUDE.md Rule 0b) - main.py, check.py, the runtime's `#ifdef _WIN32` parts, selfhost/main.fusion; a check that a new one has its note; Linux runs of the tests once WSL or Docker is on the PC (the user installs it)
+			[DONE 2026-12-28] 35.17a The Linux runner `tools/linux/` (Dockerfile, setup_wsl.sh, linux_check.py) - Docker Desktop installed (winget), WSL being installed by the user; not run yet (both need WSL 2 and a restart)
+			[DONE 2026-12-29] 35.17b1 `tools/system_names.py` (`EXE`, `built_program`) - the programs main.py builds named right on every system (21 files); the runner shows its output live, a progress line with the busiest processes, Ctrl+C / `--stop` / `--timeout` stop the run (never the container), `--cmd`; nothing PC-specific (tools/local/linux.toml)
+			[DONE 2026-12-29] 35.17b2 Every check passes on Linux (Docker): fixed what it found - `nanosleep` undeclared under strict C (threads, a real compiler bug), the self-hosted driver's `.exe`, a Windows path's file name in debug_log, missing example output on a fresh copy and the file order by case in the Learn pages, links into the local-only Notes/
+			[ ] 35.17b3 The same in WSL's Ubuntu - once its user is made (open the Ubuntu app once), `--setup-wsl`, then `--wsl`
+		[ ] 35.18 The Debugger Admin (user, 2026-12-29 - debugging only): a Tkinter desktop window on any PC and system (nothing PC- or user-specific) - what is running (runs, Docker containers and their busiest processes, WSL) with a Stop on each, every command a button (Windows checks; Docker / WSL runs, re-run failed tests, rebuild, set-up), the logs and failures read in the window; an HTML mockup reviewed first (35.18a), then the data and commands (b), the window (c), a how-to README (d) - plan in taskSummary2.md
 	[ ] 35.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 ---
