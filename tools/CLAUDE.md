@@ -54,5 +54,19 @@
   (the "subset" check in check.py) fails when `selfhost/` uses one off it
 - `service_cost.py` - what a service costs (42.52e): a plain int, a `service int` by lock and by atomic, one thread
   and four, at GCC's default and -O2 - the results in files/Research/Services/Prototype_cost.md
+- `linux/linux_check.py` - the checks on Linux (CLAUDE.md Rule 0b, 35.17) - our own test bench only: compiling never
+  depends on it, Docker or WSL (user, 2026-12-29): `python check.py` (any arguments passed on)
+  in the Docker image (default) or in WSL's Ubuntu (`--wsl`), on a copy of the repo (the files git sees), never the
+  folder itself; its work folder (the build folder, the copy) out of the repo - `work_dir` in the git-ignored
+  `tools/local/linux.toml` (a PC's own choice), else `~/.fusion-linux/work` (`FUSION_LINUX_DIR` overrides both); the
+  WSL distro found (`distro` there to choose); the output also in `logs/last/linux.log`, written line by line as it runs, with a progress line after 30 quiet
+  seconds (`--every N`) - the time so far and the busiest processes inside Linux, so a stuck run shows where; stopped
+  (the run, never the container) by Ctrl+C, `--stop` from another window (`--force` at once) or `--timeout N` minutes
+  (default 60); `--rebuild` the image, `--shell` a prompt in it,
+  `--setup-wsl` once for WSL
+- `linux/Dockerfile` - the image: GCC 14, Python 3.11 and files/requirements.txt in a venv, on Debian
+- `linux/setup_wsl.sh` - WSL's one-time set-up (GCC 14 as `gcc` in ~/.fusion-linux/bin, a venv), run by `--setup-wsl`
+- `system_names.py` - what differs by system, in one place for the tests, check.py and the tools (35.17b1, `[OS]`):
+  `EXE` and `built_program(path)` - the name of the program main.py builds (`.exe` on Windows, none elsewhere)
 - `windows/fusion-file-preview.reg` - Explorer preview pane shows `.fusion` files as text (23.8)
 - `windows/fusion-file-preview-undo.reg` - removes that again

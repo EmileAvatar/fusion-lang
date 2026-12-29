@@ -17,6 +17,7 @@ import tempfile
 from pathlib import Path
 
 from tests.test_end_to_end import compile_and_run
+from tools.system_names import built_program
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -262,7 +263,7 @@ def _run_project(settings: str, source: str) -> tuple:
                                capture_output=True, text=True, env=env)
         if built.returncode != 0:
             return built.returncode, built.stdout, built.stderr
-        ran = subprocess.run([str(Path(tmp, 'prog.exe')), '--headless'], cwd=tmp, capture_output=True, text=True,
+        ran = subprocess.run([str(built_program(Path(tmp, 'prog'))), '--headless'], cwd=tmp, capture_output=True, text=True,
                              stdin=subprocess.DEVNULL)
         return ran.returncode, ran.stdout, ran.stderr
 

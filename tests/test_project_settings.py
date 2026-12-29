@@ -8,9 +8,9 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tools.system_names import EXE
 
 ROOT = Path(__file__).resolve().parent.parent
-EXE = '.exe' if sys.platform == 'win32' else ''
 
 APP = '''void function main(string... args)
     print("version {@1}, {@2} argument(s)", Fusion.Settings.version, args.len())

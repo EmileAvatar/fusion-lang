@@ -13,9 +13,9 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tools.system_names import EXE
 
 ROOT = Path(__file__).resolve().parent.parent
-EXE = '.exe' if sys.platform == 'win32' else ''
 
 MAIN = ('import Tax\n\n'
         'void function main()\n'

@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from tools.system_names import built_program
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -32,7 +33,7 @@ def test_1_no_settings_file(tmp_path):
     assert 'no settings file, every default' in ran.stdout
     assert line_of(ran.stdout, 'mode').split()[-1] == 'default'
     assert '[libraries]' not in ran.stdout
-    assert not list(tmp_path.glob('*.exe')) and not list(tmp_path.glob('*.c'))   # no build
+    assert not built_program(tmp_path / 'prog').exists() and not list(tmp_path.glob('*.c'))   # no build
     diff = report(tmp_path, '--diff')
     assert diff.stdout.splitlines()[1] == 'every setting is at its default'
 

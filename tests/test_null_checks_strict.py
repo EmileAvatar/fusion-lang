@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tools.system_names import built_program
 
 ROOT = Path(__file__).resolve().parent.parent
 STRICT = '[safety]\nmode = "strict"\n\n[source]\nminNameLength = 0\n'
@@ -41,7 +42,7 @@ def errors(result) -> list:
 
 
 def ran(tmp_path) -> list:
-    return subprocess.run([str(tmp_path / 'prog.exe'), '--headless'], capture_output=True,
+    return subprocess.run([str(built_program(tmp_path / 'prog')), '--headless'], capture_output=True,
                           text=True).stdout.splitlines()
 
 

@@ -10,6 +10,7 @@ import pytest
 
 from src.parser.parser import ParserError
 from tests.test_modules import errors, parse_file, run_project
+from tools.system_names import built_program
 
 MAIN_SQL = ('import SQL.Database\n\n'
             'void function main()\n'
@@ -170,7 +171,7 @@ def build_and_run(root, files: dict, app: str = 'app'):
                            capture_output=True, text=True, encoding='utf-8')
     if built.returncode != 0:
         return None, built.stdout + built.stderr
-    ran = subprocess.run([os.path.join(root, app, 'main.exe')], capture_output=True, text=True, encoding='utf-8')
+    ran = subprocess.run([built_program(os.path.join(root, app, 'main'))], capture_output=True, text=True, encoding='utf-8')
     return ran.stdout.splitlines(), built.stderr
 
 

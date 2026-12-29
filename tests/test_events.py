@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tools.system_names import built_program
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -143,6 +144,6 @@ def test_the_showcase_sample_runs(tmp_path):
     built = subprocess.run([sys.executable, str(ROOT / 'main.py'), 'prog.fusion'], cwd=tmp_path,
                            capture_output=True, text=True, env=dict(os.environ, FUSION_NO_LOG='1'))
     assert built.returncode == 0, built.stdout + built.stderr
-    ran = subprocess.run([str(tmp_path / 'prog.exe'), '--headless'], capture_output=True, text=True)
+    ran = subprocess.run([str(built_program(tmp_path / 'prog')), '--headless'], capture_output=True, text=True)
     assert ran.stdout.splitlines() == ['[OK pressed]', '[OK pressed]', 'hello from OK', 'log: OK was pressed',
                                        'a lambda sees OK', '[OK pressed]', 'log: OK was pressed', 'a lambda sees OK']

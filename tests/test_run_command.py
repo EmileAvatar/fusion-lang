@@ -15,6 +15,7 @@ from src.semantic import SemanticAnalyzer
 from tests.test_end_to_end import compile_and_run
 from tests.test_layers import errors_with
 from tests.test_structs import main
+from tools.system_names import built_program
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -81,7 +82,7 @@ def test_compile_and_run_a_fusion_program_from_fusion():
         folder.mkdir()
         hello = folder / 'hello.fusion'
         hello.write_text(main('print("Hello from the built program")'), encoding='utf-8')
-        exe = hello.with_suffix('.exe')
+        exe = built_program(hello)
         body = (f'int built = run("{quoted(Path(sys.executable))} {quoted(ROOT / "main.py")} '
                 f'{quoted(hello)}")\n'
                 f'int ran = run("{quoted(exe)} --headless")\n'

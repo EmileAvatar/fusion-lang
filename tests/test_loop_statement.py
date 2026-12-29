@@ -20,6 +20,7 @@ from src.config import ProjectConfigError, load_project_config
 from tests.test_end_to_end import compile_and_run
 from tests.test_structs import errors_of, main
 from tests.test_loop_checks import run_with_limit
+from tools.system_names import built_program
 
 
 def run(body: str, top: str = '') -> list:
@@ -37,7 +38,7 @@ def build(tmp_path, body: str, settings: str = '') -> tuple:
     built = subprocess.run([sys.executable, os.path.join(repo, 'main.py'), str(tmp_path / 'main.fusion')],
                            capture_output=True, text=True, encoding='utf-8')
     assert built.returncode == 0, built.stdout + built.stderr
-    ran = subprocess.run([str(tmp_path / 'main.exe')], capture_output=True, text=True, encoding='utf-8')
+    ran = subprocess.run([str(built_program(tmp_path / 'main'))], capture_output=True, text=True, encoding='utf-8')
     return ran.returncode, ran.stdout + ran.stderr, built.stdout + built.stderr, (tmp_path / 'main.c').read_text(encoding='utf-8')
 
 

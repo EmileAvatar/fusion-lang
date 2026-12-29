@@ -147,15 +147,20 @@ void function main(string... args) {
         stem = left(path, len(path) - 7)
     }
     string cPath = stem + ".c"
-    string exePath = stem + ".exe"
     string target = gccTarget(cPath)
+    bool windows = lastIndexOf(target, "mingw") >= 0 or lastIndexOf(target, "cygwin") >= 0 or lastIndexOf(target, "windows") >= 0
+    // [OS] the program's name, as main.py writes it - windows: program.exe; linux / macos / other Unix: program
+    string exePath = stem
+    if windows {
+        exePath = stem + ".exe"
+    }
     writeText(cPath, code)
     string flags = ""
     if leakCheck {
         flags = "-DFUSION_LEAK_CHECK "
     }
-    if lastIndexOf(target, "mingw") >= 0 or lastIndexOf(target, "cygwin") >= 0 or lastIndexOf(target, "windows") >= 0 {
-        // An 8 MB stack, as Linux and macOS give a program's main thread - Windows' own is 1 MB (as main.py, Q.255)
+    if windows {
+        // [OS] an 8 MB stack, as Linux and macOS give a program's main thread - Windows' own is 1 MB (as main.py, Q.255)
         flags = flags + "-Wl,--stack,8388608 "
     }
     int built = run("gcc {flags}-I\"{runtime}\" \"{cPath}\" -o \"{exePath}\" -lm")

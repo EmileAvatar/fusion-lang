@@ -28,6 +28,7 @@ GITHUB = 'https://github.com/EmileAvatar/fusion-lang'
 
 sys.path.insert(0, str(ROOT))
 from src.lexer.keywords import KEYWORDS  # noqa: E402
+from tools.system_names import built_program  # noqa: E402
 
 TYPE_WORDS = {'int', 'float', 'double', 'string', 'bool', 'char', 'byte', 'short', 'long', 'void', 'decimal',
               'money', 'int128', 'int256', 'bytes', 'List', 'Map', 'Dictionary'}
@@ -145,10 +146,22 @@ def run_output(example: str) -> str:
     return _OUTPUTS[example]
 
 
+def by_name(path) -> str:
+    """[OS] the order files are listed in - Python sorts paths ignoring case on windows but not on linux / macos, so
+    the pages would differ by system (35.17b2): one order everywhere, case ignored (what windows always gave)."""
+    return path.as_posix().lower()
+
+
 def _run_once(example: str) -> str:
-    exe = EXAMPLES / (example + '.exe')
+    exe = built_program(EXAMPLES / example)
     import tempfile
     import time
+    source = EXAMPLES / (example + '.fusion')
+    if not exe.exists() and source.exists():
+        # a fresh copy (a new PC, the Linux runs - 35.17b2) has no programs built yet: built here, as check.py's
+        # examples step would, so the page shows the output instead of none
+        subprocess.run([sys.executable, str(ROOT / 'main.py'), str(source)], capture_output=True, timeout=120,
+                       stdin=subprocess.DEVNULL)
     ran = None
     for attempt in range(3):
         # check.py's examples and leak steps rebuild these programs at the same time - one being written is missing
@@ -323,13 +336,13 @@ def page_html(index, item, page, before, after, children) -> str:
 def example_topics() -> list:
     """(topic, title, [example paths without .fusion]) for each numbered folder of examples/, in order."""
     topics = []
-    for folder in sorted(p for p in EXAMPLES.iterdir() if p.is_dir() and re.match(r'\d\d_', p.name)):
+    for folder in sorted((p for p in EXAMPLES.iterdir() if p.is_dir() and re.match(r'\d\d_', p.name)), key=by_name):
         title = folder.name[3:].replace('_', ' ')
         title = title[0].upper() + title[1:]
         if folder.name.endswith('projects'):
-            programs = [f'{folder.name}/{p.parent.name}/main' for p in sorted(folder.glob('*/main.fusion'))]
+            programs = [f'{folder.name}/{p.parent.name}/main' for p in sorted(folder.glob('*/main.fusion'), key=by_name)]
         else:
-            programs = [f'{folder.name}/{p.stem}' for p in sorted(folder.glob('*.fusion'))]
+            programs = [f'{folder.name}/{p.stem}' for p in sorted(folder.glob('*.fusion'), key=by_name)]
         topics.append((folder.name[3:].replace('_', '-'), title, programs))
     return topics
 
@@ -453,7 +466,8 @@ def example_body(example: str, index: list, before, after) -> str:
     parts = [pager(before, after), text]
     files = [(source, code)]
     if name == 'main':                                       # a project: its other files too
-        files += [(p, p.read_text(encoding='utf-8')) for p in sorted(source.parent.rglob('*.fusion')) if p != source]
+        files += [(p, p.read_text(encoding='utf-8')) for p in sorted(source.parent.rglob('*.fusion'), key=by_name)
+                  if p != source]
     for path, text_of in files:
         shown = path.relative_to(EXAMPLES.parent).as_posix()
         parts.append(f'<div class="example">\n        <div class="example-title">{html.escape(shown)}</div>\n'

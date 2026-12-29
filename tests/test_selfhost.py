@@ -23,6 +23,7 @@ import pytest
 from src.lexer import Lexer
 from tests.test_runtime_header import TIER_1
 from tools.example_files import example_path
+from tools.system_names import built_program
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -57,15 +58,15 @@ def _build_folder(fingerprint: str) -> Path:
 def _build_selfhost(fingerprint: str) -> None:
     """Copy selfhost/ into BUILD_DIR and build it there (the caller holds the lock)."""
     shutil.copytree(ROOT / 'selfhost', _build_folder(fingerprint), dirs_exist_ok=True,
-                    ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype'))
+                    ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype', 'main', 'stage2'))
     result = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(_build_folder(fingerprint) / 'main.fusion')],
                             capture_output=True, text=True, timeout=300)
     assert result.returncode == 0, result.stdout + result.stderr
     if STAGE == '2':
         stage2 = _build_folder(fingerprint) / 'stage2'
         shutil.copytree(ROOT / 'selfhost', stage2, dirs_exist_ok=True,
-                        ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype'))
-        result = subprocess.run([str(_build_folder(fingerprint) / 'main.exe'), str(stage2 / 'main.fusion'),
+                        ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype', 'main', 'stage2'))
+        result = subprocess.run([str(built_program(_build_folder(fingerprint) / 'main')), str(stage2 / 'main.fusion'),
                                  '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=300)
         assert result.returncode == 0, result.stdout.decode('utf-8', 'replace')
     (BUILD_DIR / 'fingerprint').write_text(fingerprint, encoding='utf-8')
@@ -77,7 +78,7 @@ def selfhost():
     import os
     import time
     fingerprint = _fingerprint()
-    exe = _build_folder(fingerprint) / ('stage2/main.exe' if STAGE == '2' else 'main.exe')
+    exe = built_program(_build_folder(fingerprint) / ('stage2/main' if STAGE == '2' else 'main'))
     done = BUILD_DIR / 'fingerprint'
     lock = Path(str(BUILD_DIR) + '.lock')
     BUILD_DIR.mkdir(exist_ok=True)
@@ -213,8 +214,8 @@ def both_compilers_agree(selfhost, source: Path, stderr: bool = False, own_folde
                                 '--runtime', str(ROOT / 'runtime')],
                                capture_output=True, timeout=120)
         assert built.returncode == 0, built.stdout.decode('utf-8', 'replace')
-        expected = run_exe(python_dir / f'{name}.exe', stderr, own_folder)
-        actual = run_exe(selfhost_dir / f'{name}.exe', stderr, own_folder)
+        expected = run_exe(built_program(python_dir / name), stderr, own_folder)
+        actual = run_exe(built_program(selfhost_dir / name), stderr, own_folder)
     assert actual == expected     # same output and exit code - and exit 3 / 4 would be a leak
     return True
 
@@ -456,8 +457,8 @@ def test_selfhost_modules_match_the_python_compiler(selfhost, tmp_path):
     built = subprocess.run([str(selfhost), str(selfhost_main), '--leak-check', '--runtime', str(ROOT / 'runtime')],
                            capture_output=True, timeout=120)
     assert built.returncode == 0, built.stdout.decode('utf-8', 'replace')
-    expected = run_exe(python_main.with_suffix('.exe'), stderr=True)
-    assert run_exe(selfhost_main.with_suffix('.exe'), stderr=True) == expected
+    expected = run_exe(built_program(python_main), stderr=True)
+    assert run_exe(built_program(selfhost_main), stderr=True) == expected
     assert expected[0] == 1 and 'at shapes.deep (shapes.fusion:' in expected[2]
 
 
@@ -483,11 +484,11 @@ def test_selfhost_builtins_match_the_python_compiler(selfhost, tmp_path):
 # ---------------------------------------------------------------- 35.2 the bootstrap: it compiles itself, twice
 def bootstrap(compiler: Path, folder: Path) -> Path:
     """selfhost/ copied into `folder` and built there by `compiler` - the new compiler's main.exe (its C beside it)"""
-    shutil.copytree(ROOT / 'selfhost', folder, ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype'))
+    shutil.copytree(ROOT / 'selfhost', folder, ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype', 'main', 'stage2'))
     built = subprocess.run([str(compiler), str(folder / 'main.fusion'), '--runtime', str(ROOT / 'runtime')],
                            capture_output=True, timeout=300)
     assert built.returncode == 0, built.stdout.decode('utf-8', 'replace')
-    return folder / 'main.exe'
+    return built_program(folder / 'main')
 
 
 def test_selfhost_compiles_itself_twice_to_the_same_c(selfhost, tmp_path):

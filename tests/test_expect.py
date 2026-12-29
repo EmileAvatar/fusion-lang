@@ -10,6 +10,7 @@ import sys
 
 from tests.test_notation_errors import SHOP
 from tests.test_sugar_dsl import PRICING, main, write
+from tools.system_names import built_program
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -45,7 +46,7 @@ def test_the_expansion_matches_the_file(tmp_path):
     code, out, err = fusion(tmp_path, files, '--expand', '--expect', path)
     assert code == 0, out + [err]
     assert out[-1] == "[OK] main.fusion: the expansion matches expected.txt, 0 expected error(s) found", out
-    assert not os.path.exists(os.path.join(tmp_path, 'main.exe'))         # nothing built
+    assert not os.path.exists(built_program(os.path.join(tmp_path, 'main')))         # nothing built
 
 
 def test_spaces_between_the_columns_do_not_count(tmp_path):

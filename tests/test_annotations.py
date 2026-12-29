@@ -10,6 +10,7 @@ import pytest
 from src.lexer.lexer import Lexer
 from src.parser.parser import Parser, ParserError
 from src.semantic import SemanticAnalyzer
+from tools.system_names import built_program
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -170,5 +171,5 @@ def test_17_built_and_run_with_its_warnings(tmp_path):
                            capture_output=True, text=True, cwd=tmp_path)
     assert built.returncode == 0, built.stdout + built.stderr
     assert "'oldArea' is deprecated: use area() instead" in built.stdout + built.stderr
-    ran = subprocess.run([str(tmp_path / 'prog.exe')], capture_output=True, text=True)
+    ran = subprocess.run([str(built_program(tmp_path / 'prog'))], capture_output=True, text=True)
     assert ran.stdout.splitlines() == ['6', 'drifting', '9']

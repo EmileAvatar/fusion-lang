@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tools.system_names import built_program
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -121,7 +122,7 @@ void function main()
 def test_a_line_starting_with_a_dot_continues_the_chain(tmp_path):
     result = build(tmp_path, LEADING_DOTS)
     assert result.returncode == 0, result.stdout + result.stderr
-    ran = subprocess.run([str(tmp_path / 'prog.exe')], capture_output=True, text=True)
+    ran = subprocess.run([str(built_program(tmp_path / 'prog'))], capture_output=True, text=True)
     assert ran.stdout.splitlines() == ['Ann LEE', '[box]']
 
 

@@ -13,6 +13,7 @@ import pytest
 
 from src.parser.parser import ParserError
 from tests.test_modules import errors, parse_file, write_project
+from tools.system_names import built_program
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -23,7 +24,7 @@ def build_and_run(tmp_path, files: dict, args=()) -> tuple:
         write_project(str(tmp_path), {name: text})
     built = subprocess.run([sys.executable, os.path.join(REPO, 'main.py'), str(tmp_path / 'main.fusion')], capture_output=True, text=True, encoding='utf-8')
     assert built.returncode == 0, built.stdout + built.stderr
-    ran = subprocess.run([str(tmp_path / 'main.exe'), *args], capture_output=True, text=True, encoding='utf-8')
+    ran = subprocess.run([str(built_program(tmp_path / 'main')), *args], capture_output=True, text=True, encoding='utf-8')
     return ran.returncode, ran.stdout
 
 

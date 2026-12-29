@@ -29,6 +29,7 @@ from src.parser.parser import Parser
 from src.semantic import SemanticAnalyzer
 from src.codegen import CCodeGenerator
 from src.modules import load_program_file
+from tools.system_names import built_program  # noqa: E402
 
 
 class Colors:
@@ -228,7 +229,7 @@ def verify_example(fusion_file: Path, expected_outputs: dict) -> VerificationRes
     print_success("OK")
 
     # Step 2: Compile C -> Executable
-    exe_path = fusion_file.parent / f"{fusion_file.stem}.exe"
+    exe_path = built_program(fusion_file)
     print("  [2/4] Compiling C -> Executable...", end=" ")
 
     success, stdout, stderr = compile_c_to_executable(c_code, exe_path)

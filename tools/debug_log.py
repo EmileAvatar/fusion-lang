@@ -108,7 +108,8 @@ def save_failure(stage: str, note: str, output: str, seconds: float = 0.0, kind:
     if is_ignored(program):
         head = [f'stage:   {stage}', f'when:    {now:%Y-%m-%d %H:%M:%S}', f'seconds: {seconds:.1f}',
                 'status:  ignored (logs/debug_log.toml) - the newest log only', f'note:    {note}', '', '-' * 70, '']
-        return _write(IGNORED / f'{os.path.basename(str(program))}.log', '\n'.join(head) + output.rstrip() + '\n')
+        # [OS] a Windows path's \ read as / everywhere - on linux / macos basename would keep C:\a\b whole
+        return _write(IGNORED / f'{os.path.basename(str(program).replace(chr(92), "/"))}.log', '\n'.join(head) + output.rstrip() + '\n')
     base = f'{now:%Y-%m-%d_%H-%M-%S}_{re.sub(r"[^A-Za-z0-9_-]", "_", stage)}'
     name, number = f'{base}.log', 2
     while (FAILURES / name).exists():          # two failures of one stage in the same second: both kept

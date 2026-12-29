@@ -6,7 +6,8 @@ Every relative link `[text](path)` or `[text](path#anchor)` in a .md file must l
   or an explicit `<a id="...">`.
 
 Skipped: web links (http, https, mailto), links inside code blocks and `inline code`, and the
-folders Notes/ (git-ignored), task/ (archives keep their old paths), .git, examples/ output.
+folders Notes/ (git-ignored), task/ (archives keep their old paths), .git, examples/ output. A link into
+Notes/ is checked where the folder is present (the user's PC), and not counted on a copy without it (a clone).
 
     python tools/doc_links.py          list every broken link
     check.py runs link_problems()      the `links` check
@@ -70,6 +71,19 @@ def documents(root):
         yield path
 
 
+LOCAL_ONLY = {'Notes'}   # git-ignored on purpose: on the user's PC only, not in a clone, a copy or on GitHub
+
+
+def local_only_missing(root, where):
+    """A link into a local-only folder that this copy doesn't have at all (a clone, the Linux runs' copy - 35.17b2):
+    it can't be checked here, so it isn't counted; where the folder is present the link is checked as usual."""
+    try:
+        top = where.resolve().relative_to(root.resolve()).parts[0]
+    except (ValueError, IndexError):
+        return False
+    return top in LOCAL_ONLY and not (root / top).exists()
+
+
 def link_problems(root=ROOT, files=None):
     problems = []
     for path in (files if files is not None else documents(root)):
@@ -82,7 +96,7 @@ def link_problems(root=ROOT, files=None):
                 file_part, _, anchor = target.partition('#')
                 where = path if not file_part else (path.parent / file_part.replace('%20', ' '))
                 rel = path.relative_to(root) if root in path.parents else path
-                if not where.exists():
+                if not where.exists() and not local_only_missing(root, where):
                     problems.append(f'{rel}:{number}: {target} - no such file')
                     continue
                 if anchor and where.is_file() and where.suffix == '.md' and anchor not in anchors(where):

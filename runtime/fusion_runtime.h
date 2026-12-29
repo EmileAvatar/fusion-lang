@@ -59,6 +59,9 @@ static inline fusion_thread fusion_thread_start(fusion_thread_main start, void* 
 }
 static inline void fusion_thread_join(fusion_thread t) { pthread_join(t, NULL); }
 #include <time.h>
+/* [OS] linux / macos / other Unix: nanosleep is POSIX, which <time.h> hides under a strict -std=c11 (35.17b2, found
+   on Linux); declared here, the same as the system's own; windows: Sleep above */
+int nanosleep(const struct timespec* wanted, struct timespec* left);
 static inline void fusion_thread_pause(void) { struct timespec t = {0, 1000000}; nanosleep(&t, NULL); }
 #endif
 /* A whole number several threads read and change at once - each step indivisible */

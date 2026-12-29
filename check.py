@@ -78,6 +78,7 @@ sys.path.insert(0, str(ROOT))
 from tools import debug_log  # noqa: E402
 from tools.example_files import (EXAMPLES, DEMO_FOLDERS, example_label, example_name,  # noqa: E402
                                  example_path, example_sources)
+from tools.system_names import EXE, built_program  # noqa: E402
 
 # files/SYNTAX_REFERENCE.md: `<!-- example: <file name> | task: <task> | folder: <topic folder> -->`
 # right above a block - the program is written to examples/<topic folder>/<file name>.fusion
@@ -310,7 +311,7 @@ def selfhost_report():
         print('[FAIL] building selfhost/main.fusion:\n' + built.stdout + built.stderr)
         return 1
     print(f'built selfhost/main.exe in {time.perf_counter() - started:.1f} s')
-    exe = ROOT / 'selfhost' / 'main.exe'
+    exe = built_program(ROOT / 'selfhost' / 'main')
     same = 0
     totals = [0.0, 0.0]
     print(f'{"program":36} {"python":>8} {"selfhost":>9}  result')
@@ -332,7 +333,7 @@ def selfhost_report():
             if a.returncode != 0 or b.returncode != 0:
                 result = 'BUILD FAILED: ' + (b.stdout or a.stderr).strip().splitlines()[-1][:80]
             else:
-                outputs = [run([str(f / f'{name}.exe'), '--headless'], timeout=60) for f in folders]
+                outputs = [run([str(built_program(f / name)), '--headless'], timeout=60) for f in folders]
                 ok = (outputs[0].returncode, outputs[0].stdout) == (outputs[1].returncode, outputs[1].stdout)
                 same += ok
                 result = 'same' if ok else f'DIFFERENT (exit {outputs[0].returncode} / {outputs[1].returncode})'
@@ -345,14 +346,14 @@ def selfhost_report():
         compiler, stages = exe, []
         for stage in ('stage2', 'stage3'):
             folder = Path(tmp) / stage
-            shutil.copytree(ROOT / 'selfhost', folder, ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype'))
+            shutil.copytree(ROOT / 'selfhost', folder, ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype', 'main', 'stage2'))
             t = time.perf_counter()
             b = run([str(compiler), str(folder / 'main.fusion'), '--runtime', str(ROOT / 'runtime')], timeout=300)
             if b.returncode != 0:
                 print(f'[FAIL] {stage}: {(b.stdout or b.stderr).strip()[-300:]}')
                 return 1
             print(f'built {stage} in {time.perf_counter() - t:.1f} s (with GCC)')
-            compiler = folder / 'main.exe'
+            compiler = built_program(folder / 'main')
             stages.append((folder / 'main.c').read_bytes())
         twice = stages[0] == stages[1]
         print(('[OK] ' if twice else '[FAIL] ') + f'stage 2 and stage 3 wrote {"the same" if twice else "different"} '
@@ -394,7 +395,7 @@ def build_examples():
         path = EXAMPLES / folder / f'{name}.fusion'
         old = example_path(name)
         if old.exists() and old != path:      # its folder changed: move it (and its build output)
-            for suffix in ('.fusion', '.c', '.exe'):
+            for suffix in ('.fusion', '.c', EXE):   # [OS] EXE: '.exe' on windows, '' elsewhere
                 if old.with_suffix(suffix).exists():
                     old.with_suffix(suffix).replace(path.with_suffix(suffix))
         if not path.exists() or path.read_text(encoding='utf-8') != code:
@@ -715,7 +716,7 @@ def run_example(name: str, program_args):
         print(f'          {saved.relative_to(ROOT).as_posix()}')
         return 1
     start = time.time()
-    program = run([str(path.with_suffix('.exe')), '--headless', *program_args], timeout=60)
+    program = run([str(built_program(path)), '--headless', *program_args], timeout=60)
     print(program.stdout + program.stderr, end='')
     debug_log.write_last('example', f'{name}: exit code {program.returncode}, {time.time() - start:.2f}s\n\n'
                                     f'{program.stdout}{program.stderr}')
