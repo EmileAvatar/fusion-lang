@@ -263,7 +263,7 @@ MEM.011 [BUILT] Storing `this` shares the object (counted): one car in several c
 MEM.012 [BUILT] While a borrow changes a value, its owner may still be read - only changing it another way is an error (48.10, D.123)
 MEM.013 [BUILT] `[memory] ownership = "strict" | "relaxed"` - every ownership rule at once, replaces `assignment` (48.11, D.124)
 MEM.014 [DESIGN] Where memory goes is FSMA's: consts in a const Data Stack (very large ones their own), small unshared strings on the stack, large strings and Lists in their Data Stacks, a Data Stack chosen by the compiler or the developer, arenas (D.251, D.252, D.254, R11)
-MEM.015 [PARTIAL] The stack a setting - `[build] stackSize`, the same on every system; small values on the stack, large ones on the heap: an enum with data a C union (as big as its biggest variant), a big or recursive variant boxed (D.405, 35.16) - stackSize built (35.16a), the union built (35.16b)
+MEM.015 [PARTIAL] The stack a setting - `[build] stackSize`, the same on every system; small values on the stack, large ones on the heap: an enum with data a C union (as big as its biggest variant), a big or recursive variant boxed (D.405, 35.16) - stackSize built (35.16a), the union built (35.16b), `[memory] boxLargerThan` built (35.16c)
 
 #### CON - concurrency
 CON.001 [PARTIAL] `service`: shared state with one owner (reserved keyword); version one (42.0-42.2) - the prototype built: int, long, a class's object, service parameters (42.52)

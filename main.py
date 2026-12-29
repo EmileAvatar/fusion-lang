@@ -177,6 +177,7 @@ def compile_file(source_path: str, out_base: str = None, expand_only: bool = Fal
                                stack_size=project_config.build.stack_size,
                                overflow_wrap=project_config.numbers.overflow_wrap)
     generator.rounding = project_config.numbers.rounding      # [numbers] rounding (47.8)
+    generator.box_larger_than = project_config.memory.box_larger_than   # [memory] boxLargerThan (35.16c)
     generator.size_unit = project_config.strings.size_unit    # [strings] sizeUnit (71.1d)
     generator.max_iterations = project_config.max_iterations    # [safety] maxIterations (56.5)
     generator.loop_limit = project_config.loop_limit            # [safety] loopLimit (61.2)

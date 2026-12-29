@@ -4583,6 +4583,8 @@ ownership = "strict"             # strict (default): Car b = a hands it over, ev
                                  # (was assignment = "move" | "share" - still read, with a warning)
 moveFieldOut = false             # true: a field may leave a struct you own; the struct is then gone
 copy = "deep"                    # what copy(x) makes - "shallow": the Lists, Maps and objects inside shared
+boxLargerThan = "128B"           # an enum value whose data takes more bytes is kept on the heap - the enum
+                                 # holds a pointer, so every value stays small (35.16c); at least 16
 
 [modules]
 variables = true                 # module-level variables (constants are always allowed)

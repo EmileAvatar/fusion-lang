@@ -246,6 +246,9 @@ copy = "deep"
 # a borrow never stored) | "relaxed" (shares, rules loosened - a library with no ownership model, a GC
 # alongside, manual memory); replaces assignment (D.124, user 2026-11-14 - files/Ownership.md 1)
 ownership = "strict"
+# [built] An enum value whose data takes more than this many bytes kept on the heap - the enum only
+# a pointer to it, so every value stays small; at least 16 bytes (D.405, 35.16c)
+boxLargerThan = "128B"
 # [designed] The GC implementation, with strategy = "gc" (38.10)
 gc = "multi-core"
 # [designed] The GC's thread: shared or its own (38.10)

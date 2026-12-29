@@ -110,7 +110,42 @@ class EnumsMixin:
                 if isinstance(field.field_type, StructType) and field.field_type.name == struct.name:
                     field.field_type = BoxType(location=field.location, inner=field.field_type)
                     self.boxed_enums[struct.name] = field.field_type.inner
-        program.declarations.extend(structs.values())
+        parts = [part for struct in structs.values() for part in self._box_large_values(struct)]
+        program.declarations.extend(parts + list(structs.values()))
+
+    def _box_large_values(self, struct) -> list:
+        """A value whose fields take more than `[memory] boxLargerThan` bytes (35.16c, D.405): its fields become
+        a struct of their own, `Shape__Big`, and the enum holds one box of it, `Big__` - so every value of the
+        enum stays small. Read as `(*v.Big__).field`; copied, freed and compared through the box. Returns
+        the new structs."""
+        from src.semantic.stack_arrays import size_and_alignment
+        limit = getattr(self, 'box_larger_than', 128)
+        struct.boxed_values = {}
+        made = []
+        for variant in struct.enum_decl.variants:
+            names = [f'{variant.name}__{f.name}' for f in variant.fields]
+            own = [f for f in struct.fields[1:] if f.name in names]
+            if not own:
+                continue
+            part = StructDecl(location=struct.location, name=f'{struct.name}__{variant.name}',
+                              fields=[StructField(location=f.location, name=f.name.split('__', 1)[1],
+                                                  field_type=f.field_type) for f in own])
+            size, _ = size_and_alignment(StructType(location=part.location, name=part.name,
+                                                    declaration=part), {})
+            if size <= limit:
+                continue
+            inner = StructType(location=part.location, name=part.name, declaration=part)
+            box = StructField(location=struct.location, name=f'{variant.name}__',
+                              field_type=BoxType(location=struct.location, inner=inner))
+            at = struct.fields.index(own[0])
+            struct.fields[at:at + len(own)] = [box]
+            for name in names:
+                del struct.field_tags[name]
+            struct.field_tags[box.name] = variant.value
+            struct.boxed_values[variant.name] = part
+            self.boxed_enums[part.name] = inner
+            made.append(part)
+        return made
 
     def box_prototype_lines(self) -> list:
         lines = []
@@ -127,13 +162,17 @@ class EnumsMixin:
         lines = []
         for inner in getattr(self, 'boxed_enums', {}).values():
             c = self.map_type(inner)
+            # a large value of numbers only (35.16c) owns nothing but its box: copied as it is, nothing inside freed
+            managed = self.is_managed(inner)
+            copied = f'fusion_copy_{c}(*p)' if managed else '*p'
+            inside = f'fusion_free_{c}(*p); ' if managed else ''
             lines += [
                 f'static inline struct {c}* fusion_box_make_{c}({c} v) {{ {c}* p = ({c}*)'
                 f'fusion_alloc(sizeof({c})); *p = v; return p; }}',
                 f'static inline struct {c}* fusion_box_copy_{c}(struct {c}* p) {{ return p ? '
-                f'fusion_box_make_{c}(fusion_copy_{c}(*p)) : NULL; }}',
+                f'fusion_box_make_{c}({copied}) : NULL; }}',
                 f'static inline void fusion_box_free_{c}(struct {c}** p) {{ if (*p) {{ '
-                f'fusion_free_{c}(*p); fusion_dealloc(*p); *p = NULL; }} }}']
+                f'{inside}fusion_dealloc(*p); *p = NULL; }} }}']
         return lines
 
     def box_equality_lines(self) -> list:
@@ -396,8 +435,16 @@ class EnumsMixin:
         given = dict(zip((f'{variant.name}__{f.name}' for f in variant.fields),
                          node.resolved_arguments or node.arguments))
         tag = LiteralExpr(location=node.location, value=variant.value, type_hint='int')
-        values = [tag] + [given.get(f.name) for f in struct.fields[1:]]
-        code = self._struct_initializer(struct, values)
+        part = getattr(struct, 'boxed_values', {}).get(variant.name)
+        if part is not None:
+            # a large value (35.16c): its fields in their own struct, on the heap - the enum holds the box
+            inner = self._struct_initializer(part, [given.get(f'{variant.name}__{f.name}') for f in part.fields])
+            box = f'fusion_box_make_{self._mangle_function_name(part.name)}({inner})'
+            code = (f'({self._mangle_function_name(struct.name)}){{.tag = {self.visit(tag)}, '
+                    f'.{self._field_name(variant.name + "__")} = {box}}}')
+        else:
+            values = [tag] + [given.get(f.name) for f in struct.fields[1:]]
+            code = self._struct_initializer(struct, values)
         if not self.is_managed(node.inferred_type) or id(node) in getattr(self, 'consumed', set()):
             return code
         return self.fresh_temporary(code, node.inferred_type)   # freed unless stored
@@ -575,11 +622,17 @@ class EnumsMixin:
         if not pattern.bindings:
             return
         struct = self.data_struct(subject_type)
+        part = getattr(struct, 'boxed_values', {}).get(pattern.name)
         for name, f in zip(pattern.bindings, struct.enum_decl.variant(pattern.name).fields):
             if name == '_':
                 continue
-            field = f'{subject}.{self._field_name(f"{pattern.name}__{f.name}")}'
-            if isinstance(self._stored_field_type(struct, f"{pattern.name}__{f.name}"), BoxType):
+            if part is not None:            # a large value, on the heap (35.16c)
+                field = f'(*{subject}.{self._field_name(pattern.name + "__")}).{self._field_name(f.name)}'
+                stored = self._stored_field_type(part, f.name)
+            else:
+                field = f'{subject}.{self._field_name(f"{pattern.name}__{f.name}")}'
+                stored = self._stored_field_type(struct, f"{pattern.name}__{f.name}")
+            if isinstance(stored, BoxType):
                 field = f'(*{field})'               # an enum holding itself (Task 25.5)
             value = self.copy_code(f.field_type, field) if self.is_managed(f.field_type) else field
             self.emit_line(f'{self.map_type(f.field_type)} {name} = {value}')

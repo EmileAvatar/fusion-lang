@@ -38,6 +38,18 @@ def size_and_alignment(type_node, structs: dict, seen=()) -> tuple:
         decl = type_node.declaration or structs.get(type_node.name)
         if decl is None or getattr(decl, 'is_class', False) or type_node.name in seen:
             return 8, 8                                  # an object: a reference
+        tags = getattr(decl, 'field_tags', None)
+        if tags:          # an enum with data (35.16b): the tag, then the largest of its values (a union)
+            tag_size, widest = 4, 4
+            largest = 0
+            for tag in set(tags.values()):
+                part = StructDecl(location=decl.location, name=f'{decl.name}#{tag}',
+                                  fields=[f for f in decl.fields[1:] if tags[f.name] == tag])
+                size, align = size_and_alignment(StructType(location=decl.location, name=part.name,
+                                                            declaration=part), structs, seen + (type_node.name,))
+                largest, widest = max(largest, size), max(widest, align)
+            offset = (tag_size + widest - 1) // widest * widest + largest
+            return (offset + widest - 1) // widest * widest, widest
         offset, widest = 0, 1
         for field in decl.fields:
             size, align = size_and_alignment(field.field_type, structs, seen + (type_node.name,))

@@ -326,6 +326,9 @@
       <value>deep</value>
       <value>shallow</value>
     </setting>
+    <setting name="boxLargerThan" type="bytes" default="128B" task="35.16c">
+      <description>An enum value whose data takes more than this many bytes is kept on the heap - the enum holds a pointer to it, so every value of the enum stays small (on the stack, in a List); at least 16 bytes; copied, freed and compared as before (D.405)</description>
+    </setting>
     <setting name="strategy" type="choice" default="ownership" status="designed" task="38">
       <description>ownership (one owner, moves, borrows - the default) / gc / manual; no GC unless chosen here, or made in code (D.027)</description>
       <value>ownership</value>

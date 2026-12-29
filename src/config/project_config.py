@@ -319,6 +319,7 @@ class MemoryConfig:
     assignment: str = "move"
     move_field_out: bool = False
     copy: str = "deep"              # what copy(x) makes - "deep" or "shallow" (70.1, D.033); copyDeep / byVal always deep
+    box_larger_than: int = 128      # [memory] boxLargerThan - an enum value's data above it on the heap (35.16c, D.405)
 
     @property
     def ownership(self) -> str:
@@ -876,6 +877,12 @@ def _load_memory_section(data: dict, config_path: str, warnings: list = None) ->
                     f"{config_path}: memory.copy must be \"deep\" or \"shallow\", got {value!r}")
             memory.copy = value
             continue
+        if key == "boxLargerThan":
+            memory.box_larger_than = parse_bytes(value, f"{config_path}: memory.boxLargerThan")
+            if memory.box_larger_than < 16:
+                raise ProjectConfigError(
+                    f"{config_path}: memory.boxLargerThan must be at least 16 bytes, got {value!r}")
+            continue
         if key == "ownership":
             if value not in OWNERSHIP_VALUES:
                 raise ProjectConfigError(
@@ -884,7 +891,7 @@ def _load_memory_section(data: dict, config_path: str, warnings: list = None) ->
             continue
         if key != "assignment":
             raise ProjectConfigError(
-                f"{config_path}: unknown setting memory.{key} (known: ['ownership', 'moveFieldOut', 'copy'])")
+                f"{config_path}: unknown setting memory.{key} (known: ['ownership', 'moveFieldOut', 'copy', 'boxLargerThan'])")
         if value not in ("move", "share"):
             raise ProjectConfigError(
                 f"{config_path}: memory.assignment must be \"move\" or \"share\", got {value!r}")

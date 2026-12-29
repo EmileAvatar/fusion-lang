@@ -551,6 +551,22 @@ def test_selfhost_enum_with_data_is_a_union(selfhost, tmp_path):
     assert 'union {' in c and 'Number__value;' in c
 
 
+def test_selfhost_large_value_on_the_heap(selfhost, tmp_path):
+    """A value over boxLargerThan (128 bytes) in its own struct, the enum holding its box - as the Python compiler
+    (35.16c, tests/test_large_values.py)"""
+    from tests.test_large_values import LARGE
+    path = tmp_path / 'large.fusion'
+    path.write_text(LARGE, encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path)
+    built = subprocess.run([str(selfhost), str(path), '--runtime', str(ROOT / 'runtime'), '--leak-check'],
+                           capture_output=True, timeout=120)
+    assert built.returncode == 0
+    c = (tmp_path / 'large.c').read_text(encoding='utf-8')
+    for value in ('Label', 'Grid', 'Pair'):
+        assert f'struct fu_Shape__{value}* {value}__;' in c
+    assert 'Circle__radius;' in c
+
+
 def test_selfhost_node_is_small(selfhost, tmp_path):
     """The self-hosted compiler's own tree: a Node as big as its biggest case, not every case together (35.16b -
     about 1.5 KB before)"""

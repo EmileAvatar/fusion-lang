@@ -153,6 +153,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         self.runtime_include = runtime_include
         self.wait_at_exit = wait_at_exit      # [build] waitAtExit (default false)
         self.stack_size = stack_size          # [build] stackSize (35.16a) - the run-time's own 8 MB unless set
+        self.box_larger_than = 128            # [memory] boxLargerThan (35.16c) - an enum value's data above it boxed
         self.overflow_wrap = overflow_wrap    # [numbers] overflowWrap (Task 32.0)
         self.max_length = max_length
         # [safety] mode = "unsafe": whole-number arithmetic wraps instead of raising an

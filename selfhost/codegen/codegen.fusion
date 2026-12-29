@@ -1020,9 +1020,16 @@ Map<string, string> function fieldTags(string name, Map<string, Sig> funcs) {
     for v in funcs["#enum:" + name].params {
         match v {
             case EnumValue(vname, value, params, vline) {
+                if isLarge(name, vname, funcs) {
+                    tags[vname + "__"] = cNumber(enumNumber(v))      // a large value: its one box (35.16c)
+                }
                 for p in params {
                     match p {
-                        case Param(pname, ptype, pdefault, pline): tags[vname + "__" + pname] = cNumber(enumNumber(v))
+                        case Param(pname, ptype, pdefault, pline) {
+                            if not isLarge(name, vname, funcs) {
+                                tags[vname + "__" + pname] = cNumber(enumNumber(v))
+                            }
+                        }
                         else {
                         }
                     }
@@ -1150,8 +1157,8 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
                         case Field(fname, ftype, fdefault, fline) {
                             match ftype {
                                 case Boxed(inner) {
-                                    if boxed.indexOf(name) < 0 {
-                                        boxed.add(name)
+                                    if boxed.indexOf(structName(inner)) < 0 {
+                                        boxed.add(structName(inner))      // the enum itself, or a large value's struct (35.16c)
                                     }
                                 }
                                 else {
@@ -1268,9 +1275,16 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
     }
     for b in boxed {
         string c = "fu_" + b
+        // a large value of numbers only (35.16c) owns nothing but its box: copied as it is, nothing inside freed
+        string copied = "*p"
+        string inside = ""
+        if hasHeap(TypeRef.Named(b), funcs) {
+            copied = "fusion_copy_" + c + "(*p)"
+            inside = "fusion_free_" + c + "(*p); "
+        }
         outLines.add("static inline struct " + c + "* fusion_box_make_" + c + "(" + c + " v) \{ " + c + "* p = (" + c + "*)fusion_alloc(sizeof(" + c + ")); *p = v; return p; \}")
-        outLines.add("static inline struct " + c + "* fusion_box_copy_" + c + "(struct " + c + "* p) \{ return p ? fusion_box_make_" + c + "(fusion_copy_" + c + "(*p)) : NULL; \}")
-        outLines.add("static inline void fusion_box_free_" + c + "(struct " + c + "** p) \{ if (*p) \{ fusion_free_" + c + "(*p); fusion_dealloc(*p); *p = NULL; \} \}")
+        outLines.add("static inline struct " + c + "* fusion_box_copy_" + c + "(struct " + c + "* p) \{ return p ? fusion_box_make_" + c + "(" + copied + ") : NULL; \}")
+        outLines.add("static inline void fusion_box_free_" + c + "(struct " + c + "** p) \{ if (*p) \{ " + inside + "fusion_dealloc(*p); *p = NULL; \} \}")
         outLines.add("static inline bool fusion_box_eq_" + c + "(struct " + c + "* a, struct " + c + "* b) \{ if (!a || !b) return a == b; return fusion_eq_" + c + "(*a, *b); \}")
     }
     outLines.add("")
@@ -1384,14 +1398,189 @@ Node function enumVariant(string ename, string vname, Map<string, Sig> funcs) {
     return Node.Nothing
 }
 
-// An enum with data as a struct: its tag, then each value's fields
-Node function enumStruct(string name, List<Node> values, int line) {
+// ---------------------------------------------------------------- large values on the heap (35.16c, D.405)
+//
+// A value whose fields take more than [memory] boxLargerThan bytes gets a struct of its own, Shape__Big, and the
+// enum holds one box of it, Big__ - so every value of the enum stays small. The sizes are the C sizes, worked out
+// as the Python compiler's size_and_alignment does. "#large:Shape__Big" marks one
+
+// [memory] boxLargerThan - this driver reads no settings yet, so the default
+int function boxLargerThan() : 128
+
+// n rounded up to a multiple of a
+int function roundUp(int n, int a) {
+    int r = 0
+    while r < n {
+        r = r + a
+    }
+    return r
+}
+
+int function primBytes(string name) {
+    if name == "bool" or name == "byte" {
+        return 1
+    }
+    if name == "int" or name == "float" or name == "char" {
+        return 4
+    }
+    if name == "short" {
+        return 2
+    }
+    if name == "string" or name == "bytes" {
+        return 24
+    }
+    return 8
+}
+
+// The C size of a value of this type; `inside` the enum being laid out - a field holding it is a box
+int function typeBytes(TypeRef t, string inside, Map<string, Sig> funcs, int depth) {
+    match t {
+        case Prim(name): return primBytes(name)
+        case Array(element, size) {
+            if size < 0 {
+                return 8
+            }
+            return size * typeBytes(element, inside, funcs, depth)
+        }
+        case Named(name) {
+            if funcs.has("#enum:" + name) and not funcs.has("#" + name) {
+                return 4
+            }
+            if name == inside or depth > 8 or not funcs.has("#" + name) {
+                return 8
+            }
+            if funcs.has("#enum:" + name) {
+                int largest = 0
+                for v in funcs["#enum:" + name].params {
+                    int n = valueBytes(variantParams(v), name, funcs, depth + 1)
+                    if n > boxLargerThan() {
+                        n = 8
+                    }
+                    if n > largest {
+                        largest = n
+                    }
+                }
+                int a = typeAlign(t, inside, funcs, depth)
+                return roundUp(roundUp(4, a) + largest, a)
+            }
+            return valueBytes(funcs["#" + name].params, inside, funcs, depth + 1)
+        }
+        else: return 8
+    }
+}
+
+// Its alignment in C
+int function typeAlign(TypeRef t, string inside, Map<string, Sig> funcs, int depth) {
+    match t {
+        case Prim(name) {
+            int n = primBytes(name)
+            if n > 8 {
+                return 8
+            }
+            return n
+        }
+        case Array(element, size) {
+            if size < 0 {
+                return 8
+            }
+            return typeAlign(element, inside, funcs, depth)
+        }
+        case Named(name) {
+            if funcs.has("#enum:" + name) and not funcs.has("#" + name) {
+                return 4
+            }
+            if name == inside or depth > 8 or not funcs.has("#" + name) {
+                return 8
+            }
+            int widest = 1
+            if funcs.has("#enum:" + name) {
+                widest = 4
+                for v in funcs["#enum:" + name].params {
+                    int a = paramsAlign(variantParams(v), name, funcs, depth + 1)
+                    if valueBytes(variantParams(v), name, funcs, depth + 1) > boxLargerThan() {
+                        a = 8
+                    }
+                    if a > widest {
+                        widest = a
+                    }
+                }
+                return widest
+            }
+            return paramsAlign(funcs["#" + name].params, inside, funcs, depth + 1)
+        }
+        else: return 8
+    }
+}
+
+int function paramsAlign(List<Node> params, string inside, Map<string, Sig> funcs, int depth) {
+    int widest = 1
+    for p in params {
+        match p {
+            case Param(pname, ptype, pdefault, pline) {
+                int a = typeAlign(ptype, inside, funcs, depth)
+                if a > widest {
+                    widest = a
+                }
+            }
+            else {
+            }
+        }
+    }
+    return widest
+}
+
+// The C size of a struct of these fields, each aligned as C aligns it
+int function valueBytes(List<Node> params, string inside, Map<string, Sig> funcs, int depth) {
+    int offset = 0
+    for p in params {
+        match p {
+            case Param(pname, ptype, pdefault, pline) {
+                offset = roundUp(offset, typeAlign(ptype, inside, funcs, depth)) + typeBytes(ptype, inside, funcs, depth)
+            }
+            else {
+            }
+        }
+    }
+    return roundUp(offset, paramsAlign(params, inside, funcs, depth))
+}
+
+bool function isLarge(string ename, string vname, Map<string, Sig> funcs) : funcs.has("#large:" + ename + "__" + vname)
+
+// A large value's own struct: its fields by their own names, one holding the enum itself boxed
+Node function largeStruct(string ename, string vname, List<Node> params, int line) {
+    List<Node> fields = []
+    TypeRef selfType = TypeRef.Named(ename)
+    for p in params {
+        match p {
+            case Param(pname, ptype, pdefault, pline) {
+                TypeRef stored = ptype
+                if sameType(ptype, selfType) {
+                    stored = TypeRef.Boxed(ptype)
+                }
+                fields.add(Node.Field(pname, stored, Node.Nothing, pline))
+            }
+            else {
+            }
+        }
+    }
+    return Node.Struct(ename + "__" + vname, fields, line)
+}
+
+// An enum with data as a struct: its tag, then each value's fields - a large value's as one box (35.16c)
+Node function enumStruct(string name, List<Node> values, int line, Map<string, Sig> funcs) {
     List<Node> fields = [Node.Field("tag", prim("int"), Node.Nothing, line)]
     TypeRef selfType = TypeRef.Named(name)
     for v in values {
         match v {
             case EnumValue(vname, value, params, vline) {
-                for p in params {
+                if isLarge(name, vname, funcs) {
+                    fields.add(Node.Field(vname + "__", TypeRef.Boxed(TypeRef.Named(name + "__" + vname)), Node.Nothing, vline))
+                }
+                List<Node> own = params
+                if isLarge(name, vname, funcs) {
+                    own = []
+                }
+                for p in own {
                     match p {
                         case Param(pname, ptype, pdefault, pline) {
                             TypeRef stored = ptype
@@ -1531,6 +1720,7 @@ Gen, Error function genEnumCall(string ename, string method, List<Node> args, in
     }
     List<Node> slots = arrange(ename + "." + method, Sig(t, params), args, line, false)
     List<string> inits = [".tag = " + cNumber(enumNumber(v))]
+    List<string> parts = []
     List<string> values = []
     for i in range(0, slots.len()) {
         match params[i] {
@@ -1561,11 +1751,20 @@ Gen, Error function genEnumCall(string ename, string method, List<Node> args, in
                 if sameType(ptype, t) {
                     value = "fusion_box_make_" + c + "(" + value + ")"     // the enum inside itself
                 }
-                inits.add("." + method + "__" + pname + " = " + value)
+                if isLarge(ename, method, funcs) {
+                    parts.add("." + pname + " = " + value)
+                } else {
+                    inits.add("." + method + "__" + pname + " = " + value)
+                }
             }
             else {
             }
         }
+    }
+    if isLarge(ename, method, funcs) {
+        // a large value (35.16c): its fields in their own struct, on the heap - the enum holds the box
+        string pc = c + "__" + method
+        inits.add("." + method + "__ = fusion_box_make_" + pc + "((" + pc + ")\{" + parts.join(", ") + "\})")
     }
     return Gen(holding(o, c, "(" + c + ")\{" + inits.join(", ") + "\}"), t, hasHeap(t, funcs))
 }
@@ -1779,6 +1978,9 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
                                     match params[k] {
                                         case Param(pname, ptype, pdefault, pline) {
                                             string field = m + "." + vn + "__" + pname
+                                            if isLarge(ename, vn, funcs) {
+                                                field = "(*" + m + "." + vn + "__)." + pname     // on the heap (35.16c)
+                                            }
                                             if sameType(ptype, g.typ) {
                                                 field = "(*" + field + ")"          // the enum inside itself
                                             }
@@ -4186,7 +4388,7 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
                 }
                 if data {
                     // An enum with data: a struct of its own (35.13d)
-                    Node s = enumStruct(name, numbered, line)
+                    Node s = enumStruct(name, numbered, line, funcs)
                     match s {
                         case Struct(sname, fields, sline): funcs["#" + name] = structSig(name, fields)
                         else {
@@ -4209,6 +4411,54 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
         }
     }
     functions.add(mainFunction)
+    // Large values on the heap (35.16c): now every struct is known, each enum's values measured - a large one gets
+    // its own struct, the enum laid out again with its box
+    List<Node> laid = []
+    for s in structs {
+        match s {
+            case Struct(sname, sfields, sline) {
+                bool changed = false
+                if funcs.has("#enum:" + sname) {
+                    List<Node> values = funcs["#enum:" + sname].params
+                    for v in values {
+                        match v {
+                            case EnumValue(vname, value, params, vline) {
+                                if params.len() > 0 and valueBytes(params, sname, funcs, 0) > boxLargerThan() {
+                                    Node part = largeStruct(sname, vname, params, vline)
+                                    match part {
+                                        case Struct(pname, pfields, pline): funcs["#" + pname] = structSig(pname, pfields)
+                                        else {
+                                        }
+                                    }
+                                    funcs["#large:" + sname + "__" + vname] = Sig(TypeRef.Named(sname), [])
+                                    laid.add(part)
+                                    changed = true
+                                }
+                            }
+                            else {
+                            }
+                        }
+                    }
+                    if changed {
+                        Node again = enumStruct(sname, values, sline, funcs)
+                        match again {
+                            case Struct(aname, afields, aline): funcs["#" + sname] = structSig(sname, afields)
+                            else {
+                            }
+                        }
+                        laid.add(again)
+                    }
+                }
+                if not changed {
+                    laid.add(s)
+                }
+            }
+            else {
+                laid.add(s)
+            }
+        }
+    }
+    structs = laid
     // Which structs own heap memory: one holding a string, or a struct that does
     for round in range(0, structs.len() + 1) {
         for s in structs {

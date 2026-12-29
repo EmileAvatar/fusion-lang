@@ -191,6 +191,7 @@ Tooling
    - Arrays in three forms    plain, fixed, growable - RECT storage later
    - Large arrays             stack limits built; buffers (RING etc.) after self-hosting
    - The stack's size         [build] stackSize - the main thread's stack, the same on every system (35.16a)
+   - Large values boxed       [memory] boxLargerThan - an enum value over 128 bytes on the heap, every value small (35.16c)
    - readonly at the call     built; library rows wait for Task 39
    - Parameters by the signature [planned]   strict takes, relaxed borrows; byRef / readonly / byVal in the signature too (D.393, 38.14)
 ```
