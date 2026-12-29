@@ -7,6 +7,7 @@
   var token = (location.hash.match(/token=([\w-]+)/) || [])[1] || sessionStorage.getItem('fusion-admin-token') || '';
   if (token) { sessionStorage.setItem('fusion-admin-token', token); }
   var firstPage = /page=specs/.test(location.hash) ? 'specs' : 'runs';
+  var hashZoom = parseFloat((location.hash.match(/zoom=([\d.]+)/) || [])[1]);
   if (location.hash) { history.replaceState(null, '', location.pathname); }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -40,6 +41,69 @@
       });
     });
   }
+
+  // ---------------------------------------------------------------- the layout, changed to suit and remembered
+  // (user, 2026-12-29): zoom, the side buttons, the failed tests, folded sections, the log area's height
+  var layout = {};
+  try { layout = JSON.parse(localStorage.getItem('fusion-admin-layout') || '{}') || {}; } catch (e) { layout = {}; }
+  layout.folded = layout.folded || {};
+  function saveLayout() { try { localStorage.setItem('fusion-admin-layout', JSON.stringify(layout)); } catch (e) { /* private window */ } }
+  function zoom() { return layout.z || 1; }
+  function setZoom(z) {
+    layout.z = Math.round(Math.max(0.5, Math.min(2.5, z)) * 10) / 10;
+    document.documentElement.style.setProperty('--z', layout.z);
+    $('zoom-reset').textContent = Math.round(layout.z * 100) + '%';
+    saveLayout();
+  }
+  $('zoom-in').addEventListener('click', function () { setZoom(zoom() + 0.1); });
+  $('zoom-out').addEventListener('click', function () { setZoom(zoom() - 0.1); });
+  $('zoom-reset').addEventListener('click', function () { setZoom(1); });
+  window.addEventListener('wheel', function (e) {
+    if (e.ctrlKey) { e.preventDefault(); setZoom(zoom() + (e.deltaY < 0 ? 0.1 : -0.1)); }
+  }, { passive: false });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.body.classList.contains('logmax')) { setLogMax(false); }
+    if (!e.ctrlKey) { return; }
+    if (e.key === '=' || e.key === '+') { e.preventDefault(); setZoom(zoom() + 0.1); }
+    if (e.key === '-') { e.preventDefault(); setZoom(zoom() - 0.1); }
+    if (e.key === '0') { e.preventDefault(); setZoom(1); }
+  });
+  function setFlag(flag, cls, button, on, offText, onText) {
+    layout[flag] = on;
+    document.body.classList.toggle(cls, on);
+    if (button) { $(button).textContent = on ? onText : offText; }
+    saveLayout();
+  }
+  $('side-toggle').addEventListener('click', function () { setFlag('noside', 'noside', 'side-toggle', !layout.noside, 'Hide buttons', 'Show buttons'); });
+  $('failed-toggle').addEventListener('click', function () { setFlag('nofailed', 'nofailed', 'failed-toggle', !layout.nofailed, 'Hide failed tests', 'Show failed tests'); });
+  function setLogMax(on) {
+    document.body.classList.toggle('logmax', on);
+    $('log-max').textContent = on ? 'Back (Esc)' : 'Full screen log';
+    if (on) { $('sec-logs').classList.remove('folded'); }
+  }
+  $('log-max').addEventListener('click', function () { setLogMax(!document.body.classList.contains('logmax')); });
+  document.querySelectorAll('.fold-box').forEach(function (box) {
+    var button = box.querySelector('.head .fold');
+    function show() { button.textContent = box.classList.contains('folded') ? '+' : '-'; }
+    if (layout.folded[box.id]) { box.classList.add('folded'); }
+    show();
+    button.addEventListener('click', function () {
+      box.classList.toggle('folded');
+      layout.folded[box.id] = box.classList.contains('folded');
+      show(); saveLayout();
+    });
+  });
+  if (layout.logH) { $('logarea').style.height = layout.logH + 'px'; }
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      if (document.body.classList.contains('logmax') || $('sec-logs').classList.contains('folded')) { return; }
+      var h = $('logarea').offsetHeight;
+      if (h > 0) { layout.logH = h; saveLayout(); }
+    }).observe($('logarea'));
+  }
+  setZoom(hashZoom || zoom());
+  setFlag('noside', 'noside', 'side-toggle', !!layout.noside, 'Hide buttons', 'Show buttons');
+  setFlag('nofailed', 'nofailed', 'failed-toggle', !!layout.nofailed, 'Hide failed tests', 'Show failed tests');
 
   var state = { paused: false, every: 2, tab: 'log:check', runNext: 0, runLines: [], picked: {}, records: [],
                 failed: [], whyOf: {}, commands: [], runs: [], docker: null, wsl: null, status: {},
@@ -154,7 +218,7 @@
 
   // ---------------------------------------------------------------- the logs
   var FILE_LOGS = ['check', 'compile', 'linux', 'example'];
-  function selectTab(key) { state.tab = key; state.runNext = 0; state.runLines = []; state.whyOf = {}; refreshLog(); drawTabs(); }
+  function selectTab(key) { state.tab = key; state.runNext = 0; state.runLines = []; state.whyOf = {}; drawn = ''; $('follow').checked = true; refreshLog(); drawTabs(); }
   function drawTabs() {
     var tabs = state.runs.slice(0, 6).map(function (r) { return ['run:' + r.id, r.label + ' (' + r.where + ')']; })
       .concat(FILE_LOGS.map(function (n) { return ['log:' + n, n]; }));
@@ -182,13 +246,31 @@
     }
     return html.replace(/\[OK\]/g, '<span class="ok">[OK]</span>').replace(/\[FAIL\]/g, '<span class="fail">[FAIL]</span>');
   }
+  // The log is drawn again only when it changed, and keeps its place: scrolling up turns Follow off (so it never
+  // jumps to the end while you read), scrolling back to the end turns it on again (user, 2026-12-29)
+  var drawn = '', drawing = false;
   function showLines(lines, what) {
     var pre = $('log'), find = $('search').value.trim();
-    pre.innerHTML = lines.length ? lines.map(function (l) { return colour(l, find); }).join('\n') : '<span class="dim">(empty)</span>';
+    var key = state.tab + '|' + find + '|' + lines.length + '|' + (lines[lines.length - 1] || '') + '|' + (lines[0] || '');
     $('logwhat').textContent = what || '';
-    if ($('follow').checked) { pre.scrollTop = pre.scrollHeight; }
-    failedFrom(lines);
+    if (key !== drawn) {
+      drawn = key;
+      var top = pre.scrollTop;
+      drawing = true;
+      pre.innerHTML = lines.length ? lines.map(function (l) { return colour(l, find); }).join('\n') : '<span class="dim">(empty)</span>';
+      pre.scrollTop = $('follow').checked ? pre.scrollHeight : top;
+      drawing = false;
+      failedFrom(lines);
+    }
   }
+  $('log').addEventListener('scroll', function () {
+    if (drawing) { return; }
+    var pre = $('log'), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 24;
+    $('follow').checked = atEnd;
+  });
+  $('follow').addEventListener('change', function () { if ($('follow').checked) { $('log').scrollTop = $('log').scrollHeight; } });
+  $('top').addEventListener('click', function () { $('follow').checked = false; $('log').scrollTop = 0; });
+  $('bottom').addEventListener('click', function () { $('follow').checked = true; $('log').scrollTop = $('log').scrollHeight; });
   var FAILED = /^(?:FAILED|ERROR) (tests\/[\w\/.-]+\.py::\S+)(?: - (.*))?$/;
   function failedFrom(lines) {
     var seen = {}, list = [];
@@ -248,7 +330,7 @@
     if (tab === 'failures') {
       return api('/api/failures').then(function (f) {
         state.failed = f.tests;
-        showLines(f.failures.map(function (x) {
+        showLines(f.failures.slice().reverse().map(function (x) {     // oldest first: the end is the newest, as in a log
           return (x.open ? '[FAIL] open      ' : '[OK]   resolved  ') + x.when + '  ' + x.stage + '  ' + x.note +
                  (x.open ? '' : '\n         ' + x.status);
         }), 'logs/failures/ - each failure kept until resolved');
@@ -327,8 +409,9 @@
       }).join('<br>');
       var card = svg.parentNode.getBoundingClientRect();
       tip.style.display = 'block';
-      tip.style.left = Math.min(e.clientX - card.left + 14, card.width - 180) + 'px';
-      tip.style.top = (e.clientY - card.top - 10) + 'px';
+      var z = zoom();     // the box is measured on the screen; the tip is placed inside the zoomed page
+      tip.style.left = Math.min((e.clientX - card.left) / z + 14, card.width / z - 180) + 'px';
+      tip.style.top = ((e.clientY - card.top) / z - 10) + 'px';
     });
     hit.addEventListener('mouseleave', function () { cross.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; });
   }

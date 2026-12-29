@@ -9,6 +9,7 @@ the backend; a run still going is stopped first (the run, never a container). Ho
   --browser     the pages in the browser instead of a window
   --port N      a fixed port (default: one the system picks)
 """
+import json
 import sys
 import time
 import webbrowser
@@ -20,6 +21,31 @@ if str(ROOT) not in sys.path:
 
 from tools.debugger import config  # noqa: E402
 from tools.debugger.server import Admin, serve  # noqa: E402
+
+
+def window_size(webview, folder: Path):
+    """The window's size: the one it was left at (window.json in the data folder), else most of the screen -
+    90% of it, at least 1400 x 900 where the screen has room (user, 2026-12-29)."""
+    try:
+        saved = json.loads((folder / 'window.json').read_text(encoding='utf-8'))
+        if saved['width'] >= 900 and saved['height'] >= 600:
+            return int(saved['width']), int(saved['height'])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    try:
+        screen = webview.screens[0]
+        return (min(screen.width, max(1400, int(screen.width * 0.9))),
+                min(screen.height - 40, max(900, int(screen.height * 0.9))))
+    except Exception:
+        return 1600, 1000
+
+
+def remember_size(folder: Path, width, height):
+    if width >= 900 and height >= 600:
+        try:
+            (folder / 'window.json').write_text(json.dumps({'width': width, 'height': height}), encoding='utf-8')
+        except OSError:
+            pass
 
 
 def main(argv) -> int:
@@ -51,7 +77,9 @@ def main(argv) -> int:
                       'opening the browser instead', flush=True)
         if window is not None:
             try:
-                window.create_window('Fusion Dev Admin', url, width=1320, height=900, min_size=(900, 600))
+                width, height = window_size(window, folder)
+                shown = window.create_window('Fusion Dev Admin', url, width=width, height=height, min_size=(900, 600))
+                shown.events.resized += lambda *size: remember_size(folder, *size[-2:])   # (width, height) last, in any version
                 window.start()                   # returns when the window is closed
             except Exception as e:               # [OS] linux: no GTK / Qt web view installed, or no display
                 print(f'[WARN] the window could not open ({e}) - opening the browser instead', flush=True)

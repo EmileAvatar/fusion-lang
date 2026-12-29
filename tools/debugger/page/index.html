@@ -7,18 +7,25 @@
   The Dev Admin's pages (35.18c - files/spec/171-DevAdmin.md section 4): the approved mockup (mockup.html) with live
   data from the backend (server.py). The page holds no data itself; every value comes from /api with the token.
   No inline script or style: the server's Content-Security-Policy allows only these files.
+  The layout changes to suit (user, 2026-12-29): it fits the window, zooms, every section folds, the log area is
+  resized by its corner or given the whole window; each choice is remembered (localStorage).
 -->
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-<div class="window">
-  <div class="titlebar">Fusion Dev Admin <span>debugging only - reads logs, runs a fixed list of commands</span></div>
-
+<div class="window" id="window">
   <div class="toolbar">
+    <b class="title">Fusion Dev Admin</b>
     <span class="dim">Updated</span> <b id="updated">-</b>
     <span class="dim">every</span> <input type="number" id="every" value="2" min="1" max="60"> <span class="dim">s</span>
     <button id="pause">Pause</button>
     <button id="refresh">Refresh now</button>
+    <span class="sep"></span>
+    <button id="side-toggle" title="Hide or show the buttons on the left">Hide buttons</button>
+    <span class="dim">Zoom</span>
+    <button id="zoom-out" title="Ctrl + minus, or Ctrl + mouse wheel">-</button>
+    <button id="zoom-reset" title="Ctrl + 0">100%</button>
+    <button id="zoom-in" title="Ctrl + plus, or Ctrl + mouse wheel">+</button>
     <span class="spacer"></span>
     <span class="dim">Repo:</span> <span id="repo">-</span>
     <span class="dim">Data folder:</span> <span id="datafolder" class="path">-</span>
@@ -31,7 +38,7 @@
   </div>
 
   <div class="main" id="page-runs">
-    <div class="side">
+    <div class="side" id="side">
       <h3>This PC</h3>
       <div class="buttons" id="group-pc"></div>
       <select class="wide" id="example"></select>
@@ -44,93 +51,123 @@
       <div class="status" id="systems"></div>
     </div>
 
-    <div class="content">
-      <section>
-        <h2>Running</h2>
-        <table id="running"></table>
-        <p class="note" id="running-note"></p>
+    <div class="content" id="content">
+      <section class="fold-box" id="sec-running">
+        <div class="head"><h2>Running</h2><span class="spacer"></span><button class="fold" title="Fold or unfold">-</button></div>
+        <div class="body">
+          <div class="scroll"><table id="running"></table></div>
+          <p class="note" id="running-note"></p>
+        </div>
       </section>
 
-      <section>
-        <div class="tabs" id="logtabs"></div>
-        <div class="logbar">
-          <label><input type="checkbox" id="follow" checked> Follow (newest lines)</label>
-          <span class="dim" id="logwhat"></span>
-          <span class="spacer"></span>
-          <input type="text" id="search" placeholder="Search the log..." size="28">
-          <button id="find">Find</button>
-        </div>
-        <div class="logarea">
-          <pre class="log" id="log"></pre>
-          <div class="failed">
-            <h4 id="failed-head">Failed tests</h4>
-            <div id="failed-list"></div>
-            <div class="why" id="failed-why"></div>
-            <div class="failed-buttons">
-              <button id="retest-pc" disabled>Re-run picked (this PC)</button>
-              <button id="retest-docker" disabled>Re-run picked (Docker)</button>
+      <section class="fold-box grow" id="sec-logs">
+        <div class="head"><h2>Logs</h2><span class="spacer"></span>
+          <button id="log-max" title="The log on the whole window - Esc to come back">Full screen log</button>
+          <button class="fold" title="Fold or unfold">-</button></div>
+        <div class="body">
+          <div class="tabs" id="logtabs"></div>
+          <div class="logbar">
+            <label title="Keep the newest lines in view - scrolling up turns it off"><input type="checkbox" id="follow" checked> Follow (newest lines)</label>
+            <span class="dim" id="logwhat"></span>
+            <span class="spacer"></span>
+            <input type="text" id="search" placeholder="Search the log..." size="28">
+            <button id="find">Find</button>
+            <button id="top" title="The first line">Top</button>
+            <button id="bottom" title="The newest line">End</button>
+            <button id="failed-toggle" title="Hide or show the failed tests beside the log">Hide failed tests</button>
+          </div>
+          <div class="logarea" id="logarea" title="Drag the bottom-right corner to resize">
+            <pre class="log" id="log"></pre>
+            <div class="failed" id="failed">
+              <h4 id="failed-head">Failed tests</h4>
+              <div id="failed-list"></div>
+              <div class="why" id="failed-why"></div>
+              <div class="failed-buttons">
+                <button id="retest-pc" disabled>Re-run picked (this PC)</button>
+                <button id="retest-docker" disabled>Re-run picked (Docker)</button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section>
-        <h2>Kept runs <span class="dim small">- each finished run's record, in the data folder; pick two to compare</span></h2>
-        <div class="logbar"><button id="compare" disabled>Compare the two picked</button><span class="dim" id="compare-out"></span></div>
-        <div class="scroll"><table id="records"></table></div>
+      <section class="fold-box" id="sec-records">
+        <div class="head"><h2>Kept runs <span class="dim small">- each finished run's record, in the data folder; pick two to compare</span></h2>
+          <span class="spacer"></span><button class="fold" title="Fold or unfold">-</button></div>
+        <div class="body">
+          <div class="logbar"><button id="compare" disabled>Compare the two picked</button><span class="dim" id="compare-out"></span></div>
+          <div class="scroll resizable"><table id="records"></table></div>
+        </div>
       </section>
     </div>
   </div>
 
   <div class="specs hidden" id="page-specs">
-    <div class="tiles">
-      <div class="tile"><div class="k">PC - CPU now</div><div class="v" id="t-cpu">-</div>
-        <div class="s" id="t-cores">-</div><div class="meter"><i id="m-cpu"></i></div></div>
-      <div class="tile"><div class="k">PC - memory used</div><div class="v" id="t-mem">-</div>
-        <div class="s" id="t-memof">-</div><div class="meter"><i id="m-mem"></i></div></div>
-      <div class="tile"><div class="k">The runs - CPU</div><div class="v" id="t-rcpu">-</div>
-        <div class="s" id="t-rwhat">no run going</div><div class="meter"><i class="c2" id="m-rcpu"></i></div></div>
-      <div class="tile"><div class="k">The runs - memory</div><div class="v" id="t-rmem">-</div>
-        <div class="s" id="t-rpeak">-</div><div class="meter"><i class="c2" id="m-rmem"></i></div></div>
-      <div class="tile"><div class="k">The Dev Admin itself</div><div class="v" id="t-own">-</div>
-        <div class="s" id="t-owncpu">-</div><div class="s">its buffers bounded (5 min, 5000 lines a run)</div></div>
-    </div>
-
-    <div class="row2">
-      <div class="card">
-        <h2>CPU - last 5 minutes</h2><div class="sub">% of the whole PC; the runs and the Dev Admin are part of the PC's line</div>
-        <div class="legend-row"><span><i class="key c1"></i>Whole PC</span><span><i class="key c2"></i>The runs</span>
-          <span><i class="key c3"></i>Dev Admin</span></div>
-        <svg id="cpu" width="100%" height="170" viewBox="0 0 560 170" preserveAspectRatio="none"></svg>
-        <div class="tip"></div>
-      </div>
-      <div class="card">
-        <h2>Memory - last 5 minutes</h2><div class="sub">GB in use; the runs and the Dev Admin are part of the PC's line</div>
-        <div class="legend-row"><span><i class="key c1"></i>Whole PC</span><span><i class="key c2"></i>The runs</span>
-          <span><i class="key c3"></i>Dev Admin</span></div>
-        <svg id="mem" width="100%" height="170" viewBox="0 0 560 170" preserveAspectRatio="none"></svg>
-        <div class="tip"></div>
+    <div class="fold-box card" id="sec-tiles">
+      <div class="head"><h2>Now</h2><span class="spacer"></span><button class="fold" title="Fold or unfold">-</button></div>
+      <div class="body tiles">
+        <div class="tile"><div class="k">PC - CPU now</div><div class="v" id="t-cpu">-</div>
+          <div class="s" id="t-cores">-</div><div class="meter"><i id="m-cpu"></i></div></div>
+        <div class="tile"><div class="k">PC - memory used</div><div class="v" id="t-mem">-</div>
+          <div class="s" id="t-memof">-</div><div class="meter"><i id="m-mem"></i></div></div>
+        <div class="tile"><div class="k">The runs - CPU</div><div class="v" id="t-rcpu">-</div>
+          <div class="s" id="t-rwhat">no run going</div><div class="meter"><i class="c2" id="m-rcpu"></i></div></div>
+        <div class="tile"><div class="k">The runs - memory</div><div class="v" id="t-rmem">-</div>
+          <div class="s" id="t-rpeak">-</div><div class="meter"><i class="c2" id="m-rmem"></i></div></div>
+        <div class="tile"><div class="k">The Dev Admin itself</div><div class="v" id="t-own">-</div>
+          <div class="s" id="t-owncpu">-</div><div class="s">its buffers bounded (5 min, 5000 lines a run)</div></div>
       </div>
     </div>
 
     <div class="row2">
-      <div class="card"><h2>This PC</h2><table id="pc"></table></div>
-      <div class="card"><h2>The runs' processes now</h2><div class="scroll"><table id="procs"></table></div></div>
+      <div class="card fold-box" id="sec-cpu">
+        <div class="head"><h2>CPU - last 5 minutes</h2><span class="spacer"></span><button class="fold" title="Fold or unfold">-</button></div>
+        <div class="body">
+          <div class="sub">% of the whole PC; the runs and the Dev Admin are part of the PC's line</div>
+          <div class="legend-row"><span><i class="key c1"></i>Whole PC</span><span><i class="key c2"></i>The runs</span>
+            <span><i class="key c3"></i>Dev Admin</span></div>
+          <svg id="cpu" width="100%" height="170" viewBox="0 0 560 170" preserveAspectRatio="none"></svg>
+          <div class="tip"></div>
+        </div>
+      </div>
+      <div class="card fold-box" id="sec-mem">
+        <div class="head"><h2>Memory - last 5 minutes</h2><span class="spacer"></span><button class="fold" title="Fold or unfold">-</button></div>
+        <div class="body">
+          <div class="sub">GB in use; the runs and the Dev Admin are part of the PC's line</div>
+          <div class="legend-row"><span><i class="key c1"></i>Whole PC</span><span><i class="key c2"></i>The runs</span>
+            <span><i class="key c3"></i>Dev Admin</span></div>
+          <svg id="mem" width="100%" height="170" viewBox="0 0 560 170" preserveAspectRatio="none"></svg>
+          <div class="tip"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="card">
-      <h2>Memory trail - the peak of each program, run by run</h2>
-      <div class="sub">Written by the checks the Dev Admin starts (FUSION_MEMORY_TRAIL); kept in the data folder (memory/), outside the repo</div>
-      <div class="logbar">
-        <label class="dim" for="trail-program">Show</label> <select id="trail-program"></select>
-        <span class="spacer"></span>
-        <label><input type="checkbox" id="trail-table"> Table view</label>
-        <button id="csv">Export CSV</button>
+    <div class="row2">
+      <div class="card fold-box" id="sec-pc">
+        <div class="head"><h2>This PC</h2><span class="spacer"></span><button class="fold" title="Fold or unfold">-</button></div>
+        <div class="body"><table id="pc"></table></div>
       </div>
-      <svg id="trail" width="100%" height="190" viewBox="0 0 1180 190" preserveAspectRatio="none"></svg>
-      <div class="tip"></div>
-      <div class="scroll hidden" id="trail-points"><table id="trail-points-table"></table></div>
-      <table id="trail-summary"></table>
+      <div class="card fold-box" id="sec-procs">
+        <div class="head"><h2>The runs' processes now</h2><span class="spacer"></span><button class="fold" title="Fold or unfold">-</button></div>
+        <div class="body"><div class="scroll resizable"><table id="procs"></table></div></div>
+      </div>
+    </div>
+
+    <div class="card fold-box" id="sec-trail">
+      <div class="head"><h2>Memory trail - the peak of each program, run by run</h2><span class="spacer"></span><button class="fold" title="Fold or unfold">-</button></div>
+      <div class="body">
+        <div class="sub">Written by the checks the Dev Admin starts (FUSION_MEMORY_TRAIL); kept in the data folder (memory/), outside the repo</div>
+        <div class="logbar">
+          <label class="dim" for="trail-program">Show</label> <select id="trail-program"></select>
+          <span class="spacer"></span>
+          <label><input type="checkbox" id="trail-table"> Table view</label>
+          <button id="csv">Export CSV</button>
+        </div>
+        <svg id="trail" width="100%" height="190" viewBox="0 0 1180 190" preserveAspectRatio="none"></svg>
+        <div class="tip"></div>
+        <div class="scroll resizable hidden" id="trail-points"><table id="trail-points-table"></table></div>
+        <div class="scroll resizable"><table id="trail-summary"></table></div>
+      </div>
     </div>
   </div>
 </div>

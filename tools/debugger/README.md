@@ -32,6 +32,22 @@ python tools/debugger/admin.py --no-window  # the backend only, for another fron
 - Close the window to end it. A run still going is stopped first: the run is stopped, never a container
 - With `--browser` or `--no-window`, press Ctrl+C in its console to end it
 
+## Changing the layout
+
+Each of these choices is remembered for the next start:
+
+- **Fits the window:** the page fills the window; each part scrolls inside itself
+- **Window size:** the first start uses most of the screen; after that it opens at the size you left it
+- **Zoom:** the - / 100% / + buttons in the top bar, Ctrl + mouse wheel, or Ctrl + plus / minus / 0
+- **Fold a section:** the - button beside its heading folds it and + unfolds it (Running, Logs, Kept runs, every card on
+  page 2)
+- **Hide buttons:** hides the buttons on the left, so the logs get the width
+- **Resize:** drag the bottom-right corner of the log area, or of a table of rows, to make it taller or shorter
+- **Full screen log:** gives the log the whole window; Esc or "Back" returns. **Hide failed tests** gives the log its
+  full width
+- **Reading the log:** scrolling up turns Follow off, so the log stays where you are reading; scrolling back to the end
+  (or **End**) turns it on again; **Top** goes to the first line
+
 ## Page 1 - Runs & logs
 
 | Part | What it does |
