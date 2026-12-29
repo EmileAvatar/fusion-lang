@@ -78,3 +78,6 @@
   `EXE` and `built_program(path)` - the name of the program main.py builds (`.exe` on Windows, none elsewhere)
 - `windows/fusion-file-preview.reg` - Explorer preview pane shows `.fusion` files as text (23.8)
 - `windows/fusion-file-preview-undo.reg` - removes that again
+- `windows/text-file-preview.reg` - Explorer preview pane shows .json .jsonl .toml .yaml .yml .ini .cfg .conf .log .ebnf
+  .c .h .fusion as text - Windows' own text preview handler, current user only (user, 2026-12-29)
+- `windows/text-file-preview-undo.reg` - removes only what that added (.toml left as it was)

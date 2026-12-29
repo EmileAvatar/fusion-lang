@@ -1,0 +1,75 @@
+REGEDIT4
+
+; Lets Windows Explorer's preview pane show these files as text, as it does .txt and .md (current user only):
+; .json .jsonl .toml .yaml .yml .ini .cfg .conf .log .ebnf .c .h .fusion
+; Each gets Windows' own plain-text preview handler ({1531d583-8375-4d3f-b5fb-d23bbd169f22}) - nothing installed.
+; Double-click this file and confirm, then restart Explorer (or sign out and in).
+; To undo: run text-file-preview-undo.reg (it removes only what this file adds)
+; [OS] the preview pane - windows: this file; macos: Quick Look shows plain text itself (no set-up); linux / other: the
+; file manager's own preview (Nautilus, Dolphin) - nothing to set
+
+[HKEY_CURRENT_USER\Software\Classes\.json]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.json\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.jsonl]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.jsonl\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.toml]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.toml\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.yaml]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.yaml\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.yml]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.yml\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.ini]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.ini\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.cfg]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.cfg\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.conf]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.conf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.log]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.log\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.ebnf]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.ebnf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.c]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.c\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.h]
+"PerceivedType"="text"
+[HKEY_CURRENT_USER\Software\Classes\.h\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"
+
+[HKEY_CURRENT_USER\Software\Classes\.fusion]
+"PerceivedType"="text"
+"Content Type"="text/plain"
+[HKEY_CURRENT_USER\Software\Classes\.fusion\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+@="{1531d583-8375-4d3f-b5fb-d23bbd169f22}"

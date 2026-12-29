@@ -9,11 +9,13 @@ A plain enum is an int in C, with a typedef for its name and two helpers:
 Color.Red is just its number; Color.values() is a list built from the numbers.
 
 An enum whose values carry data (Task 25.4) becomes a struct instead - a `tag` (the value's
-number) and every value's fields side by side, `<Value>__<field>`; a field of another value
-stays at its default. lower_data_enums() swaps the enum's type for that struct everywhere,
-so copying, freeing, == and storing reuse the struct code.
+number), then a union (35.16b, D.405): each value's fields in a struct of their own,
+`<Value>__<field>`, so the value is as big as its biggest case, not all of them together.
+The union and its structs have no names, so a field is still `v.Number__value`.
+lower_data_enums() swaps the enum's type for that struct everywhere; making, copying,
+freeing and == look at the tag first, as only the value in use has its fields set.
 
-    Token.Number(42)  ->  (fu_Token){0, 42, ""}
+    Token.Number(42)  ->  (fu_Token){.tag = 0, .Number__value = 42}
 
 A match (Task 25.3) becomes an if / else-if chain, not a C switch. `continue` in a case
 acts on the loop around it; `break` jumps to the match's end label (Task 30.12):
@@ -63,6 +65,8 @@ class EnumsMixin:
                               for v in enum.variants for f in v.fields]
             struct = StructDecl(location=enum.location, name=enum.name, fields=fields)
             struct.enum_decl = enum
+            # which value each field belongs to - its tag number (35.16b: one union, a struct per value)
+            struct.field_tags = {f'{v.name}__{f.name}': v.value for v in enum.variants for f in v.fields}
             enum.struct_decl = struct
             structs[enum.name] = struct
         if not structs:
@@ -141,6 +145,20 @@ class EnumsMixin:
             lines.append(f'static int fusion_box_eq_{c}(struct {c}* a, struct {c}* b) {{ '
                          f'if (!a || !b) return a == b; return {same}; }}')
         return lines
+
+    @staticmethod
+    def by_tag(struct, lines_of_field, value: str = 'v') -> list:
+        """An enum struct's per-field C lines, grouped by the value they belong to - each group run only
+        when that value is the one in use (35.16b): `if (v.tag == 0) { ... }`."""
+        groups = {}
+        for field in struct.fields[1:]:
+            groups.setdefault(struct.field_tags[field.name], []).extend(lines_of_field(field))
+        result = []
+        for tag, lines in groups.items():
+            if lines:
+                result += [f'    if ({value}.tag == {EnumsMixin.enum_number(tag)}) {{'] + \
+                          ['    ' + line for line in lines] + ['    }']
+        return result
 
     @staticmethod
     def data_struct(type_node):

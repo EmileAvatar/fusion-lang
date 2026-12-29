@@ -1011,6 +1011,43 @@ string, Error function arrayEqHelper(TypeRef element) {
 }
 
 // Typedefs and helpers for every struct, in an order where each comes after what it holds
+// An enum with data's struct (35.16b): each field's value, by its tag number in C - empty for a plain struct
+Map<string, string> function fieldTags(string name, Map<string, Sig> funcs) {
+    Map<string, string> tags
+    if not funcs.has("#enum:" + name) {
+        return tags
+    }
+    for v in funcs["#enum:" + name].params {
+        match v {
+            case EnumValue(vname, value, params, vline) {
+                for p in params {
+                    match p {
+                        case Param(pname, ptype, pdefault, pline): tags[vname + "__" + pname] = cNumber(enumNumber(v))
+                        else {
+                        }
+                    }
+                }
+            }
+            else {
+            }
+        }
+    }
+    return tags
+}
+
+// The tag numbers of an enum's values that carry data, in order - none for a plain struct (35.16b)
+List<string> function tagsInOrder(string name, Map<string, Sig> funcs) {
+    List<string> order = []
+    if funcs.has("#enum:" + name) {
+        for v in funcs["#enum:" + name].params {
+            if variantParams(v).len() > 0 {
+                order.add(cNumber(enumNumber(v)))
+            }
+        }
+    }
+    return order
+}
+
 List<string>, Error function structSection(List<Node> structs, Map<string, Sig> funcs) {
     List<string> outLines = []
     if structs.len() == 0 {
@@ -1062,12 +1099,38 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
         match s {
             case Struct(name, fields, line) {
                 outLines.add("typedef struct fu_" + name + " \{")
+                // an enum with data (35.16b): the tag, then a union - each value's fields in a struct of their own,
+                // no names, so a field is still v.Number__value; the value as big as its biggest case
+                Map<string, string> tags = fieldTags(name, funcs)
                 for f in fields {
                     match f {
-                        case Field(fname, ftype, fdefault, fline): outLines.add("    " + fieldDecl(fname, ftype))
+                        case Field(fname, ftype, fdefault, fline) {
+                            if not tags.has(fname) {
+                                outLines.add("    " + fieldDecl(fname, ftype))
+                            }
+                        }
                         else {
                         }
                     }
+                }
+                if tags.len() > 0 {
+                    outLines.add("    union \{")
+                    for tag in tagsInOrder(name, funcs) {
+                        outLines.add("        struct \{")
+                        for f in fields {
+                            match f {
+                                case Field(fname, ftype, fdefault, fline) {
+                                    if tags.has(fname) and tags[fname] == tag {
+                                        outLines.add("            " + fieldDecl(fname, ftype))
+                                    }
+                                }
+                                else {
+                                }
+                            }
+                        }
+                        outLines.add("        \};")
+                    }
+                    outLines.add("    \};")
                 }
                 outLines.add("\} fu_" + name + ";")
             }
@@ -1116,26 +1179,47 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
         match s {
             case Struct(name, fields, line) {
                 TypeRef t = TypeRef.Named(name)
+                Map<string, string> tags = fieldTags(name, funcs)
+                List<string> groups = [""]       // "" the plain fields; an enum's: one group per value (35.16b)
+                for tag in tagsInOrder(name, funcs) {
+                    groups.add(tag)
+                }
                 if hasHeap(t, funcs) {
                     List<string> copies = []
                     List<string> frees = []
-                    for f in fields {
-                        match f {
-                            case Field(fname, ftype, fdefault, fline) {
-                                if hasHeap(ftype, funcs) {
-                                    if isArray(ftype) {
-                                        TypeRef el = elementOf(ftype)
-                                        string n = toString(sizeOf(ftype))
-                                        copies.add("for (int i = 0; i < " + n + "; i++) v." + fname + "[i] = " + cloneOf(el, "v." + fname + "[i]", funcs) + "; ")
-                                        frees.add("for (int i = 0; i < " + n + "; i++) " + freeStmtOf(el, "v->" + fname + "[i]") + " ")
-                                    } else {
-                                        copies.add("v." + fname + " = " + cloneOf(ftype, "v." + fname, funcs) + "; ")
-                                        frees.add(freeStmtOf(ftype, "v->" + fname) + " ")
+                    for g in groups {
+                        List<string> gc = []
+                        List<string> gf = []
+                        for f in fields {
+                            match f {
+                                case Field(fname, ftype, fdefault, fline) {
+                                    string fieldGroup = ""
+                                    if tags.has(fname) {
+                                        fieldGroup = tags[fname]
+                                    }
+                                    if fieldGroup == g and hasHeap(ftype, funcs) {
+                                        if isArray(ftype) {
+                                            TypeRef el = elementOf(ftype)
+                                            string n = toString(sizeOf(ftype))
+                                            gc.add("for (int i = 0; i < " + n + "; i++) v." + fname + "[i] = " + cloneOf(el, "v." + fname + "[i]", funcs) + "; ")
+                                            gf.add("for (int i = 0; i < " + n + "; i++) " + freeStmtOf(el, "v->" + fname + "[i]") + " ")
+                                        } else {
+                                            gc.add("v." + fname + " = " + cloneOf(ftype, "v." + fname, funcs) + "; ")
+                                            gf.add(freeStmtOf(ftype, "v->" + fname) + " ")
+                                        }
                                     }
                                 }
+                                else {
+                                }
                             }
-                            else {
-                            }
+                        }
+                        if g == "" or gc.len() == 0 {
+                            copies.add(gc.join(""))
+                            frees.add(gf.join(""))
+                        } else {
+                            // only the value in use has its fields set - the others share their place
+                            copies.add("if (v.tag == " + g + ") \{ " + gc.join("") + "\} ")
+                            frees.add("if (v->tag == " + g + ") \{ " + gf.join("") + "\} ")
                         }
                     }
                     outLines.add("static inline fu_" + name + " fusion_copy_fu_" + name + "(fu_" + name + " v) \{ " + copies.join("") + "return v; \}")
@@ -1143,12 +1227,34 @@ List<string>, Error function structSection(List<Node> structs, Map<string, Sig> 
                     outLines.add("static inline void fusion_set_fu_" + name + "(fu_" + name + "* dst, fu_" + name + " value) \{ fusion_free_fu_" + name + "(dst); *dst = value; \}")
                 }
                 List<string> tests = []
-                for f in fields {
-                    match f {
-                        case Field(fname, ftype, fdefault, fline): tests.add(eqTest(ftype, "a." + fname, "b." + fname))
-                        else {
+                List<string> cases = []
+                for g in groups {
+                    List<string> gt = []
+                    for f in fields {
+                        match f {
+                            case Field(fname, ftype, fdefault, fline) {
+                                string fieldGroup = ""
+                                if tags.has(fname) {
+                                    fieldGroup = tags[fname]
+                                }
+                                if fieldGroup == g {
+                                    gt.add(eqTest(ftype, "a." + fname, "b." + fname))
+                                }
+                            }
+                            else {
+                            }
                         }
                     }
+                    if g == "" {
+                        for x in gt {
+                            tests.add(x)
+                        }
+                    } else {
+                        cases.add("a.tag == " + g + " ? (" + gt.join(" && ") + ") : ")
+                    }
+                }
+                if cases.len() > 0 {
+                    tests.add("(" + cases.join("") + "true)")      // an enum (35.16b): the same value, then its fields
                 }
                 if tests.len() == 0 {
                     tests.add("true")

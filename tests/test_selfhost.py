@@ -532,3 +532,34 @@ def test_selfhost_compiles_itself_twice_to_the_same_c(selfhost, tmp_path):
     stage3 = bootstrap(stage2, tmp_path / 'stage3')
     assert stage3.exists()
     assert (tmp_path / 'stage2' / 'main.c').read_bytes() == (tmp_path / 'stage3' / 'main.c').read_bytes()
+
+
+# ---------------------------------------------------------------- 35.16b an enum with data a C union (D.405)
+# Values with strings, a List and the enum itself: made, copied, compared and freed through the tag - the selfhost
+# build with its leak check, the same output as the Python compiler's
+UNION_PROGRAM = 'enum Token {\n    Number(int value)\n    Name(string text, List<int> uses)\n    Pair(Token left, Token right)\n    Empty\n}\n\nstring function show(Token t) {\n    match t {\n        case Number(v): return "n{v}"\n        case Name(s, u): return format("s{@1}:{@2}", s, u.len())\n        case Pair(a, b): return "(" + show(a) + "," + show(b) + ")"\n        case Empty: return "empty"\n    }\n}\n\nvoid function main() {\n    Token a = Token.Number(4)\n    Token b = Token.Name("x", [1, 2])\n    Token p = Token.Pair(a, b)\n    Token q = p\n    q = Token.Name("y", [3])\n    print(show(p) + " " + show(q))\n    print(show(Token.Empty))\n    bool same = a == Token.Number(4)\n    bool diff = b == Token.Name("x", [1])\n    bool pairs = p == Token.Pair(Token.Number(4), Token.Name("x", [1, 2]))\n    print("{same} {diff} {pairs}")\n}\n'
+
+
+def test_selfhost_enum_with_data_is_a_union(selfhost, tmp_path):
+    path = tmp_path / 'union.fusion'
+    path.write_text(UNION_PROGRAM, encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path)
+    built = subprocess.run([str(selfhost), str(path), '--runtime', str(ROOT / 'runtime')], capture_output=True,
+                           timeout=120)
+    assert built.returncode == 0
+    c = (tmp_path / 'union.c').read_text(encoding='utf-8')
+    assert 'union {' in c and 'Number__value;' in c
+
+
+def test_selfhost_node_is_small(selfhost, tmp_path):
+    """The self-hosted compiler's own tree: a Node as big as its biggest case, not every case together (35.16b -
+    about 1.5 KB before)"""
+    probe = tmp_path / 'size.c'
+    probe.write_text(f'#define main fusion_real_main\n#include "{(selfhost.parent / "main.c").as_posix()}"\n#undef main\n'
+                     'int main(void) { printf("%d\\n", (int)sizeof(fu_parser__Node)); return 0; }\n', encoding='utf-8')
+    exe = built_program(tmp_path / 'size')
+    built = subprocess.run(['gcc', '-w', '-I', str(ROOT / 'runtime'), str(probe), '-o', str(exe), '-lm'],
+                           capture_output=True, text=True, timeout=120)
+    assert built.returncode == 0, built.stderr
+    size = int(subprocess.run([str(exe)], capture_output=True, text=True, timeout=30).stdout)
+    assert size < 128, size

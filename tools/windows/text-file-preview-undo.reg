@@ -1,0 +1,52 @@
+REGEDIT4
+
+; Removes what text-file-preview.reg added - only its preview handler and PerceivedType, nothing else the
+; extensions may have (an "Open with" choice stays). .fusion's own settings: fusion-file-preview-undo.reg.
+; .toml is left as it is: it often has its preview already (another tool set it), so undoing it here could take
+; away a preview that was there before
+
+[-HKEY_CURRENT_USER\Software\Classes\.json\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.json]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.jsonl\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.jsonl]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.yaml\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.yaml]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.yml\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.yml]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.ini\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.ini]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.cfg\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.cfg]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.conf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.conf]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.log\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.log]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.ebnf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.ebnf]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.c\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.c]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.h\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]
+[HKEY_CURRENT_USER\Software\Classes\.h]
+"PerceivedType"=-
+
+[-HKEY_CURRENT_USER\Software\Classes\.fusion\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}]

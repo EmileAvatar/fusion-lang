@@ -568,13 +568,23 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             if struct.is_class:
                 self.emit_line('int fusion_count')   # how many places hold the object
                 self.emit_line('const fusion_class_t* fusion_class')   # its class (32.5a)
-            for field in struct.fields:
-                name = self._field_name(field.name)
-                if isinstance(field.field_type, ArrayType):
-                    element = self.map_type(field.field_type.element_type)
-                    self.emit_line(f'{element} {name}[{field.field_type.size}]')
-                else:
-                    self.emit_line(f'{self.map_type(field.field_type)} {name}')
+            tags = getattr(struct, 'field_tags', None)    # an enum with data: the tag, then a union (35.16b)
+            fields = struct.fields[:1] if tags else struct.fields
+            for field in fields:
+                self._emit_field(field)
+            if tags:
+                self.emit('union {')
+                self.indent()
+                for tag in dict.fromkeys(tags.values()):
+                    self.emit('struct {')
+                    self.indent()
+                    for field in struct.fields[1:]:
+                        if tags[field.name] == tag:
+                            self._emit_field(field)
+                    self.dedent()
+                    self.emit('};')
+                self.dedent()
+                self.emit('};')
             self.dedent()
             self.emit(f'}} {c_name};')
         self.emit()
@@ -585,6 +595,14 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         helpers = self.struct_helper_lines(ordered)
         if helpers:
             self.output.extend(['// Struct copy and cleanup'] + helpers + self.box_body_lines() + [''])
+
+    def _emit_field(self, field) -> None:
+        name = self._field_name(field.name)
+        if isinstance(field.field_type, ArrayType):
+            element = self.map_type(field.field_type.element_type)
+            self.emit_line(f'{element} {name}[{field.field_type.size}]')
+        else:
+            self.emit_line(f'{self.map_type(field.field_type)} {name}')
 
     def _field_name(self, name: str) -> str:
         return c_member_name(name)   # fields: only C keywords change (Task 18.4.1)
@@ -597,6 +615,9 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             values: One AST expression per field, in field order - or None for a field with
                 no value given (it gets its default, or else zero)
         """
+        tags = getattr(struct, 'field_tags', None)
+        if tags is not None:
+            return self._enum_struct_initializer(struct, values)
         parts = []
         for field, value in zip(struct.fields, values):
             if value is None:
@@ -608,6 +629,26 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             else:
                 # The struct owns its fields: strings are copied in (Task 18.3.1)
                 parts.append(self.owned_value(value, field.field_type))
+        return f'({self._mangle_function_name(struct.name)}){{{", ".join(parts)}}}'
+
+    def _enum_struct_initializer(self, struct: StructDecl, values) -> str:
+        """An enum with data's value (35.16b): its tag, and only the fields of the value it is - by name, as
+        the others share their place in the union: `(fu_Token){.tag = 0, .Number__value = 42}`."""
+        tag = values[0] if values and values[0] is not None else struct.fields[0].default_value
+        number = getattr(tag, 'value', None)
+        parts = [f'.tag = {self.visit(tag)}']
+        for field, value in zip(struct.fields[1:], values[1:]):
+            if struct.field_tags[field.name] != number:
+                continue
+            if value is None:
+                value = field.default_value
+            if value is None:
+                code = self._default_value_code(field.field_type)
+            elif id(value) in getattr(self, 'argument_temps', {}):
+                code = self.argument_temps[id(value)]
+            else:
+                code = self.owned_value(value, field.field_type)
+            parts.append(f'.{self._field_name(field.name)} = {code}')
         return f'({self._mangle_function_name(struct.name)}){{{", ".join(parts)}}}'
 
     # ========================================================================

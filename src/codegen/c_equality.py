@@ -134,6 +134,14 @@ class EqualityMixin:
             else:
                 parts.append(self.value_equality(a, left_field.field_type, b, right_field.field_type))
         body = ' && '.join(parts) or 'true'
+        tags = getattr(self._struct_decl(left_type), 'field_tags', None)
+        if tags is not None and self._struct_decl(left_type) is self._struct_decl(right_type):
+            # an enum with data (35.16b): the same value, then only its fields - the others share their place
+            by = {}
+            for field, part in zip(left_fields[1:], parts[1:]):
+                by.setdefault(tags[field.name], []).append(part)
+            cases = ''.join(f'a.tag == {self.enum_number(t)} ? ({" && ".join(p)}) : ' for t, p in by.items())
+            body = f'{parts[0]} && ({cases}true)'
         self.equality_helpers[name] = [
             f'static inline bool {name}({self.map_type(left_type)} a, '
             f'{self.map_type(right_type)} b) {{ return {body}; }}'

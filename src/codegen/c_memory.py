@@ -965,29 +965,20 @@ class MemoryManagementMixin:
                 continue
             c = self._struct_c_name(struct_type)
             copy_body, clone_body, free_body, shallow_body = [], [], [], []
-            for field in struct.fields:
-                if not self.is_managed(field.field_type):
-                    continue
-                name = f'v.{self._field_name(field.name)}'
-                field_type = field.field_type
-                # A struct's List / Map is copied with it - shared only if the field is
-                # byRef (Task 32.10a, user decision 2026-10-29)
-                # an object is shared by the copy - it isn't a value (D.097)
-                by_ref = getattr(field, 'by_ref', False)
-                copy = self.copy_code if by_ref or self.is_class_type(field.field_type) \
-                    else self.clone_code
-                # byVal (fusion_clone_): the objects too - only a byRef field is shared
-                clone = self.copy_code if by_ref else self.clone_code
-                for body, make in ((copy_body, copy), (clone_body, clone), (shallow_body, self.share_code)):
-                    if isinstance(field_type, ArrayType):
-                        element = field_type.element_type
-                        body.append(
-                            f'    for (int i = 0; i < {field_type.size}; i++) '
-                            f'{name}[i] = {make(element, f"{name}[i]")};')
-                    else:
-                        body.append(f'    {name} = {make(field_type, name)};')
-                free_body += ['    ' + line for line in self.free_lines(
-                    field_type, f'v->{self._field_name(field.name)}')]
+            tags = getattr(struct, 'field_tags', None)    # an enum with data: only its value's fields (35.16b)
+            if tags:
+                for at, body in enumerate((copy_body, clone_body, shallow_body, free_body)):
+                    body += self.by_tag(struct, lambda f, at=at: self._field_helper_lines(f)[at],
+                                        'v' if at < 3 else '(*v)')
+                fields = []
+            else:
+                fields = struct.fields
+            for field in fields:
+                parts = self._field_helper_lines(field)
+                copy_body += parts[0]
+                clone_body += parts[1]
+                shallow_body += parts[2]
+                free_body += parts[3]
             lines += [f'static inline {c} fusion_copy_{c}({c} v) {{'] + copy_body + \
                      ['    return v;', '}',
                       f'static inline {c} fusion_clone_{c}({c} v) {{'] + clone_body + \
@@ -998,6 +989,33 @@ class MemoryManagementMixin:
                       f'static inline void fusion_set_{c}({c}* dst, {c} value) {{ '
                       f'fusion_free_{c}(dst); *dst = value; }}']
         return lines
+
+    def _field_helper_lines(self, field) -> tuple:
+        """A struct field's lines in its copy, clone, shallow and free helpers."""
+        copy_body, clone_body, free_body, shallow_body = [], [], [], []
+        if not self.is_managed(field.field_type):
+            return copy_body, clone_body, shallow_body, free_body
+        name = f'v.{self._field_name(field.name)}'
+        field_type = field.field_type
+        # A struct's List / Map is copied with it - shared only if the field is
+        # byRef (Task 32.10a, user decision 2026-10-29)
+        # an object is shared by the copy - it isn't a value (D.097)
+        by_ref = getattr(field, 'by_ref', False)
+        copy = self.copy_code if by_ref or self.is_class_type(field.field_type) \
+            else self.clone_code
+        # byVal (fusion_clone_): the objects too - only a byRef field is shared
+        clone = self.copy_code if by_ref else self.clone_code
+        for body, make in ((copy_body, copy), (clone_body, clone), (shallow_body, self.share_code)):
+            if isinstance(field_type, ArrayType):
+                element = field_type.element_type
+                body.append(
+                    f'    for (int i = 0; i < {field_type.size}; i++) '
+                    f'{name}[i] = {make(element, f"{name}[i]")};')
+            else:
+                body.append(f'    {name} = {make(field_type, name)};')
+        free_body += ['    ' + line for line in self.free_lines(
+            field_type, f'v->{self._field_name(field.name)}')]
+        return copy_body, clone_body, shallow_body, free_body
 
     def class_helper_lines(self, classes) -> list:
         """Per class (Task 32.10b): fusion_make_fu_Car - a new object, fields at their
