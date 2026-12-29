@@ -128,3 +128,11 @@ def test_next_past_the_end_a_string_is_null_an_int_an_index_error():
                     'catch IndexError e\n'
                     '    print(e.message)')) == [
         'a null', 'no more', '1', 'next() past the end of the List - check hasNext() first']
+
+
+def test_a_missing_function_on_an_interface_named_as_one():
+    """A List held as a Collection has only the Collection's functions: the message says it is an interface and
+    lists them - never "Struct ... (its fields: )" with nothing after it (a failure log of 2026-12-27)."""
+    text = errors_of(main('List<string> names = ["a"]\nCollection<string> all = names\nprint(all.join(", "))'))
+    assert "Interface 'Collection<string>' has no field or function 'join'" in text
+    assert 'its functions: add,' in text and 'its fields: )' not in text

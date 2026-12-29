@@ -3342,9 +3342,21 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if static is not None:
             return static
 
+        fields = flat_field_names(struct, self.struct_named)
+        if struct.is_interface or not fields:
+            # an interface (Collection<string>) or a type without fields: say what it is and what it has -
+            # never "Struct ... (its fields: )" with an empty list (2026-12-29)
+            kind = 'interface' if struct.is_interface else ('class' if struct.is_class else 'struct')
+            methods = sorted({m.name.split('.')[-1] for m in getattr(struct, 'methods', []) or []
+                              if not m.name.split('.')[-1].startswith(('get_', 'set_', '__'))})
+            has = f"its functions: {', '.join(methods)}" if methods else 'it has no fields or functions'
+            self.errors.append(SemanticError(
+                f"{kind.capitalize()} '{struct.name}' has no field or function '{node.member}' ({has})",
+                node.location))
+            return PrimitiveType(location=node.location, name='void')
         self.errors.append(SemanticError(
             f"Struct '{struct.name}' has no field '{node.member}' (its fields: "
-            f"{', '.join(flat_field_names(struct, self.struct_named))})",
+            f"{', '.join(fields)})",
             node.location
         ))
         return PrimitiveType(location=node.location, name='void')
