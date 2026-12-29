@@ -135,7 +135,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
     """
 
     def __init__(self, encoding: str = 'utf-8', max_length=None, safety_mode: str = 'safe',
-                 max_call_depth=None, runtime_include=None, wait_at_exit=False,
+                 max_call_depth=None, runtime_include=None, wait_at_exit=False, stack_size=8 * 1024 * 1024,
                  overflow_wrap=False):
         """Initialize code generator.
 
@@ -152,6 +152,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         self.encoding = encoding
         self.runtime_include = runtime_include
         self.wait_at_exit = wait_at_exit      # [build] waitAtExit (default false)
+        self.stack_size = stack_size          # [build] stackSize (35.16a) - the run-time's own 8 MB unless set
         self.overflow_wrap = overflow_wrap    # [numbers] overflowWrap (Task 32.0)
         self.max_length = max_length
         # [safety] mode = "unsafe": whole-number arithmetic wraps instead of raising an
@@ -480,6 +481,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             self.emit('#define FUSION_SIZE_BYTES 1  // [strings] sizeUnit = "bytes" (71.1d, D.312)')
         if getattr(self, 'wait_at_exit', False):
             self.emit('#define FUSION_WAIT_AT_EXIT 1  // [build] waitAtExit = true')
+        if getattr(self, 'stack_size', 8 * 1024 * 1024) != 8 * 1024 * 1024:
+            self.emit(f'#define FUSION_STACK_SIZE {self.stack_size}  // [build] stackSize (35.16a)')
         if getattr(self, 'max_trace_lines', 64) != 64:
             self.emit(f'#define FUSION_TRACE_CAP {self.max_trace_lines}  // [errors] maxTraceLines (0 = max, 70.0)')
 

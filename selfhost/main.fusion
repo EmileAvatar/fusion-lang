@@ -175,9 +175,14 @@ void function main(string... args) {
     if leakCheck {
         flags = "-DFUSION_LEAK_CHECK "
     }
+    // [OS] the main thread's stack, 8 MB - [build] stackSize's default (35.16a; this driver reads no settings yet) -
+    // windows: a link flag (its own is 1 MB); macos: a link flag; linux / other Unix: no flag - the program sets its
+    // own limit as it starts (the run-time's fusion_stack_start)
     if windows {
-        // [OS] an 8 MB stack, as Linux and macOS give a program's main thread - Windows' own is 1 MB (as main.py, Q.255)
         flags = flags + "-Wl,--stack,8388608 "
+    }
+    if lastIndexOf(target, "darwin") >= 0 or lastIndexOf(target, "apple") >= 0 {
+        flags = flags + "-Wl,-stack_size,0x800000 "
     }
     int built = run("gcc {flags}-I\"{runtime}\" \"{cPath}\" -o \"{exePath}\" -lm")
     if built != 0 {

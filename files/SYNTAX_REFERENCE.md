@@ -4627,6 +4627,8 @@ holdCollections   = true        # a struct field may be a List / Map; false: an 
 [build]
 waitAtExit = false             # true: wait for a key before the window closes (development,
                                  # examples, testing) - each examples/ topic folder's settings.toml turns it on
+stackSize = "8MB"                # the main thread's stack, the same on every system (35.16a) - Windows' own is
+                                 # 1 MB; deep recursion past it is a StackOverflowError
 
 [safety]
 mode = "safe"                    # safe (default) | strict (every warning is an error) | unsafe

@@ -355,7 +355,7 @@ platform = "windows-x64"
 mode = "debug"
 # [designed] speed | size | none
 optimize = "none"
-# [designed] The main thread's stack, the same on every system (D.405, 35.16) - Windows' own is 1 MB
+# [built] The main thread's stack, the same on every system (D.405, 35.16a) - Windows' own is 1 MB; at least 64KB
 stackSize = "8MB"
 # [designed] exe | lib (a DLL / shared library)
 output = "exe"

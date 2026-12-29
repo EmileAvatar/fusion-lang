@@ -159,10 +159,21 @@ static void fusion_wait_for_key(void) {
 static FUSION_TLS char* fusion_stack_base = NULL;      // each thread its own stack (42.52a)
 static FUSION_TLS size_t fusion_stack_room = 0;
 static FUSION_TLS int fusion_call_depth __attribute__((unused)) = 0;   // [safety] max_call_depth: calls counted
+// The main thread's stack - [build] stackSize, 8 MB unless set (35.16a, D.405)
+#ifndef FUSION_STACK_SIZE
+#define FUSION_STACK_SIZE (8 * 1024 * 1024)
+#endif
+// [OS] the stack's size and how it is given - windows: the link flag (main.py), read back with
+// GetCurrentThreadStackLimits; macos: the link flag, read back with pthread_get_stacksize_np; linux / other Unix: no
+// link flag - the soft limit set to FUSION_STACK_SIZE here, raised or lowered (setrlimit, never past the hard limit;
+// the main thread's stack grows up to the limit in force), then read back with getrlimit
 #ifdef _WIN32
 __declspec(dllimport) void __stdcall GetCurrentThreadStackLimits(uintptr_t* low, uintptr_t* high);
 #else
 #include <sys/resource.h>
+#ifdef __APPLE__
+#include <pthread.h>
+#endif
 #endif
 static inline void fusion_stack_start(char* here) {
     size_t size = 1024 * 1024;
@@ -170,10 +181,17 @@ static inline void fusion_stack_start(char* here) {
     uintptr_t low = 0, high = 0;
     GetCurrentThreadStackLimits(&low, &high);
     if (high > low) size = (size_t)(high - low);
+#elif defined(__APPLE__)
+    size = pthread_get_stacksize_np(pthread_self());
 #else
     struct rlimit limit;
+    if (getrlimit(RLIMIT_STACK, &limit) == 0 && limit.rlim_cur != (rlim_t)FUSION_STACK_SIZE) {
+        limit.rlim_cur = limit.rlim_max == RLIM_INFINITY || limit.rlim_max >= (rlim_t)FUSION_STACK_SIZE
+                       ? (rlim_t)FUSION_STACK_SIZE : limit.rlim_max;
+        setrlimit(RLIMIT_STACK, &limit);
+    }
     size = getrlimit(RLIMIT_STACK, &limit) == 0 && limit.rlim_cur != RLIM_INFINITY
-         ? (size_t)limit.rlim_cur : (size_t)8 * 1024 * 1024;
+         ? (size_t)limit.rlim_cur : (size_t)FUSION_STACK_SIZE;
 #endif
     fusion_stack_base = here;
     fusion_stack_room = size - size / 8;

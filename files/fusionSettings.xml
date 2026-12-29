@@ -429,8 +429,8 @@
       <value>size</value>
       <value>none</value>
     </setting>
-    <setting name="stackSize" type="bytes" default="8MB" task="35.16" status="designed">
-      <description>The main thread's stack, the same on every system (D.405) - [OS] windows: a link flag (its own is 1 MB); macos: a link flag; linux: raised at start (the system's own is 8 MB)</description>
+    <setting name="stackSize" type="bytes" default="8MB" task="35.16a">
+      <description>The main thread's stack, the same on every system (D.405), at least 64KB; deep recursion past it is a StackOverflowError - [OS] windows: a link flag (its own is 1 MB); macos: a link flag; linux / other Unix: set as the program starts (the system's own is usually 8 MB), never past the hard limit</description>
     </setting>
     <setting name="output" type="choice" default="exe" status="designed">
       <description>exe, or lib - a DLL / shared library</description>

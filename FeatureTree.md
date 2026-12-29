@@ -190,6 +190,7 @@ Tooling
    - Casts                    (Shape)aCircle built; some number casts left
    - Arrays in three forms    plain, fixed, growable - RECT storage later
    - Large arrays             stack limits built; buffers (RING etc.) after self-hosting
+   - The stack's size         [build] stackSize - the main thread's stack, the same on every system (35.16a)
    - readonly at the call     built; library rows wait for Task 39
    - Parameters by the signature [planned]   strict takes, relaxed borrows; byRef / readonly / byVal in the signature too (D.393, 38.14)
 ```

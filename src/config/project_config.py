@@ -196,6 +196,7 @@ class BuildConfig:
     """
     wait_at_exit: bool = False
     mode: str = "debug"         # [build] mode - debug / release: release leaves the running asserts out (62.3)
+    stack_size: int = 8 * 1024 * 1024   # [build] stackSize - the main thread's stack, the same on every system (35.16a, D.405)
 
 
 @dataclass
@@ -951,9 +952,15 @@ def _load_build_section(data: dict, config_path: str) -> BuildConfig:
                     f"{config_path}: build.mode must be \"debug\" or \"release\", got {value!r}")
             build.mode = value
             continue
+        if key == "stackSize":                  # the main thread's stack (Task 35.16a, D.405)
+            build.stack_size = parse_bytes(value, f"{config_path}: build.stackSize")
+            if build.stack_size < 64 * 1024:
+                raise ProjectConfigError(
+                    f"{config_path}: build.stackSize must be at least 64KB, got {value!r}")
+            continue
         if key != "waitAtExit":
             raise ProjectConfigError(
-                f"{config_path}: unknown setting build.{key} (known: ['mode', 'waitAtExit'])")
+                f"{config_path}: unknown setting build.{key} (known: ['mode', 'stackSize', 'waitAtExit'])")
         if not isinstance(value, bool):
             raise ProjectConfigError(
                 f"{config_path}: build.waitAtExit must be true or false, got {value!r}")

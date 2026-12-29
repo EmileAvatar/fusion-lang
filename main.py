@@ -174,6 +174,7 @@ def compile_file(source_path: str, out_base: str = None, expand_only: bool = Fal
                                safety_mode=project_config.safety_mode,
                                max_call_depth=project_config.max_call_depth,
                                wait_at_exit=project_config.build.wait_at_exit,
+                               stack_size=project_config.build.stack_size,
                                overflow_wrap=project_config.numbers.overflow_wrap)
     generator.rounding = project_config.numbers.rounding      # [numbers] rounding (47.8)
     generator.size_unit = project_config.strings.size_unit    # [strings] sizeUnit (71.1d)
@@ -227,7 +228,7 @@ def compile_file(source_path: str, out_base: str = None, expand_only: bool = Fal
     if project_config.project_name and not out_base:     # [project] name - the program's file (70.3)
         exe_file = os.path.join(os.path.dirname(source_path), project_config.project_name + exe_suffix)
 
-    gcc_result = compile_c_to_executable(c_file, exe_file, report)
+    gcc_result = compile_c_to_executable(c_file, exe_file, report, project_config.build.stack_size)
     if gcc_result != 0:
         return 1
 
@@ -238,7 +239,20 @@ def compile_file(source_path: str, out_base: str = None, expand_only: bool = Fal
     return 0
 
 
-def compile_c_to_executable(c_file: str, exe_file: str, report=None) -> int:
+def stack_flags(stack_size: int, system: str = sys.platform) -> list:
+    """The link flag giving the main thread its stack ([build] stackSize, 35.16a, D.405).
+    [OS] the main thread's stack - windows: set when linking (`--stack`; its own is 1 MB); macos: set when linking
+    (`-stack_size`, a multiple of the 16 KB page); linux / other Unix: no flag - the program sets its own limit as
+    it starts (fusion_stack_start, setrlimit; the system's own is usually 8 MB)"""
+    if system == 'win32':
+        return [f'-Wl,--stack,{stack_size}']
+    if system == 'darwin':
+        page = 16 * 1024
+        return [f'-Wl,-stack_size,{hex((stack_size + page - 1) // page * page)}']
+    return []
+
+
+def compile_c_to_executable(c_file: str, exe_file: str, report=None, stack_size: int = 8 * 1024 * 1024) -> int:
     """Compile C file to executable using GCC.
 
     Args:
@@ -250,10 +264,7 @@ def compile_c_to_executable(c_file: str, exe_file: str, report=None) -> int:
     """
     # GCC command
     gcc_cmd = ['gcc', c_file, '-o', exe_file, '-lm'] + ([] if os.name == 'nt' else ['-pthread'])   # threads (42.52a)
-    if os.name == 'nt':
-        # An 8 MB stack, as Linux and macOS give a program's main thread - Windows' own is 1 MB (35.14a, Q.255:
-        # the self-hosted compiler's parser needs the room - an enum with data is one big struct today)
-        gcc_cmd.append('-Wl,--stack,8388608')
+    gcc_cmd += stack_flags(stack_size)      # [build] stackSize - 8 MB unless set (35.16a; [OS] in stack_flags)
 
     try:
         result = subprocess.run(
