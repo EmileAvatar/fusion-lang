@@ -648,6 +648,21 @@ then each point is decided and solved completely. One line per section and per l
 	- Close as many as possible, as soon as possible; the list stays even when empty; a finished item is removed
 		at once (its detail to `task/featuresArchive.md`); work postponed for later goes under its own task, not here
 	To do, top first (the user, 2026-12-30 - short names; a finished one removed at once):
+	Self-host
+		[ ] List B (35.1)
+			[ ] Scoreboard
+			[ ] Numbers
+			[ ] Classes
+			[ ] Try / catch
+			[ ] Null
+			[ ] Smaller syntax
+			[ ] Interfaces, generics
+			[ ] Library
+			[ ] Decimal, money
+			[ ] Notations
+			[ ] Services
+			[ ] Settings
+			[ ] Checks
 	Language
 		[ ] Extern C (FUN.011)
 		[ ] Weak<T> (38.3)

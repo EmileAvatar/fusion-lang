@@ -76,6 +76,44 @@ void function main()
 **Questions:** Q.034-Q.036 answered (D.155-D.157); Q.037 (which Lua) deferred to Research R5.4 - Lua 5.4's C source the basic choice, a developer-installed Lua also acceptable
 
 ---
+## TASK 60.1 Extern C - 60.1, the minimum (FUN.011) - PLAN, decided (D.416-D.419); after 35.1 (the user, 2026-12-30)
+- **Decided:** D.416 (the declaration is the shape), D.417 (a named type per handle), D.418 (both compilers,
+  their output compared - every part below in Python and self-hosted, tests/test_selfhost.py comparing them)
+- **Goal:** call a C function by declaring it - from the C library, a library linked in, or a C file of the project
+- **Scope (60.1):** int, long, short, byte, bool, float, double, string (copied), an opaque handle, a callback, void
+- **Not in it:** arrays / buffers / structs passed to C, C's `long` (32-bit on Windows), variadic C (`printf`),
+  a Fusion library other programs load (MOD.003) - each a later item under Task 60
+- **D.156** updated: planned after 35.1, off by default (D.419)
+- **Settings:** new `[extern] link` (libraries, `["m", "sqlite3"]`) and `[extern] sources` (the project's C files);
+  `[safety] externC` (default false - D.419: every extern an error until turned on); each in fusionSettings.xml, showcase fusion.toml, spec 001
+- **What it looks like** (shape depends on Q.263 / Q.265):
+```fusion
+extern "C" int function abs(int x)                    // C's own - Fusion writes the prototype
+extern "C" type Counter                               // an opaque C handle - only C sees inside
+extern "C" Counter? function counter_new(string name) // NULL from C -> null (Rule 4b)
+extern "C" void function counter_add(Counter c, int n)
+extern "C" void function counter_each(Counter c, (int) -> void visit)   // a callback
+
+void function main()
+    print("{abs(-5)}")                                 // 5
+    Counter? c = counter_new("apples")                 // c/counter.c, [extern] sources
+```
+- **Parts** (each with its tests, in both compilers - D.418):
+	- 60.1a Parser: `extern "C"` before a function with no body; `extern "C" type Name`; ebnf
+	- 60.1b Checker: only the types above; no generics, defaults, `Error` results, byRef, captures in a callback -
+	  each a clear error naming the parameter
+	- 60.1c Code: the prototype written from the declaration, called by its C name (no `fu_` prefix); strings
+	  copied in and out (freed after the call - leak check); a handle `typedef struct X X`; a NULL into a
+	  non-null type a NullError; a callback a plain C function pointer
+	- 60.1d Settings `[extern] link` / `sources` read and checked: names `[A-Za-z0-9_+.-]` only, a source inside the
+	  project's folder, never a shell (Rule 0); `[OS]` notes - windows: a `.dll` found next to the program or on
+	  PATH; linux: `-l`, `LD_LIBRARY_PATH`; macos: `-l`, frameworks a gap
+	- 60.1e `files/Extern.md` - the truth table (Rule 4c): each type x in / out, null / not, every error case
+	- 60.1f tests/test_extern.py; examples: `syntax_extern` (abs, strlen) and a demo with a C file (handle +
+	  callback); Linux in Docker (Rule 0b)
+	- 60.1.T The lesson; SYNTAX_REFERENCE, Decisions FUN.011 [BUILT], FeatureTree, showcase, spec, ReservedWords
+
+---
 ## TASK 28 / 35 (was 10): Self-Hosting - Rewrite Compiler in Fusion
 
 **Goal:** Rewrite the Fusion compiler in Fusion itself

@@ -9,13 +9,45 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 ---
 
 ## HP.6.7 After HP.10 - each item a task of its own, planned in turn (the review's order)
-- `extern "C"` (FUN.011) -> `Weak<T>` (38.3) -> the small console (R22: `new`, `run`, `build`, `test`, `check`) ->
+- 35.1 first (the user, 2026-12-30), then `extern "C"` (FUN.011) -> `Weak<T>` (38.3) -> the small console (R22: `new`, `run`, `build`, `test`, `check`) ->
   checked text (72.4) -> grammar modules (72.5) -> GC (38.10); each gets a full plan here before it starts
+
+## 35.1 List B - the self-hosted compiler covers the whole language - PLAN, waits for approval
+- **Why first** (the user, 2026-12-30): every feature after it is then built in Fusion, Python only the check and the
+  backup (D.418) - not twice; Extern C and the rest of HP.6.7 wait (task/taskBacklog.md "TASK 60.1")
+- **Covers:** everything built on the freeze date (D.401) - every example and SYNTAX_REFERENCE program; types checked
+  on the way, the other checks last (D.402)
+- **Measured 2026-12-30** (179 examples): 30 build with the self-hosted compiler (their output not yet compared);
+  the first thing stopping the rest - `class` 33, `try` 10, `interface` 5, `const` 5, `Fusion.Settings` in the code 4;
+  over all programs - making an object 55, try / catch 38, float literals 28, `/` 25, `char` 20, `throw` 19
+- **Settings:** none new - 35.1l makes the self-hosted compiler read the existing ones
+- **How each part is done:** the Python compiler's output is the reference - each program built by both, run, its
+  stdout, stderr and exit code compared; a program that matches joins the scoreboard and may never drop off; leak
+  check; the bootstrap (35.2) still the same C twice; Linux in Docker at the end of each part
+- **Parts** (in this order - by the programs each one unlocks):
+	- 35.1a Scoreboard: every example through both compilers, compared (tools/selfhost_compare.py, `check.py
+	  --selfhost`); the matching list in a test - today's number first
+	- 35.1b Numbers: `double` `float` `char` `long` `short` `byte`, `/` `%` `**`, literals, conversions, `round`
+	- 35.1c Classes: fields, methods, constructors, making an object, `this`, inheritance, properties, events
+	- 35.1d `try` / `catch` / `throw`, error types
+	- 35.1e Null: `T?`, `null`, `?.`, `??`, `is null`, `case null` (both ways - Rule 4b)
+	- 35.1f Smaller syntax: `const`, `Fusion.Settings { }`, named and default arguments, `? :`, `elif`, `loop`,
+	  `do`, `+=`, passing (`byVal` ...), widening
+	- 35.1g Interfaces, generics, function types and lambdas as values
+	- 35.1h The library: the string, List, Map and file functions the examples use
+	- 35.1i `decimal`, `money`, units, ranges with `step`, `int128` / `int256`
+	- 35.1j Notations and DSLs
+	- 35.1k Services and threads
+	- 35.1l Settings: reads settings.toml (35.20 with it - nestingBytes, stackSize)
+	- 35.1m The checks ported: ownership, readonly, null, services (D.402) - then every example's errors compared too
+	- 35.1.T The tutorial: a lesson on the two compilers and how they are compared
+- **Size:** the self-hosted compiler is about 7,000 lines, the Python one 47,000 - many sessions; each part
+  committed on its own, the scoreboard's number in FEATURES after each
 
 ## 35.17b3 the WSL run (waits for the user)
 
 #### 35.17b3 The same in WSL's Ubuntu - once its user is made (the user opens the Ubuntu app once), `--setup-wsl`, then `--wsl`
 
 ## Next
-- **Next Action:** HP.6.7 - `extern "C"` (FUN.011) planned first; then 35.1 (list B - the self-hosted compiler covers the whole language); 35.17b3 once
+- **Next Action:** 35.1 - the plan above waits for the user's approval; then 35.1a (the scoreboard); 35.17b3 once
   Ubuntu is set up
