@@ -302,3 +302,22 @@ def test_backend_runs_a_command_and_reads_its_log(backend):
     assert log['lines'][0] == 'hi'
     assert ask(backend, f'/api/records/{run["id"]}')[1]['state'] == 'passed'
     assert ask(backend, '/api/runs/no-such/log')[0] == 404
+
+
+def test_the_window_stays_on_the_screen(tmp_path):
+    """Never past the right or bottom edge (user, 2026-12-30): centred, or in the corner when almost full screen"""
+    import json
+    from types import SimpleNamespace
+    from tools.debugger.admin import SCREEN_EDGE, window_place
+    fake = SimpleNamespace(screens=[SimpleNamespace(width=1920, height=1080, x=0, y=0)])
+    width, height, x, y = window_place(fake, tmp_path)                       # first start: 90%, centred
+    assert x + width <= 1920 and y + height <= 1080 - SCREEN_EDGE
+    assert x == (1920 - width) // 2 and y == (1080 - SCREEN_EDGE - height) // 2
+    (tmp_path / 'window.json').write_text(json.dumps({'width': 2400, 'height': 1400}), encoding='utf-8')
+    assert window_place(fake, tmp_path) == (1920, 1080 - SCREEN_EDGE, 0, 0)  # left larger than the screen - cut, corner
+    (tmp_path / 'window.json').write_text(json.dumps({'width': 1000, 'height': 700}), encoding='utf-8')
+    width, height, x, y = window_place(fake, tmp_path)
+    assert (width, height) == (1000, 700) and x == 460 and y == (1020 - 700) // 2
+    second = SimpleNamespace(screens=[SimpleNamespace(width=1280, height=800, x=1920, y=0)])
+    width, height, x, y = window_place(second, tmp_path)                     # a screen not at 0, 0
+    assert x >= 1920 and x + width <= 1920 + 1280

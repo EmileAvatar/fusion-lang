@@ -23,21 +23,35 @@ from tools.debugger import config  # noqa: E402
 from tools.debugger.server import Admin, serve  # noqa: E402
 
 
-def window_size(webview, folder: Path):
-    """The window's size: the one it was left at (window.json in the data folder), else most of the screen -
-    90% of it, at least 1400 x 900 where the screen has room (user, 2026-12-29)."""
+# [OS] Room the taskbar or menu bar takes - windows: the taskbar (about 48 px at the bottom); macos: the menu bar and
+# the Dock; linux / other: a panel - pywebview gives the whole screen, not the free part, so kept free on every system
+SCREEN_EDGE = 60
+
+
+def window_place(webview, folder: Path):
+    """The window's size and place (width, height, x, y) - never past the screen's edge (user, 2026-12-30): the size
+    it was left at (window.json in the data folder) or 90% of the screen, cut to what the screen holds; then in the
+    centre, or in the top-left corner when it takes almost the whole screen."""
+    width, height = 1600, 1000
     try:
         saved = json.loads((folder / 'window.json').read_text(encoding='utf-8'))
         if saved['width'] >= 900 and saved['height'] >= 600:
-            return int(saved['width']), int(saved['height'])
+            width, height = int(saved['width']), int(saved['height'])
+        saved = True
     except (OSError, ValueError, KeyError, TypeError):
-        pass
+        saved = False
     try:
         screen = webview.screens[0]
-        return (min(screen.width, max(1400, int(screen.width * 0.9))),
-                min(screen.height - 40, max(900, int(screen.height * 0.9))))
+        room_w, room_h = int(screen.width), int(screen.height) - SCREEN_EDGE
+        origin_x, origin_y = int(getattr(screen, 'x', 0) or 0), int(getattr(screen, 'y', 0) or 0)
     except Exception:
-        return 1600, 1000
+        return width, height, None, None             # no screen known - the system places it
+    if not saved:
+        width, height = int(room_w * 0.9), int(room_h * 0.9)
+    width, height = min(width, room_w), min(height, room_h)
+    if width >= room_w * 0.95 or height >= room_h * 0.95:
+        return width, height, origin_x, origin_y     # almost the whole screen - in the corner
+    return width, height, origin_x + (room_w - width) // 2, origin_y + (room_h - height) // 2
 
 
 def remember_size(folder: Path, width, height):
@@ -77,8 +91,9 @@ def main(argv) -> int:
                       'opening the browser instead', flush=True)
         if window is not None:
             try:
-                width, height = window_size(window, folder)
-                shown = window.create_window('Fusion Dev Admin', url, width=width, height=height, min_size=(900, 600))
+                width, height, x, y = window_place(window, folder)
+                shown = window.create_window('Fusion Dev Admin', url, width=width, height=height, x=x, y=y,
+                                             min_size=(900, 600))
                 shown.events.resized += lambda *size: remember_size(folder, *size[-2:])   # (width, height) last, in any version
                 window.start()                   # returns when the window is closed
             except Exception as e:               # [OS] linux: no GTK / Qt web view installed, or no display

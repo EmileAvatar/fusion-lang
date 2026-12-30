@@ -37,7 +37,8 @@ python tools/debugger/admin.py --no-window  # the backend only, for another fron
 Each of these choices is remembered for the next start:
 
 - **Fits the window:** the page fills the window; each part scrolls inside itself
-- **Window size:** the first start uses most of the screen; after that it opens at the size you left it
+- **Window size:** the first start uses most of the screen; after that it opens at the size you left it - never past
+  the screen's edge: in the centre, or in the top-left corner when it takes almost the whole screen
 - **Zoom:** the - / 100% / + buttons in the top bar, Ctrl + mouse wheel, or Ctrl + plus / minus / 0
 - **Fold a section:** the - button beside its heading folds it and + unfolds it (Running, Logs, Kept runs, every card on
   page 2)
