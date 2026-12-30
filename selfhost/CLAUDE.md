@@ -23,7 +23,8 @@ until self-hosting is fully independent (Task 35).
   (`wholeLiteral`), `**`, `%` on decimals (`fmod`), number casts, numbers as conditions (`numbersAsBool`);
   classes (35.1c) - `TypeRef.Object` (set when names are resolved), each class split by `classParts` into its fields
   and functions (`Car__drive(this, ...)`, constructors `Car__new`, `Car__new_2`), `classSection` the C (make, retain,
-  release, set, clone)
+  release, set, clone); inheritance (35.1c2) - a parent's fields first, `C__m__virtual` dispatchers; statics and properties (35.1c3) -
+  a const its value (`#const:`), a static a global `fusion_g_C__X` set up by `C____setup`, a property get_X / set_X
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

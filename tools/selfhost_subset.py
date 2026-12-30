@@ -67,8 +67,34 @@ def off_the_list() -> list:
     return sorted(used_features() - LIST_A)
 
 
+# C's keywords (C11 / C23) and its bool words: the self-hosted compiler writes a local, parameter or field name into
+# the C as it is, so one of these as a name breaks GCC (35.1c2: `bool register`). Never another language's keywords
+# as names (the user, 2026-12-30) - with the Lang.<language> modules (D.158) this matters more. Enum values become
+# numbers in the C, so their names (Tok.NULL) are free.
+C_KEYWORDS = frozenset(
+    'auto break case char const continue default do double else enum extern float for goto if inline int long '
+    'register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while '
+    'bool true false alignas alignof constexpr nullptr static_assert thread_local typeof typeof_unqual'.split())
+
+
+def c_keyword_names(files=None) -> list:
+    """Each name in selfhost/ that is a C keyword: (file, line:col, name) - empty when there is none."""
+    from src.lexer.lexer import lex
+    if files is None:
+        files = [f for f in sorted((ROOT / 'selfhost').rglob('*.fusion')) if 'prototype' not in f.parts]
+    found = []
+    for f in files:
+        for t in lex(Path(f).read_text(encoding='utf-8'), str(f)):
+            if t.type.name == 'IDENTIFIER' and t.value in C_KEYWORDS:
+                found.append((Path(f).name, str(t.location).rsplit(':', 2)[-2] if ':' in str(t.location) else '', t.value))
+    return found
+
+
 def main(argv) -> int:
     off = off_the_list()
+    for name, line, word in c_keyword_names():
+        print(f'[FAIL] {name}:{line}: the name "{word}" is a C keyword - choose another name (35.1n)')
+        off.append(word)
     if '--check' not in argv:
         used = used_features()
         print(f'selfhost/ uses {len(used)} features; list A holds {len(LIST_A)}')

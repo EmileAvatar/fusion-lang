@@ -902,14 +902,30 @@ Parsed, Error function parseClass(List<Token> toks, int pos) {
     List<Node> members = []
     while kindAt(toks, pos) != close and kindAt(toks, pos) != Tok.EOF {
         // who may use a member isn't checked yet (D.402); `override` is read
-        while kindAt(toks, pos) == Tok.PUBLIC or kindAt(toks, pos) == Tok.PRIVATE or kindAt(toks, pos) == Tok.PROTECTED or kindAt(toks, pos) == Tok.OVERRIDE {
+        // `static` and `const` in either order (35.1c3): a static is one for the whole program, a const a value known
+        // while compiling - kept as VarDecl members; a static function wrapped as Passing("static", ...)
+        bool isStatic = false
+        bool isConst = false
+        while kindAt(toks, pos) == Tok.PUBLIC or kindAt(toks, pos) == Tok.PRIVATE or kindAt(toks, pos) == Tok.PROTECTED or kindAt(toks, pos) == Tok.OVERRIDE or kindAt(toks, pos) == Tok.STATIC or kindAt(toks, pos) == Tok.CONST {
+            if kindAt(toks, pos) == Tok.STATIC {
+                isStatic = true
+            }
+            if kindAt(toks, pos) == Tok.CONST {
+                isConst = true
+            }
             pos = pos + 1
         }
-        if kindAt(toks, pos) == Tok.STATIC {
-            return Error(format("{@1}: a static member of a class comes in a later slice", lineAt(toks, pos)))
-        }
         string word = textAt(toks, pos)
-        if kindAt(toks, pos) == Tok.IDENTIFIER and (word == "constructor" or word == name) and kindAt(toks, pos + 1) == Tok.LPAREN {
+        if isStatic and not isConst and (kindAt(toks, pos) == Tok.LBRACE or kindAt(toks, pos) == Tok.INDENT or kindAt(toks, pos) == Tok.COLON) {
+            // `static { ... }` - setting up the class's statics, at the start of the program
+            int blockPos = pos
+            if kindAt(toks, pos) == Tok.COLON {
+                blockPos = skipNewlines(toks, pos + 1)
+            }
+            Parsed b = parseBlock(toks, blockPos)
+            members.add(b.node)
+            pos = b.pos
+        } else if kindAt(toks, pos) == Tok.IDENTIFIER and (word == "constructor" or word == name) and kindAt(toks, pos + 1) == Tok.LPAREN {
             Parsed c = parseFunction(toks, pos, TypeRef.Named(name))
             match c.node {
                 case Function(fname, result, params, body, fline): members.add(Node.Function("constructor", result, params, body, fline))
@@ -928,22 +944,82 @@ Parsed, Error function parseClass(List<Token> toks, int pos) {
             }
             if kindAt(toks, pos) == Tok.FUNCTION {
                 Parsed f = parseFunction(toks, pos + 1, result)
-                members.add(f.node)
+                if isStatic {
+                    members.add(Node.Passing("static", f.node, memberLine))      // no `this`
+                } else {
+                    members.add(f.node)
+                }
                 pos = f.pos
+            } else if isStatic or isConst {
+                if kindAt(toks, pos) != Tok.IDENTIFIER {
+                    return Error(expected(toks, pos, "the name of the static or const"))
+                }
+                string staticName = textAt(toks, pos)
+                pos = pos + 1
+                Node value = Node.Nothing
+                if kindAt(toks, pos) == Tok.ASSIGN {
+                    Parsed d = parseExpression(toks, pos + 1, false)
+                    value = d.node
+                    pos = d.pos
+                }
+                members.add(Node.VarDecl(staticName, result, value, isConst, memberLine))
+                if kindAt(toks, pos) == Tok.LBRACE {
+                    // form B: `= new Car("Fast") { FAST.speed = 200 }` - its own set-up, right after it
+                    Parsed b = parseBlock(toks, pos)
+                    members.add(b.node)
+                    pos = b.pos
+                }
             } else {
                 if kindAt(toks, pos) != Tok.IDENTIFIER {
                     return Error(expected(toks, pos, "a field name or 'function'"))
                 }
                 string fieldName = textAt(toks, pos)
                 pos = pos + 1
-                Node defaultValue = Node.Nothing
-                if kindAt(toks, pos) == Tok.ASSIGN {
-                    Parsed d = parseExpression(toks, pos + 1, false)
-                    defaultValue = d.node
-                    pos = d.pos
+                if kindAt(toks, pos) == Tok.LBRACE {
+                    // `public string Name { get; private set; }` - a property written as a field (35.1c3)
+                    ListParsed ps = parseAccessors(toks, pos, fieldName, result, [], memberLine)
+                    for p in ps.nodes {
+                        members.add(p)
+                    }
+                    pos = ps.pos
+                } else {
+                    Node defaultValue = Node.Nothing
+                    if kindAt(toks, pos) == Tok.ASSIGN {
+                        Parsed d = parseExpression(toks, pos + 1, false)
+                        defaultValue = d.node
+                        pos = d.pos
+                    }
+                    members.add(Node.Field(fieldName, result, defaultValue, memberLine))
                 }
-                members.add(Node.Field(fieldName, result, defaultValue, memberLine))
             }
+        } else if kindAt(toks, pos) == Tok.PROPERTY {
+            // `property Speed: int { get; set; } = 10`, `property Items[int index]: string { ... }` (35.1c3)
+            int propLine = lineAt(toks, pos)
+            if kindAt(toks, pos + 1) != Tok.IDENTIFIER {
+                return Error(expected(toks, pos + 1, "the property's name"))
+            }
+            string propName = textAt(toks, pos + 1)
+            pos = pos + 2
+            List<Node> indexes = []
+            if kindAt(toks, pos) == Tok.LBRACKET {
+                pos = pos + 1
+                while kindAt(toks, pos) != Tok.RBRACKET and kindAt(toks, pos) != Tok.EOF {
+                    Parsed p = parseParam(toks, pos)
+                    indexes.add(p.node)
+                    pos = p.pos
+                    if kindAt(toks, pos) == Tok.COMMA {
+                        pos = pos + 1
+                    }
+                }
+                pos = want(toks, pos, Tok.RBRACKET, "']' after the property's index")
+            }
+            pos = want(toks, pos, Tok.COLON, "':' and the property's type")
+            TypeParsed pt = parseType(toks, pos)
+            ListParsed ps = parseAccessors(toks, pt.pos, propName, pt.typ, indexes, propLine)
+            for p in ps.nodes {
+                members.add(p)
+            }
+            pos = ps.pos
         } else {
             return Error(expected(toks, pos, "a field, a constructor or a method"))
         }
@@ -952,6 +1028,104 @@ Parsed, Error function parseClass(List<Token> toks, int pos) {
     pos = skipNewlines(toks, want(toks, pos, close, "the end of the class"))
     pos = skipEnd(toks, pos, Tok.CLASS, "class")
     return Parsed(Node.Class(name, parent, members, line), pos)
+}
+
+// A property's accessors (35.1c3), after its header - `{ get; private set; }`, `{ get: fuel > 0 }`, `{ get { ... }
+// set { ... } }` or an indented block of `get` / `set` with their bodies; then `= value`. With no body it is a field
+// (written as one - the Python compiler's own get_ / set_ behave the same); with bodies its methods `get_Fuel` /
+// `set_Fuel(T value)` (`get_Items_at(int index)` when indexed), as the Python compiler names them
+ListParsed, Error function parseAccessors(List<Token> toks, int pos, string name, TypeRef t, List<Node> indexes, int line) {
+    pos = skipNewlines(toks, pos)
+    Tok close = Tok.DEDENT
+    if kindAt(toks, pos) == Tok.LBRACE {
+        close = Tok.RBRACE
+    } else if kindAt(toks, pos) != Tok.INDENT {
+        return Error(expected(toks, pos, "the property's get / set - '\{ get; set; \}' or an indented block"))
+    }
+    pos = pos + 1
+    Node getter = Node.Nothing
+    Node setter = Node.Nothing
+    while true {
+        while kindAt(toks, pos) == Tok.NEWLINE or kindAt(toks, pos) == Tok.SEMICOLON or kindAt(toks, pos) == Tok.PUBLIC or kindAt(toks, pos) == Tok.PRIVATE or kindAt(toks, pos) == Tok.PROTECTED {
+            pos = pos + 1
+        }
+        Tok k = kindAt(toks, pos)
+        if k != Tok.GET and k != Tok.SET {
+            break
+        }
+        int accessorLine = lineAt(toks, pos)
+        pos = pos + 1
+        Node body = Node.Nothing
+        if kindAt(toks, pos) == Tok.COLON {
+            Parsed e = parseExpression(toks, pos + 1, false)
+            if k == Tok.GET {
+                body = Node.Block([Node.Return(e.node, accessorLine)])
+            } else {
+                body = Node.Block([Node.ExprStmt(e.node, accessorLine)])
+            }
+            pos = e.pos
+        } else if kindAt(toks, pos) == Tok.LBRACE or (kindAt(toks, pos) == Tok.NEWLINE and kindAt(toks, skipNewlines(toks, pos)) == Tok.INDENT) {
+            Parsed b = parseBlock(toks, skipNewlines(toks, pos))
+            body = b.node
+            pos = b.pos
+        }
+        if k == Tok.GET {
+            getter = body
+        } else {
+            setter = body
+        }
+    }
+    while kindAt(toks, pos) == Tok.NEWLINE {
+        pos = pos + 1
+    }
+    pos = want(toks, pos, close, "the end of the property's get / set")
+    Node defaultValue = Node.Nothing
+    if kindAt(toks, pos) == Tok.ASSIGN {
+        Parsed d = parseExpression(toks, pos + 1, false)
+        defaultValue = d.node
+        pos = d.pos
+    }
+    List<Node> found = []
+    bool bodies = false
+    match getter {
+        case Nothing {
+        }
+        else: bodies = true
+    }
+    match setter {
+        case Nothing {
+        }
+        else: bodies = true
+    }
+    if not bodies {
+        if indexes.len() > 0 {
+            return Error(format("{@1}: an indexed property needs its get / set bodies", line))
+        }
+        found.add(Node.Field(name, t, defaultValue, line))
+        return ListParsed(found, pos)
+    }
+    string suffix = ""
+    if indexes.len() > 0 {
+        suffix = "_at"
+    }
+    match getter {
+        case Nothing {
+        }
+        else: found.add(Node.Function("get_" + name + suffix, t, indexes, getter, line))
+    }
+    match setter {
+        case Nothing {
+        }
+        else {
+            List<Node> ps = []
+            for p in indexes {
+                ps.add(p)
+            }
+            ps.add(Node.Param("value", t, Node.Nothing, line))
+            found.add(Node.Function("set_" + name + suffix, TypeRef.Prim("void"), ps, setter, line))
+        }
+    }
+    return ListParsed(found, pos)
 }
 
 // One value of an enum: `RED`, `OK = 200`, `CIRCLE(double radius)` (35.13a)

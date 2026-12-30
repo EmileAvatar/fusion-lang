@@ -16,6 +16,18 @@ def test_a_feature_off_the_list_is_caught(monkeypatch):
     assert selfhost_subset.main(['--check']) == 1
 
 
+def test_no_name_in_the_self_hosted_compiler_is_a_c_keyword():
+    assert selfhost_subset.c_keyword_names() == []
+
+
+def test_a_c_keyword_as_a_name_is_caught(tmp_path):
+    # 35.1c2: `bool register` broke the bootstrap - the name goes into the C as it is
+    path = tmp_path / 'kw.fusion'
+    path.write_text('void function main()\n    bool register = true\n    int NULL_count = 0\n    print("{@1}", register)\n',
+                    encoding='utf-8')
+    assert [(w, line) for _, line, w in selfhost_subset.c_keyword_names([path])] == [('register', '2'), ('register', '4')]
+
+
 def test_a_call_to_a_module_struct_is_one_feature():
     used = selfhost_subset.used_features()
     assert selfhost_subset.MODULE_STRUCT in used

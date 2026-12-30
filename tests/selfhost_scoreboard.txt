@@ -35,6 +35,7 @@
 08_classes/syntax_classes
 08_classes/syntax_inheritance
 08_classes/syntax_object_copies
+08_classes/syntax_statics
 11_ownership/syntax_moving
 11_ownership/syntax_string_moves
 12_files_and_programs/syntax_nesting

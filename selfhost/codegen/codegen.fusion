@@ -1034,6 +1034,10 @@ Gen, Error function genTextOf(string name, List<Node> args, int line, Ctx ctx, M
     if isPrim(g.typ, "string") {
         return Gen(ownedValue(g, funcs), g.typ, true)
     }
+    if isObject(g.typ) {
+        string named = "fusion_sh_class_name(" + x + ")"     // its own class's name, or null (35.1c3)
+        return freshString(freeing(o, "fusion_string", "fusion_str_make(" + named + ", (int)strlen(" + named + "))"))
+    }
     return Error(format("{@1}: toString() of a {@2} comes in a later slice", line, typeName(g.typ)))
 }
 
@@ -1136,6 +1140,72 @@ string function className(TypeRef t) {
 
 // A class's name as the program writes it: m__Car -> m.Car
 string function shownClass(string name) : replace(name, "__", ".")
+
+// Properties (35.1c3): a property with bodies is its methods get_X / set_X (get_X_at / set_X_at when indexed); one
+// without is a field. `obj.X[i]` where X is an indexed property: the method's name (`prefix` get_ / set_), or ""
+string function indexedProperty(Node target, string prefix, Ctx ctx, Map<string, Sig> funcs) {
+    match target {
+        case Member(inner, member, line) {
+            Gen o, Error err = genExpr(inner, ctx, funcs)
+            if not err and isObject(o.typ) and methodOwner(className(o.typ), prefix + member + "_at", funcs) != "" {
+                return prefix + member + "_at"
+            }
+        }
+        else {
+        }
+    }
+    return ""
+}
+
+Node function memberTarget(Node m) {
+    match m {
+        case Member(inner, member, line): return inner
+        else: return m
+    }
+}
+
+// Whether objects of class cname have a field of that name (their own or a parent's)
+bool function hasObjectField(string cname, string member, Map<string, Sig> funcs) {
+    for f in funcs["#class:" + cname].params {
+        match f {
+            case Param(fname, ftype, fdefault, fline) {
+                if fname == member {
+                    return true
+                }
+            }
+            else {
+            }
+        }
+    }
+    return false
+}
+
+// The property name a get_ / set_ method is for: get_Fuel -> Fuel, set_Items_at -> Items ("" not one)
+string function propertyOf(string fname) {
+    if not startsWith(fname, "get_") and not startsWith(fname, "set_") {
+        return ""
+    }
+    string p = right(fname, len(fname) - 4)
+    if endsWith(p, "_at") {
+        p = left(p, len(p) - 3)
+    }
+    return p
+}
+
+// A class's static or const (35.1c3), its own or a parent's: a static is its global, a const its value
+Gen, Error function classStatic(string cname, string member, int line, Ctx ctx, Map<string, Sig> funcs) {
+    for c in classChain(cname, funcs) {
+        string key = c + "__" + member
+        if funcs.has("#static:" + key) {
+            return plain("fusion_g_" + key, funcs["#static:" + key].result)
+        }
+        if funcs.has("#const:" + key) {
+            Sig s = funcs["#const:" + key]
+            return convert(genExprAs(s.params[0], s.result, ctx, funcs), s.result, ctx, line, "the const " + shownClass(c) + "." + member)
+        }
+    }
+    return Error(format("{@1}: {@2} has no static or const '{@3}'", line, shownClass(cname), member))
+}
 
 // Inheritance (35.1c2): a class's parent ("" none), and the class with its parents, nearest first
 string function parentOf(string cname, Map<string, Sig> funcs) {
@@ -2875,6 +2945,15 @@ Gen, Error function genMethod(Node target, string method, List<Node> args, int l
             if not ctx.vars.has(n) and funcs.has("#enum:" + n) {
                 return genEnumCall(n, method, args, line, ctx, funcs)
             }
+            if not ctx.vars.has(n) and funcs.has("#class:" + n) {
+                // Car.summary(): a static function - no object (35.1c3); a parent's too
+                for c in classChain(n, funcs) {
+                    if funcs.has(c + "__" + method) {
+                        return genCall(Node.Name(c + "__" + method, line), args, line, ctx, funcs)
+                    }
+                }
+                return Error(format("{@1}: {@2} has no static function '{@3}'", line, shownClass(n), method))
+            }
             if n == "super" and not ctx.vars.has(n) and ctx.vars.has("this") {
                 // super.greet(): the parent's own method, on this object (35.1c2)
                 string parent = parentOf(className(ctx.vars["this"]), funcs)
@@ -3425,13 +3504,13 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     }
     if funcs.has("#class:" + name) {
         // Car("Honda"): the constructor taking that many values makes the object
-        string ctor = constructorFor(name, "__new", args.len(), line, funcs)
+        string ctor = constructorFor(name, "__new", args, line, ctx, funcs)
         return genCall(Node.Name(ctor, line), args, line, ctx, funcs)
     }
     if startsWith(name, "#init:") {
         // super(...) / this(...) inside a constructor: that constructor's body run on this object (35.1c2)
         string cname = right(name, len(name) - 6)
-        string init = constructorFor(cname, "__init", args.len() - 1, line, funcs)
+        string init = constructorFor(cname, "__init", args, line, ctx, funcs)
         return genCall(Node.Name(init, line), args, line, ctx, funcs)
     }
     if name == "typeOf" and not funcs.has(name) and args.len() == 1 {
@@ -3585,6 +3664,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                     if not ctx.vars.has(n) and not funcs.has("#" + n) and (n == "Double" or n == "Float") {
                         return numberConstant(n, member, line)           // Double.MAX (35.1b3)
                     }
+                    if not ctx.vars.has(n) and funcs.has("#class:" + n) {
+                        return classStatic(n, member, line, ctx, funcs)    // Car.made, Ship.MAX_CREW (35.1c3)
+                    }
                 }
                 else {
                 }
@@ -3623,6 +3705,12 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                         }
                     }
                 }
+                if methodOwner(cname, "get_" + member, funcs) != "" {
+                    return genMethod(target, "get_" + member, [], line, ctx, funcs)     // a property: its get (35.1c3)
+                }
+                if not t.fresh {
+                    return classStatic(cname, member, line, ctx, funcs)        // s.MAX_CREW - the class's own (35.1c3)
+                }
                 return Error(format("{@1}: {@2} has no field '{@3}'", line, shownClass(cname), member))
             }
             if not isStruct(t.typ, funcs) {
@@ -3659,6 +3747,11 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
             return plain("(" + cType(first.typ) + "[])\{" + codes.join(", ") + "\}", TypeRef.Array(first.typ, items.len()))
         }
         case Index(target, index, line) {
+            string indexed = indexedProperty(target, "get_", ctx, funcs)
+            if indexed != "" {
+                // bag.Items[0]: an indexed property's get (35.1c3)
+                return genMethod(memberTarget(target), indexed, [index], line, ctx, funcs)
+            }
             Gen t = genExpr(target, ctx, funcs)
             if isList(t.typ) or isMap(t.typ) {
                 return listIndex(t, index, line, ctx, funcs)
@@ -3798,6 +3891,9 @@ PrintArg, Error function printArg(Gen g, int line, Map<string, Sig> funcs) {
     }
     if isPrim(t, "float") or isPrim(t, "double") {
         return PrintArg("%f", g.code)
+    }
+    if isObject(t) {
+        return PrintArg("%s", "fusion_sh_class_name(" + g.code + ")")     // its own class's name, or null (35.1c3)
     }
     return Error(format("{@1}: printing a {@2} comes in a later slice", line, typeName(t)))
 }
@@ -4396,7 +4492,21 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
         }
         case Assign(target, value, line) {
             match target {
+                case Member(inner, member, memberLine) {
+                    Gen o, Error err = genExpr(inner, ctx, funcs)
+                    if not err and isObject(o.typ) and not hasObjectField(className(o.typ), member, funcs) and methodOwner(className(o.typ), "set_" + member, funcs) != "" {
+                        // car.Fuel = 5: the property's set (35.1c3)
+                        Node setCall = Node.ExprStmt(Node.Call(Node.Member(inner, "set_" + member, memberLine), [value], line), line)
+                        return genStatement(setCall, ctx, funcs, depth)
+                    }
+                }
                 case Index(inner, index, indexLine) {
+                    string indexed = indexedProperty(inner, "set_", ctx, funcs)
+                    if indexed != "" {
+                        // bag.Items[0] = "axe": an indexed property's set (35.1c3)
+                        Node setCall = Node.ExprStmt(Node.Call(Node.Member(memberTarget(inner), indexed, indexLine), [index, value], line), line)
+                        return genStatement(setCall, ctx, funcs, depth)
+                    }
                     Gen whole = genExpr(inner, ctx, funcs)
                     if isMap(whole.typ) {
                         return Out(genMapAssign(inner, index, value, line, ctx, funcs, depth), ctx)
@@ -4660,6 +4770,23 @@ List<string>, Error function genFunction(Node f, Map<string, Sig> funcs) {
                     }
                 }
             }
+            if isMain {
+                // The classes' statics (35.1c3): each at its zero, owned by main - freed wherever it ends - then
+                // each class's set-up, in order
+                for g in notedNames(funcs, "#statics") {
+                    TypeRef st = funcs["#static:" + g].result
+                    outLines.add("    fusion_g_" + g + " = " + zeroValue(st, ctx, funcs) + ";")
+                    if hasHeap(st, funcs) {
+                        ctx.owned.add(freeStmtOf(st, "fusion_g_" + g))
+                    }
+                }
+                for s in notedNames(funcs, "#setups") {
+                    Out o = genStatement(Node.ExprStmt(Node.Call(Node.Name(s, line), [], line), line), ctx, funcs, 1)
+                    for l in o.lines {
+                        outLines.add(l)
+                    }
+                }
+            }
             for l in genBlock(body, ctx, funcs, 1) {
                 outLines.add(l)
             }
@@ -4714,6 +4841,8 @@ struct Scope {
     List<string> modules            // the modules imported: m.f, m.Type
     List<string> members            // inside a class: its fields and methods - a bare name means this.name (35.1c)
     List<string> classes            // every class's full name, in every module - its type is an object
+    List<string> statics            // inside a class: its statics, consts and static functions - a bare name means
+    string owner                    // Class.name, the class's full name in `owner` (35.1c3)
 }
 
 string function fullName(string mod, string name) {
@@ -4735,7 +4864,7 @@ string function declName(Node d) {
 
 // A module's scope: its own declarations, then what it imports
 Scope function scopeOf(string mod, List<Node> decls, List<string> classes) {
-    Scope sc = Scope(mod, Map<string, string>(), [], [], classes)
+    Scope sc = Scope(mod, Map<string, string>(), [], [], classes, [], "")
     for d in decls {
         string n = declName(d)
         if n != "" and not (mod == "" and n == "main") {
@@ -4894,6 +5023,9 @@ Node function resolveNode(Node n, Scope sc, List<string> locals) {
             return Node.CaseArm(patterns, resolveNode(body, sc, inner), line)
         }
         case Name(name, line) {
+            if locals.indexOf(name) < 0 and sc.statics.indexOf(name) >= 0 {
+                return Node.Member(Node.Name(sc.owner, line), name, line)     // a static or const of the class itself
+            }
             if locals.indexOf(name) < 0 and sc.members.indexOf(name) >= 0 {
                 return Node.Member(Node.Name("this", line), name, line)       // a field or method of the class itself
             }
@@ -5077,6 +5209,31 @@ List<Node> function callArgsOf(Node s) {
     }
 }
 
+// The names in such a list
+List<string> function notedNames(Map<string, Sig> funcs, string key) {
+    List<string> found = []
+    if funcs.has(key) {
+        for n in funcs[key].params {
+            match n {
+                case Name(name, line): found.add(name)
+                else {
+                }
+            }
+        }
+    }
+    return found
+}
+
+// A node added to a list kept in the signature table (its params) - "#statics", "#setups"
+void function noteAdd(Map<string, Sig> funcs, string key, Node n) {
+    List<Node> all = []
+    if funcs.has(key) {
+        all = funcs[key].params
+    }
+    all.add(n)
+    funcs[key] = Sig(prim("void"), all)
+}
+
 // Where a function made from a class comes from - its file, and the name its trace shows
 string function functionName(Node f) {
     match f {
@@ -5091,6 +5248,7 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
     match d {
         case Class(cname, parent, members, line) {
             List<string> own = []
+            List<string> statics = []
             List<Node> fields = []
             for m in members {
                 match m {
@@ -5102,7 +5260,13 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
                         if fname != "constructor" {
                             own.add(fname)
                         }
+                        string prop = propertyOf(fname)                 // a bare Fuel inside is this.Fuel (35.1c3)
+                        if prop != "" and own.indexOf(prop) < 0 {
+                            own.add(prop)
+                        }
                     }
+                    case VarDecl(vname, vtype, value, isConst, vline): statics.add(vname)
+                    case Passing(word, inner, pline): statics.add(functionName(inner))
                     else {
                     }
                 }
@@ -5125,7 +5289,7 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
                     }
                 }
             }
-            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes)
+            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes, statics, full)
             bool parentOfOthers = hasChildren(full, funcs)
             string shown = cname
             if sc.mod != "" {
@@ -5135,6 +5299,57 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
             int made = 0
             List<Node> functions = []
             List<string> traces = []
+            // Statics (35.1c3): a const of a plain type with a value is known while compiling - each use is its value;
+            // any other static a global, set up in order (its value, its own block, `static { }`) when the program starts
+            List<Node> setup = []
+            for m in members {
+                match m {
+                    case VarDecl(vname, vtype, value, isConst, vline) {
+                        TypeRef t = resolveType(vtype, sc)
+                        bool known = false
+                        match value {
+                            case Nothing {
+                            }
+                            else: known = isConst and (isNumber(t) or isPrim(t, "string") or isPrim(t, "bool") or isPrim(t, "char"))
+                        }
+                        if known {
+                            funcs["#const:" + full + "__" + vname] = Sig(t, [resolveNode(value, inside, [])])
+                        } else {
+                            funcs["#static:" + full + "__" + vname] = Sig(t, [])
+                            noteAdd(funcs, "#statics", Node.Name(full + "__" + vname, vline))
+                            match value {
+                                case Nothing {
+                                }
+                                else: setup.add(Node.Assign(Node.Member(Node.Name(full, vline), vname, vline), value, vline))
+                            }
+                        }
+                    }
+                    case Block(statements) {
+                        for s in statements {
+                            setup.add(s)
+                        }
+                    }
+                    case Passing(word, inner, pline) {
+                        match inner {
+                            case Function(fname, result, params, body, fline) {
+                                functions.add(resolveNode(Node.Function(cname + "__" + fname, result, params, body, fline), inside, []))
+                                traces.add(shown + "." + fname)
+                            }
+                            else {
+                            }
+                        }
+                    }
+                    else {
+                    }
+                }
+            }
+            if setup.len() > 0 {
+                // resolved as one block, so a name it sets is the static's (a bare one: Class.name)
+                Node block = resolveNode(Node.Block(setup), inside, [])
+                functions.add(Node.Function(full + "____setup", prim("void"), [], block, line))
+                traces.add(shown + ".__setup")
+                noteAdd(funcs, "#setups", Node.Name(full + "____setup", line))
+            }
             for m in members {
                 match m {
                     case Function(fname, result, params, body, fline) {
@@ -5212,6 +5427,7 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
     written.early.add("// to free and copy it (so a child held as its parent is freed as itself)")
     written.early.add("typedef struct fusion_sh_class \{ const char* name; const struct fusion_sh_class* parent; void (*release)(void** p); void* (*clone)(void* o); \} fusion_sh_class;")
     written.early.add("typedef struct \{ int fusion_count; const fusion_sh_class* fusion_class; \} fusion_sh_object;")
+    written.early.add("static inline const char* fusion_sh_class_name(const void* o) \{ return o ? ((const fusion_sh_object*)o)->fusion_class->name : \"null\"; \}")
     // typeOf(x): the class with its parents, the top first - Person.Employee
     written.early.add("static inline fusion_string fusion_sh_type_of(const void* o) \{ if (!o) return fusion_str_make(\"null\", 4); const fusion_sh_class* chain[64]; int n = 0; for (const fusion_sh_class* c = ((const fusion_sh_object*)o)->fusion_class; c && n < 64; c = c->parent) chain[n++] = c; char text[1024]; int len = 0; text[0] = 0; for (int i = n - 1; i >= 0; i--) len += snprintf(text + len, sizeof text - (size_t)len, i < n - 1 ? \".%s\" : \"%s\", chain[i]->name); return fusion_str_make(text, len); \}")
     written.structs.add("// Objects")
@@ -5370,13 +5586,16 @@ List<string>, Error function virtuals(Map<string, Sig> funcs, bool noteOnly) {
 }
 
 // `kind` "__new" (makes the object) or "__init" (runs on one made already - its `this` not counted)
-string, Error function constructorFor(string cname, string kind, int count, int line, Map<string, Sig> funcs) {
-    int k = 1
-    string found = ""
+// Several taking that many: the one whose parameters are the values' own types, else the only one they convert to
+// (35.1c3). `args` the call's values - with `this` first for "__init"
+string, Error function constructorFor(string cname, string kind, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
     int extra = 0
     if kind == "__init" {
         extra = 1
     }
+    int count = args.len() - extra
+    List<string> fits = []
+    int k = 1
     while true {
         string ctor = cname + kind
         if k > 1 {
@@ -5386,17 +5605,59 @@ string, Error function constructorFor(string cname, string kind, int count, int 
             break
         }
         if funcs[ctor].params.len() == count + extra {
-            if found != "" {
-                return Error(format("{@1}: two constructors of {@2} take {@3} values - choosing by type comes in a later slice", line, shownClass(cname), count))
-            }
-            found = ctor
+            fits.add(ctor)
         }
         k = k + 1
     }
-    if found == "" {
+    if fits.len() == 0 {
         return Error(format("{@1}: {@2} has no constructor taking {@3} values", line, shownClass(cname), count))
     }
-    return found
+    if fits.len() == 1 {
+        return fits[0]
+    }
+    List<string> exact = []
+    List<string> converts = []
+    for ctor in fits {
+        bool same = true
+        bool fitsAll = true
+        List<Node> params = funcs[ctor].params
+        for i in range(extra, args.len()) {
+            match params[i] {
+                case Param(pname, ptype, pdefault, pline) {
+                    match args[i] {
+                        case NamedArg(aname, avalue, aline) {
+                            same = false
+                            fitsAll = false
+                        }
+                        else {
+                            Gen g = genExprAs(args[i], ptype, ctx, funcs)
+                            if not sameType(g.typ, ptype) {
+                                same = false
+                                Gen c, Error err = convert(g, ptype, ctx, line, "a value")
+                                if err {
+                                    fitsAll = false
+                                }
+                            }
+                        }
+                    }
+                }
+                else {
+                }
+            }
+        }
+        if same {
+            exact.add(ctor)
+        } else if fitsAll {
+            converts.add(ctor)
+        }
+    }
+    if exact.len() == 1 {
+        return exact[0]
+    }
+    if exact.len() == 0 and converts.len() == 1 {
+        return converts[0]
+    }
+    return Error(format("{@1}: {@2} has {@3} constructors these values could go to - say which by the values' types", line, shownClass(cname), fits.len()))
 }
 
 // The program and the modules it uses as one list of declarations, every name in full; where each function comes
@@ -5694,6 +5955,10 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
     }
     for l in objects.bodies {
         outLines.add(l)
+    }
+    // A class's statics (35.1c3): globals, set when main starts (as the Python compiler's module variables)
+    for g in notedNames(funcs, "#statics") {
+        outLines.add("static " + cType(funcs["#static:" + g].result) + " fusion_g_" + g + ";")
     }
     // The struct each returned array travels in
     Map<string, bool> wrapperDone

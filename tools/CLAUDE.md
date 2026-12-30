@@ -57,7 +57,8 @@
   under its leak check; what stops the rest, counted; `--update` adds new matches to tests/selfhost_scoreboard.txt
   (never removes); `check.py --selfhost` runs it, then the bootstrap
 - `selfhost_subset.py` - list A (35.12a, D.401): the features the self-hosted compiler's own source may use; `--check`
-  (the "subset" check in check.py) fails when `selfhost/` uses one off it
+  (the "subset" check in check.py) fails when `selfhost/` uses one off it, or a name that is a C keyword (`C_KEYWORDS`,
+  `c_keyword_names` - 35.1n: a name goes into the C as it is)
 - `service_cost.py` - what a service costs (42.52e): a plain int, a `service int` by lock and by atomic, one thread
   and four, at GCC's default and -O2 - the results in files/Research/Services/Prototype_cost.md
 - `linux/linux_check.py` - the checks on Linux (CLAUDE.md Rule 0b, 35.17) - our own test bench only: compiling never
