@@ -20,7 +20,8 @@ function activate(context) {
   const local = path.join(folder, 'tools', 'local');
   fs.mkdirSync(local, { recursive: true });            // git ignored - check.py writes its progress here once it exists
   const statusFile = path.join(local, 'task_status.json');
-  const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
+  const item = vscode.window.createStatusBarItem('claudeStatus.usage', vscode.StatusBarAlignment.Left, 100);
+  item.name = 'Claude Status';
   item.command = 'claudeStatus.refresh';
   item.show();
   context.subscriptions.push(item);
@@ -100,7 +101,8 @@ function activate(context) {
   // The Dev Admin button, just right of the Claude item (user, 2026-12-30): one click starts
   // tools/debugger/admin.py; admin.py itself refuses a second copy (exit code 3), so a click while it is open
   // only says so. [OS] the window - windows / macos / linux: pywebview's own, else the browser (admin.py decides)
-  const admin = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99);
+  const admin = vscode.window.createStatusBarItem('claudeStatus.devAdmin', vscode.StatusBarAlignment.Left, 99);
+  admin.name = 'Fusion Dev Admin';
   admin.text = '$(dashboard) Dev Admin';
   admin.tooltip = 'Open the Fusion Dev Admin (tools/debugger/admin.py) - only one copy runs';
   admin.command = 'claudeStatus.devAdmin';
