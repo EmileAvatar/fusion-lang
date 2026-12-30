@@ -29,7 +29,8 @@ python check.py --builtins           # rewrite files/Builtins.md after adding a 
 python tools/editors/build_grammar.py --vsix   # rewrite the editors' grammar after a keyword change (+ VS Code package)
 python check.py --runtime            # rewrite runtime/fusion_runtime.h after changing the C run-time
 python tools/ebnf_html.py            # rewrite files/tutorial/special/fusion.ebnf.html after changing files/fusion.ebnf
-python check.py --selfhost           # the Fusion-written compiler vs the Python one, tier 1 (28.7)
+python check.py --selfhost           # the scoreboard - every example, both compilers compared (35.1a); the bootstrap
+python tools/selfhost_compare.py [NAME ...]   # the scoreboard alone, or a few programs (--update adds new matches)
 python tools/linux/linux_check.py [--wsl] [check.py args]   # the checks on Linux - Docker (default) or WSL (Rule 0b)
 python tools/debugger/admin.py [--browser] [--no-window]   # the Dev Admin - runs, logs, buttons, memory (tools/debugger/README.md)
 python check.py --fix-ascii          # non-ASCII -> \uXXXX where the meaning is unchanged

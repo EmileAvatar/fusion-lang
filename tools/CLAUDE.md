@@ -50,6 +50,12 @@
 - `claude_status/` - usage and task progress in VS Code's status bar (CLAUDE.md Rule 9): `usage_status.py` (the
   ccusage estimate), `task_status.py` (sets the task; check.py writes it too, to tools/local/ - git ignored),
   `vscode-extension/` (install: its README)
+- `selfhost_build.py` - the self-hosted compiler built once per version of the sources, in a shared temp folder under a
+  lock (`selfhost_exe()`; FUSION_SELFHOST_STAGE=2 the stage-2 one) - for tests/test_selfhost.py and the scoreboard
+- `selfhost_compare.py` - the scoreboard (35.1a, D.418): every example built by both compilers (a single file with its
+  topic's settings, a project's whole folder), both run, stdout / stderr / exit code compared, the self-hosted one
+  under its leak check; what stops the rest, counted; `--update` adds new matches to tests/selfhost_scoreboard.txt
+  (never removes); `check.py --selfhost` runs it, then the bootstrap
 - `selfhost_subset.py` - list A (35.12a, D.401): the features the self-hosted compiler's own source may use; `--check`
   (the "subset" check in check.py) fails when `selfhost/` uses one off it
 - `service_cost.py` - what a service costs (42.52e): a plain int, a `service int` by lock and by atomic, one thread

@@ -12,7 +12,8 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 - 35.1 first (the user, 2026-12-30), then `extern "C"` (FUN.011) -> `Weak<T>` (38.3) -> the small console (R22: `new`, `run`, `build`, `test`, `check`) ->
   checked text (72.4) -> grammar modules (72.5) -> GC (38.10); each gets a full plan here before it starts
 
-## 35.1 List B - the self-hosted compiler covers the whole language - PLAN, waits for approval
+## 35.1 List B - the self-hosted compiler covers the whole language - approved 2026-12-30
+- **Scoreboard now:** 32 of 179 the same, none different, 147 not built yet (`python tools/selfhost_compare.py`)
 - **Why first** (the user, 2026-12-30): every feature after it is then built in Fusion, Python only the check and the
   backup (D.418) - not twice; Extern C and the rest of HP.6.7 wait (task/taskBacklog.md "TASK 60.1")
 - **Covers:** everything built on the freeze date (D.401) - every example and SYNTAX_REFERENCE program; types checked
@@ -25,8 +26,6 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
   stdout, stderr and exit code compared; a program that matches joins the scoreboard and may never drop off; leak
   check; the bootstrap (35.2) still the same C twice; Linux in Docker at the end of each part
 - **Parts** (in this order - by the programs each one unlocks):
-	- 35.1a Scoreboard: every example through both compilers, compared (tools/selfhost_compare.py, `check.py
-	  --selfhost`); the matching list in a test - today's number first
 	- 35.1b Numbers: `double` `float` `char` `long` `short` `byte`, `/` `%` `**`, literals, conversions, `round`
 	- 35.1c Classes: fields, methods, constructors, making an object, `this`, inheritance, properties, events
 	- 35.1d `try` / `catch` / `throw`, error types
@@ -49,5 +48,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 #### 35.17b3 The same in WSL's Ubuntu - once its user is made (the user opens the Ubuntu app once), `--setup-wsl`, then `--wsl`
 
 ## Next
-- **Next Action:** 35.1 - the plan above waits for the user's approval; then 35.1a (the scoreboard); 35.17b3 once
+- **Next Action:** 35.1b (numbers); 35.17b3 once
   Ubuntu is set up

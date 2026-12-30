@@ -1,0 +1,35 @@
+# The scoreboard (35.1a, D.418): the examples the self-hosted compiler builds exactly as the Python compiler does -
+# the same stdout, stderr and exit code, under its leak check. tests/test_selfhost.py holds every one;
+# `python tools/selfhost_compare.py --update` adds new ones - a program leaves only by hand.
+01_basics/calculator
+01_basics/const_demo
+01_basics/factorial
+01_basics/fizzbuzz
+01_basics/hello_world
+01_basics/max_three
+01_basics/style_braces
+01_basics/style_end
+01_basics/style_indent
+01_basics/syntax_equality
+01_basics/syntax_functions_and_blocks
+01_basics/syntax_long_lines
+01_basics/syntax_variables_and_control_flow
+02_functions/functions_demo
+02_functions/syntax_defaults_and_named_args
+02_functions/syntax_lambdas
+03_strings/syntax_interpolation
+03_strings/syntax_strings
+04_arrays/arrays_demo
+04_arrays/sum_array
+05_collections/syntax_lists
+05_collections/syntax_maps
+06_match_and_enums/syntax_enum_bare
+06_match_and_enums/syntax_enum_data
+06_match_and_enums/syntax_enums
+06_match_and_enums/syntax_match
+07_structs/structs_demo
+07_structs/syntax_structs
+11_ownership/syntax_string_moves
+12_files_and_programs/syntax_nesting
+12_files_and_programs/syntax_run
+13_projects/expressions/main

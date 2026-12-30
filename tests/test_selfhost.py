@@ -23,82 +23,18 @@ import pytest
 from src.lexer import Lexer
 from tests.test_runtime_header import TIER_1
 from tools.example_files import example_path
+from tools.selfhost_build import selfhost_exe
+from tools.selfhost_compare import SAME, compare, scoreboard, source_of
 from tools.system_names import built_program
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Spread over every worker (61.5b): the compiler is built once into a shared folder - the first worker builds it
-# under a lock, the others wait for it - and each test works in a folder of its own.
-BUILD_DIR = Path(tempfile.gettempdir()) / 'fusion_selfhost_build'
-
-
-def _fingerprint() -> str:
-    """What the built compiler depends on: the self-hosted sources, the Python compiler, the run-time."""
-    import hashlib
-    digest = hashlib.sha256()
-    for folder, pattern in ((ROOT / 'selfhost', '*.fusion'), (ROOT / 'selfhost', 'settings.toml'),
-                            (ROOT / 'src', '*.py'), (ROOT / 'runtime', '*.h')):
-        for path in sorted(folder.rglob(pattern)):
-            stat = path.stat()
-            digest.update(f'{path.relative_to(ROOT)}:{stat.st_size}:{stat.st_mtime_ns}\n'.encode())
-    digest.update(str((ROOT / 'main.py').stat().st_mtime_ns).encode())
-    digest.update(STAGE.encode())
-    return digest.hexdigest()
-
-
-# FUSION_SELFHOST_STAGE=2 (35.14e): the tests run on the compiler the self-hosted one builds from its own source
-STAGE = os.environ.get('FUSION_SELFHOST_STAGE', '1')
-
-
-def _build_folder(fingerprint: str) -> Path:
-    """A folder of its own for each version of the sources - so a file moved out of selfhost/ is never left in the copy"""
-    return BUILD_DIR / f'selfhost-{fingerprint[:16]}'
-
-
-def _build_selfhost(fingerprint: str) -> None:
-    """Copy selfhost/ into BUILD_DIR and build it there (the caller holds the lock)."""
-    shutil.copytree(ROOT / 'selfhost', _build_folder(fingerprint), dirs_exist_ok=True,
-                    ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype', 'main', 'stage2'))
-    result = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(_build_folder(fingerprint) / 'main.fusion')],
-                            capture_output=True, text=True, timeout=300)
-    assert result.returncode == 0, result.stdout + result.stderr
-    if STAGE == '2':
-        stage2 = _build_folder(fingerprint) / 'stage2'
-        shutil.copytree(ROOT / 'selfhost', stage2, dirs_exist_ok=True,
-                        ignore=shutil.ignore_patterns('*.exe', '*.c', 'prototype', 'main', 'stage2'))
-        result = subprocess.run([str(built_program(_build_folder(fingerprint) / 'main')), str(stage2 / 'main.fusion'),
-                                 '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=300)
-        assert result.returncode == 0, result.stdout.decode('utf-8', 'replace')
-    (BUILD_DIR / 'fingerprint').write_text(fingerprint, encoding='utf-8')
-
-
+# Spread over every worker (61.5b): the compiler is built once into a shared folder (tools/selfhost_build.py - the
+# first worker builds it under a lock, the others wait for it) and each test works in a folder of its own.
 @pytest.fixture(scope='session')
 def selfhost():
     """The self-hosted compiler built by the Python compiler - once per test run, shared by every worker."""
-    import os
-    import time
-    fingerprint = _fingerprint()
-    exe = built_program(_build_folder(fingerprint) / ('stage2/main' if STAGE == '2' else 'main'))
-    done = BUILD_DIR / 'fingerprint'
-    lock = Path(str(BUILD_DIR) + '.lock')
-    BUILD_DIR.mkdir(exist_ok=True)
-    waited = 0.0
-    while not (done.exists() and done.read_text(encoding='utf-8') == fingerprint and exe.exists()):
-        try:
-            os.mkdir(lock)                         # this worker builds it
-        except FileExistsError:
-            if time.time() - lock.stat().st_mtime > 600:
-                os.rmdir(lock)                     # left by a run that stopped - take it over
-            time.sleep(0.5)
-            waited += 0.5
-            assert waited < 600, 'waited 10 minutes for another worker to build the self-hosted compiler'
-            continue
-        try:
-            if not (done.exists() and done.read_text(encoding='utf-8') == fingerprint and exe.exists()):
-                _build_selfhost(fingerprint)
-        finally:
-            os.rmdir(lock)
-    return exe
+    return selfhost_exe()
 
 
 def shown(text: str) -> str:
@@ -193,9 +129,16 @@ def run_exe(exe: Path, stderr: bool = False, own_folder: bool = False) -> tuple:
     return out
 
 
-@pytest.mark.parametrize('name', SLICES + TIER_2_SLICES)
-def test_selfhost_builds_the_program_the_python_compiler_builds(selfhost, name):
-    assert both_compilers_agree(selfhost, example_path(name))
+SCOREBOARD = scoreboard()        # 35.1a: every example both compilers build the same (tools/selfhost_compare.py)
+assert {f'{example_path(n).parent.name}/{n}' for n in SLICES + TIER_2_SLICES} <= set(SCOREBOARD)
+
+
+@pytest.mark.parametrize('label', SCOREBOARD)
+def test_selfhost_builds_the_program_the_python_compiler_builds(selfhost, label):
+    """Built by both, run: the same stdout, stderr and exit code, the self-hosted one under its leak check (D.418) -
+    a program on the scoreboard never drops off unnoticed"""
+    result = compare(selfhost, source_of(label))
+    assert result.state == SAME, f'{label}: {result.state} - {result.detail}'
 
 
 def both_compilers_agree(selfhost, source: Path, stderr: bool = False, own_folder: bool = False) -> bool:

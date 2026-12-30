@@ -650,7 +650,6 @@ then each point is decided and solved completely. One line per section and per l
 	To do, top first (the user, 2026-12-30 - short names; a finished one removed at once):
 	Self-host
 		[ ] List B (35.1)
-			[ ] Scoreboard
 			[ ] Numbers
 			[ ] Classes
 			[ ] Try / catch
@@ -706,7 +705,10 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 32 of 179 examples the same (2026-12-30)
+		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
+			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
+			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
 	[DONE 2026-12-28] 35.2 Bootstrap twice: the compiler compiles itself, and that one compiles itself again - the Python-built compiler writes stage 2's C, stage 2 writes stage 3's, the same byte for byte (2.6 MB); a test (test_selfhost_compiles_itself_twice_to_the_same_c) and `check.py --selfhost`; on list A - list B (the rest of the language) is 35.1
 	[ ] 35.3 The whole test suite runs against it
 	[ ] 35.4 Performance
