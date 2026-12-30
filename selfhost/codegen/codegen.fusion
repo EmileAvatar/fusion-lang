@@ -127,7 +127,145 @@ bool function isPrim(TypeRef t, string name) {
     }
 }
 
-bool function isNumber(TypeRef t) : isPrim(t, "int") or isPrim(t, "float") or isPrim(t, "double") or isPrim(t, "byte")
+bool function isNumber(TypeRef t) : wholeRank(t) > 0 or isPrim(t, "float") or isPrim(t, "double")
+
+// The whole numbers by width (35.1b): byte, short and int are worked as ints (1), then long (2), int128 (3),
+// int256 (4); 0 for anything else - arithmetic is done in the wider of the two, as the Python compiler's widest_whole
+int function wholeRank(TypeRef t) {
+    if isPrim(t, "int") or isPrim(t, "short") or isPrim(t, "byte") {
+        return 1
+    }
+    if isPrim(t, "long") {
+        return 2
+    }
+    if isPrim(t, "int128") {
+        return 3
+    }
+    if isPrim(t, "int256") {
+        return 4
+    }
+    return 0
+}
+
+// The name of a rank's kind - in the run-time's function names (fusion_add_long, fusion_long_toInt)
+string function wholeKind(int rank) {
+    if rank == 2 {
+        return "long"
+    }
+    if rank == 3 {
+        return "int128"
+    }
+    if rank == 4 {
+        return "int256"
+    }
+    return "int"
+}
+
+// A whole number written in the source, as its decimal digits - read from the text, as the compiler's own source
+// has only ints (list A): 0x / 0b / 0o, `_` and a closing L allowed (35.1b)
+string function literalDigits(string text) {
+    bytes b = toBytes(replace(text, "_", ""))
+    int n = len(b)
+    if n > 0 and (b[n - 1] == 76 or b[n - 1] == 108) {
+        n = n - 1
+    }
+    int radix = 10
+    int start = 0
+    if n > 2 and b[0] == 48 {
+        int p = b[1]
+        if p == 120 or p == 88 {
+            radix = 16
+        } else if p == 98 or p == 66 {
+            radix = 2
+        } else if p == 111 or p == 79 {
+            radix = 8
+        }
+        if radix != 10 {
+            start = 2
+        }
+    }
+    List<int> digits = [0]                   // least significant first
+    for i in range(start, n) {
+        int carry = lexer.hexValue(b[i])
+        for k in range(0, digits.len()) {
+            int d = digits[k] * radix + carry
+            carry = 0
+            while d >= 10 {                  // no / or % in list A: a digit is under 16 * 10 + 16, a few steps
+                d = d - 10
+                carry = carry + 1
+            }
+            digits[k] = d
+        }
+        while carry > 0 {
+            int d = carry
+            carry = 0
+            while d >= 10 {
+                d = d - 10
+                carry = carry + 1
+            }
+            digits.add(d)
+        }
+    }
+    string written = ""
+    int top = digits.len() - 1
+    while top > 0 and digits[top] == 0 {
+        top = top - 1
+    }
+    for k in range(0, top + 1) {
+        written = written + toString(digits[top - k])
+    }
+    return written
+}
+
+// Whether a number's digits are at most `most` (both without a sign)
+bool function digitsAtMost(string digits, string most) {
+    if len(digits) != len(most) {
+        return len(digits) < len(most)
+    }
+    return digits <= most
+}
+
+// A whole-number literal: an int when it fits, else a long, an int128, an int256 - the Python compiler's rule (47.1,
+// 47.7); past an int256 an error, never a cut value
+Gen, Error function wholeLiteral(string text, int line) {
+    string d = literalDigits(text)
+    if digitsAtMost(d, "2147483647") {
+        return plain(d, prim("int"))
+    }
+    if digitsAtMost(d, "9223372036854775807") {
+        return plain(d + "LL", prim("long"))
+    }
+    if digitsAtMost(d, "170141183460469231731687303715884105727") {
+        return plain("((fusion_int128)(" + d + "wb))", prim("int128"))
+    }
+    if digitsAtMost(d, "57896044618658097711785492504343953926634992332820282019728792003956564819967") {
+        return plain("((fusion_int256)(" + d + "wb))", prim("int256"))
+    }
+    return Error(format("{@1}: {@2} doesn't fit in an int256 (the widest whole number, 256 bits)", line, d))
+}
+
+// A whole number written in the source (a Gen of one, as wholeLiteral or a minus before it made it) and its range
+bool function literalWithin(Gen g, int lo, int hi) {
+    string code = g.code
+    bool minus = startsWith(code, "(-") and endsWith(code, ")")
+    if minus {
+        code = left(right(code, len(code) - 2), len(code) - 3)
+    }
+    if lenb(code) == 0 or lenb(code) > 9 {
+        return false
+    }
+    bytes digits = toBytes(code)
+    for i in range(0, len(digits)) {
+        if digits[i] < 48 or digits[i] > 57 {
+            return false
+        }
+    }
+    int v = toInt(code)
+    if minus {
+        v = 0 - v
+    }
+    return v >= lo and v <= hi
+}
 
 string function typeName(TypeRef t) : parser.showType(t)
 
@@ -171,6 +309,12 @@ string, Error function cType(TypeRef t) {
             if name == "byte" {
                 return "uint8_t"
             }
+            if name == "long" {
+                return "long long"
+            }
+            if name == "int128" or name == "int256" {
+                return "fusion_" + name
+            }
             return name
         }
         case Named(name) {
@@ -206,8 +350,19 @@ Gen, Error function convert(Gen g, TypeRef target, Ctx ctx, int line, string wha
         }
         return plain("((double)" + g.code + ")", target)
     }
-    if isPrim(target, "int") and isPrim(g.typ, "byte") {
-        return plain("((int)" + g.code + ")", target)       // a byte is a small int
+    if isPrim(target, "int") and (isPrim(g.typ, "byte") or isPrim(g.typ, "short")) {
+        return plain("((int)" + g.code + ")", target)       // a byte or a short is a small int
+    }
+    // A whole number into a wider one keeps its value (int -> long -> int128 -> int256 - 35.1b)
+    if wholeRank(target) > 1 and wholeRank(g.typ) > 0 and wholeRank(target) > wholeRank(g.typ) {
+        return plain("((" + cType(target) + ")" + g.code + ")", target)
+    }
+    // A number written in the source fits a short or a byte when it is in its range (47.1, 18.3.8)
+    if isPrim(target, "short") and isPrim(g.typ, "int") and literalWithin(g, 0 - 32768, 32767) {
+        return plain(g.code, target)
+    }
+    if isPrim(target, "byte") and isPrim(g.typ, "int") and literalWithin(g, 0, 255) {
+        return plain(g.code, target)
     }
     if isPrim(target, "double") and isPrim(g.typ, "int") {
         return plain("((double)" + g.code + ")", target)
@@ -700,6 +855,9 @@ Builtin function builtin(string name) {
     if name == "toInt" {
         return Builtin("fusion_str_toInt", [s], i, true, "")
     }
+    if name == "toByte" {
+        return Builtin("fusion_toByte", [i], prim("byte"), true, "")      // checked 0-255 (35.1b3)
+    }
     if name == "wrapAdd" {
         return Builtin("fusion_wrap_add", [i, i], i, false, "")
     }
@@ -709,13 +867,99 @@ Builtin function builtin(string name) {
     return Builtin("", [], v, false, "")
 }
 
-bool function isBuiltin(string name) : builtin(name).cName != "" or name == "lenb" or name == "toString"
+bool function isBuiltin(string name) : builtin(name).cName != "" or name == "lenb" or name == "toString" or isNumberCast(name)
+
+// The named special values of the decimal number types (47.9e): MAX the largest, MIN the most negative, EPSILON the
+// gap after 1, INFINITY, NAN - GCC's own constants, as the Python compiler writes them (35.1b3)
+Gen, Error function numberConstant(string kind, string member, int line) {
+    string p = "DBL"
+    string f = ""
+    TypeRef t = prim("double")
+    if kind == "Float" {
+        p = "FLT"
+        f = "f"
+        t = prim("float")
+    }
+    if member == "MAX" {
+        return plain("__" + p + "_MAX__", t)
+    }
+    if member == "MIN" {
+        return plain("(-__" + p + "_MAX__)", t)
+    }
+    if member == "EPSILON" {
+        return plain("__" + p + "_EPSILON__", t)
+    }
+    if member == "INFINITY" {
+        return plain("__builtin_inf" + f + "()", t)
+    }
+    if member == "NAN" {
+        return plain("__builtin_nan" + f + "(\"\")", t)
+    }
+    return Error(format("{@1}: {@2} has no value '{@3}' - it has MAX, MIN, EPSILON, INFINITY, NAN", line, kind, member))
+}
+
+bool function isNumberCast(string name) {
+    return name == "toShort" or name == "toLong" or name == "toInt128" or name == "toInt256" or name == "toDouble"
+}
+
+// toInt / toShort / toLong / toInt128 / toInt256 / toDouble of a number or text (35.1b): a widening keeps the value;
+// a narrowing is checked - an OverflowError when it doesn't fit; text read - run-time fusion_<from>_to<To>
+Gen, Error function genNumberCast(string name, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    if args.len() != 1 {
+        return Error(format("{@1}: {@2}() takes one value, got {@3}", line, name, args.len()))
+    }
+    Gen g = genExpr(args[0], ctx, funcs)
+    string to = right(name, len(name) - 2)                  // "Int", "Short", "Long", "Int128", "Int256", "Double"
+    TypeRef target = prim(replace(replace(replace(replace(to, "Int", "int"), "Short", "short"), "Long", "long"), "Double", "double"))
+    if name == "toDouble" {
+        if isPrim(g.typ, "double") {
+            return g
+        }
+        if wholeRank(g.typ) == 1 or isPrim(g.typ, "float") {
+            return plain("((double)" + g.code + ")", target)
+        }
+        if isPrim(g.typ, "long") {
+            return plain(checked("double", "fusion_long_to_double(" + g.code + ", " + placeOf(ctx, line) + ")"), target)
+        }
+        return Error(format("{@1}: toDouble() of a {@2} comes in a later slice", line, typeName(g.typ)))
+    }
+    string from = ""
+    if isPrim(g.typ, "string") {
+        from = "str"
+    } else if wholeRank(g.typ) > 0 {
+        from = wholeKind(wholeRank(g.typ))
+    } else {
+        return Error(format("{@1}: {@2}() of a {@3} comes in a later slice", line, name, typeName(g.typ)))
+    }
+    if from != "str" and sameType(g.typ, target) {
+        return g
+    }
+    if from != "str" and wholeRank(target) > wholeRank(g.typ) and not isPrim(target, "short") {
+        return convert(g, target, ctx, line, "the value")      // wider - nothing to check
+    }
+    if from == "int" and isPrim(target, "int") {
+        return plain("((int)" + g.code + ")", target)          // a byte or a short
+    }
+    Operands o = operands([g])
+    string ct = cType(target)
+    return plain(freeing(o, ct, checked(ct, "fusion_" + from + "_to" + to + "(" + o.names[0] + ", " + placeOf(ctx, line) + ")")), target)
+}
 
 // A call to a built-in: its values made to fit, worked out once each (a new string freed after), the call checked
 // when it can fail
 Gen, Error function genBuiltin(string name, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
     if name == "lenb" or name == "toString" {
         return genTextOf(name, args, line, ctx, funcs)
+    }
+    if isNumberCast(name) {
+        return genNumberCast(name, args, line, ctx, funcs)
+    }
+    if name == "toInt" and args.len() == 1 {
+        // toInt of a number - only text goes through the table below
+        Gen first = genExpr(args[0], ctx, funcs)
+        if not isPrim(first.typ, "string") {
+            return genNumberCast(name, args, line, ctx, funcs)
+        }
     }
     Builtin bi = builtin(name)
     if args.len() != bi.params.len() {
@@ -763,8 +1007,11 @@ Gen, Error function genTextOf(string name, List<Node> args, int line, Ctx ctx, M
         }
         return plain(freeing(o, "int", "(" + x + ").len"), prim("int"))
     }
-    if isPrim(g.typ, "int") or isPrim(g.typ, "byte") {
+    if isPrim(g.typ, "int") or isPrim(g.typ, "byte") or isPrim(g.typ, "short") {
         return freshString(freeing(o, "fusion_string", "fusion_int_to_str(" + x + ")"))
+    }
+    if wholeRank(g.typ) > 1 {
+        return freshString(freeing(o, "fusion_string", "fusion_" + typeName(g.typ) + "_to_str(" + x + ")"))
     }
     if isPrim(g.typ, "bool") or isPrim(g.typ, "char") {
         return freshString(freeing(o, "fusion_string", "fusion_" + typeName(g.typ) + "_to_str(" + x + ")"))
@@ -2282,8 +2529,11 @@ List<CFun>, Error function mapFunctions(TypeRef t, Map<string, Sig> funcs) {
         missing = "fusion_fail(FUSION_KIND_KeyError, where, \"key \\\"%.*s\\\" is not in the map\", k.len, k.data);"
     } else if isPrim(key, "char") {
         missing = "fusion_fail(FUSION_KIND_KeyError, where, \"key '%s' is not in the map\", fusion_char_text(k).bytes);"
-    } else if isPrim(key, "int") or isPrim(key, "byte") {
+    } else if isPrim(key, "int") or isPrim(key, "byte") or isPrim(key, "short") {
         missing = "fusion_fail(FUSION_KIND_KeyError, where, \"key %d is not in the map\", (int)k);"
+    } else if isPrim(key, "long") {
+        hash = "return (uint32_t)((unsigned long long)k ^ ((unsigned long long)k >> 32)) * 2654435761u;"
+        missing = "fusion_fail(FUSION_KIND_KeyError, where, \"key %lld is not in the map\", k);"
     } else if isPlainEnum(key, funcs) {
         missing = "fusion_fail(FUSION_KIND_KeyError, where, \"key %s is not in the map\", " + enumText(key, "k", funcs) + ".data);"
     } else {
@@ -2653,10 +2903,96 @@ Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ct
         }
         return plain("(" + l.code + " " + c + " " + r.code + ")", prim("bool"))
     }
-    // A byte with an int, or two bytes: worked as ints (data[i] == 34) - 35.14d
-    if (isPrim(l.typ, "byte") or isPrim(r.typ, "byte")) and (isPrim(l.typ, "int") or isPrim(l.typ, "byte")) and (isPrim(r.typ, "int") or isPrim(r.typ, "byte")) {
+    // a ** b (35.1b2, D.245): a float or double on either side - a double, C's pow; whole numbers an int, or a long
+    // with a long, checked (an OverflowError, an ArithmeticError for a negative exponent while running)
+    if op == "**" {
+        if not isNumber(l.typ) or not isNumber(r.typ) {
+            return Error(format("{@1}: '**' works on numbers - got {@2} and {@3}", line, typeName(l.typ), typeName(r.typ)))
+        }
+        if wholeRank(l.typ) > 2 or wholeRank(r.typ) > 2 {
+            string later = typeName(l.typ)
+            if wholeRank(r.typ) > 2 and wholeRank(l.typ) <= 2 {
+                later = typeName(r.typ)
+            }
+            return Error(format("{@1}: '**' on a {@2} comes later - multiply it out, or use a long or a double", line, later))
+        }
+        if wholeRank(l.typ) == 0 or wholeRank(r.typ) == 0 {
+            Gen a = convert(l, prim("double"), ctx, line, "the left side")
+            Gen b = convert(r, prim("double"), ctx, line, "the right side")
+            return plain("pow((double)(" + a.code + "), (double)(" + b.code + "))", prim("double"))
+        }
+        bool negative = false
+        match right {
+            case Unary(uop, operand, uline) {
+                match operand {
+                    case IntLit(text, litLine): negative = uop == "-"
+                    else {
+                    }
+                }
+            }
+            else {
+            }
+        }
+        if negative {
+            return Error(format("{@1}: A whole number to a negative power is a fraction - write a double: 2.0 ** -1 (D.245)", line))
+        }
+        string kind = "int"
+        if wholeRank(l.typ) == 2 or wholeRank(r.typ) == 2 {
+            kind = "long"
+        }
+        TypeRef kt = prim(kind)
+        Gen a = convert(l, kt, ctx, line, "the left side")
+        Gen b = convert(r, kt, ctx, line, "the right side")
+        return plain(checked(cType(kt), "fusion_pow_" + kind + "(" + a.code + ", " + b.code + ", " + placeOf(ctx, line) + ")"), kt)
+    }
+    // A byte or a short with an int, or two of them: worked as ints (data[i] == 34 - 35.14d; year + 1 - 35.1b)
+    if wholeRank(l.typ) == 1 and wholeRank(r.typ) == 1 and not (isPrim(l.typ, "int") and isPrim(r.typ, "int")) {
         l = convert(l, prim("int"), ctx, line, "the left side")
         r = convert(r, prim("int"), ctx, line, "the right side")
+    }
+    // A long, an int128 or an int256 on either side: both in the wider kind, checked (35.1b - the Python compiler's
+    // wide_kind)
+    if wholeRank(l.typ) > 0 and wholeRank(r.typ) > 0 and (wholeRank(l.typ) > 1 or wholeRank(r.typ) > 1) and op != "**" and op != "===" and op != "!==" {
+        int rank = wholeRank(l.typ)
+        if wholeRank(r.typ) > rank {
+            rank = wholeRank(r.typ)
+        }
+        string kind = wholeKind(rank)
+        TypeRef wideType = prim(kind)
+        string ct = cType(wideType)
+        Gen a = convert(l, wideType, ctx, line, "the left side")
+        Gen b = convert(r, wideType, ctx, line, "the right side")
+        if op == "<" or op == ">" or op == "<=" or op == ">=" or op == "==" or op == "!=" {
+            return plain("(" + a.code + " " + op + " " + b.code + ")", prim("bool"))
+        }
+        if op == "+" or op == "-" or op == "*" {
+            string fn = "fusion_add_"
+            if op == "-" {
+                fn = "fusion_sub_"
+            } else if op == "*" {
+                fn = "fusion_mul_"
+            }
+            return plain(checked(ct, fn + kind + "(" + a.code + ", " + b.code + ", " + placeOf(ctx, line) + ")"), wideType)
+        }
+        if op == "/" or op == "%" {
+            bool safe = false
+            match right {
+                case IntLit(text, litLine) {
+                    safe = literalDigits(text) != "0"
+                }
+                else {
+                    safe = false
+                }
+            }
+            if safe {
+                return plain("(" + a.code + " " + op + " " + b.code + ")", wideType)
+            }
+            string fn = "fusion_div_"
+            if op == "%" {
+                fn = "fusion_mod_"
+            }
+            return plain(checked(ct, fn + kind + "(" + a.code + ", " + b.code + ", 1, " + placeOf(ctx, line) + ")"), wideType)
+        }
     }
     if op == "===" or op == "!==" {
         if sameType(l.typ, r.typ) {
@@ -2774,6 +3110,9 @@ Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ct
         }
         if op == "+" or op == "-" or op == "*" or op == "/" {
             return plain("(" + a.code + " " + op + " " + b.code + ")", wide)
+        }
+        if op == "%" {
+            return plain("fmod(" + a.code + ", " + b.code + ")", wide)     // the sign of the left side (35.1b2)
         }
     }
     if (op == "==" or op == "!=") and sameType(l.typ, r.typ) and (isPrim(l.typ, "bool") or isPrim(l.typ, "char")) {
@@ -2976,7 +3315,7 @@ string function charLiteral(string text) {
 
 Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
     match e {
-        case IntLit(text, line): return plain(toString(lexer.intValue(text)), prim("int"))
+        case IntLit(text, line): return wholeLiteral(text, line)
         case FloatLit(text, line) {
             string t = replace(text, "_", "")
             if endsWith(t, "d") or endsWith(t, "D") {
@@ -3025,6 +3364,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                 case Name(n, nameLine) {
                     if not ctx.vars.has(n) and funcs.has("#enum:" + n) {
                         return genEnumValue(n, member, line, funcs)      // Color.GREEN
+                    }
+                    if not ctx.vars.has(n) and not funcs.has("#" + n) and (n == "Double" or n == "Float") {
+                        return numberConstant(n, member, line)           // Double.MAX (35.1b3)
                     }
                 }
                 else {
@@ -3124,14 +3466,34 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
         }
         case Binary(op, left, right, line): return genBinary(op, left, right, line, ctx, funcs)
         case Unary(op, operand, line) {
-            Gen o = genExpr(operand, ctx, funcs)
             match operand {
-                case IntLit(text, litLine): return plain("(-" + o.code + ")", prim("int"))
+                case IntLit(text, litLine) {
+                    // A number written with a minus is that number: -2147483648 an int, as the Python compiler's
+                    string d = literalDigits(text)
+                    if op == "-" and d == "2147483648" {
+                        return plain("(-2147483647 - 1)", prim("int"))
+                    }
+                    if op == "-" and d == "9223372036854775808" {
+                        return plain("(-9223372036854775807LL - 1)", prim("long"))
+                    }
+                    if op == "-" {
+                        Gen lit = wholeLiteral(text, litLine)
+                        return plain("(-" + lit.code + ")", lit.typ)
+                    }
+                }
                 else {
                 }
             }
+            Gen o = genExpr(operand, ctx, funcs)
             if op == "-" and isPrim(o.typ, "int") {
                 return plain(checked("int", "fusion_neg_int(" + o.code + ", " + placeOf(ctx, line) + ")"), prim("int"))
+            }
+            if op == "-" and (isPrim(o.typ, "short") or isPrim(o.typ, "byte")) {
+                return plain(checked("int", "fusion_neg_int(" + o.code + ", " + placeOf(ctx, line) + ")"), prim("int"))
+            }
+            if op == "-" and wholeRank(o.typ) > 1 {
+                string kind = wholeKind(wholeRank(o.typ))
+                return plain(checked(cType(o.typ), "fusion_neg_" + kind + "(" + o.code + ", " + placeOf(ctx, line) + ")"), o.typ)
             }
             if op == "-" and (isPrim(o.typ, "float") or isPrim(o.typ, "double")) {
                 return plain("(-" + o.code + ")", o.typ)
@@ -3188,8 +3550,14 @@ PrintArg, Error function printArg(Gen g, int line, Map<string, Sig> funcs) {
     if isPrim(t, "bool") {
         return PrintArg("%s", "((" + g.code + ") ? \"true\" : \"false\")")
     }
-    if isPrim(t, "int") or isPrim(t, "byte") {
+    if isPrim(t, "int") or isPrim(t, "byte") or isPrim(t, "short") {
         return PrintArg("%d", g.code)
+    }
+    if isPrim(t, "long") {
+        return PrintArg("%lld", g.code)
+    }
+    if isPrim(t, "int128") or isPrim(t, "int256") {
+        return PrintArg("%s", "fusion_" + typeName(t) + "_text(" + g.code + ").bytes")   // its digits, in a buffer
     }
     if isPrim(t, "float") or isPrim(t, "double") {
         return PrintArg("%f", g.code)
@@ -3408,8 +3776,44 @@ List<string>, Error function genForRange(string name, List<Node> args, Node body
     return lines
 }
 
+// Numbers as conditions (35.1b3, the Python compiler's numbers_as_bool - 30.9): in an `if` / `while` condition, and
+// inside its `and` / `or` / `not`, a number is `n > 0` ([conditions] numbers = "positive", the default - the settings
+// aren't read yet: 35.1l); `count == true` by the same rule; `bool b = count` stays an error
+Node, Error function numbersAsBool(Node c, int line, Ctx ctx, Map<string, Sig> funcs) {
+    match c {
+        case Binary(op, l, r, bline) {
+            if op == "and" or op == "or" or op == "&&" or op == "||" {
+                return Node.Binary(op, numbersAsBool(l, line, ctx, funcs), numbersAsBool(r, line, ctx, funcs), bline)
+            }
+            if op == "==" or op == "!=" {
+                Gen lg = genExpr(l, ctx, funcs)
+                Gen rg = genExpr(r, ctx, funcs)
+                if isPrim(rg.typ, "bool") and isNumber(lg.typ) {
+                    return Node.Binary(op, Node.Binary(">", l, Node.IntLit("0", bline), bline), r, bline)
+                }
+                if isPrim(lg.typ, "bool") and isNumber(rg.typ) {
+                    return Node.Binary(op, l, Node.Binary(">", r, Node.IntLit("0", bline), bline), bline)
+                }
+                return c
+            }
+        }
+        case Unary(op, x, uline) {
+            if op == "not" or op == "!" {
+                return Node.Unary(op, numbersAsBool(x, line, ctx, funcs), uline)
+            }
+        }
+        else {
+        }
+    }
+    Gen g = genExpr(c, ctx, funcs)
+    if isNumber(g.typ) {
+        return Node.Binary(">", c, Node.IntLit("0", line), line)
+    }
+    return c
+}
+
 List<string>, Error function genIf(Node condition, Node then, Node otherwise, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
-    Gen c = genExpr(condition, ctx, funcs)
+    Gen c = genExpr(numbersAsBool(condition, line, ctx, funcs), ctx, funcs)
     if isError(c.typ) and not c.fresh {
         c = plain("(" + c.code + ").active", prim("bool"))        // `if err`: there is an error
     }
@@ -3757,6 +4161,13 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
                     if isMap(whole.typ) {
                         return Out(genMapAssign(inner, index, value, line, ctx, funcs, depth), ctx)
                     }
+                    if isPrim(whole.typ, "bytes") {
+                        // b[i] = v - edits the bytes in place, checked: out of range an error (35.1b3, 18.3.8)
+                        Gen at = convert(genExpr(index, ctx, funcs), prim("int"), ctx, line, "the index")
+                        Gen v = convert(genExprAs(value, prim("byte"), ctx, funcs), prim("byte"), ctx, line, "the value")
+                        string put = "fusion_bytes_put(&" + whole.code + ", " + at.code + ", " + v.code + ", " + placeOf(ctx, line) + ")"
+                        return Out([pad(depth) + "(void)" + checkedVoid(put) + ";"], ctx)
+                    }
                 }
                 else {
                 }
@@ -3779,7 +4190,10 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
         }
         case If(condition, then, otherwise, line): return Out(genIf(condition, then, otherwise, line, ctx, funcs, depth), ctx)
         case While(condition, body, line) {
-            Gen c = genExpr(condition, ctx, funcs)
+            Gen c = genExpr(numbersAsBool(condition, line, ctx, funcs), ctx, funcs)
+            if not isPrim(c.typ, "bool") {
+                return Error(format("{@1}: a condition must be a bool, got {@2}", line, typeName(c.typ)))
+            }
             List<string> lines = [pad(depth) + "while (" + c.code + ") \{"]
             for l in genLoopBody(body, ctx, funcs, depth + 1) {
                 lines.add(l)

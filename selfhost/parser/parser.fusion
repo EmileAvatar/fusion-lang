@@ -59,6 +59,9 @@ int, Error function want(List<Token> toks, int pos, Tok kind, string what) {
 // ---------------------------------------------------------------- types
 
 bool function isPrimitive(Tok k) {
+    if k == Tok.SHORT or k == Tok.LONG or k == Tok.INT128 or k == Tok.INT256 {
+        return true                                 // the whole numbers past an int (35.1b)
+    }
     return k == Tok.INT or k == Tok.FLOAT or k == Tok.DOUBLE or k == Tok.STRING or k == Tok.BOOL or k == Tok.CHAR or k == Tok.VOID or k == Tok.BYTE
 }
 
@@ -433,7 +436,19 @@ Parsed, Error function parseUnary(List<Token> toks, int pos, bool cond) {
         }
         return Parsed(Node.Passing(word, value.node, lineAt(toks, pos)), value.pos)
     }
-    return parsePostfix(toks, pos, cond)
+    return parsePower(toks, pos, cond)
+}
+
+// `2 ** 10` - above `*` and the minus, right to left: `2 ** 3 ** 2` is 2 ** 9, `-2 ** 2` is -(2 ** 2) (35.1b2, as
+// the Python parser's parse_power - 66.3, D.245)
+Parsed, Error function parsePower(List<Token> toks, int pos, bool cond) {
+    int line = lineAt(toks, pos)
+    Parsed raised = parsePostfix(toks, pos, cond)
+    if kindAt(toks, raised.pos) == Tok.POWER {
+        Parsed exponent = parseUnary(toks, raised.pos + 1, cond)
+        return Parsed(Node.Binary("**", raised.node, exponent.node, line), exponent.pos)
+    }
+    return raised
 }
 
 // `byVal` / `byValue` / `byRef` / `readonly` before a value - words, not keywords: anywhere else a plain name

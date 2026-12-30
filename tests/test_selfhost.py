@@ -553,3 +553,59 @@ def test_selfhost_stops_at_256_as_the_python_compiler(selfhost, kind, line, tmp_
     import re
     where = re.compile(r'deep\.fusion:(\d+):(\d+):')
     assert where.search(python.stderr).groups() == where.search(message).groups()    # the same line and column
+
+
+# ---------------------------------------------------------------- 35.1b numbers
+
+# Each program built by both compilers and run: the same stdout, stderr and exit code (D.418) - the run-time errors
+# (an overflow, dividing by 0, a key not there) included
+NUMBER_PROGRAMS = {
+    'long_values': 'void function main()\n    long p = 8100000000\n    int i = 5\n    long t = p * 2 + i\n'
+                   '    long w = i\n    print("{p} {t} {w} {@1} {@2}", -p, p / 1000)\n',
+    'long_overflow': 'void function main()\n    long l = 9223372036854775807\n    long m = l + 1\n    print("{m}")\n',
+    'long_divide_by_zero': 'long function twice(long x) : x * 2\n\nvoid function main()\n    int i = 4\n'
+                           '    print("{@1} {@2}", twice(i), twice(8100000000))\n    long a = 7\n    long b = 0\n'
+                           '    print("{@1}", a / b)\n',
+    'long_extremes': 'void function main()\n    long low = -9223372036854775808\n    int least = -2147483648\n'
+                     '    print("{low} {least}")\n',
+    'short_values': 'void function main()\n    short y = 2026\n    int n = y + 1\n    short low = -32768\n'
+                    '    print("{y} {n} {low}")\n',
+    'hex_long': 'void function main()\n    long big = 0xFFFF_FFFF_FFFF\n    print("{big}")\n',
+    'casts': 'void function main()\n    long p = 8100000000\n    int b = toInt(p / 10000)\n    short s = toShort(b / 1000)\n'
+             '    double d = toDouble(b)\n    print("{b} {s} {d} {@1} {@2}", toLong("-9223372036854775808"), toLong(7))\n',
+    'cast_too_big': 'void function main()\n    long p = 8100000000\n    int b = toInt(p)\n    print("{b}")\n',
+    'short_too_big': 'void function main()\n    int n = 40000\n    short s = toShort(n)\n    print("{s}")\n',
+    'long_collections': 'void function main()\n    Map<long, string> ids\n    ids[9000000000] = "nine"\n'
+                        '    List<long> sizes = [8100000000, 5, 2000000]\n    sizes.sort()\n'
+                        '    print("{@1} {@2} {@3}", ids[9000000000], sizes[0], sizes[2])\n    print("{@1}", ids[5])\n',
+    'long_struct': 'struct City\n    string name\n    long people = 0\n    short year\n\nvoid function main()\n'
+                   '    City c = City(name = "x", people = 8100000000, year = 2026)\n    long more = c.people + 1\n'
+                   '    print("{@1} {@2} {more}", c.people, c.year)\n',
+    'long_compare_text': 'void function main()\n    long l = 5\n    int i = 5\n    string s = toString(l)\n'
+                         '    print("{@1} {@2} {s}", l == i, l > 4)\n',
+    'power': 'void function main()\n    int k = 2 ** 10\n    double r = 2.0 ** 0.5\n    long big = 3 ** 30L\n'
+             '    long l = 10\n    print("{k} {r} {big} {@1} {@2} {@3}", 2 ** 3 ** 2, -2 ** 2, l ** 12)\n',
+    'power_overflow': 'void function main()\n    int ten = 10\n    int never = ten ** 20\n    print("{never}")\n',
+    'power_negative': 'void function main()\n    int e = -1\n    int x = 2 ** e\n    print("{x}")\n',
+    'remainder_decimals': 'void function main()\n    double a = 7.5\n    float f = 7.5\n'
+                          '    print("{@1} {@2} {@3}", a % 2.0, -a % 2.0, f % 2.0)\n',
+    'numbers_as_conditions': 'void function main()\n    int count = 3\n    int errors = 0\n    int found = -1\n'
+                             '    bool ready = true\n    if count and ready\n        print("go")\n    if not errors\n'
+                             '        print("no errors")\n    if found\n        print("found")\n    else\n'
+                             '        print("not found")\n    int left = 3\n    while left\n        left = left - 1\n'
+                             '    long big = 5\n    double d = 0.5\n    if big and d\n        print("{left}")\n'
+                             '    if count == true\n        print("count")\n',
+    'named_values': 'void function main()\n    print("{@1} {@2} {@3}", Double.MAX > 1e308, Float.EPSILON > 0.0, '
+                    'Double.INFINITY > Double.MAX)\n    double n = Double.NAN\n    print("{@1} {@2}", n == n, Double.MIN < 0.0)\n',
+    'bytes_set': 'void function main()\n    bytes d = toBytes("kkk")\n    d[1] = 0x69\n    d[2] = toByte(106)\n'
+                 '    int x = d[1]\n    print("{x} {@1}", toString(d))\n    byte b = toByte(300)\n',
+    'int128_int256': 'void function main()\n    int128 m = 170141183460469231731687303715884105727\n    int256 big = 2\n'
+                     '    print("{m} {@1}", big * m)\n    print("{@1}", toInt(m))\n',
+}
+
+
+@pytest.mark.parametrize('name', sorted(NUMBER_PROGRAMS))
+def test_selfhost_numbers_as_the_python_compiler(selfhost, name, tmp_path):
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(NUMBER_PROGRAMS[name], encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path, stderr=True)

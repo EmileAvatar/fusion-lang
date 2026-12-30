@@ -650,7 +650,6 @@ then each point is decided and solved completely. One line per section and per l
 	To do, top first (the user, 2026-12-30 - short names; a finished one removed at once):
 	Self-host
 		[ ] List B (35.1)
-			[ ] Numbers
 			[ ] Classes
 			[ ] Try / catch
 			[ ] Null
@@ -709,6 +708,15 @@ then each point is decided and solved completely. One line per section and per l
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
+		[DONE 2026-12-30] 35.1b Numbers in the self-hosted compiler, as the Python compiler's
+			[DONE 2026-12-30] 35.1b1 `long`, `short`, `int128`, `int256`: a literal typed by its value (read from its digits),
+				widening, checked + - * / % and minus in the wider kind, `toInt` / `toShort` / `toLong` / `toInt128` /
+				`toInt256` / `toDouble`, printing, text, a Map key, a List sorted - NUMBER_PROGRAMS in tests/test_selfhost.py
+			[DONE 2026-12-30] 35.1b2 `**` (above `*` and the minus, right to left; int / long checked, a double by C's pow) and
+				`%` on decimals (fmod)
+			[DONE 2026-12-30] 35.1b3 Numbers as conditions (`if count` is count > 0 - positive, the settings read in 35.1l),
+				`while` checked for a bool too; `toByte`, `b[i] = v` on bytes; `Double.MAX` / `MIN` / `EPSILON` / `INFINITY` / `NAN`
+				- printing bytes (their hex) moved to 35.1h; `round` and `toDecimal` with decimal (35.1i)
 	[DONE 2026-12-28] 35.2 Bootstrap twice: the compiler compiles itself, and that one compiles itself again - the Python-built compiler writes stage 2's C, stage 2 writes stage 3's, the same byte for byte (2.6 MB); a test (test_selfhost_compiles_itself_twice_to_the_same_c) and `check.py --selfhost`; on list A - list B (the rest of the language) is 35.1
 	[ ] 35.3 The whole test suite runs against it
 	[ ] 35.4 Performance

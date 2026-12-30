@@ -436,7 +436,7 @@ int function suffixLength(bytes data, int stop, bool decimal) {
     return size
 }
 
-int function hexValue(int c) {
+public int function hexValue(int c) {
     if isDigitByte(c) {
         return c - 48
     }

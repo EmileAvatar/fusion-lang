@@ -48,5 +48,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 #### 35.17b3 The same in WSL's Ubuntu - once its user is made (the user opens the Ubuntu app once), `--setup-wsl`, then `--wsl`
 
 ## Next
-- **Next Action:** 35.1b (numbers); 35.17b3 once
+- **Next Action:** 35.1c (classes); 35.17b3 once
   Ubuntu is set up

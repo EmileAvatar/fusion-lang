@@ -18,7 +18,9 @@ until self-hosting is fully independent (Task 35).
   (`TypeRef.Boxed`, code generator only), a value over 128 bytes its own struct and one box (35.16c - `valueBytes`, `largeStruct`, "#large:"); `match` (`genMatch`) on an enum and on values, `break` in a case ending the match (35.13e); errors (35.14b) - every failure travels: a check jumps to `unwind()`, each expression puts its own label there (freeing its temporaries so far), the statement its failure block (trace line, frees, return), a capture takes the error;
   modules (35.14c) - before the code is written each name gets its full name (`m__f`, C `fu_m__f`: `resolveNode`, scopes
   followed so a local hides a module's name), the program and its modules one list of declarations;
-  built-ins (35.14d) - `builtin(name)` is the table: each one's C function, parameters, result, whether it can fail
+  built-ins (35.14d) - `builtin(name)` is the table: each one's C function, parameters, result, whether it can fail;
+  numbers (35.1b) - `wholeRank` (byte/short/int, long, int128, int256), a literal's type from its value
+  (`wholeLiteral`), `**`, `%` on decimals (`fmod`), number casts, numbers as conditions (`numbersAsBool`)
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

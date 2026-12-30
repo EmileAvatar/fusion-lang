@@ -13,6 +13,7 @@
 01_basics/syntax_equality
 01_basics/syntax_functions_and_blocks
 01_basics/syntax_long_lines
+01_basics/syntax_number_conditions
 01_basics/syntax_variables_and_control_flow
 02_functions/functions_demo
 02_functions/syntax_defaults_and_named_args
