@@ -24,7 +24,15 @@ what is being worked on -> [files/FEATURES.md](files/FEATURES.md) and [files/tas
 | [LICENSE](LICENSE) | The licence: Apache License 2.0 (the user, 2026-12-13) |
 | [NOTICE](NOTICE) | The copyright notice that goes with the Apache licence |
 | [Credits.md](Credits.md) | Credits: the papers kept in full and their licences, articles and videos used, inspirations, tools and libraries, AI assistance |
-| [CLAUDE.md](CLAUDE.md) | Rules and how to run things (loaded every session) |
+| [CLAUDE.md](CLAUDE.md) | The rules only, and the few commands used most (loaded every session) |
+| [files/Research/Checks/Runtime_monitors.md](files/Research/Checks/Runtime_monitors.md) | Checks at compile time and at run time - prove or check, the progress monitor, the flight recorder (debug only), the truth table (R28, L18) |
+| [files/Recursion_template.svg](files/Recursion_template.svg) | The recursion template picture at the top of Recursion.md - each slot coloured, the one frame (after a Gemini diagram) |
+| [files/Recursion_split_threads.svg](files/Recursion_split_threads.svg) | A recursion over a million items split among a thread pool - start index, end index, base (future, L17.6) |
+| [files/Recursion.md](files/Recursion.md) | Recursion - truth tables of what happens today (each kind, the settings, what is freed), every row run; the gaps found |
+| [files/Research/Memory/Nesting_depth.md](files/Research/Memory/Nesting_depth.md) | How deep code may go: both compilers measured, 10 languages' limits, the byte-size setting (Q.262), recursion apart (HP.10) |
+| [files/HowToRun.md](files/HowToRun.md) | Every command, the debug logs, what check.py runs, setting up a new machine (from CLAUDE.md, 2026-12-30) |
+| [files/DesignPrinciples.md](files/DesignPrinciples.md) | The principles every design keeps to - read before designing (CLAUDE.md Rule 10) |
+| [files/ProjectNotes.md](files/ProjectNotes.md) | Project facts (public repo, the name, Maia) and the user's dated notes, each scheduled or reviewed |
 | [Main.md](Main.md) | This map |
 | [Decisions.md](Decisions.md) | Every feature in one line (`AREA.NNN [STATUS]`) and every decision with its why (`D.NNN`) |
 | [OpenQuestions.md](OpenQuestions.md) | Questions not decided yet, each with an example (`Q.NNN`) |

@@ -121,3 +121,6 @@ Used to build and test Fusion; none is copied into the repository. Licences as t
 - **Claude (Anthropic)** - the compiler, tests, tools and documents, with the user (README "Contributors")
 - **ChatGPT (OpenAI), Gemini and Google's AI** - research notes and reviews, each marked in its file; they saw only
   a small part of Fusion, so their notes are input, not decisions (CLAUDE.md Rule 3c)
+- **Gemini** - a "Recursion Template" diagram (colour-coded slots, a loop arrow, a slot guide, a flow bar), given by
+  the user (2026-12-30); `files/Recursion_template.svg` follows its layout, redrawn for Fusion's own code and its
+  one-frame design

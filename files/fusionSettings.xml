@@ -86,6 +86,16 @@
     <setting name="maxChainOnLine" type="int" min="0" default="0" task="70.8">
       <description>A warning when more calls than this are chained on one line - one call per line is the preferred style; 0: off (D.250)</description>
     </setting>
+    <setting name="nestingBytes" type="choice" default="1" status="designed" task="HP.10">
+      <description>How deep code may be nested - brackets and blocks - by the size of the counter: 1 byte 255 levels, 2 bytes 65,535, 4 or 8 bytes as far as memory allows; a flat chain (a + b + c ..., x == 1 or x == 2 ...) costs no depth; past it a compile error naming the setting; the compiler gives itself the stack it needs (Q.262)</description>
+      <value>1</value>
+      <value>2</value>
+      <value>4</value>
+      <value>8</value>
+    </setting>
+    <setting name="maxNesting" type="int-or-max" min="1" default="max" status="designed" task="HP.10">
+      <description>A specific limit below what nestingBytes holds - e.g. 64 for a safety-critical project; max: the most nestingBytes allows; more than it holds is an error (Q.262)</description>
+    </setting>
     <setting name="minNameLength" type="int" min="0" default="3" task="70.6">
       <description>In strict mode, a variable or parameter named shorter than this is an error (a for loop's own variable, a type parameter, a constant, a lambda's parameter and _ excepted); 0: off (SYN.038)</description>
     </setting>
@@ -398,6 +408,19 @@
       <value>safe</value>
       <value>strict</value>
       <value>unsafe</value>
+    </setting>
+    <setting name="reuseRecursionFrame" type="bool" default="true" status="designed" task="L17.1">
+      <description>A function calling itself runs in one stack frame, however deep - the new value replaces the initial value round after round (a loop); false: a frame per call (files/Recursion.md, D.414)</description>
+    </setting>
+    <setting name="recursionBytes" type="choice" default="1" status="designed" task="L17.3">
+      <description>The most rounds a recursion may take, by the counter's size: 1 byte 255, 2 bytes 65,535, 4 or 8 for huge data; it stretches to fit the value a recursion starts from; past it an error, never stuck (D.414)</description>
+      <value>1</value>
+      <value>2</value>
+      <value>4</value>
+      <value>8</value>
+    </setting>
+    <setting name="maxRecursion" type="int-or-max" min="1" default="max" status="designed" task="L17.3">
+      <description>A specific limit below what recursionBytes holds; max: the most it holds (D.414)</description>
     </setting>
     <setting name="maxCallDepth" type="int-or-max" min="1" default="max" task="27.2c">
       <description>How deep calls may go; max: endless recursion is caught by stack use alone</description>
@@ -712,6 +735,18 @@
       <value>dev</value>
       <value>log</value>
       <value>off</value>
+    </setting>
+    <setting name="runtimeChecks" type="choice" default="auto" status="designed" task="L18.4">
+      <description>auto: a run-time check wherever compiling can't prove it never fails (proven checks cost nothing); all: every check, proven ones too (testing the proofs); none: only with [safety] mode = "unsafe" (D.415)</description>
+      <value>auto</value>
+      <value>all</value>
+      <value>none</value>
+    </setting>
+    <setting name="flightRecorder" type="int" min="0" default="8" status="designed" task="L18.3">
+      <description>How many last values each checked variable keeps, shown when a check fails - debug builds only, a release build never; 0: off (D.415)</description>
+    </setting>
+    <setting name="checkReport" type="bool" default="false" status="designed" task="L18.4">
+      <description>true: the --checks report (each check, where it is, proven / disproven / at run time) written with every build (D.415)</description>
     </setting>
   </section>
 

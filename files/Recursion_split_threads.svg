@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 660" width="100%" height="100%" font-family="Inter, system-ui, -apple-system, sans-serif">
+  <!-- Fusion: a recursion over a range split among a thread pool - future work (files/Recursion.md, FEATURES L17.6).
+       The same style as Recursion_template.svg. -->
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow-grey" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="900" height="660" rx="16" fill="#f8fafc"/>
+  <rect x="2" y="2" width="896" height="656" rx="14" fill="none" stroke="#e2e8f0" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="40" y="46" font-size="22" font-weight="800" fill="#0f172a">A recursion split among a thread pool</text>
+  <rect x="470" y="28" width="118" height="24" rx="12" fill="#e0e7ff"/>
+  <text x="529" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#4338ca">FUTURE - L17.6</text>
+  <text x="40" y="70" font-size="13" fill="#64748b">A million items, each part given its start index, its end index and the base - every thread in one stack frame</text>
+
+  <!-- The whole range -->
+  <text x="40" y="104" font-size="13" font-weight="700" fill="#334155">The whole range: 1,000,000 items - index 0 to 999,999</text>
+  <rect x="40" y="114" width="820" height="40" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="44" y="118" width="201" height="32" rx="5" fill="#dbeafe"/>
+  <rect x="249" y="118" width="201" height="32" rx="5" fill="#fef3c7"/>
+  <rect x="454" y="118" width="201" height="32" rx="5" fill="#dcfce7"/>
+  <rect x="659" y="118" width="197" height="32" rx="5" fill="#f3e8ff"/>
+  <text x="144" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">0 - 249,999</text>
+  <text x="349" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">250,000 - 499,999</text>
+  <text x="554" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">500,000 - 749,999</text>
+  <text x="757" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#7e22ce">750,000 - 999,999</text>
+
+  <!-- Arrows down to the threads -->
+  <line x1="144" y1="156" x2="144" y2="186" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-grey)"/>
+  <line x1="349" y1="156" x2="349" y2="186" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-grey)"/>
+  <line x1="554" y1="156" x2="554" y2="186" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-grey)"/>
+  <line x1="757" y1="156" x2="757" y2="186" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-grey)"/>
+  <text x="740" y="176" text-anchor="end" font-size="10.5" fill="#64748b">divided by the pool's size</text>
+
+  <!-- Four threads, each one frame -->
+  <rect x="44" y="190" width="201" height="132" rx="12" fill="#ffffff" stroke="#3b82f6" stroke-width="2" filter="url(#shadow)"/>
+  <text x="60" y="214" font-size="13" font-weight="800" fill="#1e40af">Thread 1</text>
+  <text x="60" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">start = 0</text>
+  <text x="60" y="254" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">end   = 249,999</text>
+  <text x="60" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">base  = 0</text>
+  <rect x="58" y="284" width="173" height="26" rx="6" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="144" y="301" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">one stack frame - result r1</text>
+
+  <rect x="249" y="190" width="201" height="132" rx="12" fill="#ffffff" stroke="#f59e0b" stroke-width="2" filter="url(#shadow)"/>
+  <text x="265" y="214" font-size="13" font-weight="800" fill="#92400e">Thread 2</text>
+  <text x="265" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">start = 250,000</text>
+  <text x="265" y="254" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">end   = 499,999</text>
+  <text x="265" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">base  = 0</text>
+  <rect x="263" y="284" width="173" height="26" rx="6" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="349" y="301" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">one stack frame - result r2</text>
+
+  <rect x="454" y="190" width="201" height="132" rx="12" fill="#ffffff" stroke="#22c55e" stroke-width="2" filter="url(#shadow)"/>
+  <text x="470" y="214" font-size="13" font-weight="800" fill="#166534">Thread 3</text>
+  <text x="470" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">start = 500,000</text>
+  <text x="470" y="254" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">end   = 749,999</text>
+  <text x="470" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">base  = 0</text>
+  <rect x="468" y="284" width="173" height="26" rx="6" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="554" y="301" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">one stack frame - result r3</text>
+
+  <rect x="659" y="190" width="197" height="132" rx="12" fill="#ffffff" stroke="#a855f7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="675" y="214" font-size="13" font-weight="800" fill="#6b21a8">Thread 4</text>
+  <text x="675" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">start = 750,000</text>
+  <text x="675" y="254" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">end   = 999,999</text>
+  <text x="675" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#334155">base  = 0</text>
+  <rect x="671" y="284" width="173" height="26" rx="6" fill="#faf5ff" stroke="#e9d5ff"/>
+  <text x="757" y="301" text-anchor="middle" font-size="11" font-weight="700" fill="#7e22ce">one stack frame - result r4</text>
+
+  <!-- Arrows to the combine step -->
+  <path d="M 144 324 L 144 352 L 430 352 L 430 372" fill="none" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+  <path d="M 349 324 L 349 352" fill="none" stroke="#16a34a" stroke-width="1.5"/>
+  <path d="M 554 324 L 554 352 L 470 352 L 470 372" fill="none" stroke="#16a34a" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+  <path d="M 757 324 L 757 352 L 554 352" fill="none" stroke="#16a34a" stroke-width="1.5"/>
+
+  <!-- The results put together -->
+  <rect x="300" y="376" width="300" height="44" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+  <text x="450" y="396" text-anchor="middle" font-size="13" font-weight="800" fill="#166534">The results put together</text>
+  <text x="450" y="412" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#15803d">total = r1 + r2 + r3 + r4</text>
+
+  <!-- The code each thread runs -->
+  <rect x="40" y="440" width="470" height="196" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <circle cx="64" cy="462" r="5.5" fill="#ef4444"/>
+  <circle cx="82" cy="462" r="5.5" fill="#f59e0b"/>
+  <circle cx="100" cy="462" r="5.5" fill="#22c55e"/>
+  <text x="122" y="466" font-size="11" fill="#94a3b8">what each thread runs</text>
+  <line x1="40" y1="478" x2="510" y2="478" stroke="#f1f5f9" stroke-width="1.5"/>
+  <text x="58" y="502" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#334155">long function sum(int[] data, int i, int end, long total)</text>
+  <text x="76" y="524" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#b45309">if i &gt; end</text>
+  <text x="290" y="524" font-size="11" fill="#b45309">return check: past its end index</text>
+  <text x="94" y="544" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#15803d">return total</text>
+  <text x="290" y="544" font-size="11" fill="#15803d">this part's result</text>
+  <text x="76" y="564" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#7e22ce">return sum(data, i + 1, end, total + data[i])</text>
+  <text x="76" y="592" font-size="11" fill="#475569">called as sum(data, start, end, base) - start and end are the ? values,</text>
+  <text x="76" y="608" font-size="11" fill="#475569">passed in; base is what the result starts from (0 for a sum, 1 for a product)</text>
+  <text x="76" y="624" font-size="11" fill="#475569">each round replaces i and total in the same frame</text>
+
+  <!-- Notes -->
+  <rect x="530" y="440" width="330" height="196" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="548" y="466" font-size="14" font-weight="800" fill="#0f172a">The words</text>
+  <circle cx="556" cy="488" r="5" fill="#3b82f6"/>
+  <text x="568" y="492" font-size="11.5" fill="#334155"><tspan font-weight="700">Start index</tspan> - where a part begins</text>
+  <circle cx="556" cy="510" r="5" fill="#f59e0b"/>
+  <text x="568" y="514" font-size="11.5" fill="#334155"><tspan font-weight="700">End index</tspan> - where it stops (its return check)</text>
+  <circle cx="556" cy="532" r="5" fill="#22c55e"/>
+  <text x="568" y="536" font-size="11.5" fill="#334155"><tspan font-weight="700">Base</tspan> - the value a part's result starts from</text>
+  <circle cx="556" cy="554" r="5" fill="#a855f7"/>
+  <text x="568" y="558" font-size="11.5" fill="#334155"><tspan font-weight="700">Thread pool</tspan> - a fixed set of threads, each</text>
+  <text x="568" y="574" font-size="11.5" fill="#334155">taking the next part</text>
+  <text x="548" y="600" font-size="11" fill="#64748b">Only where the rounds don't depend on each other:</text>
+  <text x="548" y="616" font-size="11" fill="#64748b">a sum, a count, a search - not a running state.</text>
+  <text x="548" y="630" font-size="11" fill="#64748b">With Task 42 (threads and services).</text>
+</svg>

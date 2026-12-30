@@ -632,6 +632,10 @@ then each point is decided and solved completely. One line per section and per l
 	Zig, Swift; Unity, Unreal Insights, Godot, Tracy, Remotery, the GPU tools; OpenTelemetry, Prometheus, Perfetto, eBPF
 	[DONE 2026-12-29 - D.412] R27.1 What the Dev Admin takes from it - Q.261 A (a Perfetto trace export, OTLP / Prometheus, bounded buffers and its own
 		footprint, a run's record kept and reopened)
+
+#### R28 Checks at compile time and at run time - prove or check (the user, 2026-12-30) [index](#index)
+	File: [files/Research/Checks/Runtime_monitors.md](Research/Checks/Runtime_monitors.md) - the difference, Ada / SPARK, Rust,
+	Dafny, the sanitizers, JDK Flight Recorder, rr; the design and its truth table - built as L18 (D.415)
 ---
 
 <a id="hp"></a>
@@ -672,6 +676,10 @@ then each point is decided and solved completely. One line per section and per l
 		two-line comment (since 2026-12-17), and `[build] mode` was written twice; nothing checked it
 	[DONE 2026-12-26] HP.9 The service prototype's real test - classes, Lists, strings and arrays as services and shared
 		with threads, not only an int, which can be an atomic (the user, 2026-12-26) - 42.52h; two gaps found and fixed
+	[ ] HP.10 How deep code may go - never a hard limit (Q.262, the user 2026-12-30; files/Research/Memory/Nesting_depth.md):
+		today the Python compiler stops at 74 nested brackets, the self-hosted one at 148 terms of a flat `a + b + ...`;
+		`[source] nestingBytes` (1 = 255 the default, 2 = 65,535, 4, 8) and `maxNesting`; a flat chain no depth; the
+		compilers' own stack from the setting; the C written flat; both compilers - before HP.6.7
 
 ---
 
@@ -746,10 +754,11 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-29] 35.15a-c The runtime's `fusion_list_folder` ([OS] FindFirstFileW / opendir + stat), sorted by bytes, folders left out; FileNotFoundError / FileReadError / PermissionError; `listFiles` in both compilers and list A; example syntax_list_files, tests/test_list_files.py
 			[DONE 2026-12-29] 35.15d A module a folder again in the self-hosted driver - every `.fusion` file, sorted, each its own entry, one scope (`moduleDecls`); parser/ast.fusion back; the bootstrap the same C
 			[DONE 2026-12-29] 35.15e Linux (Docker): listFiles and the self-hosted tests pass
-		[ ] 35.16 The stack and large values (D.405 - Q.255; research R26): `[build] stackSize` built (default 8 MB on every system); an enum with data a C union in both compilers, a big variant on the heap - before list B (35.1)
+		[DONE 2026-12-30] 35.16 The stack and large values (D.405 - Q.255; research R26): `[build] stackSize` built (default 8 MB on every system); an enum with data a C union in both compilers, a big variant on the heap - before list B (35.1)
 			[DONE 2026-12-29] 35.16a `[build] stackSize` (at least 64KB, 8 MB unless set) - [OS] windows `--stack`, macos `-stack_size` (not run yet), linux / other the soft limit set at start; past it a StackOverflowError; the self-hosted driver 8 MB on each; tests/test_stack_size.py on Windows and Linux
 			[DONE 2026-12-29] 35.16b An enum with data a C union in both compilers - the tag, then each value's fields in a struct of their own (no names, so `v.Number__value` stays); made by name, copied / freed / `==` by the tag; the self-hosted compiler's Node from about 1.5 KB to 104 bytes (stage 1 and 2)
 		[DONE 2026-12-29] 35.16c `[memory] boxLargerThan` (128 bytes, at least 16): a value whose fields take more gets a struct of its own (`Shape__Label`), the enum one box of it (`Label__`) - read `(*v.Label__).a`, copied / freed / `==` through the box; both compilers (the self-hosted one measures after every struct is known, 128 fixed - it reads no settings yet); tests/test_large_values.py, leak check, stage 1 and 2
+			[DONE 2026-12-30] 35.16d Measured (files/Research/Memory/Stack_and_enum_layout.md section 6): frames 2.64 MB -> 0.60 MB in all, one bracket level 341 KB -> 17 KB, the deepest expression 19 -> 148 (the code generator's frames the limit now - with list B, 35.1), stage 2 13.5 s -> 4.8 s; past the limit a StackOverflowError; the 8 MB stack kept
 		[ ] 35.17 Every system-dependent place already written gets its `[OS]` note (CLAUDE.md Rule 0b) - main.py, check.py, the runtime's `#ifdef _WIN32` parts, selfhost/main.fusion; a check that a new one has its note; Linux runs of the tests once WSL or Docker is on the PC (the user installs it)
 			[DONE 2026-12-28] 35.17a The Linux runner `tools/linux/` (Dockerfile, setup_wsl.sh, linux_check.py) - Docker Desktop installed (winget), WSL being installed by the user; not run yet (both need WSL 2 and a restart)
 			[DONE 2026-12-29] 35.17b1 `tools/system_names.py` (`EXE`, `built_program`) - the programs main.py builds named right on every system (21 files); the runner shows its output live, a progress line with the busiest processes, Ctrl+C / `--stop` / `--timeout` stop the run (never the container), `--cmd`; nothing PC-specific (tools/local/linux.toml)
@@ -1697,6 +1706,53 @@ Each time a task or section is finished, this list is checked for items the curr
 		[POSTPONED - after self-hosting] L16.5 Large arrays on a GPU or the CPU: special options per array
 		[POSTPONED - after self-hosting and profiling] L16.6 Which arrays live on the stack and which on the heap - for now
 			the stack holds only a 1D or 2D array, FLAT or RECT (an active copy used in loops); a large one on the heap with a small part copied to the stack; JAGG only on the heap (D.154)
+	L17 Recursion in one stack frame (the user, 2026-12-30 - files/Recursion.md - its graphs section 1, the design section 2, D.414; today: its truth tables A-C)
+		[POSTPONED - after self-hosting (Task 35)] L17.1 One stack frame for a recursion, however deep: the new value replaces the
+			initial value in the same frame, round after round, until a return check is met - the compiler turns it into a
+			loop; `[safety] reuseRecursionFrame = true` (the default; false: a frame per call, as today)
+			Open (D.161): a call that is not last (`return n + sum(n - 1)`) - a running total for + and *; two calls
+				(`fib(n - 1) + fib(n - 2)`, a tree) can't run in one frame - suggested a frame per call and a note why
+		[POSTPONED - with L17.1] L17.2 The guard check: the compiler checks the operation moves the value toward the return
+			check (`n + 1` toward `n == 0` from 5 never ends - a compile error; `n - 2` over an odd start jumps past 0);
+			a value known only when it runs - checked once at the start, an error at once, never stuck (gap G1)
+			Open: several values (`gcd(a, b)`) - the one that shrinks each round; else the run-time check and the maximum
+		[POSTPONED - with L17.1] L17.3 The maximum by byte size: `[safety] recursionBytes` (1 = 255 rounds the default, 2 =
+			65,535, 4, 8 - a project on huge data, as space astronomy's billions of pixels, takes 4 or 8) and `maxRecursion`
+			(a number below it, or max); it stretches to fit the initial value (starting at 13,000: 2 bytes for that call)
+			Open: `[safety] maxCallDepth` kept for every call - suggested, these for recursion only
+		[POSTPONED - with L17.1] L17.4 The `?` values of a return check passed in as parameters (`down(n, stopAt)`), not only
+			written in the code - the guard check reads them as it reads the initial value
+		[POSTPONED - with L17.1] L17.5 The trace from one frame: one line with the round and the value (`round 500,123 of the
+			recursion, n = -1`); mutual recursion folded as one cycle (gap G2)
+		[POSTPONED - after L17.1 and Task 42] L17.6 A recursion over a range split among threads - thread 1 takes 0-4,999,
+			thread 2 5,000-9,999 ... - each in its own single frame, the `?` values (each part's start and end) passed in,
+			the results put together; only where the rounds don't depend on each other (a sum, a count, a search)
+			Each part's start index, end index and base (the value its result starts from) - the graph:
+			files/Recursion_split_threads.svg (Recursion.md 1.3)
+		[POSTPONED - with L17.1] L17.7 tests/test_recursion.py from files/Recursion.md's truth tables (every row a test), with
+			the rows the design adds
+		[POSTPONED - with L17.1, before it is built] L17.8 More complex recursion - checked case by case (the user, 2026-12-30 -
+			files/Recursion.md 2.7): other calls in a round, not only + - * / (X1); the initial value still needed after the
+			call, so it can't be overwritten (X2 - a running total, a heap stack of values, or a frame per call); calls that
+			change another object, their order kept (X3); GPU work - not a recursion to rewrite but work split (X4, L16.5);
+			two calls in a round, a tree (X5); recursion the compiler can't see - a function value, an interface (X6); a
+			round holding a file or a lock (X7). One frame only where each round provably needs nothing but the new value;
+			else the safe way, with a note why
+	L18 Prove or check - a value watched where compiling can't decide (the user, 2026-12-30 - R28, D.415; files/Research/Checks/Runtime_monitors.md)
+		[POSTPONED - after self-hosting (Task 35)] L18.1 Every check one of three answers while compiling: proven (nothing
+			put in, no cost), disproven (a compile error), unknown (a run-time check put in at that place) - for the
+			checks Fusion has (bounds, null, overflow, divide by zero, maxLength, units) and those to come
+		[POSTPONED - with L17.2] L18.2 A progress monitor: a recursion or loop whose end depends on a run-time value -
+			each round the distance to its end must shrink, else it stops at once: "down() isn't heading for n == 0 -
+			n went 5, 6, 7" (the guard check of L17.2 when the value comes from outside; `loopLimit` the same way)
+		[POSTPONED - with L18.1] L18.3 The flight recorder - debug builds only (the user, 2026-12-30): the last values of each
+			checked variable in a small ring buffer (`[diagnostics] flightRecorder = 8`), shown when a check fails; never in
+			a release build
+		[POSTPONED - with L18.1] L18.4 `--checks`: each check, where it is and its answer (proven / disproven / at run time),
+			so a developer can add a guard that proves one (`[diagnostics] checkReport`); `runtimeChecks` auto / all / none
+		[POSTPONED - with L18.1] L18.5 The Dev Admin shows the monitors' stops and the flight recorder's values in its log view
+		[POSTPONED - after the freeze (D.392)] L18.6 `watch(x)` - the flight recorder on any variable a developer chooses (a new built-in)
+		[POSTPONED - with L18.1] L18.7 Tests from the truth table (Runtime_monitors.md section 4 - T1-T8), in both build modes
 
 ---
 

@@ -4,7 +4,7 @@ What Fusion has, and what it still needs, at a glance. Kept simple - one line pe
 Detail: `Decisions.md` (every feature line and decision), `files/FEATURES.md` (tasks and status),
 `files/SYNTAX_REFERENCE.md` (examples of what works).
 
-Updated: 2026-12-29
+Updated: 2026-12-30
 
 Tags: **[partial]** some of it built - **[planned]** decided, scheduled as a task - **[design]** described,
 not settled - **[postponed]** waits for something else
@@ -284,6 +284,11 @@ Functions & errors
    - Stack traces [built]            err.trace - every error carries one, repeats folded ([errors] stackTraces, maxTraceLines)
    - More error types [postponed]    Network, Timeout, Parse, ... with each feature
    - Design by contract [planned]    requires / ensures / invariant - debug builds only, like assert (L5.11)
+   - Recursion in one frame [design] the new value replaces the old in one stack frame; a guard check - never stuck;
+                                     at most recursionBytes rounds (1 = 255), stretching to fit; later split over threads (L17)
+   - Prove or check [design]         proven checks cost nothing, the rest at run time; a progress monitor; a flight
+                                     recorder of the last values in debug builds; --checks (L18)
+   - Nesting by byte size [design]   [source] nestingBytes (1 = 255) / maxNesting - never a hard limit; flat chains no depth (HP.10)
 
 Classes
    - Builder pattern [postponed]

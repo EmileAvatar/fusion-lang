@@ -89,3 +89,39 @@ far less memory for every syntax tree (the small-footprint goal).
   (item 4 above, R26.1), a small fixed one for a hot-path service - each sized by a setting, `[build] stackSize` the
   main thread's
 - Scheduled as FEATURES R11.20, with 35.16 (the first step) and Task 42 (threads and services)
+
+## 6. Measured after 35.16 (35.16d - 2026-12-30)
+
+The self-hosted compiler built from commit 368c933 (before the union, 35.16b) and from 5ba7a81 (the union and
+`boxLargerThan`, 35.16c), both by the Python compiler, on this PC (Windows, GCC 14, `-O0` as main.py builds), with
+the 8 MB stack of 35.16a in both.
+
+| What | Before (368c933) | After (5ba7a81) | |
+|---|---|---|---|
+| `sizeof(Node)` - the syntax tree's node | about 1.5 KB | 104 bytes | 15 x smaller |
+| The compiler's own functions' frames, all added up (`-fstack-usage`) | 2.64 MB | 0.60 MB | 4.4 x |
+| The largest frame | 201 KB (`resolveNode`) | 27.5 KB (`genStatementCode`) | 7.3 x |
+| Functions with a frame over 4 KB | 114 of 367 | 34 of 378 | |
+| One level of brackets in an expression - parseExpression ... parsePrimary, 9 frames | 341 KB | 17 KB | 20 x |
+| The deepest `((((1) + 1) + 1) ...)` that compiles and runs | 19 | 148 | 7.8 x |
+| Stage 1 - the Python compiler builds it (GCC included) | 12.8 s | 10.7 s | |
+| Stage 2 - it builds itself (GCC included) | 13.5 s | 4.8 s | 2.8 x |
+
+What it shows:
+- **The parser is no longer the limit:** 17 KB a level would allow about 480 levels in 8 MB; the code generator's frames
+  are the limit now (`genExpr` 26 KB + `genBinary` 22 KB a level - about 160 levels), as each holds several `Gen` /
+  `Ctx` values. 148 levels is far past any real program; a smaller frame there comes with list B (35.1), when those
+  functions are rewritten anyway
+- **Past the limit it is a StackOverflowError, never a crash:** at 160 levels the compiler stops with
+  "genBinary() went too deep - the stack is full (does it call itself without end?)" - right, though the hint fits a
+  program better than a compiler given a deep expression; R26.1 (carrying on on a fresh stack) answers that properly
+- **Stage 2 is 2.8 times faster:** a small Node means far less copied at every step - the memory-footprint goal shows
+  in the time too
+
+**Decision (35.16d): keep the 8 MB stack.** On 1 MB - Windows' own - the compiler would manage about 18 levels, as
+before; 8 MB is what Linux and macOS give, so every system behaves the same (D.405), and it is reserved, not used -
+the pages are taken only as the stack grows. Nothing lowered.
+
+## 7. How deep code may go
+
+Moved to its own file: [Nesting_depth.md](Nesting_depth.md) (Q.262, user 2026-12-30).

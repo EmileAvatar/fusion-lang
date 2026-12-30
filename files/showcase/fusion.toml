@@ -40,6 +40,11 @@ allowMixed = true
 blockStyles = ["indent", "end", "braces"]
 
 [source]
+# [designed] How deep code may be nested, by the counter's size: 1 byte 255 levels (default) | 2: 65,535 | 4 | 8;
+# a flat chain (a + b + c ...) costs no depth; past it a compile error naming the setting (Q.262, HP.10)
+nestingBytes = 1
+# [designed] A specific limit below what nestingBytes holds (e.g. 64 for a safety-critical project); "max": the most
+maxNesting = "max"
 # [built] Identifiers ASCII-only unless turned on (look-alike letter defense)
 allowUnicodeIdentifiers = false
 # [built] count and Count are two names; false: names that differ only in case are an
@@ -215,6 +220,13 @@ layer = "std"
 [safety]
 # [built] safe (default) | strict (every warning is an error) | unsafe (the whole project)
 mode = "safe"
+# [designed] A recursion in one stack frame, however deep - the new value replaces the old (D.414, L17.1)
+reuseRecursionFrame = true
+# [designed] The most rounds a recursion may take: 1 byte 255 (default) | 2: 65,535 | 4 | 8 - stretches to fit
+# the value it starts from (L17.3)
+recursionBytes = 1
+# [designed] A specific limit below what recursionBytes holds; "max": the most (L17.3)
+maxRecursion = "max"
 # [built] Endless recursion: "max" = caught by stack use; a number also counts calls
 maxCallDepth = "max"
 # [rejected] Turning off array bounds checks - they stay on even in unsafe mode (Task 27.1)
@@ -449,3 +461,11 @@ readWhileWriting = "snapshot"
 # Diagnostics in a built program (files/Object_Lifetime.md)
 # [designed] Leaks reported while developing (dev), logged in the app (log), or off (38)
 leakCheck = "dev"
+# [designed] A run-time check wherever compiling can't prove it: "auto" | "all" (proven too - testing) | "none"
+# (unsafe mode only) - D.415, L18.4
+runtimeChecks = "auto"
+# [designed] The flight recorder: the last values of each checked variable, shown when a check fails - debug
+# builds only; 0: off (L18.3)
+flightRecorder = 8
+# [designed] The --checks report written with every build (L18.4)
+checkReport = false
