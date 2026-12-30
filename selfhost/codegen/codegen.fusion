@@ -553,6 +553,46 @@ string function mangled(TypeRef t) {
 }
 
 // A function type's C typedef name: (int) : int -> fusion_fn_int_to_int
+// A function type's typedef
+string function funcTypedef(TypeRef f) {
+    match f {
+        case Func(params, result) {
+            List<string> ps = []
+            for p in params {
+                ps.add(cType(p))
+            }
+            if ps.len() == 0 {
+                ps.add("void")
+            }
+            return "typedef " + cType(result) + " (*" + funcTypeName(f) + ")(" + ps.join(", ") + ");"
+        }
+        else: return ""
+    }
+}
+
+// Whether a function type uses only plain values and objects - its typedef can come before the Lists (35.1c4)
+bool function earlyFuncType(TypeRef f) {
+    match f {
+        case Func(params, result) {
+            for p in params {
+                if not plainOrObject(p) {
+                    return false
+                }
+            }
+            return plainOrObject(result)
+        }
+        else: return false
+    }
+}
+
+bool function plainOrObject(TypeRef t) {
+    match t {
+        case Prim(n): return true
+        case Object(n): return true
+        else: return false
+    }
+}
+
 string function funcTypeName(TypeRef t) {
     match t {
         case Func(params, result) {
@@ -741,8 +781,8 @@ Ctx function lambdaCtx(List<Node> params, Ctx outer) {
         }
     }
     for k in outer.vars {
-        if startsWith(k, "#parent:") {
-            vars[k] = outer.vars[k]            // the classes' parents (35.1c2)
+        if startsWith(k, "#parent:") or startsWith(k, "#iface:") {
+            vars[k] = outer.vars[k]            // the classes' parents (35.1c2) and interfaces (35.1c4)
         }
     }
     return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0, "", 0, "lambda", false)
@@ -764,10 +804,25 @@ List<TypeRef> function paramTypes(List<Node> params) {
 TypeRef, Error function lambdaType(Node lambda, Ctx ctx, Map<string, Sig> funcs) {
     match lambda {
         case Lambda(params, body, line) {
+            if isPrintCall(body) {
+                return TypeRef.Func(paramTypes(params), prim("void"))     // func(Button b) : print(...) (35.1c4)
+            }
             Gen b = genExpr(body, lambdaCtx(params, ctx), funcs)
             return TypeRef.Func(paramTypes(params), b.typ)
         }
         else: return Error("not a lambda")
+    }
+}
+
+bool function isPrintCall(Node body) {
+    match body {
+        case Call(callee, args, line) {
+            match callee {
+                case Name(n, nline): return n == "print"
+                else: return false
+            }
+        }
+        else: return false
     }
 }
 
@@ -776,6 +831,19 @@ List<string>, Error function genLambdaFunction(Node lambda, Ctx ctx, Map<string,
     match lambda {
         case Lambda(params, body, line) {
             Ctx inner = lambdaCtx(params, ctx)
+            if isPrintCall(body) {
+                // a lambda that prints: its body a statement, nothing returned (35.1c4)
+                inner.result = prim("void")
+                inner.funcName = lambdaName(lambda)
+                Out printed = genStatement(Node.ExprStmt(body, line), inner, funcs, 1)
+                List<string> voidLines = ["static void " + lambdaName(lambda) + "(" + paramList(params) + ") \{"]
+                for l in settle(printed.lines, inner, line, 1) {
+                    voidLines.add(l)
+                }
+                voidLines.add("\}")
+                voidLines.add("")
+                return voidLines
+            }
             Gen b = genExpr(body, inner, funcs)
             inner.result = b.typ
             inner.funcName = lambdaName(lambda)
@@ -1269,12 +1337,92 @@ bool function overridden(string owner, string m, Map<string, Sig> funcs) {
     return false
 }
 
+// Interfaces (35.1c4): an interface is a class with no fields and methods without bodies; a class lists the ones it
+// implements ("#implements:C"). Names noted as Name nodes, the full names
+List<string> function namesNoted(Map<string, Sig> funcs, string key) {
+    List<string> found = []
+    if funcs.has(key) {
+        for n in funcs[key].params {
+            match n {
+                case Name(c, line): found.add(c)
+                else {
+                }
+            }
+        }
+    }
+    return found
+}
+
+bool function isInterface(string cname, Map<string, Sig> funcs) : funcs.has("#interface:" + cname)
+
+// Whether objects of class cname can be used as interface iface - the class or a parent implements it
+bool function implementsIface(string cname, string iface, Map<string, Sig> funcs) {
+    for c in classChain(cname, funcs) {
+        if namesNoted(funcs, "#implements:" + c).indexOf(iface) >= 0 {
+            return true
+        }
+    }
+    return false
+}
+
+// An interface's method: C that calls the method of the object's own class (each class implementing it, or below
+// one that does) - as a written-again method's dispatcher
+List<string>, Error function interfaceDispatch(string name, TypeRef result, List<Node> params, int line, Map<string, Sig> funcs) {
+    int cut = lastIndexOf(name, "__")
+    if cut < 0 {
+        return Error(format("{@1}: function '{@2}' has no body", line, name))
+    }
+    string iface = left(name, cut)
+    string m = right(name, len(name) - cut - 2)
+    if not isInterface(iface, funcs) {
+        return Error(format("{@1}: function '{@2}' has no body - only an interface's methods are written without one", line, m))
+    }
+    List<string> names = []
+    for i in range(1, params.len()) {
+        match params[i] {
+            case Param(pname, ptype, pdefault, pline) {
+                if isArray(ptype) {
+                    return Error(format("{@1}: an array parameter of an interface's method comes in a later slice", pline))
+                }
+                names.add(", " + pname)
+            }
+            else {
+            }
+        }
+    }
+    string rest = names.join("")
+    bool isVoid = isPrim(valueType(result), "void")
+    List<string> lines = [prototype(name, result, params) + " \{"]
+    lines.add("    const fusion_sh_class* k = this->fusion_class;")
+    for x in allClasses(funcs) {
+        if not isInterface(x, funcs) and implementsIface(x, iface, funcs) {
+            string chosen = methodOwner(x, m, funcs)
+            if chosen == "" {
+                return Error(format("@{@1} implements {@2} but has no method '{@3}'", shownClass(x), shownClass(iface), m))
+            }
+            string call = "fu_" + chosen + "__" + m + "((fu_" + chosen + "*)this" + rest + ")"
+            if isVoid {
+                lines.add("    if (k == &fusion_sh_class_fu_" + x + ") \{ " + call + "; return; \}")
+            } else {
+                lines.add("    if (k == &fusion_sh_class_fu_" + x + ") return " + call + ";")
+            }
+        }
+    }
+    lines.add("    abort();                                     // no class of the program has this object's record")
+    lines.add("\}")
+    lines.add("")
+    return lines
+}
+
 // A child object used where its parent is expected: the parents are noted in each function's variables as
 // "#parent:Child" (no variable has that name) - convert() sees only the context
 Ctx function withParents(Ctx ctx, Map<string, Sig> funcs) {
     for c in allClasses(funcs) {
         if funcs.has("#parent:" + c) {
             ctx.vars["#parent:" + c] = funcs["#parent:" + c].result
+        }
+        for i in namesNoted(funcs, "#implements:" + c) {
+            ctx.vars["#iface:" + c + ":" + i] = TypeRef.Object(i)          // and the interfaces it implements (35.1c4)
         }
     }
     return ctx
@@ -1285,10 +1433,13 @@ bool function isUpcast(TypeRef from, TypeRef to, Ctx ctx) {
         return false
     }
     string c = className(from)
+    if ctx.vars.has("#iface:" + c + ":" + className(to)) {
+        return true
+    }
     int steps = 0
     while ctx.vars.has("#parent:" + c) and steps < 64 {
         c = className(ctx.vars["#parent:" + c])
-        if c == className(to) {
+        if c == className(to) or ctx.vars.has("#iface:" + c + ":" + className(to)) {
             return true
         }
         steps = steps + 1
@@ -2983,11 +3134,17 @@ Gen, Error function genMethod(Node target, string method, List<Node> args, int l
         // car.drive(): the class's function (its own, or a parent's), the object its first value (35.1c); written again
         // below that class, the call goes by the object's own class (35.1c2)
         string owner = methodOwner(className(t.typ), method, funcs)
+        string called = method
+        if owner == "" and methodOwner(className(t.typ), "fire_" + method, funcs) != "" {
+            // clicked(this): the class fires its event - each handler (35.1c4)
+            called = "fire_" + method
+            owner = methodOwner(className(t.typ), called, funcs)
+        }
         if owner == "" {
             return Error(format("{@1}: {@2} has no method '{@3}'", line, shownClass(className(t.typ)), method))
         }
-        string m = owner + "__" + method
-        if overridden(owner, method, funcs) {
+        string m = owner + "__" + called
+        if overridden(owner, called, funcs) {
             m = m + "__virtual"
         }
         return genCall(Node.Name(m, line), all, line, ctx, funcs)
@@ -3130,6 +3287,40 @@ bool function isNullName(Node n, Ctx ctx) {
     }
 }
 
+// `x is Circle` / `x is not Circle` and `(Circle)x` (35.1c4): its class, one below it, or an interface one of them
+// implements - checked while the program runs (a cast that always holds is not); a failed cast a CastError
+Gen, Error function genClassTest(string op, Node left, Node right, int line, Ctx ctx, Map<string, Sig> funcs) {
+    string target = ""
+    match right {
+        case Name(n, nline): target = n
+        else {
+        }
+    }
+    if not funcs.has("#class:" + target) {
+        return Error(format("{@1}: '{@2}' needs a class or interface, got {@3}", line, op, replace(target, "__", ".")))
+    }
+    Gen o = genExpr(left, ctx, funcs)
+    if not isObject(o.typ) {
+        return Error(format("{@1}: '{@2}' works on an object, got {@3}", line, op, typeName(o.typ)))
+    }
+    if o.fresh {
+        return Error(format("{@1}: '{@2}' on an object that isn't stored comes in a later slice", line, op))
+    }
+    string classRef = "&fusion_sh_class_fu_" + target
+    if op == "is" {
+        return plain("fusion_sh_is(" + o.code + ", " + classRef + ")", prim("bool"))
+    }
+    if op == "is not" {
+        return plain("(!fusion_sh_is(" + o.code + ", " + classRef + "))", prim("bool"))
+    }
+    TypeRef to = TypeRef.Object(target)
+    if sameType(o.typ, to) or isUpcast(o.typ, to, ctx) {
+        return plain(o.code, to)                                       // always holds: nothing checked
+    }
+    string ct = "fu_" + target + "*"
+    return plain(checked(ct, "((" + ct + ")fusion_sh_cast(" + o.code + ", " + classRef + ", " + placeOf(ctx, line) + ", \"" + shownClass(target) + "\"))"), to)
+}
+
 Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ctx, Map<string, Sig> funcs) {
     // `car is null` / `car is not null` - an object compared with null (35.1c; null elsewhere in 35.1e)
     if isNullName(right, ctx) and (op == "==" or op == "!=") {
@@ -3138,6 +3329,9 @@ Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ct
             return Error(format("{@1}: comparing a {@2} with null comes in a later slice", line, typeName(o.typ)))
         }
         return plain("(" + o.code + " " + op + " NULL)", prim("bool"))
+    }
+    if op == "is" or op == "is not" or op == "cast" {
+        return genClassTest(op, left, right, line, ctx, funcs)
     }
     // A literal [..] on one side is a List when the other side is one
     Gen l = plain("", prim("void"))
@@ -3651,6 +3845,14 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                 // A function used as a value
                 Sig sig = funcs[name]
                 return plain("fu_" + name, TypeRef.Func(paramTypes(sig.params), sig.result))
+            }
+            if ctx.vars.has("this") and isObject(ctx.vars["this"]) {
+                // "{label}" inside a method: the text's names are read here, after the others were resolved - a field
+                // or property of this object (35.1c4)
+                string cname = className(ctx.vars["this"])
+                if hasObjectField(cname, name, funcs) or methodOwner(cname, "get_" + name, funcs) != "" {
+                    return genExpr(Node.Member(Node.Name("this", line), name, line), ctx, funcs)
+                }
             }
             return Error(format("{@1}: unknown name '{@2}'", line, name))
         }
@@ -4494,6 +4696,24 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
             match target {
                 case Member(inner, member, memberLine) {
                     Gen o, Error err = genExpr(inner, ctx, funcs)
+                    if not err and isObject(o.typ) and not hasObjectField(className(o.typ), member, funcs) and methodOwner(className(o.typ), "add_" + member, funcs) != "" {
+                        // ok.clicked += h / -= h: the event's add_ / remove_ (35.1c4) - the parser made it clicked = clicked + h
+                        match value {
+                            case Binary(op, eventSide, handler, opLine) {
+                                if op == "+" or op == "-" {
+                                    string which = "add_"
+                                    if op == "-" {
+                                        which = "remove_"
+                                    }
+                                    Node evCall = Node.ExprStmt(Node.Call(Node.Member(inner, which + member, memberLine), [handler], line), line)
+                                    return genStatement(evCall, ctx, funcs, depth)
+                                }
+                            }
+                            else {
+                            }
+                        }
+                        return Error(format("{@1}: event '{@2}' takes handlers with += and -=", line, member))
+                    }
                     if not err and isObject(o.typ) and not hasObjectField(className(o.typ), member, funcs) and methodOwner(className(o.typ), "set_" + member, funcs) != "" {
                         // car.Fuel = 5: the property's set (35.1c3)
                         Node setCall = Node.ExprStmt(Node.Call(Node.Member(inner, "set_" + member, memberLine), [value], line), line)
@@ -4723,6 +4943,11 @@ string, Error function prototype(string name, TypeRef result, List<Node> params)
 List<string>, Error function genFunction(Node f, Map<string, Sig> funcs) {
     match f {
         case Function(name, result, params, body, line) {
+            match body {
+                case Nothing: return interfaceDispatch(name, result, params, line, funcs)     // an interface's method (35.1c4)
+                else {
+                }
+            }
             bool isMain = name == "main"
             string file = baseName(noted(funcs, "#source:" + name))
             Ctx ctx = withParents(Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, noted(funcs, "#trace:" + name), isFails(result)), funcs)
@@ -5261,12 +5486,19 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
                             own.add(fname)
                         }
                         string prop = propertyOf(fname)                 // a bare Fuel inside is this.Fuel (35.1c3)
+                        if startsWith(fname, "fire_") {
+                            prop = right(fname, len(fname) - 5)         // an event: a bare clicked(this) fires it (35.1c4)
+                        }
                         if prop != "" and own.indexOf(prop) < 0 {
                             own.add(prop)
                         }
                     }
                     case VarDecl(vname, vtype, value, isConst, vline): statics.add(vname)
-                    case Passing(word, inner, pline): statics.add(functionName(inner))
+                    case Passing(word, inner, pline) {
+                        if word == "static" {
+                            statics.add(functionName(inner))
+                        }
+                    }
                     else {
                     }
                 }
@@ -5387,7 +5619,7 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
                     }
                 }
             }
-            if made == 0 {
+            if made == 0 and not isInterface(full, funcs) {
                 // no constructor: Note() - every field at its default
                 functions.add(resolveNode(Node.Function(cname + "__new", TypeRef.Named(cname), [], constructorBody(cname, full, parentFull, Node.Block([]), line), line), inside, ["this"]))
                 traces.add(shown + ".new")
@@ -5425,9 +5657,13 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
     }
     written.early.add("// Classes (35.1c): each object starts with its count and its class - the class's name, its parent's, how")
     written.early.add("// to free and copy it (so a child held as its parent is freed as itself)")
-    written.early.add("typedef struct fusion_sh_class \{ const char* name; const struct fusion_sh_class* parent; void (*release)(void** p); void* (*clone)(void* o); \} fusion_sh_class;")
+    written.early.add("typedef struct fusion_sh_class \{ const char* name; const struct fusion_sh_class* parent; void (*release)(void** p); void* (*clone)(void* o); const struct fusion_sh_class* const* interfaces; \} fusion_sh_class;")
     written.early.add("typedef struct \{ int fusion_count; const fusion_sh_class* fusion_class; \} fusion_sh_object;")
     written.early.add("static inline const char* fusion_sh_class_name(const void* o) \{ return o ? ((const fusion_sh_object*)o)->fusion_class->name : \"null\"; \}")
+    // x is Circle / x is Shape (35.1c4): its class, a parent, or an interface one of them implements - null is none
+    written.early.add("static inline bool fusion_sh_is(const void* o, const fusion_sh_class* k) \{ if (!o) return false; for (const fusion_sh_class* c = ((const fusion_sh_object*)o)->fusion_class; c; c = c->parent) \{ if (c == k) return true; for (const fusion_sh_class* const* i = c->interfaces; i && *i; i++) if (*i == k) return true; \} return false; \}")
+    // (Circle)shape: a null stays null; anything else must be one - else a CastError, as the Python compiler's fusion_cast
+    written.early.add("static inline void* fusion_sh_cast(void* o, const fusion_sh_class* k, const char* where, const char* to) \{ if (o && !fusion_sh_is(o, k)) fusion_fail(FUSION_KIND_CastError, where, \"a %s is not a %s\", fusion_sh_class_name(o), to); return o; \}")
     // typeOf(x): the class with its parents, the top first - Person.Employee
     written.early.add("static inline fusion_string fusion_sh_type_of(const void* o) \{ if (!o) return fusion_str_make(\"null\", 4); const fusion_sh_class* chain[64]; int n = 0; for (const fusion_sh_class* c = ((const fusion_sh_object*)o)->fusion_class; c && n < 64; c = c->parent) chain[n++] = c; char text[1024]; int len = 0; text[0] = 0; for (int i = n - 1; i >= 0; i--) len += snprintf(text + len, sizeof text - (size_t)len, i < n - 1 ? \".%s\" : \"%s\", chain[i]->name); return fusion_str_make(text, len); \}")
     written.structs.add("// Objects")
@@ -5507,7 +5743,18 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
                 if parentOf(name, funcs) != "" {
                     parentRecord = "&fusion_sh_class_fu_" + parentOf(name, funcs)
                 }
-                written.bodies.add("static const fusion_sh_class fusion_sh_class_" + ct + " = \{ \"" + shownClass(name) + "\", " + parentRecord + ", fusion_sh_release_" + ct + ", fusion_sh_clone_" + ct + " \};")
+                string ifaces = "NULL"
+                List<string> implemented = namesNoted(funcs, "#implements:" + name)
+                if implemented.len() > 0 {
+                    // the interfaces it implements, for `is` and casts (35.1c4)
+                    List<string> refs = []
+                    for i in implemented {
+                        refs.add("&fusion_sh_class_fu_" + i + ", ")
+                    }
+                    written.bodies.add("static const fusion_sh_class* const fusion_sh_ifaces_" + ct + "[] = \{ " + refs.join("") + "NULL \};")
+                    ifaces = "fusion_sh_ifaces_" + ct
+                }
+                written.bodies.add("static const fusion_sh_class fusion_sh_class_" + ct + " = \{ \"" + shownClass(name) + "\", " + parentRecord + ", fusion_sh_release_" + ct + ", fusion_sh_clone_" + ct + ", " + ifaces + " \};")
             }
             else {
             }
@@ -5689,6 +5936,25 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
                     List<Node> memberNames = []
                     for m in members {
                         match m {
+                            case Passing(word, inner, pline) {
+                                // an interface (35.1c4), and the ones a class implements
+                                match inner {
+                                    case Name(n, nline) {
+                                        if word == "interface" {
+                                            funcs["#interface:" + full] = Sig(prim("void"), [])
+                                        }
+                                        if word == "implements" {
+                                            string iface = fullName(mod, n)
+                                            if lastIndexOf(n, ".") > 0 {
+                                                iface = replace(n, ".", "__")
+                                            }
+                                            noteAdd(funcs, "#implements:" + full, Node.Name(iface, nline))
+                                        }
+                                    }
+                                    else {
+                                    }
+                                }
+                            }
                             case Field(fname, ftype, fdefault, fline): memberNames.add(Node.Name(fname, fline))
                             case Function(fname, result, params, body, fline) {
                                 if fname != "constructor" {
@@ -5940,6 +6206,24 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
     for l in objects.early {
         outLines.add(l)
     }
+    // Function types (typedefs) and lambdas (lifted to C functions) - found by walking the
+    // whole tree first, as C needs them declared before use
+    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0, "", 0, "", false)
+    List<TypeRef> fnTypes = funcTypesIn(program)
+    List<Node> lambdas = lambdasIn(program)
+    for l in lambdas {
+        for f in funcTypesOf(lambdaType(l, top, funcs)) {
+            fnTypes.add(f)
+        }
+    }
+    Map<string, bool> typedefDone
+    // those of plain values and objects before the Lists - a List may hold them (an event's handlers, 35.1c4)
+    for f in fnTypes {
+        if earlyFuncType(f) and not typedefDone.has(funcTypeName(f)) {
+            typedefDone[funcTypeName(f)] = true
+            outLines.add(funcTypedef(f))
+        }
+    }
     ListSection lists = listSection(program, structs, enumLists, funcs)
     for l in lists.early {
         outLines.add(l)
@@ -5975,35 +6259,10 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
         }
     }
     outLines.add("")
-    // Function types (typedefs) and lambdas (lifted to C functions) - found by walking the
-    // whole tree first, as C needs them declared before use
-    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0, "", 0, "", false)
-    List<TypeRef> fnTypes = funcTypesIn(program)
-    List<Node> lambdas = lambdasIn(program)
-    for l in lambdas {
-        for f in funcTypesOf(lambdaType(l, top, funcs)) {
-            fnTypes.add(f)
-        }
-    }
-    Map<string, bool> typedefDone
     for f in fnTypes {
-        string tn = funcTypeName(f)
-        if not typedefDone.has(tn) {
-            typedefDone[tn] = true
-            match f {
-                case Func(params, result) {
-                    List<string> ps = []
-                    for p in params {
-                        ps.add(cType(p))
-                    }
-                    if ps.len() == 0 {
-                        ps.add("void")
-                    }
-                    outLines.add("typedef " + cType(result) + " (*" + tn + ")(" + ps.join(", ") + ");")
-                }
-                else {
-                }
-            }
+        if not typedefDone.has(funcTypeName(f)) {
+            typedefDone[funcTypeName(f)] = true
+            outLines.add(funcTypedef(f))
         }
     }
     outLines.add("")

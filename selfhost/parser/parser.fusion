@@ -434,6 +434,12 @@ Parsed, Error function parseUnary(List<Token> toks, int pos, bool cond) {
         Parsed operand = parseUnary(toks, pos + 1, cond)
         return Parsed(Node.Unary(textAt(toks, pos), operand.node, lineAt(toks, pos)), operand.pos)
     }
+    // `(Circle)shape` - a cast written in front (35.1c4, as the Python parser): `( Name )` followed by a value - a name,
+    // `this`, `new` or `(` - never `(a) + b`; checked while running, a CastError when the object isn't one
+    if k == Tok.LPAREN and kindAt(toks, pos + 1) == Tok.IDENTIFIER and kindAt(toks, pos + 2) == Tok.RPAREN and (kindAt(toks, pos + 3) == Tok.IDENTIFIER or kindAt(toks, pos + 3) == Tok.THIS or kindAt(toks, pos + 3) == Tok.NEW or kindAt(toks, pos + 3) == Tok.LPAREN) {
+        Parsed operand = parseUnary(toks, pos + 3, cond)
+        return Parsed(Node.Binary("cast", operand.node, Node.Name(textAt(toks, pos + 1), lineAt(toks, pos)), lineAt(toks, pos)), operand.pos)
+    }
     if isPassingWord(toks, pos) {                       // byVal x - a copy; byRef x - shared (35.13a)
         Parsed value = parseUnary(toks, pos + 1, cond)
         string word = textAt(toks, pos)
@@ -527,7 +533,7 @@ Parsed, Error function parseEquality(List<Token> toks, int pos, bool cond) {
     Parsed left = parseRelational(toks, pos, cond)
     Node node = left.node
     pos = left.pos
-    while isEquality(kindAt(toks, pos), cond) or (kindAt(toks, pos) == Tok.IS and kindAt(toks, pos + 1) == Tok.NULL) or (kindAt(toks, pos) == Tok.IS and kindAt(toks, pos + 1) == Tok.NOT and kindAt(toks, pos + 2) == Tok.NULL) {
+    while isEquality(kindAt(toks, pos), cond) or kindAt(toks, pos) == Tok.IS {
         if kindAt(toks, pos) == Tok.IS {
             // `x is null` / `x is not null` - compared with null (35.1c; the rest of null in 35.1e)
             string test = "=="
@@ -535,7 +541,20 @@ Parsed, Error function parseEquality(List<Token> toks, int pos, bool cond) {
                 test = "!="
                 pos = pos + 1
             }
-            node = Node.Binary(test, node, Node.Name("null", line), line)
+            if kindAt(toks, pos + 1) == Tok.NULL {
+                node = Node.Binary(test, node, Node.Name("null", line), line)
+                pos = pos + 2
+                continue
+            }
+            // `x is Circle` / `x is not Circle` - its class, or one below it (35.1c4)
+            if kindAt(toks, pos + 1) != Tok.IDENTIFIER {
+                return Error(expected(toks, pos + 1, "'null' or a type after 'is'"))
+            }
+            string isOp = "is"
+            if test == "!=" {
+                isOp = "is not"
+            }
+            node = Node.Binary(isOp, node, Node.Name(textAt(toks, pos + 1), line), line)
             pos = pos + 2
             continue
         }
@@ -768,7 +787,52 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
         Parsed value = parseExpression(toks, e.pos + 1, false)
         return Parsed(Node.Assign(e.node, value.node, line), value.pos)
     }
+    string op = compoundOp(kindAt(toks, e.pos))
+    if op != "" {
+        // x += 1 is x = x + 1 (35.1c4 - events' `+= handler` too): the target read and written, so it may not call
+        // anything (written once only when it calls nothing)
+        if callsSomething(e.node) {
+            return Error(format("{@1}: '{@2}=' on a target that calls a function comes in a later slice", line, op))
+        }
+        Parsed value = parseExpression(toks, e.pos + 1, false)
+        return Parsed(Node.Assign(e.node, Node.Binary(op, e.node, value.node, line), line), value.pos)
+    }
     return Parsed(Node.ExprStmt(e.node, line), e.pos)
+}
+
+// The operator of `+=`, `-=` ... ("" not one)
+string function compoundOp(Tok k) {
+    if k == Tok.PLUS_ASSIGN {
+        return "+"
+    }
+    if k == Tok.MINUS_ASSIGN {
+        return "-"
+    }
+    if k == Tok.MULTIPLY_ASSIGN {
+        return "*"
+    }
+    if k == Tok.DIVIDE_ASSIGN {
+        return "/"
+    }
+    if k == Tok.MODULO_ASSIGN {
+        return "%"
+    }
+    if k == Tok.POWER_ASSIGN {
+        return "**"
+    }
+    return ""
+}
+
+// Whether an assignment's target calls a function anywhere in it
+bool function callsSomething(Node n) {
+    match n {
+        case Call(callee, args, line): return true
+        case Member(target, member, line): return callsSomething(target)
+        case Index(target, index, line): return callsSomething(target) or callsSomething(index)
+        case Binary(op, left, right, line): return callsSomething(left) or callsSomething(right)
+        case Unary(op, operand, line): return callsSomething(operand)
+        else: return false
+    }
 }
 
 // Statements until the token that closes the block (RBRACE or DEDENT), which is read too
@@ -804,7 +868,7 @@ Parsed, Error function parseBlock(List<Token> toks, int pos) {
 
 // After `function`: the name, parameters and body. A one-line `: expr` body becomes
 // a block that returns it, as in the Python parser
-Parsed, Error function parseFunction(List<Token> toks, int pos, TypeRef result) {
+Parsed, Error function parseFunction(List<Token> toks, int pos, TypeRef result, bool bodyless) {
     Tok k = kindAt(toks, pos)
     if k != Tok.IDENTIFIER and not isPrimitive(k) and not lexer.isWord(textAt(toks, pos)) {
         return Error(expected(toks, pos, "a function name"))       // a word (get, set ...) may name a method
@@ -827,10 +891,12 @@ Parsed, Error function parseFunction(List<Token> toks, int pos, TypeRef result) 
             body = Node.Block([Node.Return(e.node, exprLine)])
             pos = e.pos
         }
-    } else {
+    } else if kindAt(toks, pos) == Tok.INDENT or kindAt(toks, pos) == Tok.LBRACE or not bodyless {
         Parsed block = parseBlock(toks, pos)
         body = block.node
         pos = block.pos
+    } else {
+        return Parsed(Node.Function(name, result, params.nodes, Node.Nothing, line), pos)   // an interface's (35.1c4)
     }
     pos = skipEnd(toks, pos, Tok.FUNCTION, "function")
     return Parsed(Node.Function(name, result, params.nodes, body, line), pos)
@@ -876,7 +942,7 @@ Parsed, Error function parseStruct(List<Token> toks, int pos) {
 
 // After `class`: the name, `inherits Parent` (or `extends`), then its fields, constructors and methods, in any block
 // style - a constructor is `constructor(...)` or `Name(...)`, kept as a Function named "constructor" (35.1c)
-Parsed, Error function parseClass(List<Token> toks, int pos) {
+Parsed, Error function parseClass(List<Token> toks, int pos, bool isInterface) {
     if kindAt(toks, pos) != Tok.IDENTIFIER {
         return Error(expected(toks, pos, "the class's name after 'class'"))
     }
@@ -891,6 +957,25 @@ Parsed, Error function parseClass(List<Token> toks, int pos) {
         parent = textAt(toks, pos + 1)
         pos = pos + 2
     }
+    List<Node> members = []
+    if isInterface {
+        members.add(Node.Passing("interface", Node.Name(name, line), line))
+    }
+    if kindAt(toks, pos) == Tok.IMPLEMENTS {
+        // `implements Shape, Named` - each kept as Passing("implements", its name) (35.1c4)
+        pos = pos + 1
+        while true {
+            if kindAt(toks, pos) != Tok.IDENTIFIER {
+                return Error(expected(toks, pos, "the interface's name"))
+            }
+            members.add(Node.Passing("implements", Node.Name(textAt(toks, pos), lineAt(toks, pos)), line))
+            pos = pos + 1
+            if kindAt(toks, pos) != Tok.COMMA {
+                break
+            }
+            pos = pos + 1
+        }
+    }
     pos = skipNewlines(toks, pos)
     Tok close = Tok.DEDENT
     if kindAt(toks, pos) == Tok.LBRACE {
@@ -899,7 +984,6 @@ Parsed, Error function parseClass(List<Token> toks, int pos) {
         return Error(expected(toks, pos, "the class's body - an indented block, or '\{' ... '\}'"))
     }
     pos = skipNewlines(toks, pos + 1)
-    List<Node> members = []
     while kindAt(toks, pos) != close and kindAt(toks, pos) != Tok.EOF {
         // who may use a member isn't checked yet (D.402); `override` is read
         // `static` and `const` in either order (35.1c3): a static is one for the whole program, a const a value known
@@ -916,7 +1000,14 @@ Parsed, Error function parseClass(List<Token> toks, int pos) {
             pos = pos + 1
         }
         string word = textAt(toks, pos)
-        if isStatic and not isConst and (kindAt(toks, pos) == Tok.LBRACE or kindAt(toks, pos) == Tok.INDENT or kindAt(toks, pos) == Tok.COLON) {
+        if kindAt(toks, pos) == Tok.IDENTIFIER and word == "event" and kindAt(toks, pos + 1) == Tok.LPAREN {
+            // `event (Button) : void clicked` (35.1c4)
+            ListParsed ev = parseEvent(toks, pos + 1, lineAt(toks, pos))
+            for m in ev.nodes {
+                members.add(m)
+            }
+            pos = ev.pos
+        } else if isStatic and not isConst and (kindAt(toks, pos) == Tok.LBRACE or kindAt(toks, pos) == Tok.INDENT or kindAt(toks, pos) == Tok.COLON) {
             // `static { ... }` - setting up the class's statics, at the start of the program
             int blockPos = pos
             if kindAt(toks, pos) == Tok.COLON {
@@ -926,7 +1017,7 @@ Parsed, Error function parseClass(List<Token> toks, int pos) {
             members.add(b.node)
             pos = b.pos
         } else if kindAt(toks, pos) == Tok.IDENTIFIER and (word == "constructor" or word == name) and kindAt(toks, pos + 1) == Tok.LPAREN {
-            Parsed c = parseFunction(toks, pos, TypeRef.Named(name))
+            Parsed c = parseFunction(toks, pos, TypeRef.Named(name), false)
             match c.node {
                 case Function(fname, result, params, body, fline): members.add(Node.Function("constructor", result, params, body, fline))
                 else {
@@ -943,7 +1034,7 @@ Parsed, Error function parseClass(List<Token> toks, int pos) {
                 pos = pos + 2
             }
             if kindAt(toks, pos) == Tok.FUNCTION {
-                Parsed f = parseFunction(toks, pos + 1, result)
+                Parsed f = parseFunction(toks, pos + 1, result, isInterface)
                 if isStatic {
                     members.add(Node.Passing("static", f.node, memberLine))      // no `this`
                 } else {
@@ -1028,6 +1119,62 @@ Parsed, Error function parseClass(List<Token> toks, int pos) {
     pos = skipNewlines(toks, want(toks, pos, close, "the end of the class"))
     pos = skipEnd(toks, pos, Tok.CLASS, "class")
     return Parsed(Node.Class(name, parent, members, line), pos)
+}
+
+// An event (35.1c4), after `event` - its type and name: `(Button) : void clicked`. As the Python compiler's (68.4,
+// D.277): a hidden List of handlers and three methods - add_clicked (`ok.clicked += h`), remove_clicked (`-= h`, the
+// first one equal), fire_clicked (`clicked(this)` inside the class - each handler in the order added, over a copy)
+ListParsed, Error function parseEvent(List<Token> toks, int pos, int line) {
+    TypeParsed t = parseType(toks, pos)
+    pos = t.pos
+    if kindAt(toks, pos) != Tok.IDENTIFIER {
+        return Error(expected(toks, pos, "the event's name after its type - event (Button) : void clicked"))
+    }
+    string name = textAt(toks, pos)
+    pos = pos + 1
+    List<TypeRef> valueTypes = []
+    match t.typ {
+        case Func(params, result) {
+            if not isVoidType(result) {
+                return Error(format("{@1}: Event '{@2}': its handlers return nothing - (Button) : void", line, name))
+            }
+            valueTypes = params
+        }
+        else: return Error(format("{@1}: An event's type is a function type - event (Button) : void {@2}", line, name))
+    }
+    string store = "fusion_event_" + name
+    Node handlers = Node.Member(Node.Name("this", line), store, line)
+    TypeRef v = TypeRef.Prim("void")
+    List<Node> result = [Node.Field(store, TypeRef.ListOf(t.typ), Node.Nothing, line)]
+    Node handler = Node.Name("handler", line)
+    Node addOne = Node.ExprStmt(Node.Call(Node.Member(handlers, "add", line), [handler], line), line)
+    result.add(Node.Function("add_" + name, v, [Node.Param("handler", t.typ, Node.Nothing, line)], Node.Block([addOne]), line))
+    Node at = Node.Name("fusion_at", line)
+    Node found = Node.VarDecl("fusion_at", TypeRef.Prim("int"), Node.Call(Node.Member(handlers, "indexOf", line), [handler], line), false, line)
+    Node takeOff = Node.ExprStmt(Node.Call(Node.Member(handlers, "removeAt", line), [at], line), line)
+    Node ifFound = Node.If(Node.Binary(">=", at, Node.IntLit("0", line), line), Node.Block([takeOff]), Node.Nothing, line)
+    result.add(Node.Function("remove_" + name, v, [Node.Param("handler", t.typ, Node.Nothing, line)], Node.Block([found, ifFound]), line))
+    List<Node> params = []
+    List<Node> values = []
+    int i = 1
+    for vt in valueTypes {
+        string pname = "fusion_value" + toString(i)
+        params.add(Node.Param(pname, vt, Node.Nothing, line))
+        values.add(Node.Name(pname, line))
+        i = i + 1
+    }
+    Node copied = Node.VarDecl("fusion_handlers", TypeRef.ListOf(t.typ), Node.Passing("byVal", handlers, line), false, line)
+    Node each = Node.ExprStmt(Node.Call(Node.Name("fusion_handler", line), values, line), line)
+    Node eachLoop = Node.For("fusion_handler", Node.Name("fusion_handlers", line), Node.Block([each]), line)
+    result.add(Node.Function("fire_" + name, v, params, Node.Block([copied, eachLoop]), line))
+    return ListParsed(result, pos)
+}
+
+bool function isVoidType(TypeRef t) {
+    match t {
+        case Prim(n): return n == "void"
+        else: return false
+    }
 }
 
 // A property's accessors (35.1c3), after its header - `{ get; private set; }`, `{ get: fuel > 0 }`, `{ get { ... }
@@ -1261,7 +1408,11 @@ public Node, Error function parseProgram(List<Token> toks) {
             decls.add(e.node)
             pos = e.pos
         } else if kindAt(toks, pos) == Tok.CLASS {
-            Parsed c = parseClass(toks, pos + 1)
+            Parsed c = parseClass(toks, pos + 1, false)
+            decls.add(c.node)
+            pos = c.pos
+        } else if kindAt(toks, pos) == Tok.INTERFACE {
+            Parsed c = parseClass(toks, pos + 1, true)         // an interface: a class of methods without bodies (35.1c4)
             decls.add(c.node)
             pos = c.pos
         } else if isDeclarationStart(toks, pos) or failsStart(toks, pos) {
@@ -1274,7 +1425,7 @@ public Node, Error function parseProgram(List<Token> toks) {
             }
             pos = skipNewlines(toks, pos)
             pos = want(toks, pos, Tok.FUNCTION, "'function' after the type")
-            Parsed f = parseFunction(toks, pos, result)
+            Parsed f = parseFunction(toks, pos, result, false)
             decls.add(f.node)
             pos = f.pos
         } else {

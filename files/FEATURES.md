@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 40 of 179 examples the same (2026-12-30)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 41 of 179 examples the same (2026-12-30)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -717,7 +717,7 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-30] 35.1b3 Numbers as conditions (`if count` is count > 0 - positive, the settings read in 35.1l),
 				`while` checked for a bool too; `toByte`, `b[i] = v` on bytes; `Double.MAX` / `MIN` / `EPSILON` / `INFINITY` / `NAN`
 				- printing bytes (their hex) moved to 35.1h; `round` and `toDecimal` with decimal (35.1i)
-		[ ] 35.1c Classes in the self-hosted compiler, as the Python compiler's
+		[DONE 2026-12-30] 35.1c Classes in the self-hosted compiler, as the Python compiler's
 			[DONE 2026-12-30] 35.1c1 A class: fields with defaults, constructors (`constructor` / `Name(...)`, several by
 				their count, `this(...)` first), no constructor, methods, `this`, a bare field / method name, `new`, `obj.f`
 				read and set, `==` the same object, `is null` / `is not null`, null used a NullError, `byVal` a deep copy;
@@ -727,10 +727,15 @@ then each point is decided and solved completely. One line per section and per l
 				used where its parent is expected, `super(...)` (the parent's `init`), `super.f()`, `override` - a method
 				written again called by the object's own class (`__virtual` dispatchers), the class record (name, parent,
 				release, clone - a child held as its parent freed and copied as itself), `typeOf` (Person.Employee)
-			[DONE] 35.1c3 Properties and getters, `static` members, class constants, constructors chosen by type, printing an object -
+			[DONE 2026-12-30] 35.1c3 Properties and getters, `static` members, class constants, constructors chosen by type, printing an object -
 				properties are get_X / set_X methods (get_X_at when indexed), a const its value, a static a C global set up
 				when main starts; syntax_statics the same; syntax_properties / syntax_class_consts wait for `+=`, `? :` (35.1f)
-			[ ] 35.1c4 Events; `implements` with interfaces (35.1g)
+			[DONE 2026-12-30] 35.1c4 Events; `implements` with interfaces - an interface an empty class whose methods call the
+				object's own class's, a class record listing what it implements (`x is Circle`, `(Circle)x` - a CastError);
+				an event a hidden List of handlers and add_ / remove_ / fire_, as the Python compiler's; `+=` and the other
+				compound assignments (from 35.1f - a target that calls a function waits); a lambda that prints; "{field}"
+				inside a method; syntax_events the same - syntax_interfaces waits for `try` (35.1d), interfaces with generics
+				for 35.1g
 		[ ] 35.1n A local name that is a C keyword (`register`, `auto`, `int` ...) - the Python compiler takes it, the
 			self-hosted one writes it into the C as it is and GCC fails (found in 35.1c2): give such names a prefix; until
 			then the "subset" check rejects one in selfhost/ (tools/selfhost_subset.py `C_KEYWORDS` - the user: never
