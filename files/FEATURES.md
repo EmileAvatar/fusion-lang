@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 38 of 179 examples the same (2026-12-30)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 39 of 179 examples the same (2026-12-30)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -723,9 +723,14 @@ then each point is decided and solved completely. One line per section and per l
 				read and set, `==` the same object, `is null` / `is not null`, null used a NullError, `byVal` a deep copy;
 				an object a counted block (retain / release), in Lists, struct fields, passed and returned - CLASS_PROGRAMS
 				in tests/test_selfhost.py; the scoreboard 32 -> 38
-			[ ] 35.1c2 Inheritance: `inherits` / `extends`, `super(...)`, `super.f()`, `override`, the class table, `typeOf`
+			[DONE 2026-12-30] 35.1c2 Inheritance: `inherits` / `extends`, a child laid out as its parent (its fields first),
+				used where its parent is expected, `super(...)` (the parent's `init`), `super.f()`, `override` - a method
+				written again called by the object's own class (`__virtual` dispatchers), the class record (name, parent,
+				release, clone - a child held as its parent freed and copied as itself), `typeOf` (Person.Employee)
 			[ ] 35.1c3 Properties and getters, `static` members, class constants, constructors chosen by type, printing an object
 			[ ] 35.1c4 Events; `implements` with interfaces (35.1g)
+		[ ] 35.1n A local name that is a C keyword (`register`, `auto`, `int` ...) - the Python compiler takes it, the
+			self-hosted one writes it into the C as it is and GCC fails (found in 35.1c2): give such names a prefix
 	[DONE 2026-12-28] 35.2 Bootstrap twice: the compiler compiles itself, and that one compiles itself again - the Python-built compiler writes stage 2's C, stage 2 writes stage 3's, the same byte for byte (2.6 MB); a test (test_selfhost_compiles_itself_twice_to_the_same_c) and `check.py --selfhost`; on list A - list B (the rest of the language) is 35.1
 	[ ] 35.3 The whole test suite runs against it
 	[ ] 35.4 Performance

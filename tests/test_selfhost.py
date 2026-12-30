@@ -645,6 +645,30 @@ CLASS_PROGRAMS = {
 }
 
 
+# 35.1c2 inheritance: a child laid out as its parent, methods written again chosen by the object's own class
+ANIMALS = ('class Animal\n    public string name\n    protected int legs = 4\n    constructor(string name)\n        this.name = name\n'
+           '    string function sound() : "..."\n    string function describe() : name + " says " + sound()\n'
+           '    int function legCount() : legs\n'
+           'class Dog inherits Animal\n    constructor(string name)\n        super(name)\n'
+           '    override string function sound() : "woof"\n'
+           'class Puppy extends Dog\n    public int age = 1\n    constructor(string name, int age)\n        super(name)\n'
+           '        this.age = age\n    override string function sound() : super.sound() + "!"\n'
+           'class Bird inherits Animal\n    constructor(string name)\n        super(name)\n        legs = 2\n')
+CLASS_PROGRAMS.update({
+    'inherit_dispatch': ANIMALS + 'void function main()\n    List<Animal> all = []\n    all.add(Animal("a"))\n'
+                        '    all.add(Dog("d"))\n    all.add(Puppy("p", 3))\n    all.add(Bird("b"))\n    for x in all\n'
+                        '        print("{@1} {@2} {@3}", x.describe(), x.legCount(), typeOf(x))\n',
+    'inherit_held_as_parent': ANIMALS + 'void function main()\n    Animal a = Puppy("p", 2)\n    Animal c = byVal a\n'
+                              '    print("{@1} {@2} {@3}", a.sound(), c.sound(), typeOf(c))\n    Puppy p = Puppy("q", 5)\n'
+                              '    p.name = "r"\n    print("{p.name} {p.age} {@1}", p.describe())\n',
+    'inherit_passed': ANIMALS + 'string function speak(Animal a) : a.sound()\n\nvoid function main()\n'
+                      '    Dog d = Dog("x")\n    print(speak(d))\n    print(speak(Puppy("y", 1)))\n    print(typeOf(Animal("z")))\n',
+    'inherit_super_fails': 'class Base\n    public int v\n    constructor(int v)\n        this.v = v * 1000000000\n'
+                           'class Child inherits Base\n    constructor(int v)\n        super(v)\n\n'
+                           'void function main()\n    Child c = Child(9)\n    print("{c.v}")\n',
+})
+
+
 @pytest.mark.parametrize('name', sorted(CLASS_PROGRAMS))
 def test_selfhost_classes_as_the_python_compiler(selfhost, name, tmp_path):
     path = tmp_path / f'{name}.fusion'

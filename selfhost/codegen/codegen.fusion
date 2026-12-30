@@ -345,6 +345,10 @@ Gen, Error function convert(Gen g, TypeRef target, Ctx ctx, int line, string wha
     if sameType(g.typ, target) {
         return g
     }
+    if isUpcast(g.typ, target, ctx) {
+        // an Employee where a Person is expected: the same object - its parent's fields come first (35.1c2)
+        return Gen("((" + cType(target) + ")" + g.code + ")", target, g.fresh)
+    }
     if isPrim(target, "double") and isPrim(g.typ, "float") {
         if endsWith(g.code, "f") and not startsWith(g.code, "(") {
             return plain(left(g.code, len(g.code) - 1), target)    // a literal, at full precision
@@ -734,6 +738,11 @@ Ctx function lambdaCtx(List<Node> params, Ctx outer) {
             }
             else {
             }
+        }
+    }
+    for k in outer.vars {
+        if startsWith(k, "#parent:") {
+            vars[k] = outer.vars[k]            // the classes' parents (35.1c2)
         }
     }
     return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0, "", 0, "lambda", false)
@@ -1127,6 +1136,95 @@ string function className(TypeRef t) {
 
 // A class's name as the program writes it: m__Car -> m.Car
 string function shownClass(string name) : replace(name, "__", ".")
+
+// Inheritance (35.1c2): a class's parent ("" none), and the class with its parents, nearest first
+string function parentOf(string cname, Map<string, Sig> funcs) {
+    if not funcs.has("#parent:" + cname) {
+        return ""
+    }
+    return className(funcs["#parent:" + cname].result)
+}
+
+List<string> function classChain(string cname, Map<string, Sig> funcs) {
+    List<string> chain = []
+    string c = cname
+    while c != "" and chain.indexOf(c) < 0 {
+        chain.add(c)
+        c = parentOf(c, funcs)
+    }
+    return chain
+}
+
+// Every class, as combined() found them
+List<string> function allClasses(Map<string, Sig> funcs) {
+    List<string> found = []
+    if funcs.has("#classes") {
+        for n in funcs["#classes"].params {
+            match n {
+                case Name(c, line): found.add(c)
+                else {
+                }
+            }
+        }
+    }
+    return found
+}
+
+bool function hasChildren(string cname, Map<string, Sig> funcs) {
+    for c in allClasses(funcs) {
+        if parentOf(c, funcs) == cname {
+            return true
+        }
+    }
+    return false
+}
+
+// The class whose method m an object of class cname runs: its own, or the nearest parent's ("" none)
+string function methodOwner(string cname, string m, Map<string, Sig> funcs) {
+    for c in classChain(cname, funcs) {
+        if funcs.has(c + "__" + m) {
+            return c
+        }
+    }
+    return ""
+}
+
+// Whether a class below `owner` writes method m again - then a call goes by the object's own class
+bool function overridden(string owner, string m, Map<string, Sig> funcs) {
+    for c in allClasses(funcs) {
+        if c != owner and classChain(c, funcs).indexOf(owner) > 0 and funcs.has(c + "__" + m) {
+            return true
+        }
+    }
+    return false
+}
+
+// A child object used where its parent is expected: the parents are noted in each function's variables as
+// "#parent:Child" (no variable has that name) - convert() sees only the context
+Ctx function withParents(Ctx ctx, Map<string, Sig> funcs) {
+    for c in allClasses(funcs) {
+        if funcs.has("#parent:" + c) {
+            ctx.vars["#parent:" + c] = funcs["#parent:" + c].result
+        }
+    }
+    return ctx
+}
+
+bool function isUpcast(TypeRef from, TypeRef to, Ctx ctx) {
+    if not isObject(from) or not isObject(to) {
+        return false
+    }
+    string c = className(from)
+    int steps = 0
+    while ctx.vars.has("#parent:" + c) and steps < 64 {
+        c = className(ctx.vars["#parent:" + c])
+        if c == className(to) {
+            return true
+        }
+        steps = steps + 1
+    }
+    return false
+}
 
 // An object about to be used with '.': checked not to be null (a NullError), as the Python compiler's fusion_need -
 // `this` never is
@@ -2777,6 +2875,19 @@ Gen, Error function genMethod(Node target, string method, List<Node> args, int l
             if not ctx.vars.has(n) and funcs.has("#enum:" + n) {
                 return genEnumCall(n, method, args, line, ctx, funcs)
             }
+            if n == "super" and not ctx.vars.has(n) and ctx.vars.has("this") {
+                // super.greet(): the parent's own method, on this object (35.1c2)
+                string parent = parentOf(className(ctx.vars["this"]), funcs)
+                string owner = methodOwner(parent, method, funcs)
+                if parent == "" or owner == "" {
+                    return Error(format("{@1}: no parent class has a method '{@2}'", line, method))
+                }
+                List<Node> withThis = [Node.Name("this", line)]
+                for a in args {
+                    withThis.add(a)
+                }
+                return genCall(Node.Name(owner + "__" + method, line), withThis, line, ctx, funcs)
+            }
         }
         else {
         }
@@ -2790,10 +2901,15 @@ Gen, Error function genMethod(Node target, string method, List<Node> args, int l
         all.add(a)
     }
     if isObject(t.typ) {
-        // car.drive(): the class's function, the object its first value (35.1c)
-        string m = className(t.typ) + "__" + method
-        if not funcs.has(m) {
+        // car.drive(): the class's function (its own, or a parent's), the object its first value (35.1c); written again
+        // below that class, the call goes by the object's own class (35.1c2)
+        string owner = methodOwner(className(t.typ), method, funcs)
+        if owner == "" {
             return Error(format("{@1}: {@2} has no method '{@3}'", line, shownClass(className(t.typ)), method))
+        }
+        string m = owner + "__" + method
+        if overridden(owner, method, funcs) {
+            m = m + "__virtual"
         }
         return genCall(Node.Name(m, line), all, line, ctx, funcs)
     }
@@ -3309,8 +3425,22 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     }
     if funcs.has("#class:" + name) {
         // Car("Honda"): the constructor taking that many values makes the object
-        string ctor = constructorFor(name, args.len(), line, funcs)
+        string ctor = constructorFor(name, "__new", args.len(), line, funcs)
         return genCall(Node.Name(ctor, line), args, line, ctx, funcs)
+    }
+    if startsWith(name, "#init:") {
+        // super(...) / this(...) inside a constructor: that constructor's body run on this object (35.1c2)
+        string cname = right(name, len(name) - 6)
+        string init = constructorFor(cname, "__init", args.len() - 1, line, funcs)
+        return genCall(Node.Name(init, line), args, line, ctx, funcs)
+    }
+    if name == "typeOf" and not funcs.has(name) and args.len() == 1 {
+        Gen o = genExpr(args[0], ctx, funcs)
+        if isObject(o.typ) {
+            // the object's own class with its parents: Person.Employee (35.1c2)
+            Operands held = operands([o])
+            return freshString(freeing(held, "fusion_string", "fusion_sh_type_of(" + held.names[0] + ")"))
+        }
     }
     if not funcs.has(name) and isTextList(name) {
         return genTextList(name, args, line, ctx, funcs)
@@ -4485,7 +4615,7 @@ List<string>, Error function genFunction(Node f, Map<string, Sig> funcs) {
         case Function(name, result, params, body, line) {
             bool isMain = name == "main"
             string file = baseName(noted(funcs, "#source:" + name))
-            Ctx ctx = Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, noted(funcs, "#trace:" + name), isFails(result))
+            Ctx ctx = withParents(Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, noted(funcs, "#trace:" + name), isFails(result)), funcs)
             List<string> outLines = [prototype(name, result, params) + " \{"]
             if isMain {
                 outLines.add("    fusion_init(argc, argv);")
@@ -4844,39 +4974,24 @@ List<Node> function moduleDecls(List<Node> modules, List<string> names, string m
 
 // A constructor's body: `this` made (or by `this(...)` on its first line - another constructor), the body, `this`
 // returned
-Node function constructorBody(string cname, string full, Node body, int line) {
+Node function constructorBody(string cname, string full, string parentFull, Node body, int line) {
     Node init = Node.Call(Node.Name("#make:" + full, line), [], line)
     List<Node> all = [Node.Nothing]
     match body {
         case Block(statements) {
             for i in range(0, statements.len()) {
                 Node s = statements[i]
-                bool chained = false
+                string first = ""
+                List<Node> args = []
                 if i == 0 {
-                    match s {
-                        case ExprStmt(expr, sline) {
-                            match expr {
-                                case Call(callee, args, cline) {
-                                    match callee {
-                                        case Name(n, nline) {
-                                            if n == "this" {
-                                                init = Node.Call(Node.Name(cname, cline), args, cline)
-                                                chained = true
-                                            }
-                                        }
-                                        else {
-                                        }
-                                    }
-                                }
-                                else {
-                                }
-                            }
-                        }
-                        else {
-                        }
-                    }
+                    first = firstCall(s)
+                    args = callArgsOf(s)
                 }
-                if not chained {
+                if first == "this" {
+                    init = Node.Call(Node.Name(cname, line), args, line)
+                } else if first == "super" and parentFull != "" {
+                    all.add(initCall(parentFull, args, statementLine(s)))       // the parent's constructor on this object (35.1c2)
+                } else {
                     all.add(s)
                 }
             }
@@ -4887,6 +5002,79 @@ Node function constructorBody(string cname, string full, Node body, int line) {
     all[0] = Node.VarDecl("this", TypeRef.Named(cname), init, false, line)
     all.add(Node.Return(Node.Name("this", line), line))
     return Node.Block(all)
+}
+
+// A constructor's body run on an object already made - for `super(...)` in a child's constructor (35.1c2)
+Node function initBody(string full, string parentFull, Node body, int line) {
+    List<Node> all = []
+    match body {
+        case Block(statements) {
+            for i in range(0, statements.len()) {
+                Node s = statements[i]
+                string first = ""
+                if i == 0 {
+                    first = firstCall(s)
+                }
+                if first == "this" {
+                    all.add(initCall(full, callArgsOf(s), statementLine(s)))
+                } else if first == "super" and parentFull != "" {
+                    all.add(initCall(parentFull, callArgsOf(s), statementLine(s)))
+                } else {
+                    all.add(s)
+                }
+            }
+        }
+        else {
+        }
+    }
+    return Node.Block(all)
+}
+
+// `#init:Person(this, ...)` - the constructor taking that many values, run on this object (genCall chooses it)
+Node function initCall(string full, List<Node> args, int line) {
+    List<Node> all = [Node.Name("this", line)]
+    for a in args {
+        all.add(a)
+    }
+    return Node.ExprStmt(Node.Call(Node.Name("#init:" + full, line), all, line), line)
+}
+
+// A statement that is `this(...)` or `super(...)`: "this" / "super" ("" any other)
+string function firstCall(Node s) {
+    match s {
+        case ExprStmt(expr, sline) {
+            match expr {
+                case Call(callee, args, cline) {
+                    match callee {
+                        case Name(n, nline) {
+                            if n == "this" or n == "super" {
+                                return n
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+                else {
+                }
+            }
+        }
+        else {
+        }
+    }
+    return ""
+}
+
+List<Node> function callArgsOf(Node s) {
+    match s {
+        case ExprStmt(expr, sline) {
+            match expr {
+                case Call(callee, args, cline): return args
+                else: return []
+            }
+        }
+        else: return []
+    }
 }
 
 // Where a function made from a class comes from - its file, and the name its trace shows
@@ -4919,8 +5107,26 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
                     }
                 }
             }
-            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes)
             string full = fullName(sc.mod, cname)
+            string parentFull = parentOf(full, funcs)
+            // a parent's fields and methods are the class's own too (35.1c2)
+            for up in classChain(full, funcs) {
+                if up != full and funcs.has("#members:" + up) {
+                    for n in funcs["#members:" + up].params {
+                        match n {
+                            case Name(mname, mline) {
+                                if own.indexOf(mname) < 0 {
+                                    own.add(mname)
+                                }
+                            }
+                            else {
+                            }
+                        }
+                    }
+                }
+            }
+            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes)
+            bool parentOfOthers = hasChildren(full, funcs)
             string shown = cname
             if sc.mod != "" {
                 shown = sc.mod + "." + cname
@@ -4938,8 +5144,21 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
                             if made > 1 {
                                 ctor = ctor + "_" + toString(made)
                             }
-                            functions.add(resolveNode(Node.Function(ctor, TypeRef.Named(cname), params, constructorBody(cname, full, body, fline), fline), inside, ["this"]))
+                            functions.add(resolveNode(Node.Function(ctor, TypeRef.Named(cname), params, constructorBody(cname, full, parentFull, body, fline), fline), inside, ["this"]))
                             traces.add(shown + ".new")
+                            if parentOfOthers {
+                                // the same body on an object made already - a child's super(...) runs it (35.1c2)
+                                string init = cname + "__init"
+                                if made > 1 {
+                                    init = init + "_" + toString(made)
+                                }
+                                List<Node> ips = [Node.Param("this", TypeRef.Named(cname), Node.Nothing, fline)]
+                                for p in params {
+                                    ips.add(p)
+                                }
+                                functions.add(resolveNode(Node.Function(init, prim("void"), ips, initBody(full, parentFull, body, fline), fline), inside, []))
+                                traces.add(shown + ".init")
+                            }
                         } else {
                             List<Node> ps = [Node.Param("this", TypeRef.Named(cname), Node.Nothing, fline)]
                             for p in params {
@@ -4955,8 +5174,12 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
             }
             if made == 0 {
                 // no constructor: Note() - every field at its default
-                functions.add(resolveNode(Node.Function(cname + "__new", TypeRef.Named(cname), [], constructorBody(cname, full, Node.Block([]), line), line), inside, ["this"]))
+                functions.add(resolveNode(Node.Function(cname + "__new", TypeRef.Named(cname), [], constructorBody(cname, full, parentFull, Node.Block([]), line), line), inside, ["this"]))
                 traces.add(shown + ".new")
+                if parentOfOthers {
+                    functions.add(resolveNode(Node.Function(cname + "__init", prim("void"), [Node.Param("this", TypeRef.Named(cname), Node.Nothing, line)], Node.Block([]), line), inside, []))
+                    traces.add(shown + ".init")
+                }
             }
             for i in range(0, functions.len()) {
                 string fname = functionName(functions[i])
@@ -4985,10 +5208,15 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
     if classes.len() == 0 {
         return written
     }
-    written.early.add("// Classes (35.1c)")
+    written.early.add("// Classes (35.1c): each object starts with its count and its class - the class's name, its parent's, how")
+    written.early.add("// to free and copy it (so a child held as its parent is freed as itself)")
+    written.early.add("typedef struct fusion_sh_class \{ const char* name; const struct fusion_sh_class* parent; void (*release)(void** p); void* (*clone)(void* o); \} fusion_sh_class;")
+    written.early.add("typedef struct \{ int fusion_count; const fusion_sh_class* fusion_class; \} fusion_sh_object;")
+    // typeOf(x): the class with its parents, the top first - Person.Employee
+    written.early.add("static inline fusion_string fusion_sh_type_of(const void* o) \{ if (!o) return fusion_str_make(\"null\", 4); const fusion_sh_class* chain[64]; int n = 0; for (const fusion_sh_class* c = ((const fusion_sh_object*)o)->fusion_class; c && n < 64; c = c->parent) chain[n++] = c; char text[1024]; int len = 0; text[0] = 0; for (int i = n - 1; i >= 0; i--) len += snprintf(text + len, sizeof text - (size_t)len, i < n - 1 ? \".%s\" : \"%s\", chain[i]->name); return fusion_str_make(text, len); \}")
     written.structs.add("// Objects")
     written.bodies.add("// Making, holding and freeing objects")
-    Ctx none = Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false)
+    Ctx none = withParents(Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false), funcs)
     for c in classes {
         match c {
             case Class(name, parent, fields, line) {
@@ -4999,14 +5227,16 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
                 written.early.add("static inline void fusion_release_" + ct + "(" + ct + "** p);")
                 written.early.add("static inline void fusion_set_" + ct + "(" + ct + "** dst, " + ct + "* v);")
                 written.early.add("static " + ct + "* fusion_clone_" + ct + "(" + ct + "* o);")
+                written.early.add("static const fusion_sh_class fusion_sh_class_" + ct + ";")
                 written.structs.add("struct " + ct + " \{")
                 written.structs.add("    int fusion_count;")
+                written.structs.add("    const fusion_sh_class* fusion_class;")
                 List<string> sets = []
                 List<string> frees = []
                 List<string> clones = []
-                for f in fields {
+                for f in funcs["#class:" + name].params {
                     match f {
-                        case Field(fname, ftype, fdefault, fline) {
+                        case Param(fname, ftype, fdefault, fline) {
                             written.structs.add("    " + fieldDecl(fname, ftype))
                             if isArray(ftype) {
                                 match fdefault {
@@ -5045,12 +5275,23 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
                     }
                 }
                 written.structs.add("\};")
-                written.bodies.add("static inline " + ct + "* fusion_make_" + ct + "(void) \{ " + ct + "* o = (" + ct + "*)fusion_alloc(sizeof(" + ct + ")); memset(o, 0, sizeof *o); o->fusion_count = 1; FUSION_OBJECT_MADE(); " + sets.join("") + "return o; \}")
+                string classRecord = "&fusion_sh_class_" + ct
+                // an object of a child class held as its parent is freed and copied by its own class (35.1c2)
+                string byOwn = "if (o && o->fusion_class != " + classRecord + ") \{ void* q = o; o->fusion_class->release(&q); return; \} "
+                string cloneOwn = "if (o->fusion_class != " + classRecord + ") return (" + ct + "*)o->fusion_class->clone(o); "
+                written.bodies.add("static inline " + ct + "* fusion_make_" + ct + "(void) \{ " + ct + "* o = (" + ct + "*)fusion_alloc(sizeof(" + ct + ")); memset(o, 0, sizeof *o); o->fusion_count = 1; o->fusion_class = " + classRecord + "; FUSION_OBJECT_MADE(); " + sets.join("") + "return o; \}")
                 written.bodies.add("static inline " + ct + "* fusion_retain_" + ct + "(" + ct + "* o) \{ if (o) o->fusion_count++; return o; \}")
-                written.bodies.add("static inline void fusion_release_" + ct + "(" + ct + "** p) \{ " + ct + "* o = *p; *p = NULL; if (!o || --o->fusion_count > 0) return; FUSION_OBJECT_FREED(); FUSION_TRACE_FREED(\"" + shownClass(name) + "\"); " + frees.join("") + "fusion_dealloc(o); \}")
+                written.bodies.add("static inline void fusion_release_" + ct + "(" + ct + "** p) \{ " + ct + "* o = *p; *p = NULL; " + byOwn + "if (!o || --o->fusion_count > 0) return; FUSION_OBJECT_FREED(); FUSION_TRACE_FREED(\"" + shownClass(name) + "\"); " + frees.join("") + "fusion_dealloc(o); \}")
                 written.bodies.add("static inline void fusion_set_" + ct + "(" + ct + "** dst, " + ct + "* v) \{ " + ct + "* old = *dst; *dst = v; fusion_release_" + ct + "(&old); \}")
                 // byVal: a new object, every field copied with what it holds - an object inside it a new one too
-                written.bodies.add("static " + ct + "* fusion_clone_" + ct + "(" + ct + "* o) \{ if (!o) return NULL; " + ct + "* r = (" + ct + "*)fusion_alloc(sizeof(" + ct + ")); memcpy(r, o, sizeof *r); r->fusion_count = 1; FUSION_OBJECT_MADE(); " + clones.join("") + "return r; \}")
+                written.bodies.add("static " + ct + "* fusion_clone_" + ct + "(" + ct + "* o) \{ if (!o) return NULL; " + cloneOwn + ct + "* r = (" + ct + "*)fusion_alloc(sizeof(" + ct + ")); memcpy(r, o, sizeof *r); r->fusion_count = 1; FUSION_OBJECT_MADE(); " + clones.join("") + "return r; \}")
+                written.bodies.add("static void fusion_sh_release_" + ct + "(void** p) \{ " + ct + "* o = (" + ct + "*)*p; *p = NULL; if (!o || --o->fusion_count > 0) return; FUSION_OBJECT_FREED(); FUSION_TRACE_FREED(\"" + shownClass(name) + "\"); " + frees.join("") + "fusion_dealloc(o); \}")
+                written.bodies.add("static void* fusion_sh_clone_" + ct + "(void* v) \{ " + ct + "* o = (" + ct + "*)v; " + ct + "* r = (" + ct + "*)fusion_alloc(sizeof(" + ct + ")); memcpy(r, o, sizeof *r); r->fusion_count = 1; FUSION_OBJECT_MADE(); " + clones.join("") + "return r; \}")
+                string parentRecord = "NULL"
+                if parentOf(name, funcs) != "" {
+                    parentRecord = "&fusion_sh_class_fu_" + parentOf(name, funcs)
+                }
+                written.bodies.add("static const fusion_sh_class fusion_sh_class_" + ct + " = \{ \"" + shownClass(name) + "\", " + parentRecord + ", fusion_sh_release_" + ct + ", fusion_sh_clone_" + ct + " \};")
             }
             else {
             }
@@ -5064,18 +5305,87 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
 
 // The constructor a call `Car(...)` with `count` arguments means: the first with that many parameters (one
 // without parameters for a class written without a constructor)
-string, Error function constructorFor(string cname, int count, int line, Map<string, Sig> funcs) {
+// Methods written again below their class (35.1c2): each gets a dispatcher `Person__greet__virtual`, with the same
+// parameters, that calls the version of the object's own class. `noteOnly` only notes them (before any code is
+// written, so a call finds them); otherwise their C
+List<string>, Error function virtuals(Map<string, Sig> funcs, bool noteOnly) {
+    List<string> lines = []
+    for c in allClasses(funcs) {
+        if funcs.has("#members:" + c) {
+            for n in funcs["#members:" + c].params {
+                match n {
+                    case Name(m, mline) {
+                        string own = c + "__" + m
+                        if funcs.has(own) and overridden(c, m, funcs) {
+                            Sig s = funcs[own]
+                            if noteOnly {
+                                funcs[own + "__virtual"] = s
+                            } else {
+                                List<string> names = []
+                                for i in range(1, s.params.len()) {
+                                    match s.params[i] {
+                                        case Param(pname, ptype, pdefault, pline) {
+                                            if isArray(ptype) {
+                                                return Error(format("{@1}: an array parameter of a method written again comes in a later slice", pline))
+                                            }
+                                            names.add(", " + pname)
+                                        }
+                                        else {
+                                        }
+                                    }
+                                }
+                                string rest = names.join("")
+                                bool isVoid = isPrim(valueType(s.result), "void")
+                                lines.add(prototype(own + "__virtual", s.result, s.params) + " \{")
+                                lines.add("    const fusion_sh_class* k = this->fusion_class;")
+                                for x in allClasses(funcs) {
+                                    string chosen = methodOwner(x, m, funcs)
+                                    if x != c and classChain(x, funcs).indexOf(c) > 0 and chosen != c {
+                                        string call = "fu_" + chosen + "__" + m + "((fu_" + chosen + "*)this" + rest + ")"
+                                        if isVoid {
+                                            lines.add("    if (k == &fusion_sh_class_fu_" + x + ") \{ " + call + "; return; \}")
+                                        } else {
+                                            lines.add("    if (k == &fusion_sh_class_fu_" + x + ") return " + call + ";")
+                                        }
+                                    }
+                                }
+                                string mine = "fu_" + own + "(this" + rest + ")"
+                                if isVoid {
+                                    lines.add("    " + mine + ";")
+                                } else {
+                                    lines.add("    return " + mine + ";")
+                                }
+                                lines.add("\}")
+                                lines.add("")
+                            }
+                        }
+                    }
+                    else {
+                    }
+                }
+            }
+        }
+    }
+    return lines
+}
+
+// `kind` "__new" (makes the object) or "__init" (runs on one made already - its `this` not counted)
+string, Error function constructorFor(string cname, string kind, int count, int line, Map<string, Sig> funcs) {
     int k = 1
     string found = ""
+    int extra = 0
+    if kind == "__init" {
+        extra = 1
+    }
     while true {
-        string ctor = cname + "__new"
+        string ctor = cname + kind
         if k > 1 {
             ctor = ctor + "_" + toString(k)
         }
         if not funcs.has(ctor) {
             break
         }
-        if funcs[ctor].params.len() == count {
+        if funcs[ctor].params.len() == count + extra {
             if found != "" {
                 return Error(format("{@1}: two constructors of {@2} take {@3} values - choosing by type comes in a later slice", line, shownClass(cname), count))
             }
@@ -5104,12 +5414,42 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
         }
         for d in declsOf(p) {
             match d {
-                case Class(cname, parent, members, line): classes.add(fullName(mod, cname))
+                case Class(cname, parent, members, line) {
+                    // its parent (35.1c2) and its members' names - a child's methods see its parent's members too
+                    string full = fullName(mod, cname)
+                    classes.add(full)
+                    if parent != "" {
+                        string parentFull = fullName(mod, parent)
+                        if lastIndexOf(parent, ".") > 0 {
+                            parentFull = replace(parent, ".", "__")       // m.Person
+                        }
+                        funcs["#parent:" + full] = Sig(TypeRef.Object(parentFull), [])
+                    }
+                    List<Node> memberNames = []
+                    for m in members {
+                        match m {
+                            case Field(fname, ftype, fdefault, fline): memberNames.add(Node.Name(fname, fline))
+                            case Function(fname, result, params, body, fline) {
+                                if fname != "constructor" {
+                                    memberNames.add(Node.Name(fname, fline))
+                                }
+                            }
+                            else {
+                            }
+                        }
+                    }
+                    funcs["#members:" + full] = Sig(prim("void"), memberNames)
+                }
                 else {
                 }
             }
         }
     }
+    List<Node> every = []
+    for c in classes {
+        every.add(Node.Name(c, 0))
+    }
+    funcs["#classes"] = Sig(prim("void"), every)
     for i in range(0, modules.len() + 1) {
         Node p = program
         string mod = ""
@@ -5214,10 +5554,10 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
                 }
             }
             case Class(name, parent, fields, line) {
-                if parent != "" {
-                    return Error(format("{@1}: a class that inherits comes in a later slice", line))
+                if parent != "" and not funcs.has("#members:" + parentOf(name, funcs)) {
+                    return Error(format("{@1}: unknown parent class '{@2}'", line, parent))
                 }
-                funcs["#class:" + name] = structSig(name, fields)
+                funcs["#ownfields:" + name] = structSig(name, fields)
                 classes.add(d)
             }
             case Function(name, result, params, body, line) {
@@ -5232,6 +5572,26 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
         }
     }
     functions.add(mainFunction)
+    // Each class's fields: its parents' first, from the top - so a child is laid out as its parent, then more (35.1c2)
+    for c in classes {
+        match c {
+            case Class(name, parent, fields, line) {
+                List<string> chain = classChain(name, funcs)
+                List<Node> all = []
+                int k = chain.len() - 1
+                while k >= 0 {
+                    for p in funcs["#ownfields:" + chain[k]].params {
+                        all.add(p)
+                    }
+                    k = k - 1
+                }
+                funcs["#class:" + name] = Sig(TypeRef.Object(name), all)
+            }
+            else {
+            }
+        }
+    }
+    List<string> registered = virtuals(funcs, true)
     // Large values on the heap (35.16c): now every struct is known, each enum's values measured - a large one gets
     // its own struct, the enum laid out again with its box
     List<Node> laid = []
@@ -5391,6 +5751,9 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
         }
     }
     outLines.add("")
+    for l in virtuals(funcs, false) {
+        outLines.add(l)
+    }
     Map<string, bool> lambdaDone
     for l in lambdas {
         string ln = lambdaName(l)

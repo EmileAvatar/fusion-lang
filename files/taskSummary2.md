@@ -13,7 +13,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
   checked text (72.4) -> grammar modules (72.5) -> GC (38.10); each gets a full plan here before it starts
 
 ## 35.1 List B - the self-hosted compiler covers the whole language - approved 2026-12-30
-- **Scoreboard now:** 38 of 179 the same, none different, 141 not built yet (`python tools/selfhost_compare.py`)
+- **Scoreboard now:** 39 of 179 the same, none different, 140 not built yet (`python tools/selfhost_compare.py`)
 - **Why first** (the user, 2026-12-30): every feature after it is then built in Fusion, Python only the check and the
   backup (D.418) - not twice; Extern C and the rest of HP.6.7 wait (task/taskBacklog.md "TASK 60.1")
 - **Covers:** everything built on the freeze date (D.401) - every example and SYNTAX_REFERENCE program; types checked
@@ -48,5 +48,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 #### 35.17b3 The same in WSL's Ubuntu - once its user is made (the user opens the Ubuntu app once), `--setup-wsl`, then `--wsl`
 
 ## Next
-- **Next Action:** 35.1c2 (inheritance); 35.17b3 once
+- **Next Action:** 35.1c3 (properties, statics); 35.17b3 once
   Ubuntu is set up

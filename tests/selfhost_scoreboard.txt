@@ -33,6 +33,7 @@
 07_structs/syntax_struct_objects
 07_structs/syntax_structs
 08_classes/syntax_classes
+08_classes/syntax_inheritance
 08_classes/syntax_object_copies
 11_ownership/syntax_moving
 11_ownership/syntax_string_moves
