@@ -115,9 +115,16 @@ function activate(context) {
     }
     starting = true;
     admin.text = '$(sync~spin) Dev Admin';
-    const python = vscode.workspace.getConfiguration('claudeStatus').get('python', 'python');
+    // [OS] how it starts - windows: pythonw (the same Python, no console window) and nothing hidden - windowsHide
+    // would hide the Dev Admin's own window too (Windows applies it to the first window shown); linux / macos / other:
+    // python as set, no console opens
+    let python = vscode.workspace.getConfiguration('claudeStatus').get('python', 'python');
+    if (process.platform === 'win32') {
+      const windowed = python.replace(/python(\.exe)?$/i, 'pythonw$1');
+      python = windowed !== python && (!path.isAbsolute(windowed) || fs.existsSync(windowed)) ? windowed : python;
+    }
     const child = cp.spawn(python, [path.join(folder, 'tools', 'debugger', 'admin.py')],
-      { cwd: folder, detached: true, windowsHide: true, stdio: 'ignore' });
+      { cwd: folder, detached: true, windowsHide: false, stdio: 'ignore' });
     const done = () => { starting = false; admin.text = '$(dashboard) Dev Admin'; };
     const timer = setTimeout(done, 5000);                // still running after 5 s - it opened
     child.on('error', e => {
