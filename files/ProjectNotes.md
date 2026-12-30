@@ -77,10 +77,13 @@ here, at the end, with its date.
   Review.md section 9): the signature is the contract (D.016) - a value's condition could sit in the signature
   (L5.11); index loops - the length is stored and read once, every index checked
 - **Notes of 2026-12-24 (user)**, all reviewed: HIDL stores instruction sets (yes - as data the compiler reads, so
-  Fusion can produce code for any future device) - 41.14, R20.7-R20.8 (iles/Research/Hardware/HIDL_Instruction_Sets.md);
+  Fusion can produce code for any future device) - 41.14, R20.7-R20.8 (files/Research/Hardware/HIDL_Instruction_Sets.md);
   Intel's Software Developer's Manuals - their terms checked (section 7 there), the PDFs kept for the user, git-ignored
-  (iles/Research/Hardware/Intel_SDM/); configuring a CPU (O / X), for HIDL but more advanced - research only, R20.9
-  (iles/Research/Hardware/Review.md); the C++ Alliance video and ChatGPT's tooling proposal - how Fusion's console
-  does better than C++ - R22 (iles/Research/Ecosystem/Tooling_review.md); the DSL scaffolding review - Task 72.16;
+  (files/Research/Hardware/Intel_SDM/); configuring a CPU (O / X), for HIDL but more advanced - research only, R20.9
+  (files/Research/Hardware/Review.md); the C++ Alliance video and ChatGPT's tooling proposal - how Fusion's console
+  does better than C++ - R22 (files/Research/Ecosystem/Tooling_review.md); the DSL scaffolding review - Task 72.16;
   a GUI framework for later, HTML / CSS the default, code-built UI also if a developer wants it, with the layers picture
-  - R23 (iles/Research/GUI/); AI capability and restraint - R24 (iles/Research/AI/)
+  - R23 (files/Research/GUI/); AI capability and restraint - R24 (files/Research/AI/)
+- **Note of 2026-12-30 (user)**: until the Fusion compiler written in Fusion takes over, Fusion works within the
+  limits of Python and C (and GCC) - the Python compiler and the C it writes are the platform; a limit of theirs is
+  met with a clear error and a follow-up task (as 35.19, 35.20), not worked around at any cost (HP.10)

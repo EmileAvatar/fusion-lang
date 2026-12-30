@@ -1299,6 +1299,49 @@ From #### 30 (reopened 2026-10-28 - null enums, case null, fall match):
 		and spec 001); the compiler leaves those out, one written in a settings file is an error naming its task; spec 001's
 		"Decided, not built - and ideas" generated from the xml; the settings check holds the sample to it (21 differences
 		fixed on the way); CLAUDE.md: both kept up to date when a setting is decided
+	From Claude Opus 5.6's review (2026-12-25): [files/Research/Languages/Fusion_Review_and_Suggestions.md](Research/Languages/Fusion_Review_and_Suggestions.md)
+	[DONE 2026-12-25] HP.2 README (review C2, C3, C8): "no data races" (a check and a change sent as two requests can
+		still race - `run` joins them); a circle of objects warned about until `Weak<T>` (38.3); DSLs among the features
+	[DONE 2026-12-27] HP.3 README Feature 5 (review C1): rewritten to the prototype - it runs as shown, the parent waiting
+		where it reads the balance (D.397); tests/test_services_suite.py facet 14 runs it from README
+	[DONE 2026-12-25] HP.4 `files/Service.md` (review C4, C7): group rule 7 by D.261 (copied at `run`, put back if it
+		fails); its settings named in camelCase (`maxUnitWarn`, `maxUnit`, `workerThreadType`, `fileLock`)
+	[DONE 2026-12-25] HP.5 The review's questions and larger ideas filed: Q.243, Q.244 in `OpenQuestions.md` (Task 72);
+		Q.241, Q.242 back in `OpenQuestions.md` for HP.6.3; Q.245 -> 42.51 (D.161); four kinds of setting -> 54.6; who may hold what (owned / GC
+		/ manual) -> 38.13; a reading test and a word against overuse -> 72.17
+	[DONE 2026-12-28 - all but HP.6.7, still open in files/FEATURES.md] HP.6 The review's order of work (its section 10 - the user, 2026-12-26: "as in order"), each step closed in turn
+		[DONE 2026-12-25] HP.6.1 Finish Task 72.16 (72.16d, 72.16e and its lesson; 72.16f postponed for a recheck)
+		[DONE 2026-12-26] HP.6.2 The documents of its section 8: C2, C3, C8 (HP.2), C4, C7 (HP.4), C6 (HP.1 - GCC 14, D.390);
+			C1 waits for Q.245 (HP.3); C5 left out - README states goals, not status (Rule 6); loopLimit's message
+			already names the setting, a game Precept sets it to 0 (54.6)
+		[DONE 2026-12-26] HP.6.3 Q.241 and Q.242 answered - they affect every library written later: Q.242 A -> D.391 (a
+			library's settings manifest, 39.8); Q.241 B -> D.393 (parameters by the signature - strict takes, relaxed
+			borrows, byRef / readonly / byVal in the signature and at the call; Ownership.md truth table 1c; built in 38.14)
+		[DONE 2026-12-26] HP.6.4 Freeze new language features until self-hosting (Q.247 B "for now", D.392): gaps in what
+			is built may still be closed (72.12j, 72.8i, 72.12i), no new syntax or keywords; ideas recorded, not built
+		[DONE 2026-12-27] HP.6.5 A `service` prototype - one int, one object, `run` and waiting - 42.52; it tests Fusion's boldest claim
+			early, the one exception to the freeze
+		[DONE 2026-12-28] HP.6.6 Self-host on a fixed list of features - 35.12 (Task 35): the self-hosted compiler builds itself, twice to the same C (35.2); 35.15 next (the user: as soon as self-hosting is done)
+	[DONE 2026-12-26] HP.7 The sample `files/showcase/fusion.toml` parses again - 72.11 had put `[units]` inside a
+		two-line comment (since 2026-12-17), and `[build] mode` was written twice; nothing checked it
+	[DONE 2026-12-26] HP.9 The service prototype's real test - classes, Lists, strings and arrays as services and shared
+		with threads, not only an int, which can be an atomic (the user, 2026-12-26) - 42.52h; two gaps found and fixed
+	[DONE 2026-12-30] HP.10 How deep code may go - never a hard limit (Q.262, D.413; files/Research/Memory/Nesting_depth.md
+		section 4): `[source] nestingBytes` / `maxNesting` built in both compilers - one count of brackets, arguments
+		and blocks, one past it an error naming the setting, the same place in both; a flat chain counts nothing
+		[DONE 2026-12-30] HP.10a The settings read and checked (`SourceConfig.nesting_limit`); fusionSettings.xml built
+		[DONE 2026-12-30] HP.10b The Python parser counts (`parse_expression` / `parse_statement`, `set_nesting`)
+		[DONE 2026-12-30] HP.10c The Python compiler's own limits gone: the compile on a 250 MB thread (src/utils/deep.py
+			`run_deep`); 105 walks no longer recurse through `any(...)` (Python 3.13's C limit, about 1,000 levels);
+			three slow spots found by deep code - a constant check O(n^3) (minutes for 3,000 terms), a notation's hole
+			parsing every call twice (2^n - 20 nested calls 100 s), `resolved_arguments` walked twice (2^n), a bracket
+			scan O(n^2): 255 levels under 1 s, 10,000 brackets 156 s -> under 30 s
+		[DONE 2026-12-30] HP.10d The self-hosted compiler: the same count over its tokens (`nestingCheck`, 255 - it reads
+			no settings yet: 35.20), its own stack 256 MB (selfhost/settings.toml - about 54 KB a level)
+		[DONE 2026-12-30] HP.10e Measured: GCC takes the C of 6,000 nested calls; at 10,000 it stops with no message
+			(its own fixed stack on Windows) - now a clear error, the C written flat is 35.19; GCC's 30 s timeout 600 s
+		[DONE 2026-12-30] HP.10f tests/test_nesting.py (23), tests/test_selfhost.py (8 - both compilers agree)
+		[DONE 2026-12-30] HP.10.T The lesson "How deep code may go" (Fusion Settings in the Code), syntax_nesting
 
 #### 31 Settings file formats - the rest (31.1-31.4 done 2026-10-28: task/featuresArchive.md) [DONE 2026-12-15] [index](#index)
 	[DONE 2026-12-15 - settings_report.py, tests/test_settings_report.py] 31.7 `--settings` - every setting in force and where it came from; `--diff` - only those changed from
