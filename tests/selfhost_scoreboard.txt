@@ -16,6 +16,7 @@
 01_basics/syntax_number_conditions
 01_basics/syntax_variables_and_control_flow
 02_functions/functions_demo
+02_functions/syntax_at_the_call
 02_functions/syntax_defaults_and_named_args
 02_functions/syntax_lambdas
 03_strings/syntax_interpolation
@@ -29,7 +30,11 @@
 06_match_and_enums/syntax_enums
 06_match_and_enums/syntax_match
 07_structs/structs_demo
+07_structs/syntax_struct_objects
 07_structs/syntax_structs
+08_classes/syntax_classes
+08_classes/syntax_object_copies
+11_ownership/syntax_moving
 11_ownership/syntax_string_moves
 12_files_and_programs/syntax_nesting
 12_files_and_programs/syntax_run

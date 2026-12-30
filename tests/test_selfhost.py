@@ -609,3 +609,44 @@ def test_selfhost_numbers_as_the_python_compiler(selfhost, name, tmp_path):
     path = tmp_path / f'{name}.fusion'
     path.write_text(NUMBER_PROGRAMS[name], encoding='utf-8', newline='\n')
     assert both_compilers_agree(selfhost, path, stderr=True)
+
+
+# 35.1c classes: each program built by both compilers - stdout, stderr and the exit code the same (D.418);
+# a null object both ways (Rule 4b): used without a check a NullError, checked with `is null` it runs on
+COUNTER = ('class Counter\n    public string name\n    int n = 3\n    constructor(string name)\n'
+           '        this.name = name\n    void function bump()\n        n = n + 1\n    int function get() : n\n')
+CLASS_PROGRAMS = {
+    'class_methods': COUNTER + 'void function main()\n    Counter c = Counter("a")\n    c.bump()\n'
+                     '    c.bump()\n    print("{c.name} {@1}", c.get())\n',
+    'class_no_constructor': 'class Note\n    public string text = "hi"\n    public int size\n\n'
+                            'void function main()\n    Note n = Note()\n    Note m = new Note()\n    m.text = "x"\n'
+                            '    print("[{n.text}] {n.size} {m.text}")\n',
+    'class_null_used': COUNTER + 'void function main()\n    Counter c\n    c.bump()\n    print("not here")\n',
+    'class_null_checked': COUNTER + 'void function main()\n    Counter c\n    if c is null\n'
+                          '        c = Counter("late")\n    if c is not null\n        print(c.name)\n',
+    'class_null_field': COUNTER + 'void function main()\n    Counter c\n    print(c.name)\n',
+    'class_holds_object': 'class Engine\n    public string kind = "V8"\nclass Car\n    public Engine engine\n'
+                          '    constructor()\n        engine = Engine()\n\nvoid function main()\n    Car a = Car()\n'
+                          '    Car b = byVal a\n    b.engine.kind = "V6"\n    Car c = byRef a\n    c.engine.kind = "V12"\n'
+                          '    print("{a.engine.kind} {b.engine.kind} {@1} {@2}", a == c, a == b)\n',
+    'class_chained_constructor': 'class P\n    public int x\n    public int y = 1\n    constructor(int x)\n'
+                                 '        this.x = x\n    constructor(int x, int y)\n        this(x)\n        this.y = y\n\n'
+                                 'void function main()\n    P a = P(4)\n    P b = P(5, 6)\n    print("{a.x} {a.y} {b.x} {b.y}")\n',
+    'class_constructor_fails': 'class Big\n    public int v\n    constructor(int v)\n        this.v = v * 1000000000\n\n'
+                               'void function main()\n    Big b = Big(7)\n    print("{b.v}")\n',
+    'class_method_fails': COUNTER + 'void function main()\n    Counter c = Counter("x")\n    for i in range(0, 3)\n'
+                          '        c.bump()\n    print("{@1}", c.get() / (c.get() - 6))\n',
+    'class_in_a_list': COUNTER + 'void function main()\n    List<Counter> cs = []\n    cs.add(Counter("a"))\n'
+                       '    cs.add(Counter("b"))\n    cs[1].bump()\n    for c in cs\n        print("{c.name} {@1}", c.get())\n',
+    'class_passed_and_returned': COUNTER + 'Counter function make(string n)\n    Counter c = Counter(n)\n'
+                                 '    c.bump()\n    return c\n\nvoid function twice(Counter c)\n    c.bump()\n    c.bump()\n\n'
+                                 'void function main()\n    Counter c = make("m")\n    twice(c)\n    print("{@1}", make("k").get())\n'
+                                 '    print("{c.name} {@1}", c.get())\n',
+}
+
+
+@pytest.mark.parametrize('name', sorted(CLASS_PROGRAMS))
+def test_selfhost_classes_as_the_python_compiler(selfhost, name, tmp_path):
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(CLASS_PROGRAMS[name], encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path, stderr=True)

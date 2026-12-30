@@ -378,6 +378,12 @@ Parsed, Error function parsePrimary(List<Token> toks, int pos, bool cond) {
     if k == Tok.IDENTIFIER or isPrimitive(k) or k == Tok.END {
         return Parsed(Node.Name(t.text, t.line), pos + 1)
     }
+    if k == Tok.THIS {
+        return Parsed(Node.Name("this", t.line), pos + 1)       // the object a method runs on (35.1c)
+    }
+    if k == Tok.NEW and kindAt(toks, pos + 1) == Tok.IDENTIFIER {
+        return parsePrimary(toks, pos + 1, cond)                 // new Car("Honda") is Car("Honda")
+    }
     if (k == Tok.FUNC or k == Tok.FUNCTION) and kindAt(toks, pos + 1) == Tok.LPAREN {
         return parseLambda(toks, pos + 2, t.line)
     }
@@ -521,7 +527,18 @@ Parsed, Error function parseEquality(List<Token> toks, int pos, bool cond) {
     Parsed left = parseRelational(toks, pos, cond)
     Node node = left.node
     pos = left.pos
-    while isEquality(kindAt(toks, pos), cond) {
+    while isEquality(kindAt(toks, pos), cond) or (kindAt(toks, pos) == Tok.IS and kindAt(toks, pos + 1) == Tok.NULL) or (kindAt(toks, pos) == Tok.IS and kindAt(toks, pos + 1) == Tok.NOT and kindAt(toks, pos + 2) == Tok.NULL) {
+        if kindAt(toks, pos) == Tok.IS {
+            // `x is null` / `x is not null` - compared with null (35.1c; the rest of null in 35.1e)
+            string test = "=="
+            if kindAt(toks, pos + 1) == Tok.NOT {
+                test = "!="
+                pos = pos + 1
+            }
+            node = Node.Binary(test, node, Node.Name("null", line), line)
+            pos = pos + 2
+            continue
+        }
         string op = textAt(toks, pos)
         if op == "=" {
             op = "=="
@@ -789,8 +806,8 @@ Parsed, Error function parseBlock(List<Token> toks, int pos) {
 // a block that returns it, as in the Python parser
 Parsed, Error function parseFunction(List<Token> toks, int pos, TypeRef result) {
     Tok k = kindAt(toks, pos)
-    if k != Tok.IDENTIFIER and not isPrimitive(k) {
-        return Error(expected(toks, pos, "a function name"))
+    if k != Tok.IDENTIFIER and not isPrimitive(k) and not lexer.isWord(textAt(toks, pos)) {
+        return Error(expected(toks, pos, "a function name"))       // a word (get, set ...) may name a method
     }
     string name = textAt(toks, pos)
     int line = lineAt(toks, pos)
@@ -855,6 +872,86 @@ Parsed, Error function parseStruct(List<Token> toks, int pos) {
     pos = skipNewlines(toks, want(toks, pos, close, "the end of the struct"))
     pos = skipEnd(toks, pos, Tok.STRUCT, "struct")
     return Parsed(Node.Struct(name, fields, line), pos)
+}
+
+// After `class`: the name, `inherits Parent` (or `extends`), then its fields, constructors and methods, in any block
+// style - a constructor is `constructor(...)` or `Name(...)`, kept as a Function named "constructor" (35.1c)
+Parsed, Error function parseClass(List<Token> toks, int pos) {
+    if kindAt(toks, pos) != Tok.IDENTIFIER {
+        return Error(expected(toks, pos, "the class's name after 'class'"))
+    }
+    string name = textAt(toks, pos)
+    int line = lineAt(toks, pos)
+    pos = pos + 1
+    string parent = ""
+    if kindAt(toks, pos) == Tok.INHERITS or (kindAt(toks, pos) == Tok.IDENTIFIER and textAt(toks, pos) == "extends") {
+        if kindAt(toks, pos + 1) != Tok.IDENTIFIER {
+            return Error(expected(toks, pos + 1, "the parent class's name"))
+        }
+        parent = textAt(toks, pos + 1)
+        pos = pos + 2
+    }
+    pos = skipNewlines(toks, pos)
+    Tok close = Tok.DEDENT
+    if kindAt(toks, pos) == Tok.LBRACE {
+        close = Tok.RBRACE
+    } else if kindAt(toks, pos) != Tok.INDENT {
+        return Error(expected(toks, pos, "the class's body - an indented block, or '\{' ... '\}'"))
+    }
+    pos = skipNewlines(toks, pos + 1)
+    List<Node> members = []
+    while kindAt(toks, pos) != close and kindAt(toks, pos) != Tok.EOF {
+        // who may use a member isn't checked yet (D.402); `override` is read
+        while kindAt(toks, pos) == Tok.PUBLIC or kindAt(toks, pos) == Tok.PRIVATE or kindAt(toks, pos) == Tok.PROTECTED or kindAt(toks, pos) == Tok.OVERRIDE {
+            pos = pos + 1
+        }
+        if kindAt(toks, pos) == Tok.STATIC {
+            return Error(format("{@1}: a static member of a class comes in a later slice", lineAt(toks, pos)))
+        }
+        string word = textAt(toks, pos)
+        if kindAt(toks, pos) == Tok.IDENTIFIER and (word == "constructor" or word == name) and kindAt(toks, pos + 1) == Tok.LPAREN {
+            Parsed c = parseFunction(toks, pos, TypeRef.Named(name))
+            match c.node {
+                case Function(fname, result, params, body, fline): members.add(Node.Function("constructor", result, params, body, fline))
+                else {
+                }
+            }
+            pos = c.pos
+        } else if isDeclarationStart(toks, pos) or failsStart(toks, pos) {
+            int memberLine = lineAt(toks, pos)
+            TypeParsed t = parseType(toks, pos)
+            TypeRef result = t.typ
+            pos = t.pos
+            if kindAt(toks, pos) == Tok.COMMA {
+                result = TypeRef.Fails(t.typ)
+                pos = pos + 2
+            }
+            if kindAt(toks, pos) == Tok.FUNCTION {
+                Parsed f = parseFunction(toks, pos + 1, result)
+                members.add(f.node)
+                pos = f.pos
+            } else {
+                if kindAt(toks, pos) != Tok.IDENTIFIER {
+                    return Error(expected(toks, pos, "a field name or 'function'"))
+                }
+                string fieldName = textAt(toks, pos)
+                pos = pos + 1
+                Node defaultValue = Node.Nothing
+                if kindAt(toks, pos) == Tok.ASSIGN {
+                    Parsed d = parseExpression(toks, pos + 1, false)
+                    defaultValue = d.node
+                    pos = d.pos
+                }
+                members.add(Node.Field(fieldName, result, defaultValue, memberLine))
+            }
+        } else {
+            return Error(expected(toks, pos, "a field, a constructor or a method"))
+        }
+        pos = skipNewlines(toks, pos)
+    }
+    pos = skipNewlines(toks, want(toks, pos, close, "the end of the class"))
+    pos = skipEnd(toks, pos, Tok.CLASS, "class")
+    return Parsed(Node.Class(name, parent, members, line), pos)
 }
 
 // One value of an enum: `RED`, `OK = 200`, `CIRCLE(double radius)` (35.13a)
@@ -989,6 +1086,10 @@ public Node, Error function parseProgram(List<Token> toks) {
             Parsed e = parseEnum(toks, pos + 1)
             decls.add(e.node)
             pos = e.pos
+        } else if kindAt(toks, pos) == Tok.CLASS {
+            Parsed c = parseClass(toks, pos + 1)
+            decls.add(c.node)
+            pos = c.pos
         } else if isDeclarationStart(toks, pos) or failsStart(toks, pos) {
             TypeParsed t = parseType(toks, pos)
             TypeRef result = t.typ
@@ -1033,6 +1134,7 @@ public string function showType(TypeRef t) {
         case MapOf(key, value): return "Map<" + showType(key) + ", " + showType(value) + ">"
         case Boxed(inner): return showType(inner)
         case Fails(value): return showType(value) + ", Error"
+        case Object(name): return replace(name, "__", ".")
         case Unknown: return "?"
     }
 }
@@ -1058,6 +1160,7 @@ public string function show(Node n) {
         case Function(name, result, params, body, line): return "(Function " + name + " " + showType(result) + " (" + showList(params) + ") " + show(body) + ")"
         case Param(name, paramType, defaultValue, line): return "(Param " + showType(paramType) + " " + name + " " + show(defaultValue) + ")"
         case Struct(name, fields, line): return "(Struct " + name + " " + showList(fields) + ")"
+        case Class(name, parent, members, line): return "(Class " + name + " " + parent + " " + showList(members) + ")"
         case Field(name, fieldType, defaultValue, line): return "(Field " + showType(fieldType) + " " + name + " " + show(defaultValue) + ")"
         case EnumDecl(name, values, line): return "(Enum " + name + " " + showList(values) + ")"
         case EnumValue(name, value, params, line): return "(Value " + name + " " + show(value) + " (" + showList(params) + "))"

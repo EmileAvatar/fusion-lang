@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 32 of 179 examples the same (2026-12-30)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 38 of 179 examples the same (2026-12-30)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -717,6 +717,15 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-30] 35.1b3 Numbers as conditions (`if count` is count > 0 - positive, the settings read in 35.1l),
 				`while` checked for a bool too; `toByte`, `b[i] = v` on bytes; `Double.MAX` / `MIN` / `EPSILON` / `INFINITY` / `NAN`
 				- printing bytes (their hex) moved to 35.1h; `round` and `toDecimal` with decimal (35.1i)
+		[ ] 35.1c Classes in the self-hosted compiler, as the Python compiler's
+			[DONE 2026-12-30] 35.1c1 A class: fields with defaults, constructors (`constructor` / `Name(...)`, several by
+				their count, `this(...)` first), no constructor, methods, `this`, a bare field / method name, `new`, `obj.f`
+				read and set, `==` the same object, `is null` / `is not null`, null used a NullError, `byVal` a deep copy;
+				an object a counted block (retain / release), in Lists, struct fields, passed and returned - CLASS_PROGRAMS
+				in tests/test_selfhost.py; the scoreboard 32 -> 38
+			[ ] 35.1c2 Inheritance: `inherits` / `extends`, `super(...)`, `super.f()`, `override`, the class table, `typeOf`
+			[ ] 35.1c3 Properties and getters, `static` members, class constants, constructors chosen by type, printing an object
+			[ ] 35.1c4 Events; `implements` with interfaces (35.1g)
 	[DONE 2026-12-28] 35.2 Bootstrap twice: the compiler compiles itself, and that one compiles itself again - the Python-built compiler writes stage 2's C, stage 2 writes stage 3's, the same byte for byte (2.6 MB); a test (test_selfhost_compiles_itself_twice_to_the_same_c) and `check.py --selfhost`; on list A - list B (the rest of the language) is 35.1
 	[ ] 35.3 The whole test suite runs against it
 	[ ] 35.4 Performance

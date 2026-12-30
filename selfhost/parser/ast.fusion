@@ -15,6 +15,7 @@ public enum TypeRef {
     MapOf(TypeRef key, TypeRef value)       // Map<K, V>
     Boxed(TypeRef inner)                    // code generator only: an enum's field holding the enum itself (35.13d)
     Fails(TypeRef value)                    // a function's result `T, Error` - its value, or an Error (35.14a)
+    Object(string name)                     // an object of a class - set from Named when the names are resolved (35.1c)
     Unknown
 }
 
@@ -26,6 +27,7 @@ public enum Node {
     Param(string name, TypeRef paramType, Node defaultValue, int line)
     Struct(string name, List<Node> fields, int line)
     Field(string name, TypeRef fieldType, Node defaultValue, int line)
+    Class(string name, string parent, List<Node> members, int line)    // its Fields, its methods and constructors (Functions - a constructor's name "constructor") (35.1c)
     EnumDecl(string name, List<Node> values, int line)                  // 35.13a: its values, EnumValue nodes
     EnumValue(string name, Node value, List<Node> params, int line) // `OK = 200` / `CIRCLE(double radius)`
     // Statements

@@ -20,7 +20,10 @@ until self-hosting is fully independent (Task 35).
   followed so a local hides a module's name), the program and its modules one list of declarations;
   built-ins (35.14d) - `builtin(name)` is the table: each one's C function, parameters, result, whether it can fail;
   numbers (35.1b) - `wholeRank` (byte/short/int, long, int128, int256), a literal's type from its value
-  (`wholeLiteral`), `**`, `%` on decimals (`fmod`), number casts, numbers as conditions (`numbersAsBool`)
+  (`wholeLiteral`), `**`, `%` on decimals (`fmod`), number casts, numbers as conditions (`numbersAsBool`);
+  classes (35.1c) - `TypeRef.Object` (set when names are resolved), each class split by `classParts` into its fields
+  and functions (`Car__drive(this, ...)`, constructors `Car__new`, `Car__new_2`), `classSection` the C (make, retain,
+  release, set, clone)
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

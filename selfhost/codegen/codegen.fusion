@@ -334,6 +334,7 @@ string, Error function cType(TypeRef t) {
         case MapOf(key, value): return mapName(t)
         case Boxed(inner): return "struct fu_" + structName(inner) + "*"
         case Fails(value): return cType(value)
+        case Object(name): return "fu_" + name + "*"
         else: return Error("the type " + typeName(t) + " comes in a later slice")
     }
 }
@@ -542,6 +543,7 @@ string function mangled(TypeRef t) {
         case MapOf(key, value): return "Map_" + mangled(key) + "_" + mangled(value)
         case Boxed(inner): return "Box_" + mangled(inner)
         case Fails(value): return mangled(value)
+        case Object(name): return name
         case Unknown: return "unknown"
     }
 }
@@ -606,6 +608,7 @@ List<Node> function children(Node n) {
         case Param(name, paramType, defaultValue, line): return [defaultValue]
         case Passing(word, value, line): return [value]
         case Struct(name, fields, line): return fields
+        case Class(name, parent, members, line): return members
         case Field(name, fieldType, defaultValue, line): return [defaultValue]
         case Block(statements): return statements
         case VarDecl(name, varType, value, isConst, line): return [value]
@@ -1101,8 +1104,38 @@ bool function hasHeap(TypeRef t, Map<string, Sig> funcs) {
         case ListOf(element): return true
         case MapOf(key, value): return true
         case Boxed(inner): return true
+        case Object(name): return true
         else: return false
     }
+}
+
+// An object of a class (35.1c): a counted block on the heap, as the Python compiler's - made with its count 1, one
+// more holder retains it, the last one's release frees it; null until set
+bool function isObject(TypeRef t) {
+    match t {
+        case Object(name): return true
+        else: return false
+    }
+}
+
+string function className(TypeRef t) {
+    match t {
+        case Object(name): return name
+        else: return ""
+    }
+}
+
+// A class's name as the program writes it: m__Car -> m.Car
+string function shownClass(string name) : replace(name, "__", ".")
+
+// An object about to be used with '.': checked not to be null (a NullError), as the Python compiler's fusion_need -
+// `this` never is
+string function needed(string code, string cname, Ctx ctx, int line) {
+    if code == "this" {
+        return code
+    }
+    string ct = "fu_" + cname + "*"
+    return checked(ct, "((" + ct + ")fusion_need(" + code + ", " + placeOf(ctx, line) + ", \"" + shownClass(cname) + "\"))")
 }
 
 // The C that frees a value of type t stored at `place` (only types that own heap memory)
@@ -1118,6 +1151,7 @@ string function freeStmtOf(TypeRef t, string place) {
         case ListOf(element): return listName(t) + "_free(&" + place + ");"
         case MapOf(key, value): return mapName(t) + "_free(&" + place + ");"
         case Boxed(inner): return "fusion_box_free_fu_" + structName(inner) + "(&" + place + ");"
+        case Object(name): return "fusion_release_fu_" + name + "(&" + place + ");"
         else: return ""
     }
 }
@@ -1142,6 +1176,9 @@ string function copyOf(TypeRef t, string code, Map<string, Sig> funcs) {
     if isError(t) {
         return "fusion_error_copy(" + code + ")"
     }
+    if isObject(t) {
+        return "fusion_retain_fu_" + className(t) + "(" + code + ")"      // one more holder of the same object
+    }
     if isStruct(t, funcs) and hasHeap(t, funcs) {
         return "fusion_copy_fu_" + structName(t) + "(" + code + ")"
     }
@@ -1156,6 +1193,9 @@ string function cloneOf(TypeRef t, string code, Map<string, Sig> funcs) {
     }
     if isMap(t) {
         return mapName(t) + "_clone(" + code + ")"
+    }
+    if isObject(t) {
+        return "fusion_clone_fu_" + className(t) + "(" + code + ")"      // a new object, each field its own copy (35.1c)
     }
     return copyOf(t, code, funcs)
 }
@@ -2749,6 +2789,14 @@ Gen, Error function genMethod(Node target, string method, List<Node> args, int l
     for a in args {
         all.add(a)
     }
+    if isObject(t.typ) {
+        // car.drive(): the class's function, the object its first value (35.1c)
+        string m = className(t.typ) + "__" + method
+        if not funcs.has(m) {
+            return Error(format("{@1}: {@2} has no method '{@3}'", line, shownClass(className(t.typ)), method))
+        }
+        return genCall(Node.Name(m, line), all, line, ctx, funcs)
+    }
     if isPrim(t.typ, "string") and method == "split" {
         return genTextList(method, all, line, ctx, funcs)
     }
@@ -2879,7 +2927,23 @@ Gen, Error function genStringBinary(string op, Gen l, Gen r, int line) {
     return plain(freeing(o, "bool", test), prim("bool"))
 }
 
+// `null` written in the program (not a variable of that name)
+bool function isNullName(Node n, Ctx ctx) {
+    match n {
+        case Name(name, line): return name == "null" and not ctx.vars.has(name)
+        else: return false
+    }
+}
+
 Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ctx, Map<string, Sig> funcs) {
+    // `car is null` / `car is not null` - an object compared with null (35.1c; null elsewhere in 35.1e)
+    if isNullName(right, ctx) and (op == "==" or op == "!=") {
+        Gen o = genExpr(left, ctx, funcs)
+        if not isObject(o.typ) or o.fresh {
+            return Error(format("{@1}: comparing a {@2} with null comes in a later slice", line, typeName(o.typ)))
+        }
+        return plain("(" + o.code + " " + op + " NULL)", prim("bool"))
+    }
     // A literal [..] on one side is a List when the other side is one
     Gen l = plain("", prim("void"))
     Gen r = plain("", prim("void"))
@@ -2892,6 +2956,15 @@ Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ct
             l = genExpr(left, ctx, funcs)
             r = genExprAs(right, l.typ, ctx, funcs)
         }
+    }
+    if isObject(l.typ) and sameType(l.typ, r.typ) and (op == "==" or op == "!=" or op == "===" or op == "!==") {
+        // two objects: the same object or not (35.1c)
+        string c = "=="
+        if op == "!=" or op == "!==" {
+            c = "!="
+        }
+        Operands o = operands([l, r])
+        return plain(freeing(o, "bool", "(" + o.names[0] + " " + c + " " + o.names[1] + ")"), prim("bool"))
     }
     if op == "and" or op == "&&" or op == "or" or op == "||" {
         if not isPrim(l.typ, "bool") or not isPrim(r.typ, "bool") {
@@ -3229,6 +3302,16 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     if funcs.has("#" + name) {
         return structLiteral(name, args, line, ctx, funcs)
     }
+    if startsWith(name, "#make:") {
+        // a constructor's new object, every field at its default (35.1c - written by constructorBody only)
+        string cname = right(name, len(name) - 6)
+        return Gen("fusion_make_fu_" + cname + "()", TypeRef.Object(cname), true)
+    }
+    if funcs.has("#class:" + name) {
+        // Car("Honda"): the constructor taking that many values makes the object
+        string ctor = constructorFor(name, args.len(), line, funcs)
+        return genCall(Node.Name(ctor, line), args, line, ctx, funcs)
+    }
     if not funcs.has(name) and isTextList(name) {
         return genTextList(name, args, line, ctx, funcs)
     }
@@ -3250,7 +3333,11 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     for i in range(0, slots.len()) {
         match sig.params[i] {
             case Param(pname, ptype, pdefault, pline) {
-                values.add(convert(genExprAs(slots[i], ptype, ctx, funcs), ptype, ctx, line, "argument '" + pname + "' of " + name + "()"))
+                Gen v = convert(genExprAs(slots[i], ptype, ctx, funcs), ptype, ctx, line, "argument '" + pname + "' of " + name + "()")
+                if i == 0 and pname == "this" {
+                    v = Gen(needed(v.code, className(ptype), ctx, line), v.typ, v.fresh)     // a method's object: a null one is a NullError
+                }
+                values.add(v)
             }
             else {
             }
@@ -3387,6 +3474,26 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                     return plain("(" + t.code + ").code", prim("int"))
                 }
                 return Error(format("{@1}: an Error has no field '{@2}' - it has message and code", line, member))
+            }
+            if isObject(t.typ) {
+                // car.name: the field through the object - a null one is a NullError (35.1c)
+                string cname = className(t.typ)
+                for f in funcs["#class:" + cname].params {
+                    match f {
+                        case Param(fname, ftype, fdefault, fline) {
+                            if fname == member {
+                                if t.fresh {
+                                    Operands o = operands([t])
+                                    return Gen(freeing(o, cType(ftype), copyOf(ftype, needed(o.names[0], cname, ctx, line) + "->" + member, funcs)), ftype, hasHeap(ftype, funcs))
+                                }
+                                return plain(needed(t.code, cname, ctx, line) + "->" + member, ftype)
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+                return Error(format("{@1}: {@2} has no field '{@3}'", line, shownClass(cname), member))
             }
             if not isStruct(t.typ, funcs) {
                 return Error(format("{@1}: a {@2} has no field '{@3}'", line, typeName(t.typ), member))
@@ -3785,7 +3892,7 @@ Node, Error function numbersAsBool(Node c, int line, Ctx ctx, Map<string, Sig> f
             if op == "and" or op == "or" or op == "&&" or op == "||" {
                 return Node.Binary(op, numbersAsBool(l, line, ctx, funcs), numbersAsBool(r, line, ctx, funcs), bline)
             }
-            if op == "==" or op == "!=" {
+            if (op == "==" or op == "!=") and not isNullName(r, ctx) {
                 Gen lg = genExpr(l, ctx, funcs)
                 Gen rg = genExpr(r, ctx, funcs)
                 if isPrim(rg.typ, "bool") and isNumber(lg.typ) {
@@ -3864,6 +3971,9 @@ string, Error function zeroValue(TypeRef t, Ctx ctx, Map<string, Sig> funcs) {
     }
     if isError(t) {
         return "((fusion_error)\{0\})"
+    }
+    if isObject(t) {
+        return "NULL"               // an object given no value is null
     }
     if isStruct(t, funcs) {
         Gen s = structLiteral(structName(t), [], 0, ctx, funcs)
@@ -4186,6 +4296,10 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
             if isStruct(t.typ, funcs) and hasHeap(t.typ, funcs) {
                 return Out([pad(depth) + "fusion_set_fu_" + structName(t.typ) + "(&" + t.code + ", " + ownedValue(v, funcs) + ");"], ctx)
             }
+            if isObject(t.typ) {
+                // the new object held, then the old one let go (35.1c)
+                return Out([pad(depth) + "fusion_set_fu_" + className(t.typ) + "(&" + t.code + ", " + ownedValue(v, funcs) + ");"], ctx)
+            }
             return Out([pad(depth) + t.code + " = " + v.code + ";"], ctx)
         }
         case If(condition, then, otherwise, line): return Out(genIf(condition, then, otherwise, line, ctx, funcs, depth), ctx)
@@ -4468,6 +4582,8 @@ struct Scope {
     string mod                   // "" the program itself
     Map<string, string> names       // a name used alone -> its full name: the module's own, and `import m.Name`
     List<string> modules            // the modules imported: m.f, m.Type
+    List<string> members            // inside a class: its fields and methods - a bare name means this.name (35.1c)
+    List<string> classes            // every class's full name, in every module - its type is an object
 }
 
 string function fullName(string mod, string name) {
@@ -4482,13 +4598,14 @@ string function declName(Node d) {
         case Function(name, result, params, body, line): return name
         case Struct(name, fields, line): return name
         case EnumDecl(name, values, line): return name
+        case Class(name, parent, members, line): return name
         else: return ""
     }
 }
 
 // A module's scope: its own declarations, then what it imports
-Scope function scopeOf(string mod, List<Node> decls) {
-    Scope sc = Scope(mod, Map<string, string>(), [])
+Scope function scopeOf(string mod, List<Node> decls, List<string> classes) {
+    Scope sc = Scope(mod, Map<string, string>(), [], [], classes)
     for d in decls {
         string n = declName(d)
         if n != "" and not (mod == "" and n == "main") {
@@ -4517,17 +4634,19 @@ TypeRef function resolveType(TypeRef t, Scope sc) {
     match t {
         case Named(name) {
             int dot = lastIndexOf(name, ".")
+            string full = name
             if dot > 0 {
                 string mod = left(name, dot)
                 if sc.modules.indexOf(mod) >= 0 {
-                    return TypeRef.Named(mod + "__" + right(name, len(name) - dot - 1))      // m.Type
+                    full = mod + "__" + right(name, len(name) - dot - 1)      // m.Type
                 }
-                return t
+            } else if sc.names.has(name) {
+                full = sc.names[name]
             }
-            if sc.names.has(name) {
-                return TypeRef.Named(sc.names[name])
+            if sc.classes.indexOf(full) >= 0 {
+                return TypeRef.Object(full)          // an object of a class (35.1c)
             }
-            return t
+            return TypeRef.Named(full)
         }
         case Array(element, size): return TypeRef.Array(resolveType(element, sc), size)
         case Func(params, result) {
@@ -4602,6 +4721,7 @@ Node function resolveNode(Node n, Scope sc, List<string> locals) {
         }
         case Param(name, ptype, pdefault, line): return Node.Param(name, resolveType(ptype, sc), resolveNode(pdefault, sc, locals), line)
         case Struct(name, fields, line): return Node.Struct(fullName(sc.mod, name), resolveAll(fields, sc, locals), line)
+        case Class(name, parent, members, line): return Node.Class(fullName(sc.mod, name), parent, resolveAll(members, sc, locals), line)
         case Field(name, ftype, fdefault, line): return Node.Field(name, resolveType(ftype, sc), resolveNode(fdefault, sc, locals), line)
         case EnumDecl(name, values, line): return Node.EnumDecl(fullName(sc.mod, name), resolveAll(values, sc, locals), line)
         case EnumValue(name, value, params, line): return Node.EnumValue(name, resolveNode(value, sc, locals), resolveAll(params, sc, locals), line)
@@ -4644,6 +4764,9 @@ Node function resolveNode(Node n, Scope sc, List<string> locals) {
             return Node.CaseArm(patterns, resolveNode(body, sc, inner), line)
         }
         case Name(name, line) {
+            if locals.indexOf(name) < 0 and sc.members.indexOf(name) >= 0 {
+                return Node.Member(Node.Name("this", line), name, line)       // a field or method of the class itself
+            }
             if locals.indexOf(name) < 0 and sc.names.has(name) {
                 return Node.Name(sc.names[name], line)
             }
@@ -4712,10 +4835,281 @@ List<Node> function moduleDecls(List<Node> modules, List<string> names, string m
     return all
 }
 
+// ---------------------------------------------------------------- classes (35.1c)
+//
+// A class is split into plain declarations before the code is written, as the Python compiler's C has them: the
+// class itself (its fields only), each method a function `Car__drive(Car this, ...)`, each constructor a function
+// `Car__new` (`Car__new_2` ...) that makes the object, runs its body and returns it. Inside the class a bare name
+// that is a field or a method means `this.name`.
+
+// A constructor's body: `this` made (or by `this(...)` on its first line - another constructor), the body, `this`
+// returned
+Node function constructorBody(string cname, string full, Node body, int line) {
+    Node init = Node.Call(Node.Name("#make:" + full, line), [], line)
+    List<Node> all = [Node.Nothing]
+    match body {
+        case Block(statements) {
+            for i in range(0, statements.len()) {
+                Node s = statements[i]
+                bool chained = false
+                if i == 0 {
+                    match s {
+                        case ExprStmt(expr, sline) {
+                            match expr {
+                                case Call(callee, args, cline) {
+                                    match callee {
+                                        case Name(n, nline) {
+                                            if n == "this" {
+                                                init = Node.Call(Node.Name(cname, cline), args, cline)
+                                                chained = true
+                                            }
+                                        }
+                                        else {
+                                        }
+                                    }
+                                }
+                                else {
+                                }
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+                if not chained {
+                    all.add(s)
+                }
+            }
+        }
+        else {
+        }
+    }
+    all[0] = Node.VarDecl("this", TypeRef.Named(cname), init, false, line)
+    all.add(Node.Return(Node.Name("this", line), line))
+    return Node.Block(all)
+}
+
+// Where a function made from a class comes from - its file, and the name its trace shows
+string function functionName(Node f) {
+    match f {
+        case Function(name, result, params, body, line): return name
+        else: return ""
+    }
+}
+
+// A class as its declarations: the class (its fields), its constructors (one made when it has none) and methods
+List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig> funcs) {
+    List<Node> parts = []
+    match d {
+        case Class(cname, parent, members, line) {
+            List<string> own = []
+            List<Node> fields = []
+            for m in members {
+                match m {
+                    case Field(fname, ftype, fdefault, fline) {
+                        own.add(fname)
+                        fields.add(m)
+                    }
+                    case Function(fname, result, params, body, fline) {
+                        if fname != "constructor" {
+                            own.add(fname)
+                        }
+                    }
+                    else {
+                    }
+                }
+            }
+            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes)
+            string full = fullName(sc.mod, cname)
+            string shown = cname
+            if sc.mod != "" {
+                shown = sc.mod + "." + cname
+            }
+            parts.add(resolveNode(Node.Class(cname, parent, fields, line), sc, []))
+            int made = 0
+            List<Node> functions = []
+            List<string> traces = []
+            for m in members {
+                match m {
+                    case Function(fname, result, params, body, fline) {
+                        if fname == "constructor" {
+                            made = made + 1
+                            string ctor = cname + "__new"
+                            if made > 1 {
+                                ctor = ctor + "_" + toString(made)
+                            }
+                            functions.add(resolveNode(Node.Function(ctor, TypeRef.Named(cname), params, constructorBody(cname, full, body, fline), fline), inside, ["this"]))
+                            traces.add(shown + ".new")
+                        } else {
+                            List<Node> ps = [Node.Param("this", TypeRef.Named(cname), Node.Nothing, fline)]
+                            for p in params {
+                                ps.add(p)
+                            }
+                            functions.add(resolveNode(Node.Function(cname + "__" + fname, result, ps, body, fline), inside, []))
+                            traces.add(shown + "." + fname)
+                        }
+                    }
+                    else {
+                    }
+                }
+            }
+            if made == 0 {
+                // no constructor: Note() - every field at its default
+                functions.add(resolveNode(Node.Function(cname + "__new", TypeRef.Named(cname), [], constructorBody(cname, full, Node.Block([]), line), line), inside, ["this"]))
+                traces.add(shown + ".new")
+            }
+            for i in range(0, functions.len()) {
+                string fname = functionName(functions[i])
+                funcs["#source:" + fname] = Sig(TypeRef.Prim(source), [])
+                funcs["#trace:" + fname] = Sig(TypeRef.Prim(traces[i]), [])
+                parts.add(functions[i])
+            }
+        }
+        else {
+        }
+    }
+    return parts
+}
+
+// The C of every class: `early` the typedefs and prototypes (before the Lists and structs, which may hold objects),
+// `structs` each object's layout (after the structs, which an object may hold), `bodies` making, holding and
+// freeing an object (after the Lists' functions, which a field may use)
+struct ClassSection {
+    List<string> early
+    List<string> structs
+    List<string> bodies
+}
+
+ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> funcs) {
+    ClassSection written = ClassSection([], [], [])
+    if classes.len() == 0 {
+        return written
+    }
+    written.early.add("// Classes (35.1c)")
+    written.structs.add("// Objects")
+    written.bodies.add("// Making, holding and freeing objects")
+    Ctx none = Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false)
+    for c in classes {
+        match c {
+            case Class(name, parent, fields, line) {
+                string ct = "fu_" + name
+                written.early.add("typedef struct " + ct + " " + ct + ";")
+                written.early.add("static inline " + ct + "* fusion_make_" + ct + "(void);")
+                written.early.add("static inline " + ct + "* fusion_retain_" + ct + "(" + ct + "* o);")
+                written.early.add("static inline void fusion_release_" + ct + "(" + ct + "** p);")
+                written.early.add("static inline void fusion_set_" + ct + "(" + ct + "** dst, " + ct + "* v);")
+                written.early.add("static " + ct + "* fusion_clone_" + ct + "(" + ct + "* o);")
+                written.structs.add("struct " + ct + " \{")
+                written.structs.add("    int fusion_count;")
+                List<string> sets = []
+                List<string> frees = []
+                List<string> clones = []
+                for f in fields {
+                    match f {
+                        case Field(fname, ftype, fdefault, fline) {
+                            written.structs.add("    " + fieldDecl(fname, ftype))
+                            if isArray(ftype) {
+                                match fdefault {
+                                    case Nothing {
+                                    }
+                                    else: return Error(format("{@1}: an array field's starting values come in a later slice", fline))
+                                }
+                            } else {
+                                string v = zeroValue(ftype, none, funcs)
+                                match fdefault {
+                                    case Nothing {
+                                    }
+                                    else {
+                                        Gen g = convert(genExprAs(fdefault, ftype, none, funcs), ftype, none, fline, "field '" + fname + "' of " + shownClass(name))
+                                        if canFail(g.code) {
+                                            return Error(format("{@1}: a field's starting value that can fail comes in a later slice", fline))
+                                        }
+                                        v = ownedValue(g, funcs)
+                                    }
+                                }
+                                sets.add("o->" + fname + " = " + v + "; ")
+                            }
+                            if hasHeap(ftype, funcs) {
+                                if isArray(ftype) {
+                                    string n = toString(sizeOf(ftype))
+                                    frees.add("for (int i = 0; i < " + n + "; i++) " + freeStmtOf(elementOf(ftype), "o->" + fname + "[i]") + " ")
+                                    clones.add("for (int i = 0; i < " + n + "; i++) r->" + fname + "[i] = " + cloneOf(elementOf(ftype), "o->" + fname + "[i]", funcs) + "; ")
+                                } else {
+                                    frees.add(freeStmtOf(ftype, "o->" + fname) + " ")
+                                    clones.add("r->" + fname + " = " + cloneOf(ftype, "o->" + fname, funcs) + "; ")
+                                }
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+                written.structs.add("\};")
+                written.bodies.add("static inline " + ct + "* fusion_make_" + ct + "(void) \{ " + ct + "* o = (" + ct + "*)fusion_alloc(sizeof(" + ct + ")); memset(o, 0, sizeof *o); o->fusion_count = 1; FUSION_OBJECT_MADE(); " + sets.join("") + "return o; \}")
+                written.bodies.add("static inline " + ct + "* fusion_retain_" + ct + "(" + ct + "* o) \{ if (o) o->fusion_count++; return o; \}")
+                written.bodies.add("static inline void fusion_release_" + ct + "(" + ct + "** p) \{ " + ct + "* o = *p; *p = NULL; if (!o || --o->fusion_count > 0) return; FUSION_OBJECT_FREED(); FUSION_TRACE_FREED(\"" + shownClass(name) + "\"); " + frees.join("") + "fusion_dealloc(o); \}")
+                written.bodies.add("static inline void fusion_set_" + ct + "(" + ct + "** dst, " + ct + "* v) \{ " + ct + "* old = *dst; *dst = v; fusion_release_" + ct + "(&old); \}")
+                // byVal: a new object, every field copied with what it holds - an object inside it a new one too
+                written.bodies.add("static " + ct + "* fusion_clone_" + ct + "(" + ct + "* o) \{ if (!o) return NULL; " + ct + "* r = (" + ct + "*)fusion_alloc(sizeof(" + ct + ")); memcpy(r, o, sizeof *r); r->fusion_count = 1; FUSION_OBJECT_MADE(); " + clones.join("") + "return r; \}")
+            }
+            else {
+            }
+        }
+    }
+    written.early.add("")
+    written.structs.add("")
+    written.bodies.add("")
+    return written
+}
+
+// The constructor a call `Car(...)` with `count` arguments means: the first with that many parameters (one
+// without parameters for a class written without a constructor)
+string, Error function constructorFor(string cname, int count, int line, Map<string, Sig> funcs) {
+    int k = 1
+    string found = ""
+    while true {
+        string ctor = cname + "__new"
+        if k > 1 {
+            ctor = ctor + "_" + toString(k)
+        }
+        if not funcs.has(ctor) {
+            break
+        }
+        if funcs[ctor].params.len() == count {
+            if found != "" {
+                return Error(format("{@1}: two constructors of {@2} take {@3} values - choosing by type comes in a later slice", line, shownClass(cname), count))
+            }
+            found = ctor
+        }
+        k = k + 1
+    }
+    if found == "" {
+        return Error(format("{@1}: {@2} has no constructor taking {@3} values", line, shownClass(cname), count))
+    }
+    return found
+}
+
 // The program and the modules it uses as one list of declarations, every name in full; where each function comes
 // from (its file, the name its trace shows) kept in the signature table - see noted()
 List<Node> function combined(Node program, string path, List<Node> modules, List<string> names, List<string> paths, Map<string, Sig> funcs) {
     List<Node> all = []
+    // Every class first, by its full name - a type naming one is an object (35.1c)
+    List<string> classes = []
+    for i in range(0, modules.len() + 1) {
+        Node p = program
+        string mod = ""
+        if i > 0 {
+            p = modules[i - 1]
+            mod = names[i - 1]
+        }
+        for d in declsOf(p) {
+            match d {
+                case Class(cname, parent, members, line): classes.add(fullName(mod, cname))
+                else {
+                }
+            }
+        }
+    }
     for i in range(0, modules.len() + 1) {
         Node p = program
         string mod = ""
@@ -4730,10 +5124,15 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
         if i > 0 {
             visible = moduleDecls(modules, names, mod)     // a module of several files: all its names (35.15)
         }
-        Scope sc = scopeOf(mod, visible)
+        Scope sc = scopeOf(mod, visible, classes)
         for d in decls {
             match d {
                 case Import(ipath, line) {
+                }
+                case Class(cname, parent, members, line) {
+                    for c in classParts(d, sc, source, funcs) {
+                        all.add(c)
+                    }
                 }
                 else {
                     Node r = resolveNode(d, sc, [])
@@ -4779,6 +5178,7 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
     List<Node> functions = []
     List<Node> structs = []
     List<Node> enums = []
+    List<Node> classes = []
     List<TypeRef> enumLists = []
     Node mainFunction = Node.Nothing
     for d in decls {
@@ -4812,6 +5212,13 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
                 } else {
                     enumLists.add(TypeRef.ListOf(TypeRef.Named(name)))      // what values() gives
                 }
+            }
+            case Class(name, parent, fields, line) {
+                if parent != "" {
+                    return Error(format("{@1}: a class that inherits comes in a later slice", line))
+                }
+                funcs["#class:" + name] = structSig(name, fields)
+                classes.add(d)
             }
             case Function(name, result, params, body, line) {
                 funcs[name] = Sig(result, params)
@@ -4908,6 +5315,10 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
     for l in enumSection(enums, funcs) {
         outLines.add(l)
     }
+    ClassSection objects = classSection(classes, funcs)
+    for l in objects.early {
+        outLines.add(l)
+    }
     ListSection lists = listSection(program, structs, enumLists, funcs)
     for l in lists.early {
         outLines.add(l)
@@ -4915,7 +5326,13 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
     for l in structSection(structs, funcs) {
         outLines.add(l)
     }
+    for l in objects.structs {
+        outLines.add(l)
+    }
     for l in lists.bodies {
+        outLines.add(l)
+    }
+    for l in objects.bodies {
         outLines.add(l)
     }
     // The struct each returned array travels in
