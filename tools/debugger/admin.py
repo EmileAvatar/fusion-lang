@@ -10,6 +10,7 @@ the backend; a run still going is stopped first (the run, never a container). Ho
   --port N      a fixed port (default: one the system picks)
 """
 import json
+import os
 import sys
 import time
 import webbrowser
@@ -62,6 +63,23 @@ def remember_size(folder: Path, width, height):
             pass
 
 
+ALREADY_RUNNING = 3          # the exit code when a Dev Admin is open already - the VS Code button reads it
+
+
+def running_copy(folder: Path):
+    """The pid of a Dev Admin running already (admin.json in the data folder names it), or None - a pid the system
+    gave to another program since is not it: the process must be a Python running admin.py."""
+    try:
+        pid = json.loads((folder / 'admin.json').read_text(encoding='utf-8')).get('pid')
+        if not isinstance(pid, int) or pid == os.getpid():
+            return None
+        import psutil
+        command = ' '.join(psutil.Process(pid).cmdline()).replace('\\', '/')
+        return pid if 'debugger/admin.py' in command else None
+    except Exception:                    # no file, no psutil, no such process, no access - none running
+        return None
+
+
 def main(argv) -> int:
     settings = config.load()
     try:
@@ -69,6 +87,10 @@ def main(argv) -> int:
     except ValueError as e:
         print(f'[FAIL] {e}')
         return 1
+    other = running_copy(folder)
+    if other is not None:                # one copy only (user, 2026-12-30)
+        print(f'[OK] the Dev Admin is open already (process {other}) - not starting a second copy', flush=True)
+        return ALREADY_RUNNING
     port = int(argv[argv.index('--port') + 1]) if '--port' in argv else 0
     admin = Admin(folder, settings)
     server = serve(admin, port)

@@ -12,6 +12,8 @@ Claude 18% · 3h 1m left  |  Task 23%: check.py: examples (3/13)
   that). Refreshed every 5 minutes; yellow from 75%, red from 90%. Hover for the details, click to refresh now
 - **Task 23%: ...** - what is running: `python check.py` writes each stage as it runs, and anyone (or Claude) can set
   it with `task_status.py`; it shows a tick when done, a cross when failed, and nothing when idle
+- **Dev Admin** - its own button beside it: one click starts the Dev Admin (`tools/debugger/admin.py`); while one is
+  open a click only says so - admin.py never starts a second copy (it exits with code 3)
 
 ## Files
 

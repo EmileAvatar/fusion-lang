@@ -10,7 +10,8 @@
   "activationEvents": ["onStartupFinished"],
   "contributes": {
     "commands": [
-      { "command": "claudeStatus.refresh", "title": "Claude Status: Refresh usage now" }
+      { "command": "claudeStatus.refresh", "title": "Claude Status: Refresh usage now" },
+      { "command": "claudeStatus.devAdmin", "title": "Claude Status: Open the Dev Admin" }
     ],
     "configuration": {
       "title": "Claude Status",

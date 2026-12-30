@@ -321,3 +321,31 @@ def test_the_window_stays_on_the_screen(tmp_path):
     second = SimpleNamespace(screens=[SimpleNamespace(width=1280, height=800, x=1920, y=0)])
     width, height, x, y = window_place(second, tmp_path)                     # a screen not at 0, 0
     assert x >= 1920 and x + width <= 1920 + 1280
+
+
+def test_one_dev_admin_only(tmp_path):
+    """A second start finds the first and stops (exit code 3) - the VS Code button reads it (user, 2026-12-30);
+    a pid left behind by a closed one, or given to another program since, is not a copy running"""
+    import subprocess
+    import textwrap
+    from tools.debugger.admin import running_copy
+    assert running_copy(tmp_path) is None                                    # no admin.json
+    (tmp_path / 'admin.json').write_text(json.dumps({'port': None, 'stopped': True}), encoding='utf-8')
+    assert running_copy(tmp_path) is None
+    (tmp_path / 'admin.json').write_text(json.dumps({'pid': os.getpid()}), encoding='utf-8')
+    assert running_copy(tmp_path) is None                                    # itself
+    pretend = tmp_path / 'tools' / 'debugger' / 'admin.py'                   # a process whose command names admin.py
+    pretend.parent.mkdir(parents=True)
+    pretend.write_text(textwrap.dedent('import time\ntime.sleep(30)\n'), encoding='utf-8')
+    other = subprocess.Popen([sys.executable, str(pretend)])
+    try:
+        (tmp_path / 'admin.json').write_text(json.dumps({'pid': other.pid}), encoding='utf-8')
+        assert running_copy(tmp_path) == other.pid
+        sleeper = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])
+        try:                                                                 # a pid now another program's
+            (tmp_path / 'admin.json').write_text(json.dumps({'pid': sleeper.pid}), encoding='utf-8')
+            assert running_copy(tmp_path) is None
+        finally:
+            sleeper.kill()
+    finally:
+        other.kill()

@@ -4,6 +4,7 @@
 // the task part watches tools/local/task_status.json (git ignored), written by check.py and
 // tools/claude_status/task_status.py.
 // Yellow from 75% used, red from 90% (CLAUDE.md Rule 9). Click: refresh the usage now.
+// Beside it a Dev Admin button: starts tools/debugger/admin.py, one copy only.
 const vscode = require('vscode');
 const cp = require('child_process');
 const fs = require('fs');
@@ -95,6 +96,43 @@ function activate(context) {
     }
     render();
   }
+
+  // The Dev Admin button, just right of the Claude item (user, 2026-12-30): one click starts
+  // tools/debugger/admin.py; admin.py itself refuses a second copy (exit code 3), so a click while it is open
+  // only says so. [OS] the window - windows / macos / linux: pywebview's own, else the browser (admin.py decides)
+  const admin = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99);
+  admin.text = '$(dashboard) Dev Admin';
+  admin.tooltip = 'Open the Fusion Dev Admin (tools/debugger/admin.py) - only one copy runs';
+  admin.command = 'claudeStatus.devAdmin';
+  admin.show();
+  context.subscriptions.push(admin);
+  let starting = false;
+  context.subscriptions.push(vscode.commands.registerCommand('claudeStatus.devAdmin', () => {
+    if (starting) {
+      return;                                            // a second click while it starts
+    }
+    starting = true;
+    admin.text = '$(sync~spin) Dev Admin';
+    const python = vscode.workspace.getConfiguration('claudeStatus').get('python', 'python');
+    const child = cp.spawn(python, [path.join(folder, 'tools', 'debugger', 'admin.py')],
+      { cwd: folder, detached: true, windowsHide: true, stdio: 'ignore' });
+    const done = () => { starting = false; admin.text = '$(dashboard) Dev Admin'; };
+    const timer = setTimeout(done, 5000);                // still running after 5 s - it opened
+    child.on('error', e => {
+      clearTimeout(timer);
+      done();
+      vscode.window.showErrorMessage(`The Dev Admin could not start: ${e.message}`);
+    });
+    child.on('exit', code => {
+      clearTimeout(timer);
+      done();
+      if (code === 3) {
+        vscode.window.showInformationMessage('The Dev Admin is open already - look for its window in the taskbar.');
+      } else if (code) {
+        vscode.window.showErrorMessage(`The Dev Admin stopped (exit code ${code}) - run python tools/debugger/admin.py to see why.`);
+      }
+    });
+  }));
 
   context.subscriptions.push(vscode.commands.registerCommand('claudeStatus.refresh', () => {
     usage = 'Claude ...';
