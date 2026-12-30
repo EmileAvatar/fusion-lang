@@ -106,6 +106,14 @@ class SourceConfig:
     strict_types: bool = False    # let / var an error - every type written (70.7, D.249)
     max_chain_on_line: int = 0    # a warning for more chained calls than this on one line; 0 off (70.8, D.250)
     min_name_length: int = 3      # strict mode: a shorter variable or parameter name an error; 0 off (70.6, SYN.038)
+    nesting_bytes: int = 1        # how deep code may go by the counter's size - 1: 255, 2: 65,535, 4, 8 (HP.10, D.413)
+    max_nesting: Optional[int] = None   # a specific limit below the byte size's most; None: "max" (HP.10)
+
+    @property
+    def nesting_limit(self) -> int:
+        """The deepest brackets and blocks may go - the smaller of the byte size's most and maxNesting."""
+        most = (1 << (8 * self.nesting_bytes)) - 1
+        return most if self.max_nesting is None else min(most, self.max_nesting)
 
 
 @dataclass
@@ -1204,6 +1212,24 @@ def load_project_config(source_path: str, source: Optional[str] = None) -> Proje
                 raise ProjectConfigError(
                     f"{config_path}: source.{key} must be a whole number - 0 for off, got {value!r}")
             setattr(source, field, value)
+    if "nestingBytes" in source_section:                   # HP.10 (D.413)
+        value = source_section["nestingBytes"]
+        if isinstance(value, bool) or value not in (1, 2, 4, 8):
+            raise ProjectConfigError(
+                f"{config_path}: source.nestingBytes must be 1 (255 levels), 2 (65,535), 4 or 8, got {value!r}")
+        source.nesting_bytes = value
+    if "maxNesting" in source_section:                     # HP.10 (D.413): a number, or "max"
+        value = source_section["maxNesting"]
+        if value != "max":
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ProjectConfigError(
+                    f"{config_path}: source.maxNesting must be a whole number of 1 or more, or \"max\", got {value!r}")
+            most = (1 << (8 * source.nesting_bytes)) - 1
+            if value > most:
+                raise ProjectConfigError(
+                    f"{config_path}: source.maxNesting = {value} is more than source.nestingBytes = "
+                    f"{source.nesting_bytes} holds ({most:,}) - set nestingBytes larger")
+            source.max_nesting = value
 
     structs = _load_structs_section(data, config_path)
     strings = _load_strings_section(data, config_path)

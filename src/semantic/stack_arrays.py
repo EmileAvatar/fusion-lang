@@ -17,6 +17,7 @@ from src.parser.ast_nodes import (ArrayType, FunctionDecl, PrimitiveType, Struct
 
 from .errors import SemanticError
 from .heap_arrays import _functions
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 _SIZES = {'int': 4, 'float': 4, 'double': 8, 'bool': 1, 'char': 4, 'byte': 1, 'string': 24, 'bytes': 24,
           'short': 2, 'long': 8, 'int128': 16, 'int256': 32, 'decimal': 32, 'money': 16}
@@ -66,7 +67,7 @@ def _holds_array(type_node, structs: dict, seen=()) -> bool:
         decl = type_node.declaration or structs.get(type_node.name)
         if decl is None or getattr(decl, 'is_class', False) or type_node.name in seen:
             return False
-        return any(_holds_array(f.field_type, structs, seen + (type_node.name,)) for f in decl.fields)
+        return any_of(_holds_array(f.field_type, structs, seen + (type_node.name,)) for f in decl.fields)
     return False
 
 

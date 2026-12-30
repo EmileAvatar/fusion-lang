@@ -23,6 +23,7 @@ from src.parser.ast_nodes import (
 )
 from src.parser.ast_nodes import case_guard
 from .errors import SemanticError
+from src.utils.deep import all_of, any_of  # a walk that recurses - no C limit (HP.10)
 
 # The number that means "no value" (Task 30.11) - FUSION_ENUM_NULL in the C run-time
 ENUM_NULL = -2147483647
@@ -443,7 +444,7 @@ class EnumRulesMixin:
                         f"'{pattern.name}' is not an error type", pattern.location))
                     continue
                 decl = symbol.declaration
-                if any(is_error_subtype(decl, earlier) for earlier in seen if earlier is not None) \
+                if any_of(is_error_subtype(decl, earlier) for earlier in seen if earlier is not None) \
                         or None in seen:
                     self.warnings.append(SemanticError(
                         f"'{pattern.name}' never matches here - an earlier case already takes it",
@@ -554,7 +555,7 @@ class EnumRulesMixin:
             for pattern in case.patterns:
                 end = getattr(pattern, 'range_end', None)
                 ends = [pattern.value] + ([end] if end is not None else [])
-                if not all(self._constant_case(v) for v in ends):
+                if not all_of(self._constant_case(v) for v in ends):
                     self.errors.append(SemanticError(
                         f"A case on {subject_type.name} needs a constant, such as 42, 'x' or "
                         f"\"text\"", pattern.location))

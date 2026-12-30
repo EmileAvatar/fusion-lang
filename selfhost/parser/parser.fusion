@@ -909,7 +909,41 @@ Parsed, Error function parseEnum(List<Token> toks, int pos) {
     return Parsed(Node.EnumDecl(name, values, line), pos)
 }
 
+// How deep code may go (HP.10, D.413): brackets and blocks together, counted over the tokens in one loop - no
+// recursion; the outermost level (a declaration's own body) not counted, as the Python compiler; a flat chain
+// `a + b + c ...` counts nothing. 255 - [source] nestingBytes = 1, the default (settings not read yet - 35.1)
+string function nestingCheck(List<Token> toks) {
+    int limit = 255
+    int depth = 0
+    int i = 0
+    while i < toks.len() {
+        Tok kind = toks[i].kind
+        if kind == Tok.LPAREN or kind == Tok.LBRACKET or kind == Tok.SAFE_INDEX or kind == Tok.LBRACE or kind == Tok.INDENT {
+            depth = depth + 1
+            if depth - 1 > limit {
+                int next = i + 1
+                while next < toks.len() - 1 and toks[next].kind == Tok.NEWLINE {
+                    next = next + 1
+                }
+                Token t = toks[next]
+                int deep = depth - 1
+                return "{t.line}:{t.col}: nested {deep} deep - [source] nestingBytes = 1 allows 255; set nestingBytes = 2 in settings.toml"
+            }
+        } else if kind == Tok.RPAREN or kind == Tok.RBRACKET or kind == Tok.RBRACE or kind == Tok.DEDENT {
+            if depth > 0 {
+                depth = depth - 1
+            }
+        }
+        i = i + 1
+    }
+    return ""
+}
+
 public Node, Error function parseProgram(List<Token> toks) {
+    string tooDeep = nestingCheck(toks)
+    if tooDeep != "" {
+        return Error(tooDeep)
+    }
     List<Node> decls = []
     int pos = skipNewlines(toks, 0)
     while kindAt(toks, pos) != Tok.EOF {

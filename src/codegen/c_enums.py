@@ -35,6 +35,7 @@ from src.parser.ast_nodes import (EnumDecl, EnumStaticCall, EnumType, EnumValueE
 from src.semantic.enums import ENUM_NULL
 from .c_names import mangle_function_name, local_c_name, c_member_name
 from .c_runtime import escape_c_text
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 
 @dataclass
@@ -272,10 +273,10 @@ class EnumsMixin:
                   f'    return {self.enum_number(enum.variants[0].value)};', '}']
         fields = [f for f in enum.fields if f.field_type.name in self._ENUM_C_FIELDS]
         if fields and all(getattr(v, 'data', None) is not None for v in enum.variants):
-            members = ' '.join(f'{self.map_type(f.field_type)} {c_member_name(f.name)};' for f in fields)
+            members = ' '.join([f'{self.map_type(f.field_type)} {c_member_name(f.name)};' for f in fields])
             rows = []
             for variant in enum.variants:
-                cells = ', '.join(self._enum_constant(variant.data[f.name], f.field_type.name) for f in fields)
+                cells = ', '.join([self._enum_constant(variant.data[f.name], f.field_type.name) for f in fields])
                 rows.append(f'    {{ {cells} }},')
             lines += [f'typedef struct {{ {members} }} {c}__data;',
                       f'static const {c}__data {c}__table[] = {{'] + rows + ['};',
@@ -290,7 +291,7 @@ class EnumsMixin:
             zero = self._enum_constant('' if kind == 'string' else False if kind == 'bool' else 0, kind)
             for variant in enum.variants:
                 items = getattr(variant, 'items', None) or []
-                cells = ', '.join(self._enum_constant(x, kind) for x in items) or zero
+                cells = ', '.join([self._enum_constant(x, kind) for x in items]) or zero
                 lines.append(f'static const {ctype} {c}__items_{variant.name}[] = {{ {cells} }};')
             lines += [f'static inline {ctype} {c}__item(int v, int i, const char* where) {{', '    int n = -1;',
                       f'    const {ctype}* items = NULL;', '    switch (v) {']
@@ -415,7 +416,7 @@ class EnumsMixin:
         if node.method in ('values', 'ownValues'):
             list_name = self.list_c_name(node.inferred_type)
             chosen = getattr(decl, 'own_variants', decl.variants) if node.method == 'ownValues' else decl.variants
-            numbers = ', '.join(self.enum_number(v.value) for v in chosen)
+            numbers = ', '.join([self.enum_number(v.value) for v in chosen])
             if not chosen:                                      # a child adding no values of its own (71.3)
                 code = f'{list_name}_from(NULL, 0)'
             else:
@@ -467,15 +468,15 @@ class EnumsMixin:
         else:
             subject = self._declare_temp('val', self.map_type(subject_type))
             self.emit_line(f'{subject} = {self.visit(node.subject)}')
-        guarded = any(case_guard(case) is not None for case in node.cases)
+        guarded = any_of(case_guard(case) is not None for case in node.cases)
         chosen = self._declare_temp('val', 'int')
         if guarded:
             self._guarded_choice(node, subject, subject_type, chosen)
         else:
             choice = '0'
             for number in range(len(node.cases), 0, -1):
-                tests = ' || '.join(self._pattern_test(subject, subject_type, p)
-                                    for p in node.cases[number - 1].patterns)
+                tests = ' || '.join([self._pattern_test(subject, subject_type, p)
+                                    for p in node.cases[number - 1].patterns])
                 choice = f'({tests}) ? {number} : {choice}'
             self.emit_line(f'{chosen} = {choice}')
             self.flush_temps()          # a temporary subject is no longer needed
@@ -533,7 +534,7 @@ class EnumsMixin:
         def value(expr):
             return self.owned_value(expr, result_type) if managed else self.visit(expr)
 
-        tests = [' || '.join(self._pattern_test(subject, subject_type, p) for p in case.patterns)
+        tests = [' || '.join([self._pattern_test(subject, subject_type, p) for p in case.patterns])
                  for case in node.cases]
         values = [value(case.value) for case in node.cases]
         if node.else_body is not None:
@@ -581,7 +582,7 @@ class EnumsMixin:
         is chosen."""
         self.emit_line(f'{chosen} = 0')
         for number, case in enumerate(node.cases, 1):
-            tests = ' || '.join(self._pattern_test(subject, subject_type, p) for p in case.patterns)
+            tests = ' || '.join([self._pattern_test(subject, subject_type, p) for p in case.patterns])
             self.emit(f'if ({chosen} == 0 && ({tests})) {{')
             self.indent()
             guard = case_guard(case)

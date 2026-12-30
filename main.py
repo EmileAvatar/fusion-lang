@@ -111,6 +111,10 @@ def compile_file(source_path: str, out_base: str = None, expand_only: bool = Fal
     print(f"[2/3] Parsing...", file=sys.stderr)
     file_parser = make_file_parser(project_config, source_path)     # the modules' files - and `import dsl` (72.3)
     from src.modules.loader import dsl_sugar_source
+    from src.parser.parser import set_nesting
+    set_nesting(project_config.source)                  # [source] nestingBytes / maxNesting (HP.10, D.413)
+    from src.utils.deep import BASE_RECURSION, CALLS_PER_LEVEL
+    sys.setrecursionlimit(BASE_RECURSION + CALLS_PER_LEVEL * min(project_config.source.nesting_limit, 10_000_000))
     parser = Parser(tokens, sugar_source=dsl_sugar_source(source_path, project_config.libraries, file_parser.lex))
     try:
         ast = parser.parse_program()
@@ -253,6 +257,9 @@ def stack_flags(stack_size: int, system: str = sys.platform) -> list:
     return []
 
 
+GCC_TIMEOUT = 600   # seconds - a guard against a GCC that hangs, not a limit on a program's size (HP.10)
+
+
 def compile_c_to_executable(c_file: str, exe_file: str, report=None, stack_size: int = 8 * 1024 * 1024) -> int:
     """Compile C file to executable using GCC.
 
@@ -272,7 +279,7 @@ def compile_c_to_executable(c_file: str, exe_file: str, report=None, stack_size:
             gcc_cmd,
             capture_output=True,
             text=True,
-            timeout=30
+            timeout=GCC_TIMEOUT       # generated code of thousands of lines takes GCC long (HP.10 - no small limit)
         )
 
         if result.returncode != 0:
@@ -280,6 +287,15 @@ def compile_c_to_executable(c_file: str, exe_file: str, report=None, stack_size:
                 _gcc_error(report, f"Fusion needs GCC 14 or newer (C23 _BitInt, for int256 and decimal) - "
                                    f"found GCC {_gcc_version()}", c_file,
                            "install GCC 14 or newer and put it on PATH (CLAUDE.md: Setting up a new machine)")
+                return 1
+            if not result.stderr.strip() or 'internal compiler error' in result.stderr \
+                    or 'Segmentation fault' in result.stderr:
+                # GCC itself stopped with no message - on code nested very deep it runs out of its own stack (HP.10:
+                # about 6,000 nested calls on Windows). [OS] GCC's stack - windows: fixed when GCC was built; linux /
+                # macos / other: GCC raises its own limit at start, so it goes much further
+                _gcc_error(report, "GCC stopped without a message - most likely it ran out of its own stack on code "
+                                   "nested very deep (thousands of levels)", c_file,
+                           "split the deepest expression into parts - a variable for an inner value")
                 return 1
             # The C Fusion wrote didn't compile - a compiler bug: GCC's own messages follow
             _gcc_error(report, f"GCC could not compile the C code - a compiler bug, please report it:\n"
@@ -293,7 +309,7 @@ def compile_c_to_executable(c_file: str, exe_file: str, report=None, stack_size:
         _gcc_error(report, "GCC not found", c_file, "install GCC and put it on PATH (CLAUDE.md: Setting up a new machine)")
         return 1
     except subprocess.TimeoutExpired:
-        _gcc_error(report, "GCC took more than 30 seconds", c_file)
+        _gcc_error(report, f"GCC took more than {GCC_TIMEOUT} seconds", c_file)
         return 1
     except Exception as e:
         _gcc_error(report, f"Can't run GCC: {e}", c_file)
@@ -395,9 +411,11 @@ def main():
         return print_settings(source_path, only_changed='--diff' in sys.argv[2:])
     if '--expect' in sys.argv[2:]:                           # tests for a DSL's author (72.16e, D.388)
         return expect_check(source_path, sys.argv[2:])
+    # The compile on a thread with a large stack - Python's own limits never decide how deep code may go (HP.10)
+    from src.utils.deep import run_deep
     if '--expand' in sys.argv[2:]:
-        return compile_file(source_path, expand_only=True)
-    return compile_file(source_path)
+        return run_deep(lambda: compile_file(source_path, expand_only=True))
+    return run_deep(lambda: compile_file(source_path))
 
 
 def expect_check(source_path: str, args: list) -> int:

@@ -41,6 +41,7 @@ from dataclasses import dataclass, field, fields as dataclass_fields, is_datacla
 from typing import Callable, Dict, List, Optional, Tuple
 
 from src.lexer.token import Token, TokenType
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 KEYWORDS = ('notation', 'sugar')     # D.334 - interchangeable
 LITERAL = 'literal'                  # a typed hole taking only text written in quotes (D.336 A)
@@ -409,7 +410,7 @@ def _closing(tokens, k, end, opening, closing, word) -> int:
 
 
 def _has_text(items) -> bool:
-    return any(item[0] in ('text', 'quoted') or (item[0] in ('opt', 'rep') and _has_text(item[1])) for item in items)
+    return any_of(item[0] in ('text', 'quoted') or (item[0] in ('opt', 'rep') and _has_text(item[1])) for item in items)
 
 
 def _check_order(items, holes: Dict[str, Hole], word, text, where, top) -> None:

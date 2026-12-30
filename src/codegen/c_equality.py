@@ -89,7 +89,7 @@ class EqualityMixin:
         """(C code for the array's first element pointer, C code for its length)."""
         if isinstance(expr, ArrayLiteralExpr):
             element_c = self.map_type(array_type.element_type)
-            elements = ', '.join(self.visit(e) for e in expr.elements)
+            elements = ', '.join([self.visit(e) for e in expr.elements])
             return f'(({element_c}[]){{{elements}}})', str(len(expr.elements))
         if getattr(array_type, 'array_form', False):
             code = self.visit(expr)          # a heap array (45.10) held by a name: items, length
@@ -140,7 +140,7 @@ class EqualityMixin:
             by = {}
             for field, part in zip(left_fields[1:], parts[1:]):
                 by.setdefault(tags[field.name], []).append(part)
-            cases = ''.join(f'a.tag == {self.enum_number(t)} ? ({" && ".join(p)}) : ' for t, p in by.items())
+            cases = ''.join([f'a.tag == {self.enum_number(t)} ? ({" && ".join(p)}) : ' for t, p in by.items()])
             body = f'{parts[0]} && ({cases}true)'
         self.equality_helpers[name] = [
             f'static inline bool {name}({self.map_type(left_type)} a, '

@@ -5,3 +5,9 @@
 # a struct holding a Map and a List) on and changes it through copies that share the Map.
 # Reworked for "move" with Task 35 (self-hosting phase 2).
 ownership = "relaxed"
+
+[build]
+# The compiler's own stack (HP.10, D.413): it walks the tree by recursion, about 54 KB a level - 255 levels of
+# brackets or blocks and a flat chain of 3,000 terms fit in 256 MB. [OS] only reserved, used as it grows -
+# windows / macos: the link flag; linux / other: the soft limit raised (runtime/fusion_runtime.h fusion_stack_start)
+stackSize = "256MB"

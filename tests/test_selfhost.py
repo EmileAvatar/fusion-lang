@@ -579,3 +579,34 @@ def test_selfhost_node_is_small(selfhost, tmp_path):
     assert built.returncode == 0, built.stderr
     size = int(subprocess.run([str(exe)], capture_output=True, text=True, timeout=30).stdout)
     assert size < 128, size
+
+
+# ---------------------------------------------------------------- HP.10 how deep code may go (D.413)
+
+@pytest.mark.parametrize('kind, n', [('brackets', 255), ('calls', 255), ('blocks', 255), ('chain', 1000),
+                                     ('or', 300)])
+def test_selfhost_goes_as_deep_as_the_python_compiler(selfhost, kind, n, tmp_path):
+    """255 levels at the default and a flat chain - its own stack 256 MB (selfhost/settings.toml), about 54 KB a level"""
+    from tests.test_nesting import program
+    path = tmp_path / 'deep.fusion'
+    path.write_text(program(kind, n), encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path)
+
+
+@pytest.mark.parametrize('kind, line', [('brackets', 2), ('calls', 3), ('blocks', 259)])
+def test_selfhost_stops_at_256_as_the_python_compiler(selfhost, kind, line, tmp_path):
+    """The same message at the same place - counted over the tokens (parser.fusion nestingCheck), no recursion"""
+    from tests.test_nesting import program
+    path = tmp_path / 'deep.fusion'
+    path.write_text(program(kind, 256), encoding='utf-8', newline='\n')
+    built = subprocess.run([str(selfhost), str(path), '--runtime', str(ROOT / 'runtime')], capture_output=True,
+                           timeout=120)
+    message = (built.stdout + built.stderr).decode('utf-8', 'replace')
+    assert built.returncode != 0
+    assert f'deep.fusion:{line}:' in message
+    assert 'nested 256 deep - [source] nestingBytes = 1 allows 255; set nestingBytes = 2 in settings.toml' in message
+    python = subprocess.run([sys.executable, str(ROOT / 'main.py'), str(path)], capture_output=True, text=True,
+                            timeout=120)
+    import re
+    where = re.compile(r'deep\.fusion:(\d+):(\d+):')
+    assert where.search(python.stderr).groups() == where.search(message).groups()    # the same line and column

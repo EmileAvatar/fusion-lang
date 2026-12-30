@@ -748,7 +748,7 @@ class CollectionsMixin:
         if not node.elements:
             return f'{name}_new()'
         element = list_type.element_type
-        items = ', '.join(self.owned_value(e, element) for e in node.elements)
+        items = ', '.join([self.owned_value(e, element) for e in node.elements])
         code = f'{name}_from(({self.map_type(element)}[]){{{items}}}, {len(node.elements)})'
         if self._held_null_check(element, name):            # a null item is refused (52.10)
             return self.checked_code(code, self.map_type(list_type),

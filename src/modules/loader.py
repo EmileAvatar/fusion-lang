@@ -34,6 +34,7 @@ from src.parser.ast_nodes import (
 )
 from src.semantic.errors import SemanticError
 from src.semantic.name_resolver import TYPE_CLASSES
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 ParseFile = Callable[[str, str], ProgramNode]   # (source text, file name) -> ProgramNode
 
@@ -63,7 +64,7 @@ def library_modules() -> List[str]:
 
 
 def all_fusion_modules() -> str:
-    return ', '.join('Fusion.' + m for m in list(FUSION_MODULES) + library_modules())
+    return ', '.join(['Fusion.' + m for m in list(FUSION_MODULES) + library_modules()])
 
 _SKIP_FIELDS = ('location', 'inferred_type', 'scope', 'declaration', 'callee_declaration',
                 'resolved_arguments',
@@ -196,7 +197,7 @@ class ModuleLoader:
         if imp.star or self._find(imp.path, imp) is not None:
             return None
         for place in self._places(imp.path, imp):
-            if os.path.isdir(place) and any(self._is_module_dir(os.path.join(place, entry))
+            if os.path.isdir(place) and any_of(self._is_module_dir(os.path.join(place, entry))
                                             or os.path.isdir(os.path.join(place, entry))
                                             for entry in os.listdir(place)):
                 return '.'.join(imp.path)
@@ -513,7 +514,7 @@ class ModuleLoader:
                             direct.setdefault(own, set()).add(imported.qualify(own))
             elif name is not None:
                 if name not in imported.names:
-                    offered = sorted(n for n in imported.names if imported.visible(n, program.namespace))
+                    offered = sorted([n for n in imported.names if imported.visible(n, program.namespace)])
                     listed = ', '.join(offered[:12]) + (' ...' if len(offered) > 12 else '')
                     self._error(f"Module '{module_id}' has no '{name}'" + (f" - it has {listed}" if offered else ""),
                                 imp)
@@ -597,7 +598,7 @@ class ModuleLoader:
                 node.generic_base = type_name(node.generic_base, node)  # Box<int> - its class and its types (72.8)
                 walk(node.type_args, scopes)
                 from src.parser.parser import type_text
-                node.name = f"{node.generic_base}<{', '.join(type_text(a) for a in node.type_args)}>"
+                node.name = f"{node.generic_base}<{', '.join([type_text(a) for a in node.type_args])}>"
                 return
             if isinstance(node, StructType):
                 node.name = type_name(node.name, node)
@@ -920,7 +921,7 @@ def type_text(type_node, own_module: str = '') -> str:
         size = '' if type_node.size is None else str(type_node.size)
         return f'{type_text(type_node.element_type, own_module)}[{size}]'
     if isinstance(type_node, FunctionType):
-        params = ', '.join(type_text(p, own_module) for p in type_node.parameter_types)
+        params = ', '.join([type_text(p, own_module) for p in type_node.parameter_types])
         return f'({params}) : {type_text(type_node.return_type, own_module)}'
     from src.parser.ast_nodes import ListType, MapType
     if isinstance(type_node, ListType):                  # List<money> (71.7c - it was '?')
@@ -975,7 +976,7 @@ def module_interface(module: Module) -> List[str]:
         elif isinstance(decl, EnumDecl):
             lines.append(f'    {level} enum {name}')         # Task 25
             for v in decl.variants:
-                data = ', '.join(f'{type_text(f.field_type, module.id)} {f.name}' for f in v.fields)
+                data = ', '.join([f'{type_text(f.field_type, module.id)} {f.name}' for f in v.fields])
                 value = f' = {v.value}' if v.explicit_value else ''
                 lines.append(f'        {v.name}{f"({data})" if v.fields else ""}{value}')
         else:
@@ -1021,7 +1022,7 @@ def program_interfaces(main_file: str, only: Optional[str] = None,
     def wanted(module_id: str) -> bool:     # a module, or every module of a namespace (`--interface SQL` - 57.6)
         return only is None or module_id == only or module_id.startswith(only + '.')
 
-    if not any(wanted(m) for m in loader.modules):
+    if not any_of(wanted(m) for m in loader.modules):
         return [], [f"The program doesn't import a module or namespace named '{only}' "
                     f"(it imports: {', '.join(sorted(loader.modules)) or 'none'})"]
     lines = []

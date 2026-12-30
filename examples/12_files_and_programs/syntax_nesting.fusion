@@ -1,0 +1,11 @@
+Fusion.Settings {
+    source.maxNesting = 8                    // this project's own limit - nestingBytes = 1 allows 255
+}
+
+int function twice(int n) : n * 2
+
+void function main()
+    int total = ((((1 + 2) * 3) + 4) * 5)    // 4 brackets deep - fine
+    int doubled = twice(twice(twice(1)))     // a call inside a call - 2 levels
+    int sum = 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12   // a flat chain counts nothing
+    print("{total} {doubled} {sum}")

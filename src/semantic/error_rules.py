@@ -25,6 +25,7 @@ from src.parser.ast_nodes import (
     StructType, ThrowStmt, TryStmt, TypeNode,
 )
 from .errors import SemanticError
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 # The fields every Error has, and their types
 ERROR_FIELDS = {'message': 'string', 'code': 'int', 'where': 'string',
@@ -330,13 +331,13 @@ def marked_but_cannot_fail(program: ProgramNode) -> List[SemanticError]:
     counts, so this never warns wrongly."""
     def might_fail(node) -> bool:
         if isinstance(node, list):
-            return any(might_fail(item) for item in node)
+            return any_of(might_fail(item) for item in node)
         if not is_dataclass(node) or isinstance(node, type):
             return False
         if isinstance(node, (ThrowStmt, CallExpr)) or type(node).__name__ in (
                 'IndexExpr', 'EnumStaticCall') or getattr(node, 'raises', False):
             return True
-        return any(might_fail(getattr(node, f.name)) for f in dataclass_fields(node)
+        return any_of(might_fail(getattr(node, f.name)) for f in dataclass_fields(node)
                    if f.name not in _SKIP_FIELDS)
 
     interfaces = {d.name for d in program.declarations if getattr(d, 'is_interface', False)}
@@ -384,7 +385,7 @@ class ErrorRulesMixin:
                 if isinstance(clause.error_type, ErrorType) else None
             catches_all = clause.error_type is None or (
                 isinstance(clause.error_type, ErrorType) and decl is None)
-            if None in taken or (decl is not None and any(
+            if None in taken or (decl is not None and any_of(
                     t is not None and is_error_subtype(decl, t) for t in taken)):
                 self.warnings.append(SemanticError(
                     "This catch never runs - an earlier catch already takes its errors",

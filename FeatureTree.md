@@ -288,7 +288,7 @@ Functions & errors
                                      at most recursionBytes rounds (1 = 255), stretching to fit; later split over threads (L17)
    - Prove or check [design]         proven checks cost nothing, the rest at run time; a progress monitor; a flight
                                      recorder of the last values in debug builds; --checks (L18)
-   - Nesting by byte size [design]   [source] nestingBytes (1 = 255) / maxNesting - never a hard limit; flat chains no depth (HP.10)
+   - Nesting by byte size [built]    [source] nestingBytes (1 = 255) / maxNesting - never a hard limit; flat chains no depth (HP.10)
 
 Classes
    - Builder pattern [postponed]

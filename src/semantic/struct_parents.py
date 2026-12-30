@@ -26,6 +26,7 @@ from src.parser.ast_nodes import (
 )
 from src.parser.parser import Parser
 from .errors import SemanticError
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 
 def is_parent_field(field) -> bool:
@@ -169,7 +170,7 @@ def _mark_changes(struct: StructDecl, ancestors: List[StructDecl]) -> None:
         method.changes_this = Parser.assigns_this(method)
     while True:
         more = [m for m in struct.methods if not m.changes_this
-                and any(changes(n) for n in Parser.this_calls(m))]
+                and any_of(changes(n) for n in Parser.this_calls(m))]
         if not more:
             return
         for method in more:
@@ -226,7 +227,7 @@ class StructParentRulesMixin:
         if part is not None:
             return part.field_type
         levels = chain(struct, self.struct_named)
-        owners = [s for s in levels if any(f.name == node.member for f in own_fields(s))]
+        owners = [s for s in levels if any_of(f.name == node.member for f in own_fields(s))]
         if not owners:
             if struct.parent and node.member == struct.name:
                 node.self_view = True
@@ -350,7 +351,7 @@ class StructParentRulesMixin:
             kind, element = 'list', receiver_type.element_type
         struct = self.struct_declaration(element)
         if struct is None or self.user_method('toCSV', receiver_type) is not None or (
-                kind == 'struct' and any(m.method_name == 'toCSV'
+                kind == 'struct' and any_of(m.method_name == 'toCSV'
                                          for s in chain(struct, self.struct_named) for m in s.methods)):
             return None
         self.checked_receivers.pop(id(receiver), None)

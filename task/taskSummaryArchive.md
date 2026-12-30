@@ -17,3 +17,29 @@
 **Order:** 35.16a, b, c, d - before list B (35.1); then HP.6.7.
 
 Done 2026-12-30 (35.16a-d) - the numbers in files/Research/Memory/Stack_and_enum_layout.md section 6.
+
+## HP.10 How deep code may go - by byte size (D.413, files/Research/Memory/Nesting_depth.md) - done 2026-12-30
+
+Settings: `[source] nestingBytes` (1 / 2 / 4 / 8, default 1 = 255) and `[source] maxNesting` (a number or "max") -
+already in fusionSettings.xml as designed; marked built at the end. No other setting
+- **HP.10a The setting read:** `src/config/project_config.py` reads both; `nestingBytes` not 1 / 2 / 4 / 8 an error,
+  `maxNesting` above what the byte size holds an error naming both, below 1 an error; the limit is the smaller
+- **HP.10b The count, Python parser:** one depth counter - up on every nested expression (a bracket, a call's
+  argument, an index, a list) and every block (`{ }` of if / while / for / function / class ...), down on leaving;
+  past the limit `main.fusion:12: nested 256 deep - [source] nestingBytes = 1 allows 255; set nestingBytes = 2 in
+  settings.toml` (or naming `maxNesting` when that is the one); a chain `a + b + c ...` counts nothing
+- **HP.10c The Python compiler never the limit:** it runs its work on a thread with a stack and a recursion limit
+  sized from the setting (about 13 Python calls a level, a chain term 2); at 4 / 8 bytes as large as the machine
+  gives - running out a clear error "not enough memory to compile code nested this deep", never a crash. `[OS]` -
+  `threading.stack_size` has a most on some systems: windows / linux / macos noted in the comment
+- **HP.10d The self-hosted compiler:** the same counter and message in `selfhost/parser/parser.fusion` (at the
+  default 255 - it reads no settings yet, noted in 35.1); a flat chain walked without recursion in the code
+  generator (genBinary: the left spine gathered into a List first) and wherever else a chain recurses - 3,000 terms
+  must compile; 255 levels fit in its 8 MB (17 KB a level measured)
+- **HP.10e The C stays shallow:** measure what GCC does with 1,000 / 10,000 nested brackets in the C we write; only
+  if it fails, write a deep expression as temporaries (`t1 = ...; t2 = t1 + ...`); else noted as measured
+- **HP.10f Tests** `tests/test_nesting.py`: 255 deep compiles and runs, 256 the error (brackets, blocks, calls);
+  `nestingBytes = 2` lets 1,000 through; `maxNesting = 64` stops at 65 naming maxNesting; bad settings; a
+  3,000-term `+` chain and a 1,000-term `or` chain - both compilers; Linux in Docker
+- **HP.10.T** The tutorial's settings lesson gets `nestingBytes` / `maxNesting`; FEATURES, Decisions SET.034 [BUILT],
+  FeatureTree, SYNTAX_REFERENCE settings, the xml marked built, showcase tag [built], `python check.py --full`

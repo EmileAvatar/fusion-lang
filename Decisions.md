@@ -332,7 +332,7 @@ SET.030 [BUILT] `--settings` prints every setting in force and where it came fro
 SET.031 [DESIGN] `[concurrency] defaultTimeout` (10min) - a service call or `await` with no timeout gets it, with a warning naming it (D.327)
 SET.032 [DESIGN] `[dsl] allowed` - every DSL module that runs anything while compiling (a checker, a grammar) listed; comptime limits; a trusted library (D.332)
 SET.033 [DESIGN] `[preCommands]` - commands a program answers only when its developer turns them on; `STOP = false` the first (a stop from the system stops it cleanly); a control channel only in a debug build (D.406, 42.37b-c)
-SET.034 [DESIGN] How deep code may be nested - brackets and blocks, one limit: `[source] nestingBytes` (1 = 255 the default, 2 = 65,535, 4, 8) and `maxNesting` (a number below it, or max); a flat chain costs no depth; past it a compile error naming the setting; the compilers' own stack follows it - never a hard limit (D.413, HP.10)
+SET.034 [BUILT] How deep code may be nested - brackets and blocks, one limit: `[source] nestingBytes` (1 = 255 the default, 2 = 65,535, 4, 8) and `maxNesting` (a number below it, or max); a flat chain costs no depth; past it a compile error naming the setting; the compilers' own stack follows it - never a hard limit (D.413, HP.10)
 
 ---
 

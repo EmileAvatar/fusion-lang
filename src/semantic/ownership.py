@@ -61,6 +61,7 @@ from .collection_rules import MUTATING_LIST_METHODS, MUTATING_MAP_METHODS
 from .errors import SemanticError
 from .name_resolver import MUTATING_BUILTINS
 from .readonly import changed_parameters
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 # A List's methods that keep the value they are given
 _KEEPING = {'add', 'insert'}
@@ -830,7 +831,7 @@ def _moving_types(program, strings_move: bool = False):
             return cache[t.name]
         if t.name in seen:
             return False
-        result = any(moving(f.field_type, seen + (t.name,)) for f in decl.fields
+        result = any_of(moving(f.field_type, seen + (t.name,)) for f in decl.fields
                      if hasattr(f, 'field_type'))
         cache[t.name] = result
         return result

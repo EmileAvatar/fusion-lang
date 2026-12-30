@@ -20,6 +20,7 @@ from .c_runtime import escape_c_text
 from src.parser.ast_nodes import (AssignmentStmt, BlockStmt, CallExpr, GoStopCheckStmt, ExpressionStmt, ForStmt, FunctionDecl, GoWaitStmt, IdentifierExpr,
                                   LambdaExpr, ReturnStmt, ServiceGiveStmt, ServiceType, TryStmt,
                                   VarDeclStmt, WhileStmt)
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 GROUP = 'fusion_go_g'
 ALL = 'UINT64_MAX'
@@ -378,7 +379,7 @@ def plan_atomics(program) -> bool:
             if isinstance(target, IdentifierExpr) and target.name == name:
                 if not reads:
                     marks.append((node, 'store', None))
-                elif len(reads) == 1 and not any(isinstance(n, CallExpr) for n in _all_nodes(node.value)):
+                elif len(reads) == 1 and not any_of(isinstance(n, CallExpr) for n in _all_nodes(node.value)):
                     marks.append((node, 'cas', reads[0]))
                 else:
                     return False

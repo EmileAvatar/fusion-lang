@@ -262,7 +262,7 @@ def check_surely_null(program, is_object, is_default) -> List[SemanticError]:
             if isinstance(n, VarDeclStmt):
                 names.discard(n.name)
             for f in fields(n):
-                if f.name not in ('location', 'inferred_type', 'callee_declaration', 'declaration'):
+                if f.name not in ('location', 'inferred_type', 'callee_declaration', 'declaration', 'resolved_arguments'):
                     look(getattr(n, f.name))
         look(node)
 
@@ -276,7 +276,7 @@ def check_surely_null(program, is_object, is_default) -> List[SemanticError]:
         if isinstance(expr, CallExpr):
             found.append(expr)
         for f in fields(expr):
-            if f.name not in ('location', 'inferred_type', 'callee_declaration', 'declaration'):
+            if f.name not in ('location', 'inferred_type', 'callee_declaration', 'declaration', 'resolved_arguments'):
                 calls_in(getattr(expr, f.name), found)
 
     def block(statements):

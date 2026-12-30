@@ -799,6 +799,11 @@
               "title": "Seeing the settings",
               "example": "12_files_and_programs/syntax_settings_in_code",
               "text": "A build uses dozens of settings - most at their default, some from settings.toml or a Fusion.Settings block. python main.py main.fusion --settings lists every one: its value and where it came from - default, the settings file by name, or Fusion.Settings in main.fusion. python main.py main.fusion --diff lists only the ones changed from their default, each with its default beside it - the quickest way to see what makes this project different. Neither builds anything. A setting written with its default value is not a change, so --diff leaves it out; a bad value gives the same error a build would."
+            },
+            {
+              "title": "How deep code may go",
+              "example": "12_files_and_programs/syntax_nesting",
+              "text": "Brackets, a call's arguments and blocks nest - ((1 + 2) * 3), twice(twice(1)), an if inside a loop. They count together, and a project says how deep they may go: [source] nestingBytes = 1, the default, allows 255 levels; 2 allows 65,535; 4 or 8 as deep as memory allows - for very large generated code such as flight software or big state machines. maxNesting sets a specific limit below that, such as 8 here or 64 for a safety-critical project. One level too deep is a compile error that names the setting to change. A flat chain - 1 + 2 + 3 + ... or x == 1 or x == 2 or ... - counts nothing, however long. The limit is the project's choice, never the compiler's own."
             }
           ]
         },

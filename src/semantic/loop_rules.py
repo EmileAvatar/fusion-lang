@@ -13,6 +13,7 @@ from src.parser.ast_nodes import (
     IndexExpr, IdentifierExpr, LoopCountExpr, AssignmentStmt, VarDeclStmt, FunctionDecl, BlockStmt, IfStmt,
 )
 from .errors import SemanticError
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 _SKIP = ('location', 'inferred_type', 'scope', 'declaration', 'callee_declaration', 'resolved_arguments', 'symbol')
 
@@ -122,7 +123,7 @@ def falls_out(loop) -> bool:
     """Whether the code after a `loop` can run: a break of its own (plain, or by its label) or a check ends it."""
     if _checks(loop) or _plain_break(loop.body):
         return True
-    return bool(loop.label) and any(isinstance(n, BreakStmt) and n.label == loop.label
+    return bool(loop.label) and any_of(isinstance(n, BreakStmt) and n.label == loop.label
                                     for n in _walk(loop.body, stop=(LambdaExpr,)))
 
 
@@ -130,7 +131,7 @@ def _sure_end(loop) -> bool:
     for check in _checks(loop):
         if check.check_kind == 'count':
             return True
-        if any(isinstance(n, LoopCountExpr) and n.target_id == getattr(loop, 'loop_id', None)
+        if any_of(isinstance(n, LoopCountExpr) and n.target_id == getattr(loop, 'loop_id', None)
                for n in _walk(check.check_condition)):
             return True
     return False

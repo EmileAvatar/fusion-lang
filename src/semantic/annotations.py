@@ -15,7 +15,7 @@ from src.parser.ast_nodes import (
 )
 from .errors import SemanticError
 
-_SKIP = ('location', 'inferred_type', 'scope', 'declaration', 'callee_declaration', 'symbol')
+_SKIP = ('location', 'inferred_type', 'scope', 'declaration', 'callee_declaration', 'symbol', 'resolved_arguments')
 
 
 def _display(decl) -> str:

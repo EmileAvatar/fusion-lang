@@ -41,6 +41,7 @@ from .name_resolver import (BUILTIN_DEFAULTS, FLEXIBLE_FIRST_ARG, MUTATING_BUILT
 from .symbol import Symbol
 from .errors import SemanticError, spelling_from
 from src.lexer.token import SourceLocation
+from src.utils.deep import all_of, any_of  # a walk that recurses - no C limit (HP.10)
 
 
 # Marks a struct field that has no written default but can still be left out of a
@@ -166,7 +167,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if where:
             types, named = where
             actual = self._method_receiver_type(node)
-            if actual is None or not any(self._notation_type_fits(t, actual) for t in types):
+            if actual is None or not any_of(self._notation_type_fits(t, actual) for t in types):
                 self.errors.append(SemanticError(
                     f"{named} is written for a {' / '.join(types)} block - here it isn't inside one (D.335)",
                     node.location))
@@ -920,7 +921,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if isinstance(type_node, PrimitiveType):
             return type_node.name
         if isinstance(type_node, FunctionType):
-            params = ", ".join(self.type_to_string(p) for p in type_node.parameter_types)
+            params = ", ".join([self.type_to_string(p) for p in type_node.parameter_types])
             ret = self.type_to_string(type_node.return_type)
             return f"({params}) -> {ret}"
         if isinstance(type_node, ArrayType) and type_node.dims:      # int[2][3], int[][] (45.12)
@@ -1732,7 +1733,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         if target_kind == 'interface' and operand_kind == 'class':
             decl = self.struct_declaration(operand_type)
             children = [d for d in self._all_classes() if decl.name in getattr(d, 'ancestors', ())]
-            if any(self.implements_interface(StructType(location=d.location, name=d.name), target)
+            if any_of(self.implements_interface(StructType(location=d.location, name=d.name), target)
                    for d in children):
                 return 'maybe'              # a child of it implements it (32.7)
         return 'never'
@@ -2064,7 +2065,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
 
     def constructor_text(self, decl, constructor) -> str:
         """Car(string name, int speed) - a constructor as written in a message."""
-        return f"{decl.name}({', '.join(f'{self.type_to_string(p.param_type)} {p.name}' for p in constructor.parameters)})"
+        return f"{decl.name}({', '.join([f'{self.type_to_string(p.param_type)} {p.name}' for p in constructor.parameters])})"
 
     def choose_constructor(self, node: CallExpr, decl):
         """The constructor a call `Car(...)` means (Task 32.2b): the one whose parameters
@@ -2114,8 +2115,8 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             fitting = exact if len(exact) == 1 else fitting
         if len(fitting) == 1:
             return fitting[0]
-        shown = ', '.join(self.constructor_text(decl, c) for c in (fitting or constructors))
-        given_text = ', '.join(k if isinstance(k, str) else self.type_to_string(k) for _, k in given)
+        shown = ', '.join([self.constructor_text(decl, c) for c in (fitting or constructors)])
+        given_text = ', '.join([k if isinstance(k, str) else self.type_to_string(k) for _, k in given])
         if fitting:
             message = (f"{decl.name}({given_text}) could be more than one constructor: {shown} - "
                        f"make the values' types clear")
@@ -2791,7 +2792,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
         """
         struct_type = StructType(location=node.location, name=struct.name, declaration=struct)
         fields = struct.fields
-        required = max((i + 1 for i, f in enumerate(fields) if field_default(f) is None), default=0)
+        required = max(([i + 1 for i, f in enumerate(fields) if field_default(f) is None]), default=0)
         actual_count = len(node.arguments)
 
         if actual_count < required or actual_count > len(fields):
@@ -2919,7 +2920,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
             """The deepest nesting chain starting at this struct, e.g. [Scene, Shape, Point]."""
             if name not in chains:
                 struct = by_name[name]
-                deepest = max((chain(c) for c in children(struct, parts=False)), key=len, default=[])
+                deepest = max(([chain(c) for c in children(struct, parts=False)]), key=len, default=[])
                 chains[name] = [name] + deepest
                 if struct.parent in by_name:   # building on a struct isn't nesting (Task 32.8)
                     inherited = [name] + chain(struct.parent)[1:]
@@ -3530,7 +3531,7 @@ class TypeChecker(CollectionRulesMixin, EnumRulesMixin, ErrorRulesMixin, StructP
                 convert = self.to_decimal if held == 'decimal' else self.to_money
                 convert(element, getattr(element, 'inferred_type', None))
             init_type.element_type = array_type.element_type
-        each_fits = bool(elements) and all(
+        each_fits = bool(elements) and all_of(
             self.types_compatible(array_type.element_type, getattr(e, 'inferred_type', None)) for e in elements)
         if init_type.size and not each_fits \
                 and not self.types_compatible(array_type.element_type, init_type.element_type):

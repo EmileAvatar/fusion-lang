@@ -11,6 +11,7 @@ going up like any error. Given no encoding: a string's own (`name.encoding`, 71.
 
 from src.parser.ast_nodes import CallExpr, IdentifierExpr, LiteralExpr, PrimitiveType
 from .errors import SemanticError
+from src.utils.deep import all_of, any_of  # a walk that recurses - no C limit (HP.10)
 
 ENCODING_CALLS = ('byteSize', 'toText', 'toBytes', 'toEncoding', 'asciiOnly', 'fitsIn', 'isText')
 PAIR_STRUCT = 'CharacterReplace'          # the built-in struct of a replacement pair (D.303, D.304)
@@ -62,7 +63,7 @@ class EncodingHelpersMixin:
     def is_encoding_call(self, node, func_name: str) -> bool:
         """toBytes(x, Encoding.UTF16) - not toBytes(x, bigEndian); asciiOnly only with pairs."""
         if func_name == 'asciiOnly':
-            return any(self._pair_kind(arg) for arg in node.arguments[1:])
+            return any_of(self._pair_kind(arg) for arg in node.arguments[1:])
         if func_name == 'isText':                       # isText(bytes) - UTF-8, as before; isText(bytes, e) (71.2e)
             return len(node.arguments) == 2
         if func_name != 'toBytes':
@@ -212,7 +213,7 @@ class EncodingHelpersMixin:
                         callee=MemberExpr(location=given.location, object=given, member='toList'))
             self.visit(made)
             return 'temp', made
-        if all(_is_pair(p) and getattr(p, 'written_pair', False) or type(p).__name__ in HELD for p in pairs):
+        if all_of(_is_pair(p) and getattr(p, 'written_pair', False) or type(p).__name__ in HELD for p in pairs):
             return 'table', None
         where = pairs[0].location
         made = ArrayLiteralExpr(location=where, elements=list(pairs))

@@ -14,6 +14,7 @@ from src.parser.ast_nodes import (
     PrimitiveType, StructType,
 )
 from .errors import SemanticError
+from src.utils.deep import all_of  # a walk that recurses - no C limit (HP.10)
 
 _SKIP = ('location', 'inferred_type', 'scope', 'declaration', 'callee_declaration', 'resolved_arguments', 'symbol')
 
@@ -47,7 +48,7 @@ def _copied(kind, seen=()) -> bool:
         decl = kind.declaration
         if decl is None or decl.is_class or decl.name in seen:
             return False
-        return all(_copied(f.field_type, seen + (decl.name,)) for f in decl.fields)
+        return all_of(_copied(f.field_type, seen + (decl.name,)) for f in decl.fields)
     return False
 
 

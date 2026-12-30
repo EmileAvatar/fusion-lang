@@ -38,6 +38,7 @@ from .c_errors import ErrorsMixin
 from .c_ranges import RangesCodeMixin
 from .c_go import GoCodegenMixin, plan_atomics, plan_waits, prepare_services
 from ..semantic.name_resolver import FLEXIBLE_FIRST_ARG, MUTATING_BUILTINS
+from src.utils.deep import all_of, any_of  # a walk that recurses - no C limit (HP.10)
 
 
 
@@ -676,7 +677,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         if isinstance(type_node, ArrayType):
             return self._is_zero_safe(type_node.element_type)
         if isinstance(type_node, StructType):
-            return all(f.default_value is None and self._is_zero_safe(f.field_type)
+            return all_of(f.default_value is None and self._is_zero_safe(f.field_type)
                        for f in self._struct_decl(type_node).fields)
         return True
 
@@ -770,11 +771,11 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         if isinstance(node, node_type):
             return True
         if isinstance(node, list):
-            return any(cls._contains(item, node_type) for item in node)
+            return any_of(cls._contains(item, node_type) for item in node)
         if isinstance(node, LambdaExpr):
             return False
         if is_dataclass(node) and isinstance(node, ASTNode):
-            return any(cls._contains(getattr(node, f.name), node_type)
+            return any_of(cls._contains(getattr(node, f.name), node_type)
                        for f in dataclass_fields(node) if f.name not in cls._NOT_EVALUATED)
         return False
 
@@ -795,8 +796,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         def fixed(v):
             return isinstance(v, LiteralExpr) or (isinstance(v, IdentifierExpr) and v.name not in module)
 
-        calls = sum(1 for v in values if self._contains_call(v))
-        touched = sum(1 for v in values if not fixed(v))
+        calls = sum([1 for v in values if self._contains_call(v)])
+        touched = sum([1 for v in values if not fixed(v)])
         return calls >= 1 and touched >= 2
 
     def _new_temp(self, c_type: str) -> str:
@@ -1726,8 +1727,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
                     f'(const fusion_char_replace*){kind}_data({own}), {kind}_len({own}), {rest}, {where}); }})',
                     'fusion_string')
             held = [p for p in pairs if not getattr(p, 'written_pair', False)]
-            items = ', '.join(self.visit(p) if p in held else
-                              f'{{{self.visit(p.arguments[0])}, {self.visit(p.arguments[1])}}}' for p in pairs)
+            items = ', '.join([self.visit(p) if p in held else
+                              f'{{{self.visit(p.arguments[0])}, {self.visit(p.arguments[1])}}}' for p in pairs])
             kind = self.map_type(held[0].inferred_type) if held else 'fusion_char_replace'
             table = f'(const fusion_char_replace*)(const {kind}[]){{{items}}}' if pairs else 'NULL'
             return self.checked_code(f'fusion_str_recode({text}, {encoding}, {table}, {len(pairs)}, {rest}, '
@@ -1860,7 +1861,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         if isinstance(node.inferred_type, ListType):
             code = self.list_literal_code(node)
             return code if id(node) in self.consumed else self.fresh_temporary(code, node.inferred_type)
-        elements_code = ', '.join(self.visit(el) for el in node.elements)
+        elements_code = ', '.join([self.visit(el) for el in node.elements])
         # [0x6B, 0x69] stored as bytes builds a bytes value (Task 18.3.8)
         if self._is_bytes(node):
             if not node.elements:
@@ -2024,7 +2025,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
         which, count = (self.visit(a) for a in node.arguments)
         name = self.visit(root)
         from src.semantic.many_dims import walk_sequence
-        walk = ', '.join(str(k) for k in walk_sequence(ndims, order))      # [arrays] order (D.148)
+        walk = ', '.join([str(k) for k in walk_sequence(ndims, order)])      # [arrays] order (D.148)
         call = (f'{name} = {helper}({name}, fusion_dim_{root.name}, {ndims}, {which}, {count}, '
                 f'(int[]){{{walk}}}, {self._where(node)})')
         return self.checked_code(call, None)
@@ -2482,8 +2483,8 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
             for size in node.grid_new:
                 total *= size
             if replace == 'grid_values':
-                fill = ' '.join(f'fusion_new[{i}] = {self.owned_value(v, element)};'
-                                for i, v in enumerate(node.value.elements))
+                fill = ' '.join([f'fusion_new[{i}] = {self.owned_value(v, element)};'
+                                for i, v in enumerate(node.value.elements)])
             else:
                 source, deep = node.array_from
                 slot = f'{self.visit(source)}[fusion_i]'
@@ -2902,7 +2903,7 @@ class CCodeGenerator(TypeMapperMixin, RuntimeLoweringMixin, MemoryManagementMixi
                 # for x in [A(), A()] - made once, before the loop, and freed after it (each
                 # pass would otherwise make new ones - Task 32.10c)
                 array_code = f'fusion_items_{n}'
-                values = ', '.join(self.owned_value(e, element) for e in iterable.elements)
+                values = ', '.join([self.owned_value(e, element) for e in iterable.elements])
                 self.emit_line(f'{self.map_type(element)} {array_code}[{len(iterable.elements)}] = {{{values}}}')
                 self.register_owned(array_code, iterable_type)
             elif isinstance(iterable, ArrayLiteralExpr):   # for x in [1, 2, 3]

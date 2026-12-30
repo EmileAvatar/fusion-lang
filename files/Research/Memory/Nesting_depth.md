@@ -139,3 +139,26 @@ A new slot every time - checked on Fusion's own C (`int function down(int n) { .
   however many times it runs - the way for a million steps
 - **Decided since (the user, 2026-12-30 - D.414):** a recursion runs in one stack frame by default, with a guard
   check and a maximum by byte size - files/Recursion.md section 2, FEATURES L17
+
+## 4. Built (HP.10, 2026-12-30) - what deep code found
+
+| Shape (default, 255 / a flat chain) | Python compiler before | Python compiler now | Self-hosted now |
+|---|---|---|---|
+| Nested brackets | 74 | 255 (2 bytes: 10,000 in under 30 s) | 255 |
+| Nested calls `f(f(...))` | 20 levels 100 s - doubling a level | 255 under 1 s (2 bytes: 6,000) | 255 |
+| Nested blocks | - | 255 (2 bytes: 1,000) | 255 |
+| A flat chain `1 + 1 + ...` | 489 terms, 400 terms 27 s | 3,000 terms 2 s | 3,000 terms 25 s |
+| One past the limit | Python's RecursionError | `nested 256 deep - [source] nestingBytes = 1 allows 255; set nestingBytes = 2 in settings.toml` | the same, the same line and column |
+
+- **Python 3.13 has two limits, not one:** its recursion limit (raised for the compile) and a fixed C limit for
+  recursion through a C built-in - `any(walk(x) for x in ...)` stops at about 1,000 levels on Windows whatever the
+  recursion limit. A plain Python loop has no such limit (200,000 levels measured), so 105 walks use `any_of` /
+  `all_of` and lists before `join` (src/utils/deep.py); the compile runs on a 250 MB thread (Windows' most is 256 MB)
+- **Deep code showed four slow spots, not only depth:** a constant check worked out again at every step (O(n^3));
+  the built-in notation `'x':'y'` parsing each call's argument before seeing no `:` follows (2^n); walks following
+  both `arguments` and `resolved_arguments` (2^n); a scan to the closing bracket at every `(` (O(n^2))
+- **GCC's own limit:** the C of each level is a statement expression inside the one above; GCC on Windows takes
+  6,000 nested calls and stops without a message before 10,000 (its stack is fixed when GCC is built; Linux GCC
+  raises its own) - a clear error now, the C written flat is FEATURES 35.19
+- **The self-hosted compiler** counts over its tokens before parsing (no recursion) and has a 256 MB stack of its
+  own (about 54 KB a level); reading the settings and a chain walked without recursion are FEATURES 35.20

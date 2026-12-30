@@ -676,10 +676,22 @@ then each point is decided and solved completely. One line per section and per l
 		two-line comment (since 2026-12-17), and `[build] mode` was written twice; nothing checked it
 	[DONE 2026-12-26] HP.9 The service prototype's real test - classes, Lists, strings and arrays as services and shared
 		with threads, not only an int, which can be an atomic (the user, 2026-12-26) - 42.52h; two gaps found and fixed
-	[ ] HP.10 How deep code may go - never a hard limit (Q.262, the user 2026-12-30; files/Research/Memory/Nesting_depth.md):
-		today the Python compiler stops at 74 nested brackets, the self-hosted one at 148 terms of a flat `a + b + ...`;
-		`[source] nestingBytes` (1 = 255 the default, 2 = 65,535, 4, 8) and `maxNesting`; a flat chain no depth; the
-		compilers' own stack from the setting; the C written flat; both compilers - before HP.6.7
+	[DONE 2026-12-30] HP.10 How deep code may go - never a hard limit (Q.262, D.413; files/Research/Memory/Nesting_depth.md
+		section 4): `[source] nestingBytes` / `maxNesting` built in both compilers - one count of brackets, arguments
+		and blocks, one past it an error naming the setting, the same place in both; a flat chain counts nothing
+		[DONE 2026-12-30] HP.10a The settings read and checked (`SourceConfig.nesting_limit`); fusionSettings.xml built
+		[DONE 2026-12-30] HP.10b The Python parser counts (`parse_expression` / `parse_statement`, `set_nesting`)
+		[DONE 2026-12-30] HP.10c The Python compiler's own limits gone: the compile on a 250 MB thread (src/utils/deep.py
+			`run_deep`); 105 walks no longer recurse through `any(...)` (Python 3.13's C limit, about 1,000 levels);
+			three slow spots found by deep code - a constant check O(n^3) (minutes for 3,000 terms), a notation's hole
+			parsing every call twice (2^n - 20 nested calls 100 s), `resolved_arguments` walked twice (2^n), a bracket
+			scan O(n^2): 255 levels under 1 s, 10,000 brackets 156 s -> under 30 s
+		[DONE 2026-12-30] HP.10d The self-hosted compiler: the same count over its tokens (`nestingCheck`, 255 - it reads
+			no settings yet: 35.20), its own stack 256 MB (selfhost/settings.toml - about 54 KB a level)
+		[DONE 2026-12-30] HP.10e Measured: GCC takes the C of 6,000 nested calls; at 10,000 it stops with no message
+			(its own fixed stack on Windows) - now a clear error, the C written flat is 35.19; GCC's 30 s timeout 600 s
+		[DONE 2026-12-30] HP.10f tests/test_nesting.py (23), tests/test_selfhost.py (8 - both compilers agree)
+		[DONE 2026-12-30] HP.10.T The lesson "How deep code may go" (Fusion Settings in the Code), syntax_nesting
 
 ---
 
@@ -775,6 +787,12 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-29] 35.18c The window - the mockup's pages served by the backend, in the system's web view (pywebview - D.408),
 				or in a browser where pywebview is missing
 			[DONE 2026-12-29] 35.18d `tools/debugger/README.md` - how to use it; tools/CLAUDE.md, CLAUDE.md "How to run", Main.md
+	[ ] 35.19 The C written flat for code nested thousands deep (from HP.10e): each call level a temporary, not a GCC
+		statement expression inside the one above - GCC's own stack on Windows stops between 6,000 and 10,000 levels
+		(Linux GCC raises its own limit); only past `nestingBytes = 1`
+	[ ] 35.20 The self-hosted compiler reads `[source] nestingBytes` / `maxNesting` (255 fixed today) and walks a flat
+		chain without recursion - 3,000 terms take 25 s and 54 KB of stack a term; the `[build] stackSize` of a program it
+		builds (8 MB fixed - so the stage-2 compiler has 8 MB, not 256) - from HP.10d; with list B, 35.1
 	[ ] 35.T The tutorial updated - every feature of this task added, changed or fixed shown in Learn (user, 2026-12-14)
 
 ---

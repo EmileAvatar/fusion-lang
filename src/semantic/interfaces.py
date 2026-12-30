@@ -20,6 +20,7 @@ from typing import List
 
 from src.parser.ast_nodes import FunctionDecl, ParameterDecl, PrimitiveType, StructDecl, StructType
 from .errors import SemanticError
+from src.utils.deep import all_of  # a walk that recurses - no C limit (HP.10)
 
 
 def _type_text(t) -> str:
@@ -34,7 +35,7 @@ def _type_text(t) -> str:
             continue
         value = getattr(t, f.name)
         if isinstance(value, list):
-            parts.append('[' + ','.join(_type_text(v) for v in value) + ']')
+            parts.append('[' + ','.join([_type_text(v) for v in value]) + ']')
         else:
             parts.append(_type_text(value))
     return f"{type(t).__name__}({','.join(parts)})"
@@ -52,7 +53,7 @@ def _shown(t) -> str:
 
 
 def _signature(method: FunctionDecl) -> str:
-    params = ', '.join(f'{_shown(p.param_type)} {p.name}' for p in method.parameters[1:])
+    params = ', '.join([f'{_shown(p.param_type)} {p.name}' for p in method.parameters[1:]])
     error = ', Error' if getattr(method, 'returns_error', False) else ''
     return f'{_shown(method.return_type)}{error} function {method.method_name}({params})'
 
@@ -63,7 +64,7 @@ def _same_signature(a: FunctionDecl, b: FunctionDecl) -> bool:
     if getattr(a, 'returns_error', False) != getattr(b, 'returns_error', False):
         return False
     pa, pb = a.parameters[1:], b.parameters[1:]
-    return len(pa) == len(pb) and all(_type_text(x.param_type) == _type_text(y.param_type)
+    return len(pa) == len(pb) and all_of(_type_text(x.param_type) == _type_text(y.param_type)
                                       for x, y in zip(pa, pb))
 
 

@@ -26,6 +26,7 @@ from src.parser.ast_nodes import (
     StringExprPart, StringPositionalPart, TemplateDecl, VarDeclStmt,
 )
 from .errors import SemanticError
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 _SKIP_FIELDS = ('location', 'inferred_type', 'declaration', 'callee_declaration', 'scope',
                 'resolved_arguments')
@@ -246,8 +247,8 @@ def _has_template(node) -> bool:
     if isinstance(node, TemplateDecl):
         return True
     if isinstance(node, list):
-        return any(_has_template(item) for item in node)
+        return any_of(_has_template(item) for item in node)
     if not is_dataclass(node) or isinstance(node, type):
         return False
-    return any(_has_template(getattr(node, f.name)) for f in dataclass_fields(node)
+    return any_of(_has_template(getattr(node, f.name)) for f in dataclass_fields(node)
                if f.name not in _SKIP_FIELDS)

@@ -20,6 +20,7 @@ from src.parser.ast_nodes import (
     LambdaExpr, ListType, MapType, MemberExpr, PassingExpr, PrimitiveType, StructType, UnaryExpr, VarDeclStmt,
 )
 from .errors import SemanticError
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 _SKIP = ('location', 'inferred_type', 'scope', 'declaration', 'callee_declaration', 'resolved_arguments', 'symbol')
 _KINDS = ('int', 'long')
@@ -82,7 +83,7 @@ def check_services(program, moves: bool = True) -> tuple:
 
 
 def _calls_a_service_parameter(function) -> bool:
-    return any(isinstance(node, CallExpr) and isinstance(getattr(node, 'callee_declaration', None), FunctionDecl)
+    return any_of(isinstance(node, CallExpr) and isinstance(getattr(node, 'callee_declaration', None), FunctionDecl)
                and any(getattr(p, 'is_service', False) for p in node.callee_declaration.parameters)
                for node in _walk(function.body, stop=(LambdaExpr,)))
 
@@ -119,7 +120,7 @@ def _check_function(function):
             errors.append(SemanticError(f"Service '{stmt.target.name}' keeps the object it was given - its fields "
                                         f"change, never the object itself (42.52d)", stmt.location))
     for node in _walk(function.body):
-        if isinstance(node, LambdaExpr) and any(isinstance(n, IdentifierExpr) and n.name in services
+        if isinstance(node, LambdaExpr) and any_of(isinstance(n, IdentifierExpr) and n.name in services
                                                 for n in _walk(node)):
             errors.append(SemanticError("A service used in a lambda isn't in the prototype (42.52c)", node.location))
     # service(x).run (table B): x a service; inside it no go and no second service
@@ -214,7 +215,7 @@ def _shared_kind(kind, seen=()) -> bool:
             return True
         if decl.name in seen:
             return False
-        return any(_shared_kind(f.field_type, seen + (decl.name,)) for f in decl.fields)
+        return any_of(_shared_kind(f.field_type, seen + (decl.name,)) for f in decl.fields)
     return False
 
 

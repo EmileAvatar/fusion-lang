@@ -36,7 +36,7 @@ def check_constructors(structs: List[StructDecl], type_text) -> List[SemanticErr
     errors = []
     for decl in (s for s in structs if s.is_class):
         constructors = [m for m in decl.methods if getattr(m, 'is_constructor', False)]
-        text = {c.name: f"{decl.name}({', '.join(type_text(p.param_type) for p in c.parameters)})"
+        text = {c.name: f"{decl.name}({', '.join([type_text(p.param_type) for p in c.parameters])})"
                 for c in constructors}
         seen = {}
         for c in constructors:

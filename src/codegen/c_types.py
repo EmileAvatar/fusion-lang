@@ -96,7 +96,7 @@ class TypeMapperMixin:
         """
         if not hasattr(self, 'function_typedefs'):
             self.function_typedefs = {}
-        param_types = ', '.join(self.map_type(p) for p in fusion_type.parameter_types) or 'void'
+        param_types = ', '.join([self.map_type(p) for p in fusion_type.parameter_types]) or 'void'
         return_type = self.map_type(fusion_type.return_type)
         signature = f'{return_type} (*)({param_types})'
         if signature not in self.function_typedefs:

@@ -47,6 +47,7 @@ from .c_money import MONEY_LIBRARY
 from .c_ranges import RANGES_LIBRARY
 from ..semantic.collection_rules import MUTATING_LIST_METHODS
 from ..semantic.name_resolver import MUTATING_BUILTINS
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 
 RUNTIME_PRELUDE = THREADS_LIBRARY + r'''// ---- Fusion runtime: strings and run-time errors (Task 18.3.1) ----
@@ -812,7 +813,7 @@ class MemoryManagementMixin:
             struct = self._struct_decl(type_node)
             if struct.is_class:
                 return True   # an object with a count (Task 32.10b)
-            return any(self.is_managed(f.field_type) for f in struct.fields)
+            return any_of(self.is_managed(f.field_type) for f in struct.fields)
         return False
 
     def is_class_type(self, type_node) -> bool:
@@ -906,7 +907,7 @@ class MemoryManagementMixin:
         if isinstance(type_node, ArrayType):
             return self.holds_collection(type_node.element_type)
         if isinstance(type_node, StructType) and not self.is_class_type(type_node):
-            return any(self.holds_collection(f.field_type)
+            return any_of(self.holds_collection(f.field_type)
                        for f in self._struct_decl(type_node).fields)
         return False
 
@@ -1217,7 +1218,7 @@ class MemoryManagementMixin:
             return self.visit(expr)  # source text - never freed, safe to store
         if isinstance(expr, ArrayLiteralExpr) and isinstance(type_node, ArrayType):
             element = type_node.element_type
-            return '{' + ', '.join(self.owned_value(e, element) for e in expr.elements) + '}'
+            return '{' + ', '.join([self.owned_value(e, element) for e in expr.elements]) + '}'
         if self.is_fresh(expr):
             self.consumed.add(id(expr))
             return self.visit(expr)

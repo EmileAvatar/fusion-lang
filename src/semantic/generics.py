@@ -25,6 +25,7 @@ from src.parser.ast_nodes import (ArrayLiteralExpr, ArrayType, CallExpr, EnumDec
                                   StructType, TypeNode)
 
 from .errors import SemanticError
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 TYPE_PARAMETER = re.compile(r'^[TKV]\d*$')       # T, K, V, T1, K2 ... (D.166)
 
@@ -156,7 +157,7 @@ def _replace_types(node, bindings: dict, memo: dict):
         # a generic class of the program's own too - List<Move<S, E>> in a copy is List<Move<string, string>> (72.8f)
         from src.parser.parser import type_text
         base = getattr(node, 'generic_base', None) or node.name.split('<', 1)[0]
-        node.name = f"{base}<{', '.join(type_text(a) for a in node.type_args)}>"
+        node.name = f"{base}<{', '.join([type_text(a) for a in node.type_args])}>"
     return node
 
 
@@ -179,7 +180,7 @@ def struct_instance(program, generic: StructDecl, kinds: list, key: tuple, regis
                                                dict(zip(generic.type_params, kinds)), {})
     if getattr(generic, 'statics_shared', False):
         instance.static_fields, instance.static_methods, instance.static_block = [], [], None   # one set (D.173)
-    instance.name = f"{generic.name}__{'__'.join(_c_part(k) for k in key)}"
+    instance.name = f"{generic.name}__{'__'.join([_c_part(k) for k in key])}"
     instance.generic_of = generic.name
     instance.generic_types = key
     instance.generic_kinds = kinds
@@ -197,14 +198,14 @@ def struct_instance(program, generic: StructDecl, kinds: list, key: tuple, regis
 def _mentions(node, names: set) -> bool:
     """Does this type (or anything below it) name one of these type parameters?"""
     if isinstance(node, list):
-        return any(_mentions(n, names) for n in node)
+        return any_of(_mentions(n, names) for n in node)
     if isinstance(node, StructType):
         if node.name in names or TYPE_PARAMETER.match(node.name):
             return True
         return _mentions(getattr(node, 'type_args', None) or [], names)
     if not is_dataclass(node) or isinstance(node, type):
         return False
-    return any(_mentions(getattr(node, f.name), names) for f in fields(node)
+    return any_of(_mentions(getattr(node, f.name), names) for f in fields(node)
                if f.name not in ('location', 'declaration', 'inferred_type', 'scope'))
 
 
@@ -260,7 +261,7 @@ def fill_type_defaults(program) -> List[SemanticError]:
                 args = filled(generics[base], written or [], node.location)
                 if args is not None:
                     node.type_args, node.generic_base = args, base
-                    node.name = f"{base}<{', '.join(type_text(a) for a in args)}>"
+                    node.name = f"{base}<{', '.join([type_text(a) for a in args])}>"
         if isinstance(node, CallExpr) and inside is None and isinstance(node.callee, IdentifierExpr) \
                 and node.callee.name in generics and getattr(node, 'type_args', None) \
                 and len(node.type_args) < len(generics[node.callee.name].type_params):
@@ -326,7 +327,7 @@ def instantiate_early(program, shared_statics: bool = False) -> List[SemanticErr
             d.made_early = True
     plain = [d for d in program.declarations if isinstance(d, StructDecl) and d.name not in templates
              and getattr(d, 'class_parent_args', None)]
-    if not early and not plain and not any(_has_statics(d) for d in templates.values()):
+    if not early and not plain and not any_of(_has_statics(d) for d in templates.values()):
         return errors
 
     def make(template, args, where):
@@ -336,7 +337,7 @@ def instantiate_early(program, shared_statics: bool = False) -> List[SemanticErr
                 f"'{template.name}' has {len(template.type_params)} type parameter(s) "
                 f"({', '.join(template.type_params)}) - {len(args)} written", where))
             return None
-        key = tuple(type_text(a) for a in args)
+        key = tuple([type_text(a) for a in args])
         if key in template.instances:
             return template.instances[key]
         bindings = dict(zip(template.type_params, args))
@@ -348,7 +349,7 @@ def instantiate_early(program, shared_statics: bool = False) -> List[SemanticErr
         for kind in template.early_interfaces:
             kind = _replace_types(copy.deepcopy(kind), bindings, {})
             base = kind.name.split('<', 1)[0]
-            kind.name = f"{base}<{', '.join(type_text(a) for a in kind.type_args)}>"
+            kind.name = f"{base}<{', '.join([type_text(a) for a in kind.type_args])}>"
             instance.interfaces = list(instance.interfaces) + [kind.name]
             instance.interface_kinds = list(getattr(instance, 'interface_kinds', None) or []) + [kind]
         pending.append(instance)
@@ -469,10 +470,10 @@ def _mentions_type(node, name: str) -> bool:
     if isinstance(node, StructType) and node.name == name:
         return True
     if isinstance(node, list):
-        return any(_mentions_type(item, name) for item in node)
+        return any_of(_mentions_type(item, name) for item in node)
     if not is_dataclass(node) or isinstance(node, type):
         return False
-    return any(_mentions_type(value, name) for _, value in _children(node))
+    return any_of(_mentions_type(value, name) for _, value in _children(node))
 
 
 def _rename_variable(node, old: str, new: str) -> None:
@@ -496,10 +497,10 @@ def _leaves_loop(node) -> bool:
     if isinstance(node, (BreakStmt, ContinueStmt)):
         return True
     if isinstance(node, list):
-        return any(_leaves_loop(item) for item in node)
+        return any_of(_leaves_loop(item) for item in node)
     if not is_dataclass(node) or isinstance(node, (type, WhileStmt)) or type(node).__name__ == 'ForStmt':
         return False
-    return any(_leaves_loop(value) for _, value in _children(node))
+    return any_of(_leaves_loop(value) for _, value in _children(node))
 
 
 def _unroll_pack(body, pack: str, pack_type: str, kinds: list, program, problems: list):
@@ -800,7 +801,7 @@ class GenericsMixin:
         `items.len()` / `len(items)` the count, `items[1]` that value. Anything else with the pack -
         or T outside such a loop - is an error (each value is of another type)."""
         others = [p for p in params if p != pack_type]
-        key = tuple(self.type_to_string(bindings[p]) for p in others) + tuple(self.type_to_string(k) for k in kinds)
+        key = tuple([self.type_to_string(bindings[p]) for p in others]) + tuple([self.type_to_string(k) for k in kinds])
         made = generic.instances.get(key)
         if made is not None:
             return made
@@ -826,7 +827,7 @@ class GenericsMixin:
                 f"'{generic.name}' called with values of different types ({', '.join(key[len(others):])}) - a "
                 f"pack: {problems[0]}", node.location))
             return None
-        instance.name = f"{generic.name}__{'__'.join(_c_part(k) for k in key)}"
+        instance.name = f"{generic.name}__{'__'.join([_c_part(k) for k in key])}"
         instance.generic_of = generic.name
         instance.generic_types = key
         generic.instances[key] = instance
@@ -925,7 +926,7 @@ class GenericsMixin:
     def _generic_instance(self, generic: FunctionDecl, kinds: list, bindings: dict) -> FunctionDecl:
         """The copy of a generic function for these types - made once, registered, added to the program
         (the analyzer's function loop checks it; the generator writes it like any other)."""
-        key = tuple(self.type_to_string(k) for k in kinds)
+        key = tuple([self.type_to_string(k) for k in kinds])
         made = generic.instances.get(key)
         if made is not None:
             return made
@@ -934,7 +935,7 @@ class GenericsMixin:
         instance.type_params = None
         instance.instances = None
         _replace_types(instance, {name: k for name, k in bindings.items()}, memo)
-        instance.name = f"{generic.name}__{'__'.join(_c_part(k) for k in key)}"
+        instance.name = f"{generic.name}__{'__'.join([_c_part(k) for k in key])}"
         instance.generic_of = generic.name
         instance.generic_types = key
         generic.instances[key] = instance

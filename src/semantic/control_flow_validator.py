@@ -11,6 +11,7 @@ This module validates control flow semantics:
 from typing import List, Optional, Tuple
 from src.parser.ast_nodes import *
 from src.semantic.type_checker import TypeChecker
+from src.utils.deep import all_of  # a walk that recurses - no C limit (HP.10)
 
 
 class SemanticError(Exception):
@@ -125,13 +126,13 @@ class ControlFlowValidator:
             # The finally returns, or the body does and so does the catch (Task 26.3)
             if stmt.finally_body is not None and self.check_returns(stmt.finally_body):
                 return True
-            return self.check_returns(stmt.body) and all(
+            return self.check_returns(stmt.body) and all_of(
                 self.check_returns(c.body) for c in stmt.catches)
 
         elif isinstance(stmt, MatchStmt):
             # Every case returns, and some case always runs (Task 25.3)
             bodies = [c.body for c in stmt.cases] + ([stmt.else_body] if stmt.else_body else [])
-            return getattr(stmt, 'exhaustive', False) and all(self.check_returns(b) for b in bodies)
+            return getattr(stmt, 'exhaustive', False) and all_of(self.check_returns(b) for b in bodies)
 
         elif isinstance(stmt, WhileStmt):
             # A `loop` returns when nothing ends it but a return (61.2): no break of its own, no check - past
@@ -429,7 +430,7 @@ class ControlFlowValidator:
         if isinstance(type_node, PrimitiveType):
             return type_node.name
         elif isinstance(type_node, FunctionType):
-            param_types = ", ".join(self.format_type(p) for p in type_node.param_types)
+            param_types = ", ".join([self.format_type(p) for p in type_node.param_types])
             return f"({param_types}) -> {self.format_type(type_node.return_type)}"
         else:
             return "unknown"

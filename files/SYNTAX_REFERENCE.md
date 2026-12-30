@@ -4548,6 +4548,28 @@ With a `Fusion.Settings { }` block or a settings file, their values come from th
 is needed beside it; read only (D.232). These say how the app is built and runs; an app's own settings, loaded and
 saved while it runs, are its own code's job.
 
+#### How deep code may go: `nestingBytes` and `maxNesting` (HP.10)
+
+<!-- example: syntax_nesting | task: HP.10 | folder: 12_files_and_programs -->
+```fusion
+Fusion.Settings {
+    source.maxNesting = 8                    // this project's own limit - nestingBytes = 1 allows 255
+}
+
+int function twice(int n) : n * 2
+
+void function main()
+    int total = ((((1 + 2) * 3) + 4) * 5)    // 4 brackets deep - fine
+    int doubled = twice(twice(twice(1)))     // a call inside a call - 2 levels
+    int sum = 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12   // a flat chain counts nothing
+    print("{total} {doubled} {sum}")
+```
+Brackets, a call's arguments and blocks count together; one past the limit is a compile error naming the setting -
+with `maxNesting = 3` the first line of `main` gives
+`syntax_nesting.fusion:8:21: error: nested 4 deep - [source] maxNesting = 3 allows 3; set maxNesting larger in settings.toml`.
+`[source] nestingBytes` sets the most: 1 byte 255 levels (the default), 2 bytes 65,535, 4 or 8 as deep as memory
+allows - for generated code (flight software, big state machines). Never the compiler's own limit (D.413).
+
 ```toml
 [project]
 fusionSettingFormat = "TOML"     # TOML / YAML / JSON / INI - change it and the next compile
@@ -4567,6 +4589,8 @@ shadowing = false               # a name already used further out: an error; tru
 strictTypes = false             # true: let / var an error - every type written, the fix names it (70.7)
 maxChainOnLine = 0              # a warning for more calls chained on one line; 0: off (70.8)
 minNameLength = 3               # strict mode: a shorter variable or parameter name is an error; 0: off (70.6)
+nestingBytes = 1                # how deep brackets, arguments and blocks may go: 1 = 255 | 2 = 65,535 | 4 | 8 (HP.10)
+maxNesting = "max"              # a specific limit below it (64 for a safety-critical project); a flat chain counts nothing
 
 [strings]
 encoding = "utf-8"               # utf-8 (default) | ascii - also named: utf-16, utf-32 (future)

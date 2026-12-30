@@ -243,6 +243,7 @@
       <details open>
         <summary><a href="settings-in-the-code.html">Fusion Settings in the Code</a></summary>
         <a class="active" href="settings-in-the-code-seeing-the-settings.html">Seeing the settings</a>
+        <a href="settings-in-the-code-how-deep-code-may-go.html">How deep code may go</a>
       </details>
       <a href="dsls.html">Fusion DSLs</a>
       <a href="notation-variations.html">Fusion Notation Variations</a>
@@ -456,6 +457,7 @@
         <summary><a href="examples-files-and-programs.html">Files and programs</a></summary>
         <a href="examples/files-and-programs/syntax_files.html">Files</a>
         <a href="examples/files-and-programs/syntax_list_files.html">syntax list files</a>
+        <a href="examples/files-and-programs/syntax_nesting.html">How deep code may go: nestingBytes and maxNesting (HP.10)</a>
         <a href="examples/files-and-programs/syntax_program_io.html">Program arguments, console input, exit</a>
         <a href="examples/files-and-programs/syntax_run.html">Running another program: run</a>
         <a href="examples/files-and-programs/syntax_script.html">A script: run like Python</a>
@@ -481,7 +483,7 @@
 
     <main class="content">
       <h1>Seeing the settings</h1>
-      <div class="pager"><a class="button" href="settings-in-the-code.html">&#8249; Fusion Settings in the Code</a><a class="button next" href="dsls.html">Fusion DSLs &#8250;</a></div>
+      <div class="pager"><a class="button" href="settings-in-the-code.html">&#8249; Fusion Settings in the Code</a><a class="button next" href="settings-in-the-code-how-deep-code-may-go.html">How deep code may go &#8250;</a></div>
       <p>A build uses dozens of settings - most at their default, some from settings.toml or a Fusion.Settings block. python main.py main.fusion --settings lists every one: its value and where it came from - default, the settings file by name, or Fusion.Settings in main.fusion. python main.py main.fusion --diff lists only the ones changed from their default, each with its default beside it - the quickest way to see what makes this project different. Neither builds anything. A setting written with its default value is not a change, so --diff leaves it out; a bad value gives the same error a build would.</p>
       <div class="example">
         <div class="example-title">Example</div>
@@ -498,7 +500,7 @@
 built to be safe</div>
             </div>
       <p class="source">The program <code>examples/12_files_and_programs/syntax_settings_in_code.fusion</code> - built and run by the test suite.</p>
-      <div class="pager"><a class="button" href="settings-in-the-code.html">&#8249; Fusion Settings in the Code</a><a class="button next" href="dsls.html">Fusion DSLs &#8250;</a></div>
+      <div class="pager"><a class="button" href="settings-in-the-code.html">&#8249; Fusion Settings in the Code</a><a class="button next" href="settings-in-the-code-how-deep-code-may-go.html">How deep code may go &#8250;</a></div>
     </main>
 
   </div>

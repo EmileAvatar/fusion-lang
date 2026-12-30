@@ -52,7 +52,7 @@ def to_fusion(node) -> str:
             return 'null'
         return str(value) + ('m' if node.type_hint == 'money' else '')
     if kind == 'CallExpr':
-        return f"{to_fusion(node.callee)}({', '.join(to_fusion(a) for a in node.arguments)})"
+        return f"{to_fusion(node.callee)}({', '.join([to_fusion(a) for a in node.arguments])})"
     if kind == 'NamedArgument':
         return f"{node.name} = {to_fusion(node.value)}"
     if kind == 'MemberExpr':
@@ -64,7 +64,7 @@ def to_fusion(node) -> str:
         operator = str(getattr(node.operator, 'value', node.operator))
         return f"{operator}{' ' if operator.isalpha() else ''}{to_fusion(node.operand)}"
     if kind == 'ArrayLiteralExpr':
-        return f"[{', '.join(to_fusion(e) for e in node.elements)}]"
+        return f"[{', '.join([to_fusion(e) for e in node.elements])}]"
     if kind == 'IndexExpr':
         return f"{to_fusion(node.array)}[{to_fusion(node.index)}]"
     if kind == 'ExpressionStmt' and is_dataclass(node):

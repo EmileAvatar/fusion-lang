@@ -40,10 +40,10 @@ allowMixed = true
 blockStyles = ["indent", "end", "braces"]
 
 [source]
-# [designed] How deep code may be nested, by the counter's size: 1 byte 255 levels (default) | 2: 65,535 | 4 | 8;
+# [built] How deep code may be nested, by the counter's size: 1 byte 255 levels (default) | 2: 65,535 | 4 | 8;
 # a flat chain (a + b + c ...) costs no depth; past it a compile error naming the setting (Q.262, HP.10)
 nestingBytes = 1
-# [designed] A specific limit below what nestingBytes holds (e.g. 64 for a safety-critical project); "max": the most
+# [built] A specific limit below what nestingBytes holds (e.g. 64 for a safety-critical project); "max": the most
 maxNesting = "max"
 # [built] Identifiers ASCII-only unless turned on (look-alike letter defense)
 allowUnicodeIdentifiers = false

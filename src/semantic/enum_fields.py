@@ -22,6 +22,7 @@ from src.parser.ast_nodes import (AssignmentStmt, BinaryExpr, BlockStmt, EnumDec
                                   InterpolatedStringExpr, LiteralExpr, MemberExpr, NamedArgument,
                                   PrimitiveType, ProgramNode, ReturnStmt, UnaryExpr, VarDeclStmt)
 from .errors import SemanticError
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 # The types an enum's field may have (D.190): primitive values and string - never null, nothing on the heap
 FIELD_TYPES = ('bool', 'char', 'byte', 'short', 'int', 'long', 'int128', 'int256', 'float', 'double', 'string')
@@ -79,7 +80,7 @@ class ConstantValues:
         if isinstance(node, BinaryExpr):
             return self._binary(node, self.value(node.left, names), self.value(node.right, names))
         if isinstance(node, InterpolatedStringExpr):
-            return ''.join(self._text_part(part, names) for part in node.segments)
+            return ''.join([self._text_part(part, names) for part in node.segments])
         raise NotConstant("an enum's data is worked out when compiling - written values, constants and "
                           "arithmetic on them (not a call or a variable)", node)
 
@@ -309,7 +310,7 @@ def _bind(enum, variant, slots, args, values, errors):
                 return None
             names[arg.name] = value
             continue
-        if names and any(isinstance(a, NamedArgument) for a in args[:args.index(arg)]):
+        if names and any_of(isinstance(a, NamedArgument) for a in args[:args.index(arg)]):
             errors.append(SemanticError(f"{variant.name}: a value by position comes before the named ones",
                                         arg.location))
             return None

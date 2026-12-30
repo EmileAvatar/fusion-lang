@@ -51,7 +51,7 @@ Top bar
 |   +-- [Fusion Ownership]            Ownership (folds): moving, borrowing, readonly, a readonly result, one writer,
 |   |                                 moving strings
 |   +-- [Fusion Programs]             Modules and imports, Namespaces, Scripts, Files, The files of a folder, Running programs, Settings in
-|   |                                 the code (folds: seeing the settings), DSLs (notation / sugar, import dsl),
+|   |                                 the code (folds: seeing the settings, how deep code may go), DSLs (notation / sugar, import dsl),
 |   |                                 Notation variations (places, typed / optional / repeated holes, a block),
 |   |                                 DSL errors and tests (a notation's error in its words, @deprecated, --expand,
 |   |                                 --expect and // expect error:),

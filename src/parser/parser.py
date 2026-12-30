@@ -16,6 +16,7 @@ from src.parser.ast_nodes import *
 from src.parser.properties import EventParsing, PropertyDecl, PropertyParsing, property_names
 from src.parser.annotations import AnnotationParsing
 from src.parser.sugar import is_sugar_line, read_rule, expand, builtin_rules, LITERAL
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 # What ends a statement made by sugar (72.3e) - and where a hole can't start
 _SUGAR_ENDS = (TokenType.NEWLINE, TokenType.EOF, TokenType.DEDENT, TokenType.RBRACE, TokenType.SEMICOLON)
@@ -140,6 +141,29 @@ class ParserError(Exception):
         super().__init__(f"{message} at {token.location}")
 
 
+# How deep code may go (HP.10, D.413): brackets, arguments and blocks together - set from [source] nestingBytes /
+# maxNesting by set_nesting() before a program is read; a flat chain `a + b + c ...` counts nothing
+NESTING = {'limit': 255, 'bytes': 1, 'max': None}
+
+
+def set_nesting(source_config) -> None:
+    """The nesting limit from the project's [source] settings (a SourceConfig)."""
+    NESTING['bytes'] = getattr(source_config, 'nesting_bytes', 1)
+    NESTING['max'] = getattr(source_config, 'max_nesting', None)
+    NESTING['limit'] = getattr(source_config, 'nesting_limit', 255)
+
+
+def nesting_message(depth: int) -> str:
+    """`nested 256 deep - [source] nestingBytes = 1 allows 255; set nestingBytes = 2 in settings.toml`"""
+    bytes_, most = NESTING['bytes'], NESTING['limit']
+    if NESTING['max'] is not None and NESTING['max'] == most:
+        return (f"nested {depth} deep - [source] maxNesting = {most} allows {most}; "
+                f"set maxNesting larger in settings.toml")
+    larger = {1: 2, 2: 4, 4: 8}.get(bytes_)
+    fix = f"; set nestingBytes = {larger} in settings.toml" if larger else ""
+    return f"nested {depth} deep - [source] nestingBytes = {bytes_} allows {most:,}{fix}"
+
+
 class Parser(PropertyParsing, EventParsing, AnnotationParsing):
     """Recursive descent parser for Fusion language.
 
@@ -170,6 +194,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         self._local_types = {}      # a function's names and their written types - a typed hole (D.336 A)
         self.generic_interfaces = []   # Iterator<Person>, Collection<int> ... (Task 32.4)
         self.current = 0
+        self._expression_depth = 0  # open expressions - brackets, arguments (HP.10)
+        self._statement_depth = 0   # open statements - blocks (HP.10)
         # Inside an if / while / else-if condition `=` compares, like `==` (Task 18.3.5)
         self.in_condition = False
 
@@ -291,11 +317,22 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             Expression AST node
         """
         place, self._place = self._place, None
-        if self.sugars:                                     # a short form imported with `import dsl` (72.3d)
-            expanded = self.try_sugar(place=place)
-            if expanded is not None:
-                return expanded
-        return self.parse_conditional()
+        self._expression_depth += 1
+        try:
+            self._check_nesting()
+            if self.sugars:                                     # a short form imported with `import dsl` (72.3d)
+                expanded = self.try_sugar(place=place)
+                if expanded is not None:
+                    return expanded
+            return self.parse_conditional()
+        finally:
+            self._expression_depth -= 1
+
+    def _check_nesting(self) -> None:
+        """Past `[source] nestingBytes` / `maxNesting` a compile error naming the setting (HP.10, D.413)."""
+        depth = max(0, self._expression_depth - 1) + max(0, self._statement_depth - 1)
+        if depth > NESTING['limit']:
+            raise ParserError(self.peek(), nesting_message(depth))
 
     def parse_conditional(self) -> ASTNode:
         """The conditional operator (Task 30.7): `condition ? a : b`, usually written with the
@@ -935,25 +972,23 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         Returns:
             True if current position starts a lambda expression
         """
-        saved_pos = self.current
-        depth = 1  # Already consumed opening (
+        close = self._closing_paren(self.current - 1)
+        return close is not None and close + 1 < len(self.tokens) \
+            and self.tokens[close + 1].type == TokenType.COLON
 
-        while not self.is_at_end() and depth > 0:
-            token = self.peek()
-            if token.type == TokenType.LPAREN:
-                depth += 1
-            elif token.type == TokenType.RPAREN:
-                depth -= 1
-                if depth == 0:
-                    # Check if next token after ) is :
-                    self.advance()
-                    is_lambda = self.check(TokenType.COLON)
-                    self.current = saved_pos
-                    return is_lambda
-            self.advance()
-
-        self.current = saved_pos
-        return False
+    def _closing_paren(self, opening: int):
+        """The index of the `)` matching the `(` at `opening`, or None - every pair found in one pass, kept (HP.10:
+        a scan at each `(` was O(n^2) over 10,000 nested brackets)."""
+        pairs = getattr(self, '_paren_pairs', None)
+        if pairs is None:
+            pairs, open_at = {}, []
+            for index, token in enumerate(self.tokens):
+                if token.type == TokenType.LPAREN:
+                    open_at.append(index)
+                elif token.type == TokenType.RPAREN and open_at:
+                    pairs[open_at.pop()] = index
+            self._paren_pairs = pairs
+        return pairs.get(opening)
 
     def parse_lambda(self) -> ASTNode:
         """Parse lambda expression: (int x, int y) : x + y
@@ -1135,7 +1170,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
                 # Pair<int, string> - a generic struct with its types (Task 33.2b, D.166)
                 args = self._type_arguments()
                 base_type = StructType(location=token.location,
-                                       name=f'{name}<{", ".join(type_text(a) for a in args)}>')
+                                       name=f'{name}<{", ".join([type_text(a) for a in args])}>')
                 base_type.type_args = args
                 base_type.generic_base = name
             else:
@@ -1404,6 +1439,15 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
     # ========================================================================
 
     def parse_statement(self) -> ASTNode:
+        """Any statement - counted for how deep blocks go (HP.10, D.413)."""
+        self._statement_depth += 1
+        try:
+            self._check_nesting()
+            return self._parse_one_statement()
+        finally:
+            self._statement_depth -= 1
+
+    def _parse_one_statement(self) -> ASTNode:
         """Parse any statement (entry point for statements).
 
         Returns:
@@ -1626,7 +1670,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         expr = self.parse_expression()
 
         # `c += 5`, `i++` - the long form `c = c + 5` (Task 66.1, 66.2, D.247)
-        if any(self.check(kind) for kind in self.COMPOUND_ASSIGN + self.STEP_TOKENS):
+        if any_of(self.check(kind) for kind in self.COMPOUND_ASSIGN + self.STEP_TOKENS):
             return self._compound_assignment(expr)
 
         # Check for assignment: expr = value
@@ -1707,7 +1751,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
 
     def _reject_step_inside(self) -> None:
         """`x = i++` - `++` / `--` are statements only (SYN.020, D.247)."""
-        if any(self.check(kind) for kind in self.STEP_TOKENS):
+        if any_of(self.check(kind) for kind in self.STEP_TOKENS):
             raise ParserError(self.peek(), f"'{self.peek().value}' is a statement only, never inside "
                                            f"an expression - write it on its own line")
 
@@ -2988,8 +3032,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             why = self._holes_refuse(rule, values)
             (refused if why else fitting).append((rule, values, missing, end, why))
         if not fitting:
-            shown = ' '.join(_token_text(token) for token in self.tokens[start:longest])
-            reasons = '; '.join(f"{rule.named()} takes {why}" for rule, _, _, _, why in refused)
+            shown = ' '.join([_token_text(token) for token in self.tokens[start:longest]])
+            reasons = '; '.join([f"{rule.named()} takes {why}" for rule, _, _, _, why in refused])
             raise ParserError(self.peek(), f"'{shown}' - no {refused[0][0].word} fits these values: {reasons}")
         if len(fitting) > 1:
             fitting = self._by_block_type(fitting)
@@ -3158,6 +3202,8 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         start = self.current
         if hole.kind == 'expr':                               # {amount...} (D.336 E)
             return _written(self._expression_until(following), self.tokens[start:self.current])
+        if following is not None and not self._found_ahead(following):
+            return None         # its next word never comes - nothing parsed (HP.10: f(f(f(...))) was 2^n parses)
         try:
             value = self.parse_call()                         # one simple value (72.3d)
         except ParserError:
@@ -3169,6 +3215,31 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
             if value.type_hint == 'char':
                 value = LiteralExpr(location=value.location, value=value.value, type_hint='string')
         return value
+
+    def _found_ahead(self, following) -> bool:
+        """Whether the pattern's next word or symbol comes later at this depth, before the statement, the argument or
+        the bracket ends - a hole's one simple value is always followed by it, so without it nothing can match."""
+        if following[0] not in ('text', 'quoted'):
+            return True
+        depth, k = 0, self.current
+        while k < len(self.tokens):
+            token = self.tokens[k]
+            if depth == 0:
+                if following[0] == 'text' and token.type == following[1] and token.value == following[2]:
+                    return True
+                if following[0] == 'quoted' and token.type not in (TokenType.STRING_LIT, TokenType.CHAR_LIT) \
+                        and str(token.value) and following[1].startswith(str(token.value)):
+                    return True
+                if token.type in (TokenType.NEWLINE, TokenType.EOF, TokenType.COMMA, TokenType.SEMICOLON):
+                    return False
+            if token.type in (TokenType.LPAREN, TokenType.LBRACKET, TokenType.LBRACE):
+                depth += 1
+            elif token.type in (TokenType.RPAREN, TokenType.RBRACKET, TokenType.RBRACE):
+                depth -= 1
+                if depth < 0:
+                    return False
+            k += 1
+        return False
 
     def _expression_until(self, following):
         """The tokens from here to the pattern's next word or symbol (at depth 0) read as one expression."""
@@ -3695,7 +3766,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         self.consume(TokenType.GREATER, f"Expected '>' after the type in {name}<...>")
         if name == 'Entry' and len(args) != 2:
             raise ParserError(self.previous(), "Entry has two types - Entry<string, int>")
-        kind = StructType(location=token.location, name=f'{name}<{", ".join(type_text(a) for a in args)}>')
+        kind = StructType(location=token.location, name=f'{name}<{", ".join([type_text(a) for a in args])}>')
         kind.type_args = args
         self.generic_interfaces.append(kind)
         return kind
@@ -4322,7 +4393,7 @@ class Parser(PropertyParsing, EventParsing, AnnotationParsing):
         changes = {m.method_name: self.assigns_this(m) for m in methods}
         while True:          # a method that calls one that changes `this` changes it too
             more = {m.method_name for m in methods if not changes[m.method_name]
-                    and any(changes.get(n, False) for n in self.this_calls(m))}   # an event's firing: no (68.4)
+                    and any_of(changes.get(n, False) for n in self.this_calls(m))}   # an event's firing: no (68.4)
             if not more:
                 break
             for name in more:

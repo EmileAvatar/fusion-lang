@@ -43,6 +43,7 @@ from src.parser.ast_nodes import (ArrayType, BinaryExpr, CallExpr, ErrorDecl, Er
                                   FunctionDecl, FunctionType, IdentifierExpr, IndexExpr,
                                   InterpolatedStringExpr, LambdaExpr, ListType, MapType,
                                   MemberExpr, PrimitiveType, ThrowStmt)
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 # List methods whose C function takes `where` - they report errors (Task 26.4)
 _FAILING_LIST_METHODS = ('insert', 'removeAt', 'slice', 'removeLast', 'pop', 'copyPart', 'copyPartAt',
@@ -578,7 +579,7 @@ class ErrorsMixin:
 
     def _calls_failing(self, node, failing) -> bool:
         if isinstance(node, list):
-            return any(self._calls_failing(item, failing) for item in node)
+            return any_of(self._calls_failing(item, failing) for item in node)
         if not is_dataclass(node) or isinstance(node, type) or isinstance(node, LambdaExpr):
             return False   # a lambda is its own function
         if self.expr_can_fail(node, failing):
@@ -602,7 +603,7 @@ class ErrorsMixin:
         if isinstance(node, CallExpr) and isinstance(node.callee, IdentifierExpr):
             # walk only the arguments - the callee is a name, not a call
             return self._calls_failing(node.arguments, failing)
-        return any(self._calls_failing(getattr(node, f.name), failing)
+        return any_of(self._calls_failing(getattr(node, f.name), failing)
                    for f in dataclass_fields(node)
                    if f.name not in ('location', 'inferred_type', 'scope', 'declaration',
                                      'callee_declaration', 'resolved_arguments'))
@@ -694,37 +695,41 @@ class ErrorsMixin:
     def constant_value(node):
         """The value of whole-number arithmetic made only of numbers written in the source
         (60 * 60 * 24), or None."""
+        return ErrorsMixin._constant(node)[0]
+
+    @staticmethod
+    def _constant(node):
+        """(the value or None, whether every step fits an int) - worked out once a node and kept on it, so a long
+        chain `1 + 2 + ... ` is one walk, not one a step (HP.10: 3,000 terms took minutes)."""
+        kept = getattr(node, '_constant_kept', None)
+        if kept is not None:
+            return kept
         kind = type(node).__name__
+        result = (None, False)
         if kind == 'LiteralExpr' and isinstance(node.value, int) and not isinstance(node.value, bool):
-            return node.value
-        if kind == 'UnaryExpr' and node.operator == '-':
-            inner = ErrorsMixin.constant_value(node.operand)
-            return None if inner is None else -inner
-        if kind == 'BinaryExpr' and node.operator in ('+', '-', '*'):
-            left = ErrorsMixin.constant_value(node.left)
-            right = ErrorsMixin.constant_value(node.right)
-            if left is None or right is None:
-                return None
-            return {'+': left + right, '-': left - right, '*': left * right}[node.operator]
-        return None
+            result = (node.value, True)
+        elif kind == 'UnaryExpr' and node.operator == '-':
+            inner, fits = ErrorsMixin._constant(node.operand)
+            result = (None, False) if inner is None else (-inner, fits)
+        elif kind == 'BinaryExpr' and node.operator in ('+', '-', '*'):
+            left, left_fits = ErrorsMixin._constant(node.left)
+            right, right_fits = ErrorsMixin._constant(node.right)
+            if left is not None and right is not None:
+                value = {'+': left + right, '-': left - right, '*': left * right}[node.operator]
+                result = (value, left_fits and right_fits and -2147483648 <= value <= 2147483647)
+        try:
+            node._constant_kept = result
+        except AttributeError:
+            pass                                  # a node that can't hold it - worked out again next time
+        return result
 
     @staticmethod
     def constant_fits(node) -> bool:
         """Numbers written in the source whose result (and every step) fits - nothing to check."""
         if type(node).__name__ != 'BinaryExpr':
             return False
-        value = ErrorsMixin.constant_value(node)
-        if value is None:
-            return False
-        steps = [node]
-        while steps:
-            step = steps.pop()
-            if type(step).__name__ == 'BinaryExpr':
-                v = ErrorsMixin.constant_value(step)
-                if v is None or not -2147483648 <= v <= 2147483647:
-                    return False
-                steps += [step.left, step.right]
-        return True
+        value, fits = ErrorsMixin._constant(node)
+        return value is not None and fits
 
     @staticmethod
     def int_division_can_fail(node) -> bool:
@@ -954,8 +959,8 @@ class ErrorsMixin:
     def _error_data_helpers(self, decl) -> list:
         data, number = self._errdata(decl), self.error_kind_number(decl)
         fields = [(d, f) for d in _chain(decl) for f in d.fields]
-        params = ', '.join(f'{self.map_type(f.field_type)} {self._field_name(f.name)}'
-                           for _, f in fields) or 'void'
+        params = ', '.join([f'{self.map_type(f.field_type)} {self._field_name(f.name)}'
+                           for _, f in fields]) or 'void'
         lines = [f'static inline void* {data}_new({params}) {{',
                  f'    {data}* d = ({data}*)fusion_alloc(sizeof({data}));',
                  f'    memset(d, 0, sizeof({data}));']
@@ -1004,7 +1009,7 @@ class ErrorsMixin:
             # An error type: its number, and its fields on the heap (Tasks 26.9, 26.12)
             fields = [f for d in _chain(decl) for f in d.fields]
             holder = self._data_decl(decl)
-            data = ', '.join(self.owned_value(v, f.field_type) for v, f in zip(values[2:], fields))
+            data = ', '.join([self.owned_value(v, f.field_type) for v, f in zip(values[2:], fields)])
             extra = f'{self._errdata(holder)}_new({data})' if holder is not None else 'NULL'
             made = (f'fusion_error_make_kind({message}, {code}, {where}, '
                     f'{self.error_kind_number(decl)}, {extra})')

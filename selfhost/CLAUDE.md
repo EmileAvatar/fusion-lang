@@ -8,7 +8,7 @@ until self-hosting is fully independent (Task 35).
 - `lexer/lexer.fusion` - source bytes -> tokens, the same tokens as the Python lexer (28.2)
 - `parser/parser.fusion` - the parser (the tree it builds in ast.fusion - 28.3; enums, match, List / Map types, `byVal` -
   35.13a; variant names can't be keywords, case-insensitive: EnumDecl, MatchStmt, CaseArm; `import`, `public`, `T, Error`
-  results `TypeRef.Fails`, captures - 35.14a), then tokens -> tree; each function returns {node, pos} (28.3); `--ast`
+  results `TypeRef.Fails`, captures - 35.14a), then tokens -> tree; each function returns {node, pos} (28.3); `nestingCheck` - how deep brackets and blocks go, counted over the tokens first (HP.10, 255); `--ast`
   prints the tree, one line per declaration (tests/test_selfhost.py AST_CASES)
 - `parser/ast.fusion` - the syntax tree: enum Node, enum TypeRef (28.3) - the other file of module parser (35.15d)
 - `codegen/codegen.fusion` - tree -> C, checking types in the same walk (28.4 + 28.5); `List<T>` (35.13b) - a counted block
@@ -19,7 +19,7 @@ until self-hosting is fully independent (Task 35).
   modules (35.14c) - before the code is written each name gets its full name (`m__f`, C `fu_m__f`: `resolveNode`, scopes
   followed so a local hides a module's name), the program and its modules one list of declarations;
   built-ins (35.14d) - `builtin(name)` is the table: each one's C function, parameters, result, whether it can fail
-- `settings.toml` - `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
+- `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 
 Tests: tests/test_selfhost.py builds this with the Python compiler, then compares the tokens

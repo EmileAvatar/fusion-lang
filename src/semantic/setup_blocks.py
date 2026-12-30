@@ -25,6 +25,7 @@ from .errors import SemanticError
 from .statics import _root, _walk
 from .string_limits import string_settings_in_setup
 from .builder_blocks import Builders, _outside, bind_declaration, bind_with, expand_nested
+from src.utils.deep import any_of  # a walk that recurses - no C limit (HP.10)
 
 
 def _declared(node) -> Set[str]:
@@ -184,7 +185,7 @@ def check_collection_options(program) -> List[SemanticError]:
         if isinstance(node, CallExpr) and isinstance(node.callee, MemberExpr) \
                 and getattr(node, 'list_method', None) in ('add', 'insert') \
                 and not getattr(getattr(node, 'list_type', None), 'array_form', False) \
-                and any(is_null(a) for a in node.arguments) \
+                and any_of(is_null(a) for a in node.arguments) \
                 and 'noNull' not in options.get(getattr(node.callee.object, 'name', None), ()):
             errors.append(SemanticError("A List never holds null - add an object (D.139)", node.location))
         if isinstance(node, AssignmentStmt) and isinstance(node.target, IndexExpr) and is_null(node.value) \

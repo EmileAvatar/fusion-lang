@@ -167,7 +167,7 @@ class SemanticAnalyzer:
             unmet = self.type_checker.unmet_condition(generic, dict(zip(generic.type_params, kinds)))
             if unmet:
                 self.errors.append(SemanticError(unmet, location))
-        key = tuple(self.type_checker.type_to_string(k) for k in kinds)
+        key = tuple([self.type_checker.type_to_string(k) for k in kinds])
         if getattr(generic, 'made_early', False) and key not in generic.instances:
             # its copies are made before inheritance (33.3b) - from the types written in the program
             shown = f"{generic.name}<{', '.join(key)}>"

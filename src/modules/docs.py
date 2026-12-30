@@ -16,8 +16,8 @@ _MADE = ('get_', 'set_', 'add_', 'remove_', 'fire_')     # a property's or event
 
 
 def _params(decl, own: str) -> str:
-    return ', '.join(f'{type_text(p.param_type, own)} {p.name}{settings_text(p)}' for p in decl.parameters
-                     if p.name != 'this')
+    return ', '.join([f'{type_text(p.param_type, own)} {p.name}{settings_text(p)}' for p in decl.parameters
+                     if p.name != 'this'])
 
 
 def _signature(decl, own: str) -> str:

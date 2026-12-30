@@ -86,14 +86,10 @@
     <setting name="maxChainOnLine" type="int" min="0" default="0" task="70.8">
       <description>A warning when more calls than this are chained on one line - one call per line is the preferred style; 0: off (D.250)</description>
     </setting>
-    <setting name="nestingBytes" type="choice" default="1" status="designed" task="HP.10">
-      <description>How deep code may be nested - brackets and blocks - by the size of the counter: 1 byte 255 levels, 2 bytes 65,535, 4 or 8 bytes as far as memory allows; a flat chain (a + b + c ..., x == 1 or x == 2 ...) costs no depth; past it a compile error naming the setting; the compiler gives itself the stack it needs (Q.262)</description>
-      <value>1</value>
-      <value>2</value>
-      <value>4</value>
-      <value>8</value>
+    <setting name="nestingBytes" type="int" min="1" default="1" task="HP.10">
+      <description>How deep code may be nested - brackets and blocks - by the size of the counter, 1, 2, 4 or 8 (bytes): 1 byte 255 levels, 2 bytes 65,535, 4 or 8 bytes as far as memory allows; a flat chain (a + b + c ..., x == 1 or x == 2 ...) costs no depth; past it a compile error naming the setting; the compiler gives itself the stack it needs (Q.262)</description>
     </setting>
-    <setting name="maxNesting" type="int-or-max" min="1" default="max" status="designed" task="HP.10">
+    <setting name="maxNesting" type="int-or-max" min="1" default="max" task="HP.10">
       <description>A specific limit below what nestingBytes holds - e.g. 64 for a safety-critical project; max: the most nestingBytes allows; more than it holds is an error (Q.262)</description>
     </setting>
     <setting name="minNameLength" type="int" min="0" default="3" task="70.6">
