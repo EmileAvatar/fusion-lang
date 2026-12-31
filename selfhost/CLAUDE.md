@@ -26,7 +26,9 @@ until self-hosting is fully independent (Task 35).
   release, set, clone); inheritance (35.1c2) - a parent's fields first, `C__m__virtual` dispatchers; statics and properties (35.1c3) -
   a const its value (`#const:`), a static a global `fusion_g_C__X` set up by `C____setup`, a property get_X / set_X; interfaces and events (35.1c4) - an
   interface an empty class (`interfaceDispatch` - its methods by the object's class record), `#implements:C`,
-  `fusion_sh_is` / `fusion_sh_cast`; an event (parser `parseEvent`) a hidden List and add_ / remove_ / fire_
+  `fusion_sh_is` / `fusion_sh_cast`; an event (parser `parseEvent`) a hidden List and add_ / remove_ / fire_; errors (35.1d) - `genTry`: a failure
+  inside a try goes to its catch (`Ctx.failTo`), the finally copied before a return / break / continue (`finallyCopies`);
+  error types Named("Error.X") - `genErrorMake`, `errorSection` (each type's data), `errorKindSetup` (main's kind table)
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

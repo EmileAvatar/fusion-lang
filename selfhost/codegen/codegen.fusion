@@ -300,7 +300,7 @@ bool function isFails(TypeRef t) {
 // The built-in Error (fusion_error): its message, its code, and whether there is one (`if err`)
 bool function isError(TypeRef t) {
     match t {
-        case Named(name): return name == "Error"
+        case Named(name): return name == "Error" or startsWith(name, "Error.")      // an error type too (35.1d2)
         else: return false
     }
 }
@@ -331,7 +331,7 @@ string, Error function cType(TypeRef t) {
             return name
         }
         case Named(name) {
-            if name == "Error" {
+            if name == "Error" or startsWith(name, "Error.") {
                 return "fusion_error"
             }
             return "fu_" + name
@@ -357,6 +357,9 @@ string, Error function cType(TypeRef t) {
 Gen, Error function convert(Gen g, TypeRef target, Ctx ctx, int line, string what) {
     if sameType(g.typ, target) {
         return g
+    }
+    if isError(g.typ) and isError(target) and errorIsA(errorTypeName(g.typ), errorTypeName(target), ctx) {
+        return Gen(g.code, target, g.fresh)            // a MissingConfig where a ConfigError or an Error is expected (35.1d2)
     }
     if isUpcast(g.typ, target, ctx) {
         // an Employee where a Person is expected: the same object - its parent's fields come first (35.1c2)
@@ -547,7 +550,7 @@ string function arrayWrapper(TypeRef t) : "fusion_arr_" + mangled(elementOf(t)) 
 string function mangled(TypeRef t) {
     match t {
         case Prim(name): return name
-        case Named(name): return name
+        case Named(name): return replace(name, ".", "_")
         case Array(element, size): return mangled(element) + "Arr"
         case Func(params, result) {
             List<string> ps = []
@@ -804,7 +807,7 @@ Ctx function lambdaCtx(List<Node> params, Ctx outer) {
         }
     }
     for k in outer.vars {
-        if startsWith(k, "#parent:") or startsWith(k, "#iface:") {
+        if startsWith(k, "#parent:") or startsWith(k, "#iface:") or startsWith(k, "#errparent:") {
             vars[k] = outer.vars[k]            // the classes' parents (35.1c2) and interfaces (35.1c4)
         }
     }
@@ -1207,7 +1210,7 @@ string function structName(TypeRef t) {
 bool function hasHeap(TypeRef t, Map<string, Sig> funcs) {
     match t {
         case Prim(name): return name == "string" or name == "bytes"
-        case Named(name): return name == "Error" or funcs.has("#heap:" + name)
+        case Named(name): return name == "Error" or startsWith(name, "Error.") or funcs.has("#heap:" + name)
         case Array(element, size): return hasHeap(element, funcs)
         case ListOf(element): return true
         case MapOf(key, value): return true
@@ -1452,6 +1455,9 @@ Ctx function withParents(Ctx ctx, Map<string, Sig> funcs) {
             ctx.vars["#iface:" + c + ":" + i] = TypeRef.Object(i)          // and the interfaces it implements (35.1c4)
         }
     }
+    for e in notedNames(funcs, "#errors") {
+        ctx.vars["#errparent:" + e] = funcs["#errparent:" + e].result      // the error types' parents (35.1d2)
+    }
     return ctx
 }
 
@@ -1489,7 +1495,7 @@ string function freeStmtOf(TypeRef t, string place) {
     match t {
         case Prim(name): return "fusion_str_free(&" + place + ");"
         case Named(name) {
-            if name == "Error" {
+            if name == "Error" or startsWith(name, "Error.") {
                 return "fusion_error_free(&" + place + ");"
             }
             return "fusion_free_fu_" + name + "(&" + place + ");"
@@ -2474,6 +2480,9 @@ bool function breaksOut(Node s) {
 
 List<string>, Error function genMatch(Node subject, List<Node> cases, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
     Gen g = genExpr(subject, ctx, funcs)
+    if isError(g.typ) {
+        return genErrorMatch(subject, g, cases, line, ctx, funcs, depth)      // on the error's type (35.1d2)
+    }
     string m = "fusion_m" + toString(depth)
     List<string> lines = [pad(depth) + "\{", pad(depth + 1) + cType(g.typ) + " " + m + " = " + g.code + ";"]
     Ctx inner = ctx
@@ -3754,6 +3763,9 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
     if not funcs.has(name) and name == "Error" {
         return Error(format("{@1}: an Error is returned - return Error(\"...\")", line))
     }
+    if not ctx.vars.has(name) and isCustomError(name, funcs) {
+        return genErrorMake(name, args, line, ctx, funcs)          // ConfigError("Bad value", 5) (35.1d2)
+    }
     if not funcs.has(name) {
         return Error(format("{@1}: unknown function '{@2}'", line, name))
     }
@@ -3917,7 +3929,7 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                 if member == "kind" {
                     return plain("fusion_error_kind_text(" + t.code + ")", prim("string"))      // its type's name (35.1d1)
                 }
-                return Error(format("{@1}: an Error has no field '{@2}' - it has message and code", line, member))
+                return errorField(t, member, line, funcs)                 // err.path, err.line (35.1d2)
             }
             if isObject(t.typ) {
                 // car.name: the field through the object - a null one is a NullError (35.1c)
@@ -4494,6 +4506,13 @@ Out, Error function genReturn(Node value, int line, Ctx ctx, Map<string, Sig> fu
     if isErrorCall(value, ctx) {
         return genReturnError(value, line, ctx, funcs, depth)
     }
+    if ctx.fails {
+        // return SettingError("Not 'name=value'", 1, line): a new error of a type - it starts travelling (35.1d2)
+        Gen made, Error notError = genExpr(value, ctx, funcs)
+        if not notError and isError(made.typ) and made.fresh {
+            return Out([pad(depth) + "fusion_raise(" + made.code + ");", pad(depth) + "goto " + unwind() + ";"], ctx)
+        }
+    }
     // the finally of each try it leaves, innermost first (35.1d1) - after the value is worked out, before the frees
     List<string> frees = finallyCopies(ctx, false, toString(line) + "_" + toString(depth), funcs, depth + 1)
     for l in freesFrom(ctx, 0, depth + 1) {
@@ -4582,7 +4601,7 @@ Out, Error function genArrayDecl(string name, TypeRef varType, Node value, int l
 int function statementLine(Node s) {
     match s {
         case VarDecl(name, varType, value, isConst, line): return line
-        case Capture(name, varType, errName, value, line): return line
+        case Capture(name, varType, errType, errName, value, line): return line
         case Assign(target, value, line): return line
         case If(condition, then, otherwise, line): return line
         case While(condition, body, line): return line
@@ -4621,6 +4640,450 @@ List<string>, Error function failCode(Ctx ctx, int line, int depth) {
     } else {
         lines.add(pad(depth) + "return (" + cType(ctx.result) + ")\{0\};")      // a value with nothing to free
     }
+    return lines
+}
+
+// ---------------------------------------------------------------- error types (35.1d2)
+//
+// `Error` is TypeRef.Named("Error"); an error type - Fusion's own (FileNotFoundError) or the program's (`error
+// ConfigError : FileError`) - is Named("Error.ConfigError"): the same fusion_error in C, its type known so its fields
+// can be read. As the Python compiler's: each of the program's types a kind number after Fusion's own (a table set as
+// main starts), its fields in a block of data (`extra`) - the parent's first, as `base` - `fusion_errdata_fu_X`
+
+struct ErrField {
+    string path             // where it is in the data: line, base.path
+    string name
+    TypeRef fieldType
+    Node defaultValue
+}
+
+// Fusion's own error types and their parents - the runtime's fusion_builtin_kinds, in its order
+string function builtinErrorPairs() : "Error: ArithmeticError:Error DivideByZeroError:ArithmeticError FormatError:Error NumberFormatError:FormatError PatternError:FormatError HexFormatError:FormatError TextEncodingError:FormatError ValueError:Error RangeError:ValueError UnknownValueError:ValueError LookupError:Error IndexError:LookupError KeyError:LookupError FileError:Error FileNotFoundError:FileError PermissionError:FileError FileReadError:FileError FileWriteError:FileError FileTooLargeError:FileError DeleteError:FileError LimitError:Error StringTooLongError:LimitError ResultTooLargeError:LimitError OverflowError:ArithmeticError StackOverflowError:LimitError ModifiedWhileLoopingError:ValueError PrecisionError:ArithmeticError ProcessError:Error NullError:Error CastError:ValueError DuplicateError:ValueError ReadOnlyError:ValueError RoundingError:ArithmeticError CurrencyError:ValueError CapacityError:LimitError LoopLimitError:LimitError AssertionError:Error EncodingError:TextEncodingError CancelledError:Error"
+
+// The parent of one of Fusion's own error types ("" for Error), "#none" not one of them
+string function builtinErrorParent(string name) {
+    for pair in builtinErrorPairs().split(" ") {
+        List<string> two = pair.split(":")
+        if two[0] == name {
+            return two[1]
+        }
+    }
+    return "#none"
+}
+
+// An error type's name: "" for Error, ConfigError for Named("Error.ConfigError")
+string function errorTypeName(TypeRef t) {
+    match t {
+        case Named(name) {
+            if startsWith(name, "Error.") {
+                return right(name, len(name) - 6)
+            }
+            return ""
+        }
+        else: return ""
+    }
+}
+
+TypeRef function errorTypeRef(string name) {
+    if name == "" or name == "Error" {
+        return TypeRef.Named("Error")
+    }
+    return TypeRef.Named("Error." + name)
+}
+
+// An error type's parent: the program's own noted in "#errparent:X" (in the context too, for convert()), else
+// Fusion's own; "" for Error
+string function errorParent(string name, Map<string, Sig> funcs) {
+    if funcs.has("#errparent:" + name) {
+        return errorTypeName(funcs["#errparent:" + name].result)
+    }
+    string p = builtinErrorParent(name)
+    if p == "#none" or p == "Error" {
+        return ""
+    }
+    return p
+}
+
+string function errorParentCtx(string name, Ctx ctx) {
+    if ctx.vars.has("#errparent:" + name) {
+        return errorTypeName(ctx.vars["#errparent:" + name])
+    }
+    string p = builtinErrorParent(name)
+    if p == "#none" or p == "Error" {
+        return ""
+    }
+    return p
+}
+
+// Whether an error of type `from` is a `to` - it, or one below it ("" Error: every one)
+bool function errorIsA(string from, string to, Ctx ctx) {
+    if to == "" {
+        return true
+    }
+    string c = from
+    int steps = 0
+    while c != "" and steps < 64 {
+        if c == to {
+            return true
+        }
+        c = errorParentCtx(c, ctx)
+        steps = steps + 1
+    }
+    return false
+}
+
+bool function isCustomError(string name, Map<string, Sig> funcs) : funcs.has("#errordecl:" + name)
+
+// The program's own fields of an error type (not its message / code defaults)
+List<Node> function ownErrorFields(string name, Map<string, Sig> funcs) {
+    List<Node> found = []
+    if isCustomError(name, funcs) {
+        for f in funcs["#errordecl:" + name].params {
+            match f {
+                case Field(fname, ftype, fdefault, fline) {
+                    if fname != "message" and fname != "code" {
+                        found.add(f)
+                    }
+                }
+                else {
+                }
+            }
+        }
+    }
+    return found
+}
+
+// The type whose block of data an error type uses: the nearest (it, or above it) with fields of its own - FileError
+// for its path; "" none
+string function errorDataOwner(string name, Map<string, Sig> funcs) {
+    string c = name
+    int steps = 0
+    while c != "" and steps < 64 {
+        if c == "FileError" or ownErrorFields(c, funcs).len() > 0 {
+            return c
+        }
+        c = errorParent(c, funcs)
+        steps = steps + 1
+    }
+    return ""
+}
+
+// Every field in an owner's block of data, the parent's first (in `base`)
+List<ErrField> function errorDataFields(string owner, Map<string, Sig> funcs) {
+    List<ErrField> all = []
+    if owner == "FileError" {
+        all.add(ErrField("path", "path", TypeRef.Prim("string"), Node.Nothing))
+        return all
+    }
+    string above = errorDataOwner(errorParent(owner, funcs), funcs)
+    if above != "" {
+        for f in errorDataFields(above, funcs) {
+            all.add(ErrField("base." + f.path, f.name, f.fieldType, f.defaultValue))
+        }
+    }
+    for f in ownErrorFields(owner, funcs) {
+        match f {
+            case Field(fname, ftype, fdefault, fline): all.add(ErrField(fname, fname, ftype, fdefault))
+            else {
+            }
+        }
+    }
+    return all
+}
+
+// A default (`message = ...` / `code = ...`) of an error type or the nearest above it with one - Nothing none
+Node function errorDefault(string name, string which, Map<string, Sig> funcs) {
+    string c = name
+    int steps = 0
+    while c != "" and steps < 64 {
+        if isCustomError(c, funcs) {
+            for f in funcs["#errordecl:" + c].params {
+                match f {
+                    case Field(fname, ftype, fdefault, fline) {
+                        if fname == which {
+                            return fdefault
+                        }
+                    }
+                    else {
+                    }
+                }
+            }
+        }
+        c = errorParent(c, funcs)
+        steps = steps + 1
+    }
+    return Node.Nothing
+}
+
+// An error type's kind number in C: Fusion's own FUSION_KIND_IndexError, the program's after them; "" not an error
+// type. `name` as written or "Error.X"
+string function errorKind(string name, Map<string, Sig> funcs) {
+    string n = name
+    if startsWith(n, "Error.") {
+        n = right(n, len(n) - 6)
+    }
+    if n == "" or n == "Error" {
+        return "0"
+    }
+    if isCustomError(n, funcs) {
+        return "(FUSION_SH_KIND0 + " + toString(notedNames(funcs, "#errors").indexOf(n)) + ")"
+    }
+    if builtinErrorParent(n) != "#none" {
+        return "FUSION_KIND_" + n
+    }
+    return ""
+}
+
+// `ConfigError("Bad value", 5, "app.cfg", 12)` / `MissingConfig(path = "app.cfg", line = 0)`: message, code, then
+// the fields (the parent's first) - by position or by name; the rest their defaults
+Gen, Error function genErrorMake(string name, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    string owner = errorDataOwner(name, funcs)
+    List<ErrField> fields = []
+    if owner != "" {
+        fields = errorDataFields(owner, funcs)
+    }
+    List<string> names = ["message", "code"]
+    for f in fields {
+        names.add(f.name)
+    }
+    Map<string, Node> given
+    int position = 0
+    for a in args {
+        match a {
+            case NamedArg(aname, value, aline) {
+                if names.indexOf(aname) < 0 {
+                    return Error(format("{@1}: {@2} has no field '{@3}'", line, shownClass(name), aname))
+                }
+                given[aname] = value
+            }
+            else {
+                if position >= names.len() {
+                    return Error(format("{@1}: {@2} takes at most {@3} values - message, code, then its fields", line, shownClass(name), names.len()))
+                }
+                given[names[position]] = a
+                position = position + 1
+            }
+        }
+    }
+    string message = "FUSION_STR(\"\")"
+    Node m = errorDefault(name, "message", funcs)
+    if given.has("message") {
+        m = given["message"]
+    }
+    match m {
+        case Nothing {
+        }
+        else: message = ownedValue(convert(genExpr(m, ctx, funcs), prim("string"), ctx, line, "the error's message"), funcs)
+    }
+    string code = "0"
+    Node c = errorDefault(name, "code", funcs)
+    if given.has("code") {
+        c = given["code"]
+    }
+    match c {
+        case Nothing {
+        }
+        else: code = convert(genExpr(c, ctx, funcs), prim("int"), ctx, line, "the error's code").code
+    }
+    string data = "NULL"
+    if owner != "" {
+        List<string> values = []
+        for f in fields {
+            Node v = f.defaultValue
+            if given.has(f.name) {
+                v = given[f.name]
+            }
+            match v {
+                case Nothing: return Error(format("{@1}: Missing argument for field '{@2}' of '{@3}(...)'", line, f.name, shownClass(name)))
+                else: values.add(ownedValue(convert(genExprAs(v, f.fieldType, ctx, funcs), f.fieldType, ctx, line, "field '" + f.name + "'"), funcs))
+            }
+        }
+        data = "fusion_errdata_fu_" + owner + "_new(" + values.join(", ") + ")"
+    }
+    string made = "fusion_error_make_kind(" + message + ", " + code + ", FUSION_STR(" + placeOf(ctx, line) + "), " + errorKind(name, funcs) + ", " + data + ")"
+    return Gen(made, errorTypeRef(name), true)
+}
+
+// err.path, err.line: a field of an error type - through its block of data (an error of another type: the defaults)
+Gen, Error function errorField(Gen t, string member, int line, Map<string, Sig> funcs) {
+    string name = errorTypeName(t.typ)
+    string owner = errorDataOwner(name, funcs)
+    if owner != "" {
+        for f in errorDataFields(owner, funcs) {
+            if f.name == member {
+                return plain("fusion_errdata_fu_" + owner + "_of(" + t.code + ")->" + f.path, f.fieldType)
+            }
+        }
+    }
+    string shown = "an Error"
+    if name != "" {
+        shown = "a " + shownClass(name)
+    }
+    return Error(format("{@1}: {@2} has no field '{@3}' - it has message, code, kind{@4}", line, shown, member, fieldList(owner, funcs)))
+}
+
+string function fieldList(string owner, Map<string, Sig> funcs) {
+    if owner == "" {
+        return ""
+    }
+    List<string> names = []
+    for f in errorDataFields(owner, funcs) {
+        names.add(", " + f.name)
+    }
+    return names.join("")
+}
+
+// The C of the program's error types: each block of data (its make, copy, free, and _of - the block of an error of
+// this type or below, else one of defaults), and the kind table set as main starts
+List<string>, Error function errorSection(Map<string, Sig> funcs) {
+    List<string> lines = []
+    List<string> errors = notedNames(funcs, "#errors")
+    if errors.len() == 0 {
+        return lines
+    }
+    lines.add("// The program's error types (35.1d2): kind numbers after Fusion's own")
+    lines.add("#define FUSION_SH_KIND0 ((int)(sizeof fusion_builtin_kinds / sizeof fusion_builtin_kinds[0]))")
+    lines.add("static fusion_error_kind fusion_sh_kinds[FUSION_SH_KIND0 + " + toString(errors.len()) + "];")
+    Ctx none = Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false, "", 0, 0, [])
+    for e in errors {
+        if ownErrorFields(e, funcs).len() == 0 {
+            continue
+        }
+        string ds = "fusion_errdata_fu_" + e
+        string above = errorDataOwner(errorParent(e, funcs), funcs)
+        lines.add("typedef struct " + ds + " \{")
+        if above != "" {
+            lines.add("    fusion_errdata_fu_" + above + " base;")
+        }
+        for f in ownErrorFields(e, funcs) {
+            match f {
+                case Field(fname, ftype, fdefault, fline) {
+                    if hasHeap(ftype, funcs) and not isPrim(ftype, "string") {
+                        return Error(format("{@1}: an error's field of type {@2} comes in a later slice", fline, typeName(ftype)))
+                    }
+                    lines.add("    " + fieldDecl(fname, ftype))
+                }
+                else {
+                }
+            }
+        }
+        lines.add("\} " + ds + ";")
+        List<ErrField> all = errorDataFields(e, funcs)
+        List<string> params = []
+        List<string> sets = []
+        List<string> copies = []
+        List<string> frees = []
+        List<string> blanks = []
+        int i = 0
+        for f in all {
+            string v = "v" + toString(i)
+            params.add(cType(f.fieldType) + " " + v)
+            sets.add("d->" + f.path + " = " + v + "; ")
+            if hasHeap(f.fieldType, funcs) {
+                copies.add("r->" + f.path + " = " + copyOf(f.fieldType, "r->" + f.path, funcs) + "; ")
+                frees.add(freeStmtOf(f.fieldType, "d->" + f.path) + " ")
+            }
+            blanks.add("none." + f.path + " = " + zeroValue(f.fieldType, none, funcs) + "; ")
+            i = i + 1
+        }
+        lines.add("static inline void* " + ds + "_new(" + params.join(", ") + ") \{ " + ds + "* d = (" + ds + "*)fusion_alloc(sizeof(" + ds + ")); memset(d, 0, sizeof(" + ds + ")); " + sets.join("") + "return d; \}")
+        lines.add("static void* " + ds + "_copy(void* p) \{ " + ds + "* r = (" + ds + "*)fusion_alloc(sizeof(" + ds + ")); *r = *(" + ds + "*)p; " + copies.join("") + "return r; \}")
+        lines.add("static void " + ds + "_free(void* p) \{ " + ds + "* d = (" + ds + "*)p; " + frees.join("") + "(void)d; fusion_dealloc(p); \}")
+        lines.add("static inline " + ds + "* " + ds + "_of(fusion_error e) \{ static " + ds + " none; static int ready = 0; if (e.extra && fusion_error_is(e.kind, " + errorKind(e, funcs) + ")) return (" + ds + "*)e.extra; if (!ready) \{ memset(&none, 0, sizeof none); " + blanks.join("") + "ready = 1; \} return &none; \}")
+    }
+    lines.add("")
+    return lines
+}
+
+// main's first lines: the kind table - Fusion's own, then the program's (their name, parent, how to copy and free
+// their data)
+List<string> function errorKindSetup(Map<string, Sig> funcs) {
+    List<string> lines = []
+    List<string> errors = notedNames(funcs, "#errors")
+    if errors.len() == 0 {
+        return lines
+    }
+    lines.add("    memcpy(fusion_sh_kinds, fusion_builtin_kinds, sizeof fusion_builtin_kinds);")
+    for e in errors {
+        string owner = errorDataOwner(e, funcs)
+        string fns = "NULL, NULL"
+        if owner != "" {
+            fns = "fusion_errdata_fu_" + owner + "_copy, fusion_errdata_fu_" + owner + "_free"
+        }
+        lines.add("    fusion_sh_kinds[" + errorKind(e, funcs) + "] = (fusion_error_kind)\{\"" + shownClass(e) + "\", " + errorKind(errorParent(e, funcs), funcs) + ", " + fns + "\};")
+    }
+    lines.add("    fusion_error_kinds = fusion_sh_kinds;")
+    return lines
+}
+
+// `match err` on its type (35.1d2): `case MissingConfig:` - an error of that type or below it, the variable that type
+// inside; `else` - another, or none
+List<string>, Error function genErrorMatch(Node subject, Gen g, List<Node> cases, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    if g.fresh {
+        return Error(format("{@1}: match on an Error that isn't stored comes in a later slice", line))
+    }
+    string held = ""
+    match subject {
+        case Name(n, nline): held = n
+        else {
+        }
+    }
+    string endLabel = "fusion_match_end_" + toString(line) + "_" + toString(depth)
+    List<string> lines = []
+    string word = "if"
+    bool hasElse = false
+    for c in cases {
+        match c {
+            case CaseArm(patterns, body, caseLine) {
+                Ctx inner = ctx
+                inner.matchEnd = endLabel
+                inner.matchOwned = ctx.owned.len()
+                if patterns.len() == 0 {
+                    hasElse = true
+                    if word == "if" {
+                        lines.add(pad(depth) + "\{")
+                    } else {
+                        lines.add(pad(depth) + "\} else \{")
+                    }
+                } else {
+                    if patterns.len() != 1 {
+                        return Error(format("{@1}: a case on an error names one error type", caseLine))
+                    }
+                    string tname = ""
+                    match patterns[0] {
+                        case Name(pn, pline): tname = pn
+                        else: return Error(format("{@1}: a case on an error names an error type", caseLine))
+                    }
+                    string kind = errorKind(tname, funcs)
+                    if kind == "" {
+                        return Error(format("{@1}: unknown error type '{@2}'", caseLine, tname))
+                    }
+                    string test = "(" + g.code + ").active && fusion_error_is((" + g.code + ").kind, " + kind + ")"
+                    if word == "if" {
+                        lines.add(pad(depth) + "if (" + test + ") \{")
+                    } else {
+                        lines.add(pad(depth) + "\} else if (" + test + ") \{")
+                    }
+                    if held != "" {
+                        inner.vars[held] = errorTypeRef(tname)        // inside, any is a MissingConfig
+                    }
+                }
+                word = "else"
+                for l in genBlock(body, inner, funcs, depth + 1) {
+                    lines.add(l)
+                }
+                if hasElse {
+                    break
+                }
+            }
+            else {
+            }
+        }
+    }
+    if word != "if" {
+        lines.add(pad(depth) + "\}")
+    }
+    lines.add(pad(depth) + endLabel + ":;")
     return lines
 }
 
@@ -4688,7 +5151,7 @@ List<string>, Error function genTry(Node body, List<Node> catches, Node finallyB
                         inCatch.failTo = finLabel
                         inCatch.failOwned = ctx.owned.len()
                     }
-                    TypeRef errT = TypeRef.Named("Error")
+                    TypeRef errT = errorTypeRef(errType)      // catch FileNotFoundError e: e.path (35.1d2)
                     inCatch.vars[name] = errT
                     inCatch.owned.add(freeStmtOf(errT, name))
                     lines.add(pad(depth + 2) + "fusion_error " + name + " = fusion_take_error();")
@@ -4746,14 +5209,6 @@ List<string>, Error function genTry(Node body, List<Node> catches, Node finallyB
     return lines
 }
 
-// An error type's kind number in C - Fusion's own (FUSION_KIND_IndexError ...); "" not an error type
-string function errorKind(string name, Map<string, Sig> funcs) {
-    List<string> own = "Error ArithmeticError DivideByZeroError FormatError NumberFormatError PatternError HexFormatError TextEncodingError ValueError RangeError UnknownValueError LookupError IndexError KeyError FileError FileNotFoundError PermissionError FileReadError FileWriteError FileTooLargeError DeleteError LimitError StringTooLongError ResultTooLargeError OverflowError StackOverflowError ModifiedWhileLoopingError PrecisionError ProcessError NullError CastError DuplicateError ReadOnlyError RoundingError CurrencyError CapacityError LoopLimitError AssertionError EncodingError CancelledError".split(" ")
-    if own.indexOf(name) >= 0 {
-        return "FUSION_KIND_" + name
-    }
-    return ""
-}
 
 // The finallies a return (onlyLoop false: all) or a break / continue (only those of tries inside this loop) leaves,
 // innermost first; each copy's failures go where those outside its try go (35.1d1)
@@ -4845,7 +5300,7 @@ Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int de
 }
 
 // `T x, Error err = f()`: x the value - or, if f() failed, x empty and err the error (35.14b)
-Out, Error function genCapture(string name, TypeRef varType, string errName, Node value, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+Out, Error function genCapture(string name, TypeRef varType, Node errType, string errName, Node value, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
     if isArray(varType) {
         return Error(format("{@1}: an array caught with its error comes in a later slice", line))
     }
@@ -4862,10 +5317,15 @@ Out, Error function genCapture(string name, TypeRef varType, string errName, Nod
     } else {
         lines.add(pad(depth) + cType(varType) + " " + name + " = " + init + ";")
     }
-    TypeRef errType = TypeRef.Named("Error")
-    ctx.vars[errName] = errType
+    TypeRef errT = TypeRef.Named("Error")
+    match errType {
+        case Name(tn, tline): errT = errorTypeRef(tn)     // an error type: ConfigError err (35.1d2)
+        else {
+        }
+    }
+    ctx.vars[errName] = errT
     ctx.vars[name] = varType
-    ctx.owned.add(freeStmtOf(errType, errName))
+    ctx.owned.add(freeStmtOf(errT, errName))
     if hasHeap(varType, funcs) {
         ctx.owned.add(freeStmtOf(varType, name))
     }
@@ -4911,7 +5371,7 @@ Out, Error function genReturnError(Node value, int line, Ctx ctx, Map<string, Si
 
 Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, int depth) {
     match s {
-        case Capture(name, varType, errName, value, line): return genCapture(name, varType, errName, value, line, ctx, funcs, depth)
+        case Capture(name, varType, errType, errName, value, line): return genCapture(name, varType, errType, errName, value, line, ctx, funcs, depth)
         case VarDecl(name, varType, value, isConst, line) {
             if isArray(varType) {
                 return genArrayDecl(name, varType, value, line, ctx, funcs, depth)
@@ -5070,6 +5530,10 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
                 return Out([pad(depth) + "fusion_raise(fusion_error_make(" + ownedValue(m, funcs) + ", " + code + ", FUSION_STR(" + placeOf(ctx, line) + ")));", pad(depth) + "goto " + unwind() + ";"], ctx)
             }
             Gen e = genExpr(value, ctx, funcs)
+            if isError(e.typ) and e.fresh {
+                // throw MissingConfig(path = "app.cfg") - a new error, always one (35.1d2)
+                return Out([pad(depth) + "fusion_raise(" + e.code + ");", pad(depth) + "goto " + unwind() + ";"], ctx)
+            }
             if not isError(e.typ) or e.fresh {
                 return Error(format("{@1}: throw takes an Error - throw Error(\"text\") or a variable holding one, got {@2}", line, typeName(e.typ)))
             }
@@ -5235,6 +5699,9 @@ List<string>, Error function genFunction(Node f, Map<string, Sig> funcs) {
             List<string> outLines = [prototype(name, result, params) + " \{"]
             if isMain {
                 outLines.add("    fusion_init(argc, argv);")
+                for l in errorKindSetup(funcs) {
+                    outLines.add(l)                             // the program's error types (35.1d2)
+                }
                 for p in params {
                     match p {
                         case Param(pname, ptype, pdefault, pline) {
@@ -5351,6 +5818,19 @@ struct Scope {
     string owner                    // Class.name, the class's full name in `owner` (35.1c3)
 }
 
+// An error type's name as written -> "" for Error, else its name as errorTypeName gives it (ConfigError, m__Bad)
+// - one not known kept as written, so its use says so (35.1d2)
+string function resolvedErrorType(string written, Scope sc) {
+    if written == "" or written == "Error" {
+        return ""
+    }
+    TypeRef t = resolveType(TypeRef.Named(written), sc)
+    if isError(t) {
+        return errorTypeName(t)
+    }
+    return written
+}
+
 string function fullName(string mod, string name) {
     if mod == "" {
         return name
@@ -5364,6 +5844,7 @@ string function declName(Node d) {
         case Struct(name, fields, line): return name
         case EnumDecl(name, values, line): return name
         case Class(name, parent, members, line): return name
+        case ErrorDecl(name, parent, fields, line): return name
         else: return ""
     }
 }
@@ -5410,6 +5891,12 @@ TypeRef function resolveType(TypeRef t, Scope sc) {
             }
             if sc.classes.indexOf(full) >= 0 {
                 return TypeRef.Object(full)          // an object of a class (35.1c)
+            }
+            if sc.classes.indexOf("#error:" + full) >= 0 {
+                return TypeRef.Named("Error." + full)        // the program's error type (35.1d2)
+            }
+            if name != "Error" and full == name and builtinErrorParent(name) != "#none" {
+                return TypeRef.Named("Error." + name)        // one of Fusion's own: FileNotFoundError
             }
             return TypeRef.Named(full)
         }
@@ -5497,7 +5984,7 @@ Node function resolveNode(Node n, Scope sc, List<string> locals) {
                 done.add(resolveNode(s, sc, inner))
                 match s {
                     case VarDecl(name, varType, value, isConst, line): inner.add(name)
-                    case Capture(name, varType, errName, value, line) {
+                    case Capture(name, varType, errType, errName, value, line) {
                         inner.add(name)
                         inner.add(errName)
                     }
@@ -5508,7 +5995,26 @@ Node function resolveNode(Node n, Scope sc, List<string> locals) {
             return Node.Block(done)
         }
         case VarDecl(name, varType, value, isConst, line): return Node.VarDecl(name, resolveType(varType, sc), resolveNode(value, sc, locals), isConst, line)
-        case Capture(name, varType, errName, value, line): return Node.Capture(name, resolveType(varType, sc), errName, resolveNode(value, sc, locals), line)
+        case Capture(name, varType, errType, errName, value, line) {
+            Node typed = Node.Nothing
+            match errType {
+                case Name(tn, tline): typed = Node.Name(resolvedErrorType(tn, sc), tline)
+                else {
+                }
+            }
+            return Node.Capture(name, resolveType(varType, sc), typed, errName, resolveNode(value, sc, locals), line)
+        }
+        case ErrorDecl(name, parent, fields, line) {
+            List<Node> rs = []
+            for f in fields {
+                match f {
+                    case Field(fname, ftype, fdefault, fline): rs.add(Node.Field(fname, resolveType(ftype, sc), resolveNode(fdefault, sc, locals), fline))
+                    else {
+                    }
+                }
+            }
+            return Node.ErrorDecl(fullName(sc.mod, name), parent, rs, line)
+        }
         case Assign(target, value, line): return Node.Assign(resolveNode(target, sc, locals), resolveNode(value, sc, locals), line)
         case If(condition, then, otherwise, line): return Node.If(resolveNode(condition, sc, locals), resolveNode(then, sc, locals), resolveNode(otherwise, sc, locals), line)
         case While(condition, body, line): return Node.While(resolveNode(condition, sc, locals), resolveNode(body, sc, locals), line)
@@ -5532,7 +6038,7 @@ Node function resolveNode(Node n, Scope sc, List<string> locals) {
         case CatchArm(errType, name, body, line) {
             List<string> inner = namesCopy(locals)
             inner.add(name)                                  // the caught error, a local of its block (35.1d1)
-            return Node.CatchArm(errType, name, resolveNode(body, sc, inner), line)
+            return Node.CatchArm(resolvedErrorType(errType, sc), name, resolveNode(body, sc, inner), line)
         }
         case ThrowStmt(value, line): return Node.ThrowStmt(resolveNode(value, sc, locals), line)
         case Name(name, line) {
@@ -6199,8 +6705,9 @@ string, Error function constructorFor(string cname, string kind, List<Node> args
 // from (its file, the name its trace shows) kept in the signature table - see noted()
 List<Node> function combined(Node program, string path, List<Node> modules, List<string> names, List<string> paths, Map<string, Sig> funcs) {
     List<Node> all = []
-    // Every class first, by its full name - a type naming one is an object (35.1c)
+    // Every class first, by its full name - a type naming one is an object (35.1c); the error types too (35.1d2)
     List<string> classes = []
+    List<string> errorScope = []
     for i in range(0, modules.len() + 1) {
         Node p = program
         string mod = ""
@@ -6255,6 +6762,21 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
                     }
                     funcs["#members:" + full] = Sig(prim("void"), memberNames)
                 }
+                case ErrorDecl(ename, parent, fields, line) {
+                    // an error type (35.1d2): its kind number by its place in "#errors", its parent
+                    string full = fullName(mod, ename)
+                    noteAdd(funcs, "#errors", Node.Name(full, line))
+                    errorScope.add("#error:" + full)
+                    string parentName = parent
+                    if parent != "" and builtinErrorParent(parent) == "#none" {
+                        parentName = fullName(mod, parent)
+                        if lastIndexOf(parent, ".") > 0 {
+                            parentName = replace(parent, ".", "__")       // m.ConfigError
+                        }
+                    }
+                    funcs["#errparent:" + full] = Sig(errorTypeRef(parentName), [])
+                    funcs["#errordecl:" + full] = Sig(prim("void"), [])
+                }
                 else {
                 }
             }
@@ -6265,6 +6787,13 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
         every.add(Node.Name(c, 0))
     }
     funcs["#classes"] = Sig(prim("void"), every)
+    List<string> scopeClasses = []
+    for c in classes {
+        scopeClasses.add(c)
+    }
+    for c in errorScope {
+        scopeClasses.add(c)
+    }
     for i in range(0, modules.len() + 1) {
         Node p = program
         string mod = ""
@@ -6279,10 +6808,17 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
         if i > 0 {
             visible = moduleDecls(modules, names, mod)     // a module of several files: all its names (35.15)
         }
-        Scope sc = scopeOf(mod, visible, classes)
+        Scope sc = scopeOf(mod, visible, scopeClasses)
         for d in decls {
             match d {
                 case Import(ipath, line) {
+                }
+                case ErrorDecl(ename, parent, fields, line) {
+                    match resolveNode(d, sc, []) {
+                        case ErrorDecl(full, rparent, rfields, rline): funcs["#errordecl:" + full] = Sig(prim("void"), rfields)
+                        else {
+                        }
+                    }
                 }
                 case Class(cname, parent, members, line) {
                     for c in classParts(d, sc, source, funcs) {
@@ -6517,6 +7053,9 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
         outLines.add(l)
     }
     for l in structSection(structs, funcs) {
+        outLines.add(l)
+    }
+    for l in errorSection(funcs) {
         outLines.add(l)
     }
     for l in objects.structs {

@@ -28,12 +28,13 @@ public enum Node {
     Struct(string name, List<Node> fields, int line)
     Field(string name, TypeRef fieldType, Node defaultValue, int line)
     Class(string name, string parent, List<Node> members, int line)    // its Fields, its methods and constructors (Functions - a constructor's name "constructor") (35.1c)
+    ErrorDecl(string name, string parent, List<Node> fields, int line)  // 35.1d2: its Fields - `message = ...` / `code = ...` defaults as Fields of those names
     EnumDecl(string name, List<Node> values, int line)                  // 35.13a: its values, EnumValue nodes
     EnumValue(string name, Node value, List<Node> params, int line) // `OK = 200` / `CIRCLE(double radius)`
     // Statements
     Block(List<Node> statements)
     VarDecl(string name, TypeRef varType, Node value, bool isConst, int line)
-    Capture(string name, TypeRef varType, string errName, Node value, int line)   // `T x, Error err = f()` (35.14a)
+    Capture(string name, TypeRef varType, Node errType, string errName, Node value, int line)   // `T x, Error err = f()` (35.14a); errType Nothing (Error) or Name(ConfigError) - 35.1d2
     Assign(Node target, Node value, int line)
     If(Node condition, Node then, Node otherwise, int line)
     While(Node condition, Node body, int line)

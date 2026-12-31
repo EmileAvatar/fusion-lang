@@ -716,16 +716,28 @@ Parsed, Error function parseVarDecl(List<Token> toks, int pos, bool isConst) {
     pos = pos + 1
     if kindAt(toks, pos) == Tok.COMMA and not isConst {
         // `T x, Error err = f()` - the value, or the error f() ended with (35.14a)
-        if kindAt(toks, pos + 1) != Tok.IDENTIFIER or textAt(toks, pos + 1) != "Error" {
-            return Error(expected(toks, pos + 1, "'Error' - a second name holds the error: T x, Error err = f()"))
+        if kindAt(toks, pos + 1) != Tok.IDENTIFIER {
+            return Error(expected(toks, pos + 1, "'Error' or an error type - a second name holds the error: T x, Error err = f()"))
         }
-        if kindAt(toks, pos + 2) != Tok.IDENTIFIER {
-            return Error(expected(toks, pos + 2, "the error's name"))
+        string errType = textAt(toks, pos + 1)                // Error, or an error type: ConfigError err (35.1d2)
+        string errName = ""
+        if kindAt(toks, pos + 2) == Tok.ASSIGN {
+            errType = "Error"                                  // `Setting s, err = f()` - the short form
+            errName = textAt(toks, pos + 1)
+            pos = pos + 3
+        } else {
+            if kindAt(toks, pos + 2) != Tok.IDENTIFIER {
+                return Error(expected(toks, pos + 2, "the error's name"))
+            }
+            errName = textAt(toks, pos + 2)
+            pos = want(toks, pos + 3, Tok.ASSIGN, "'=' and the call whose error is kept")
         }
-        string errName = textAt(toks, pos + 2)
-        pos = want(toks, pos + 3, Tok.ASSIGN, "'=' and the call whose error is kept")
         Parsed v = parseExpression(toks, pos, false)
-        return Parsed(Node.Capture(name, t.typ, errName, v.node, line), v.pos)
+        Node typeNode = Node.Nothing
+        if errType != "Error" {
+            typeNode = Node.Name(errType, line)                // kept as a node - the tree's Node stays small
+        }
+        return Parsed(Node.Capture(name, t.typ, typeNode, errName, v.node, line), v.pos)
     }
     Node value = Node.Nothing
     if kindAt(toks, pos) == Tok.ASSIGN {
@@ -992,6 +1004,70 @@ Parsed, Error function parseStruct(List<Token> toks, int pos) {
     pos = skipNewlines(toks, want(toks, pos, close, "the end of the struct"))
     pos = skipEnd(toks, pos, Tok.STRUCT, "struct")
     return Parsed(Node.Struct(name, fields, line), pos)
+}
+
+// After `error`: a custom error type (35.1d2, as the Python parser's) - `error Timeout`, or with a parent and a body:
+//   error MissingConfig : ConfigError
+//       message = "Config file not found"       a default message (and / or `code = 404`)
+//       int line                                its own fields, like a struct's
+Parsed, Error function parseErrorDecl(List<Token> toks, int pos) {
+    string name = textAt(toks, pos)
+    int line = lineAt(toks, pos)
+    pos = pos + 1
+    string parent = ""
+    if kindAt(toks, pos) == Tok.COLON {
+        if kindAt(toks, pos + 1) != Tok.IDENTIFIER {
+            return Error(expected(toks, pos + 1, "the parent error type after ':'"))
+        }
+        parent = textAt(toks, pos + 1)
+        pos = pos + 2
+        while kindAt(toks, pos) == Tok.DOT and kindAt(toks, pos + 1) == Tok.IDENTIFIER {
+            parent = parent + "." + textAt(toks, pos + 1)          // files.FileError
+            pos = pos + 2
+        }
+    }
+    int bodyPos = skipNewlines(toks, pos)
+    List<Node> fields = []
+    Tok close = Tok.DEDENT
+    if kindAt(toks, bodyPos) == Tok.LBRACE {
+        close = Tok.RBRACE
+    } else if kindAt(toks, bodyPos) != Tok.INDENT {
+        return Parsed(Node.ErrorDecl(name, parent, fields, line), bodyPos)     // `error Timeout` - no body
+    }
+    pos = skipNewlines(toks, bodyPos + 1)
+    while kindAt(toks, pos) != close and kindAt(toks, pos) != Tok.EOF {
+        int fieldLine = lineAt(toks, pos)
+        string word = textAt(toks, pos)
+        if kindAt(toks, pos) == Tok.IDENTIFIER and (word == "message" or word == "code") and kindAt(toks, pos + 1) == Tok.ASSIGN {
+            Parsed d = parseExpression(toks, pos + 2, false)
+            TypeRef dt = TypeRef.Prim("string")
+            if word == "code" {
+                dt = TypeRef.Prim("int")
+            }
+            fields.add(Node.Field(word, dt, d.node, fieldLine))
+            pos = skipNewlines(toks, d.pos)
+            continue
+        }
+        TypeParsed t = parseType(toks, pos)
+        if kindAt(toks, t.pos) != Tok.IDENTIFIER {
+            return Error(expected(toks, t.pos, "a field name"))
+        }
+        string fieldName = textAt(toks, t.pos)
+        pos = t.pos + 1
+        Node defaultValue = Node.Nothing
+        if kindAt(toks, pos) == Tok.ASSIGN {
+            Parsed d = parseExpression(toks, pos + 1, false)
+            defaultValue = d.node
+            pos = d.pos
+        }
+        fields.add(Node.Field(fieldName, t.typ, defaultValue, fieldLine))
+        pos = skipNewlines(toks, pos)
+    }
+    pos = skipNewlines(toks, want(toks, pos, close, "the end of the error type"))
+    if kindAt(toks, pos) == Tok.END and textAt(toks, pos + 1) == "error" {
+        pos = skipNewlines(toks, pos + 2)
+    }
+    return Parsed(Node.ErrorDecl(name, parent, fields, line), pos)
 }
 
 // After `class`: the name, `inherits Parent` (or `extends`), then its fields, constructors and methods, in any block
@@ -1465,6 +1541,10 @@ public Node, Error function parseProgram(List<Token> toks) {
             Parsed c = parseClass(toks, pos + 1, false)
             decls.add(c.node)
             pos = c.pos
+        } else if kindAt(toks, pos) == Tok.IDENTIFIER and textAt(toks, pos) == "error" and kindAt(toks, pos + 1) == Tok.IDENTIFIER {
+            Parsed e = parseErrorDecl(toks, pos + 1)        // error ConfigError : FileError (35.1d2)
+            decls.add(e.node)
+            pos = e.pos
         } else if kindAt(toks, pos) == Tok.INTERFACE {
             Parsed c = parseClass(toks, pos + 1, true)         // an interface: a class of methods without bodies (35.1c4)
             decls.add(c.node)
@@ -1545,7 +1625,16 @@ public string function show(Node n) {
         case EnumValue(name, value, params, line): return "(Value " + name + " " + show(value) + " (" + showList(params) + "))"
         case Block(statements): return "(Block " + showList(statements) + ")"
         case VarDecl(name, varType, value, isConst, line): return "(Var " + showType(varType) + " " + name + " " + show(value) + ")"
-        case Capture(name, varType, errName, value, line): return "(Capture " + showType(varType) + " " + name + " " + errName + " " + show(value) + ")"
+        case Capture(name, varType, errType, errName, value, line) {
+            string typed = ""
+            match errType {
+                case Name(tn, tline): typed = tn + " "
+                else {
+                }
+            }
+            return "(Capture " + showType(varType) + " " + name + " " + typed + errName + " " + show(value) + ")"
+        }
+        case ErrorDecl(name, parent, fields, line): return "(ErrorDecl " + name + " " + parent + " " + showList(fields) + ")"
         case Import(path, line): return "(Import " + path + ")"
         case Assign(target, value, line): return "(Assign " + show(target) + " " + show(value) + ")"
         case If(condition, then, otherwise, line): return "(If " + show(condition) + " " + show(then) + " " + show(otherwise) + ")"

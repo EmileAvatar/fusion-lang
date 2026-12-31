@@ -41,6 +41,7 @@
 08_classes/syntax_interfaces
 08_classes/syntax_object_copies
 08_classes/syntax_statics
+10_errors_and_null/syntax_error_types
 10_errors_and_null/syntax_try
 11_ownership/syntax_moving
 11_ownership/syntax_string_moves

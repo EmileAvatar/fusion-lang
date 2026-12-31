@@ -254,7 +254,7 @@ def test_selfhost_parser_reads_its_own_source(selfhost, module):
 
 @pytest.mark.parametrize('source, message', [
     ('void function f(int n)\n    match n\n        print("x")\n', "Expected 'case', 'else' or 'default'"),
-    ('void function f()\n    int v, string s = g()\n', "Expected 'Error' - a second name holds the error"),
+    ('void function f()\n    int v, string s = g()\n', "Expected 'Error' or an error type - a second name holds the error"),
     ('enum\n', "Expected the enum's name after 'enum'"),
     ('void function f()\n    Map<string int> m\n', "Expected ',' between the Map's key and value types"),
 ])
@@ -696,6 +696,8 @@ TRY_PROGRAMS = {
     'try_error_through_finallies': 'void function low(int n)\n    string s = "held"\n    try\n        List<int> xs = [1]\n        print("{s} {@1}", xs[n])\n    catch NullError e\n        print("no")\n    finally\n        print("low finally")\n\nvoid function mid()\n    try\n        low(3)\n    finally\n        print("mid finally")\n\nvoid function main()\n    mid()\n    print("not reached")\n',
 }
 
+# 35.1d2: error types - fields, defaults, made by position or name, returned, thrown, caught, matched, captured
+TRY_PROGRAMS['error_types_made_caught_matched'] = 'struct Setting\n    string name\n    int value\n\nerror Timeout\n\nerror SettingError\n    string line\n\nerror NoNameError : SettingError\n    message = "A setting needs a name"\n    code = 3\n\nerror DeepError : NoNameError\n    int depth = 2\n    string why\n\nSetting, Error function parseSetting(string line)\n    List<string> parts = split(line, "=")\n    if parts.len() != 2\n        return SettingError("Not \'name=value\'", 1, line)\n    if parts[0] == ""\n        return NoNameError(line = line)\n    if parts[0] == "deep"\n        return DeepError(line = line, why = "too deep", code = 9)\n    int value = toInt(parts[1])\n    return Setting(parts[0], value)\n\nvoid function wait(int n)\n    if n > 2\n        throw Timeout("waited {n}")\n\nvoid function main()\n    for line in ["width=80", "depth", "=5", "size=12x", "deep=1"]\n        Setting s, err = parseSetting(line)\n        match err\n            case DeepError: print("deep ({@1}): {err} {err.why} {err.depth} \'{err.line}\' {err.kind}", err.code)\n            case NoNameError: print("skip ({@1}): {err} - \'{err.line}\'", err.code)\n            case SettingError: print("skip ({@1}): {err}: {err.line}", err.code)\n            case NumberFormatError: print("skip: {err.kind}: {err}")\n            else: print("{s.name} = {s.value}")\n    Setting n, SettingError typed = parseSetting("x")\n    print("typed: {typed} \'{typed.line}\' {typed.kind}")\n    int m, SettingError other = toInt("zz")\n    print("other: {other.kind} \'{other.line}\'")\n    try\n        wait(1)\n        wait(5)\n    catch Timeout t\n        print("{t.kind}: {t} at code {@1}", t.code)\n    try\n        print("{@1}", toInt("4x"))\n    catch FormatError e\n        print("{e.kind}: {e}")\n    Error any = DeepError(line = "k", why = "kept")\n    SettingError mid = DeepError("m", 4, "l", 7, "w")\n    print("{any} / {mid} {mid.line} {@1}", mid.code)\n    try\n        throw NoNameError(line = "last")\n    catch SettingError e\n        print("caught as parent: {e} {e.line} {e.kind}")\n    wait(3)\n'
 
 @pytest.mark.parametrize('name', sorted(TRY_PROGRAMS))
 def test_selfhost_try_as_the_python_compiler(selfhost, name, tmp_path):
