@@ -123,6 +123,9 @@ int function typeEnd(List<Token> toks, int pos) {
     if kindAt(toks, pos) != Tok.IDENTIFIER and not isPrimitive(kindAt(toks, pos)) {
         return -1
     }
+    if kindAt(toks, pos) == Tok.IDENTIFIER and typeListEnd(toks, pos + 1) > 0 {
+        return typeListEnd(toks, pos + 1)                   // Pair<int, string> (35.1g2)
+    }
     pos = pos + 1
     while kindAt(toks, pos) == Tok.DOT and kindAt(toks, pos + 1) == Tok.IDENTIFIER {
         pos = pos + 2
@@ -149,6 +152,20 @@ TypeParsed, Error function parseType(List<Token> toks, int pos) {
         }
         if name == "bytes" {
             baseType = TypeRef.Prim("bytes")
+        } else if typeListEnd(toks, pos + 1) > 0 {
+            // Pair<int, string> - a generic struct's type (35.1g2)
+            List<TypeRef> args = []
+            int at = pos + 2
+            while kindAt(toks, at) != Tok.GREATER {
+                TypeParsed arg = parseType(toks, at)
+                args.add(arg.typ)
+                at = arg.pos
+                if kindAt(toks, at) == Tok.COMMA {
+                    at = at + 1
+                }
+            }
+            baseType = TypeRef.Applied(name, args)
+            pos = at                                        // the `>` - pos + 1 below is after it
         } else {
             baseType = TypeRef.Named(name)
         }
@@ -206,6 +223,10 @@ bool function isStructTypeStart(List<Token> toks, int pos) {
     if isCollectionStart(toks, pos) {                   // `List<int> xs`, `Map<string, int> counts` (35.13a)
         int after = typeEnd(toks, pos)
         return after > 0 and (kindAt(toks, after) == Tok.IDENTIFIER or kindAt(toks, after) == Tok.FUNCTION)
+    }
+    int applied = typeListEnd(toks, pos + 1)
+    if applied > 0 {                                    // `Pair<int, string> p` (35.1g2)
+        return kindAt(toks, applied) == Tok.IDENTIFIER or kindAt(toks, applied) == Tok.FUNCTION
     }
     int offset = pos + 1
     while kindAt(toks, offset) == Tok.DOT and kindAt(toks, offset + 1) == Tok.IDENTIFIER {
@@ -448,6 +469,18 @@ Parsed, Error function parsePrimary(List<Token> toks, int pos, bool cond) {
 // `<T, ...>` at pos followed by `(` - written types before a call: the position after the `>`; -1 when not that (a
 // comparison) - a look ahead that reads nothing (35.1g)
 int function typeArgsEnd(List<Token> toks, int pos) {
+    int after = typeListEnd(toks, pos)
+    if after > 0 and kindAt(toks, after) == Tok.LPAREN {
+        return after
+    }
+    return -1
+}
+
+// `<T, ...>` at pos - types between angle brackets: the position after the `>`; -1 when not that (35.1g2)
+int function typeListEnd(List<Token> toks, int pos) {
+    if kindAt(toks, pos) != Tok.LESS {
+        return -1
+    }
     int at = pos + 1
     while true {
         TypeParsed t, Error err = parseType(toks, at)
@@ -457,7 +490,7 @@ int function typeArgsEnd(List<Token> toks, int pos) {
         at = t.pos
         if kindAt(toks, at) == Tok.COMMA {
             at = at + 1
-        } else if kindAt(toks, at) == Tok.GREATER and kindAt(toks, at + 1) == Tok.LPAREN {
+        } else if kindAt(toks, at) == Tok.GREATER {
             return at + 1
         } else {
             return -1
@@ -1480,6 +1513,11 @@ void function typeParamsIn(TypeRef t, List<string> found) {
             }
             typeParamsIn(result, found)
         }
+        case Applied(name, args) {
+            for a in args {
+                typeParamsIn(a, found)
+            }
+        }
         else {
         }
     }
@@ -1510,7 +1548,21 @@ Parsed, Error function parseStruct(List<Token> toks, int pos) {
     }
     string name = textAt(toks, pos)
     int line = lineAt(toks, pos)
-    pos = skipNewlines(toks, pos + 1)
+    pos = pos + 1
+    List<string> typeParams = []
+    if kindAt(toks, pos) == Tok.LESS {
+        // struct Pair<A, B> - a generic struct (35.1g2): a Passing("generic:A,B", the struct)
+        pos = pos + 1
+        while kindAt(toks, pos) == Tok.IDENTIFIER {
+            typeParams.add(textAt(toks, pos))
+            pos = pos + 1
+            if kindAt(toks, pos) == Tok.COMMA {
+                pos = pos + 1
+            }
+        }
+        pos = want(toks, pos, Tok.GREATER, "'>' after the struct's type parameters")
+    }
+    pos = skipNewlines(toks, pos)
     Tok close = Tok.DEDENT
     if kindAt(toks, pos) == Tok.LBRACE {
         close = Tok.RBRACE
@@ -1522,6 +1574,37 @@ Parsed, Error function parseStruct(List<Token> toks, int pos) {
     while kindAt(toks, pos) != close and kindAt(toks, pos) != Tok.EOF {
         int fieldLine = lineAt(toks, pos)
         TypeParsed t = parseType(toks, pos)
+        TypeRef methodResult = t.typ
+        int methodAt = t.pos
+        if kindAt(toks, t.pos) == Tok.COMMA and kindAt(toks, t.pos + 2) == Tok.FUNCTION {
+            methodResult = TypeRef.Fails(t.typ)             // `T, Error function`
+            methodAt = t.pos + 2
+        }
+        if kindAt(toks, methodAt) == Tok.FUNCTION {
+            // a method (35.1g2): `this` is the struct itself - the caller's; the code generator splits it out
+            Parsed f = parseFunction(toks, methodAt + 1, methodResult, false)
+            Node method = f.node
+            match f.node {
+                case Passing(wrapWord, inner, pline) {
+                    // T alone in a generic struct's method is the struct's own T - not a generic method
+                    bool own = true
+                    for tp in split(right(wrapWord, len(wrapWord) - 8), ",") {
+                        if typeParams.indexOf(tp) < 0 {
+                            own = false
+                        }
+                    }
+                    if not own {
+                        return Error(format("{@1}: a generic method comes in a later slice (35.1g3)", fieldLine))
+                    }
+                    method = inner
+                }
+                else {
+                }
+            }
+            fields.add(method)
+            pos = skipNewlines(toks, f.pos)
+            continue
+        }
         if kindAt(toks, t.pos) != Tok.IDENTIFIER {
             return Error(expected(toks, t.pos, "a field name"))
         }
@@ -1538,6 +1621,9 @@ Parsed, Error function parseStruct(List<Token> toks, int pos) {
     }
     pos = skipNewlines(toks, want(toks, pos, close, "the end of the struct"))
     pos = skipEnd(toks, pos, Tok.STRUCT, "struct")
+    if typeParams.len() > 0 {
+        return Parsed(Node.Passing("generic:" + typeParams.join(","), Node.Struct(name, fields, line), line), pos)
+    }
     return Parsed(Node.Struct(name, fields, line), pos)
 }
 
@@ -2153,6 +2239,13 @@ public string function showType(TypeRef t) {
         case Boxed(inner): return showType(inner)
         case Fails(value): return showType(value) + ", Error"
         case Object(name): return replace(name, "__", ".")
+        case Applied(name, args) {
+            List<string> shownArgs = []
+            for a in args {
+                shownArgs.add(showType(a))
+            }
+            return name + "<" + shownArgs.join(", ") + ">"
+        }
         case Unknown: return "?"
     }
 }

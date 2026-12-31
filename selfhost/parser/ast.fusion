@@ -17,6 +17,7 @@ public enum TypeRef {
     Fails(TypeRef value)                    // a function's result `T, Error` - its value, or an Error (35.14a)
     Object(string name)                     // an object of a class - set from Named when the names are resolved (35.1c)
     Sized(TypeRef element, string size)     // `int[BUFFER]`, `int[Ship.MAX_CREW]` - an Array once the const is known (35.1f3b)
+    Applied(string name, List<TypeRef> args) // `Pair<int, string>` - a generic struct's copy once the names are resolved (35.1g2)
     Unknown
 }
 

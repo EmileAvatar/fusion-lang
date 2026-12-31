@@ -47,6 +47,7 @@
 06_match_and_enums/syntax_fall_match
 06_match_and_enums/syntax_match
 07_structs/structs_demo
+07_structs/syntax_struct_methods
 07_structs/syntax_struct_objects
 07_structs/syntax_structs
 08_classes/syntax_class_consts

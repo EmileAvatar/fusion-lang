@@ -1,5 +1,13 @@
 
 
+## 35.1g generics in the self-hosted compiler - slices done 2026-12-31
+
+#### 35.1g Generics, slice by slice
+		- 35.1g1 generic functions: `T function first<T>(List<T> xs)`, T / K / V / T1 alone in a signature, the types
+		  from the arguments or written (`first<int>(xs)`); a copy per set (`first__int`), generated after the
+		  functions written in the program, until no new copy is needed - syntax_generics' functions
+		- 35.1g2 generic structs, and struct methods: `struct Pair<A, B>`, `Pair<int, string>`, `Pair(1, "one")`
+
 ## 35.1f the smaller syntax in the self-hosted compiler - done 2026-12-31
 
 #### 35.1f The smaller syntax, in five slices by what each example needs

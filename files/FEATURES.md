@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 72 of 179 examples the same (2026-12-31)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 73 of 179 examples the same (2026-12-31)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -799,7 +799,13 @@ then each point is decided and solved completely. One line per section and per l
 				per set of types (`first__int`, its name in a trace as Python's), made when the code generator meets the
 				call - the program generated again with the copies until none is new (a generic calling a generic:
 				another round); a generic method waits for 35.1g3 (an error, not dropped)
-			[ ] 35.1g2 Generic structs and struct methods: `struct Pair<A, B>`, `Pair(1, "one")`
+			[DONE 2026-12-31] 35.1g2 Struct methods and generic structs: a method `S__m(S* this, ...)` - `this` the caller's struct,
+				never copied; `struct Pair<A, B>` a copy per set of types (`Pair__int__string`, its methods too), named by a type
+				`Pair<int, string>` (TypeRef.Applied) or worked out from the values (`Pair(1, "one")`, `Wrap(Box("in"), 1)`),
+				from a module too; the wrong number of types named as Python does (a type alone gives the struct's line - a
+				type has none); syntax_struct_methods the same - syntax_generics waits for 35.1g3 (classes); the
+				`[structs] functions` setting is read with settings.toml (35.1l); an Error inside `and` / `or` (`if err and
+				...`) the self-hosted compiler doesn't take yet - with the checks (35.1m)
 			[ ] 35.1g3 Generic classes: from the constructor or the left, a parent, defaults, statics per copy
 			[ ] 35.1g4 Conditions, `Collection<T>`, a class implementing `List<T>`, `T... items` packs
 		[ ] 35.1n A local name that is a C keyword (`register`, `auto`, `int` ...) - the Python compiler takes it, the

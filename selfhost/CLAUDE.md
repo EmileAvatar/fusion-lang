@@ -51,7 +51,12 @@ until self-hosting is fully independent (Task 35).
   "#byVal:x", made a copy first by `byValParams`; `return err` of a held Error - `genReturn`; generics (35.1g) - a
   generic function a Passing("generic:T,K", function), `first<int>` a Node.Generic; `genGenericCall` binds the types
   (`bindTypes`) and calls the copy, or notes it ("#wants") - `generate` runs `generateAll` again with the copies
-  made (`genericCopies` - the function resolved again with `Scope.bindings`), until none is new
+  made (`genericCopies` - the function resolved again with `Scope.bindings`), until none is new (a round that fails
+  for want of a copy goes again); struct methods (35.1g2) - `structParts`: each method `S__m(S* this, ...)`, `this`
+  the caller's struct (never copied), "#structmethod:"; generic structs - the parser's Passing("generic:A,B", Struct)
+  and TypeRef.Applied (`Pair<int, string>`), named by `resolveType` (`Pair__int__string`, noted in the module list
+  `namedCopies`) or worked out from the values by `genGenericCall` ("#genericstruct:"); `combined` makes each copy
+  (`structCopy`, "#copyof:" its types) at its end; a generic's own signature keeps Applied (`signatureScope`)
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

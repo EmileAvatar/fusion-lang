@@ -594,6 +594,7 @@ string function mangled(TypeRef t) {
         case Boxed(inner): return "Box_" + mangled(inner)
         case Fails(value): return mangled(value)
         case Object(name): return name
+        case Applied(name, args): return name                  // resolved before the code is written (35.1g2)
         case Unknown: return "unknown"
     }
 }
@@ -3305,6 +3306,17 @@ Gen, Error function genMethod(Node target, string method, List<Node> args, int l
     for a in args {
         all.add(a)
     }
+    if isNamedType(t.typ) and funcs.has("#structmethod:" + structName(t.typ) + "__" + method) {
+        // c.add(3): the struct's method, given the struct itself (35.1g2)
+        if t.fresh {
+            return Error(format("{@1}: a method on a struct that isn't kept in a variable comes in a later slice - keep it first", line))
+        }
+        List<Node> withAddress = [Node.Passing("address", target, line)]
+        for a in args {
+            withAddress.add(a)
+        }
+        return genCall(Node.Name(structName(t.typ) + "__" + method, line), withAddress, line, ctx, funcs)
+    }
     if isObject(t.typ) {
         // car.drive(): the class's function (its own, or a parent's), the object its first value (35.1c); written again
         // below that class, the call goes by the object's own class (35.1c2)
@@ -3939,7 +3951,7 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
         }
         else: return Error(format("{@1}: calling this comes in a later slice", line))
     }
-    if not ctx.vars.has(name) and funcs.has("#generic:" + name) {
+    if not ctx.vars.has(name) and (funcs.has("#generic:" + name) or funcs.has("#genericstruct:" + name)) {
         return genGenericCall(name, written, args, line, ctx, funcs)         // first(xs), first<int>(xs) (35.1g1)
     }
     if written.len() > 0 {
@@ -4009,7 +4021,7 @@ Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map
         match sig.params[i] {
             case Param(pname, ptype, pdefault, pline) {
                 Gen v = convert(genExprAs(slots[i], ptype, ctx, funcs), ptype, ctx, line, "argument '" + pname + "' of " + name + "()")
-                if i == 0 and pname == "this" {
+                if i == 0 and pname == "this" and isObject(ptype) {
                     v = Gen(needed(v.code, className(ptype), ctx, line), v.typ, v.fresh)     // a method's object: a null one is a NullError
                 }
                 values.add(v)
@@ -4110,6 +4122,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
             return genFormatText(parts, [], line, ctx, funcs)
         }
         case Name(name, line) {
+            if name == "this" and ctx.vars.has(name) and isNamedType(ctx.vars[name]) {
+                return plain("(*this)", ctx.vars[name])                 // a struct's method: the caller's struct (35.1g2)
+            }
             if ctx.vars.has(name) {
                 return plain(name, ctx.vars[name])
             }
@@ -4360,6 +4375,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                 return Error(format("{@1}: a default after a call needs its error captured - the value is kept, the error never lost: string a, Error err = f() ? \"guest\"", line))
             }
             Gen g = genExpr(value, ctx, funcs)                      // `marked` - f()?: the call, its error leaving as ever (35.1f4)
+            if word == "address" {
+                return plain("&(" + g.code + ")", g.typ)              // a struct to its method (35.1g2)
+            }
             if word == "byVal" and not g.fresh and hasHeap(g.typ, funcs) {
                 return Gen(cloneOf(g.typ, g.code, funcs), g.typ, true)
             }
@@ -6347,6 +6365,8 @@ string, Error function paramList(List<Node> params) {
                     } else {
                         ps.add(element + " " + name + "[" + toString(sizeOf(ptype)) + "]")
                     }
+                } else if name == "this" and isNamedType(ptype) {
+                    ps.add(cType(ptype) + "* this")       // a struct's method: the caller's struct (35.1g2)
                 } else {
                     ps.add(cType(ptype) + " " + name)
                 }
@@ -6417,7 +6437,9 @@ List<string>, Error function genFunction(Node f, Map<string, Sig> funcs) {
                         ctx.vars[pname] = ptype
                         // A parameter owning heap memory that the function changes gets its
                         // own copy (an array parameter is shared on purpose)
-                        if hasHeap(ptype, funcs) and not isArray(ptype) and assigns(body, pname) {
+                        // (a struct method's this points at the caller's struct - never copied: 35.1g2)
+                        bool structThis = pname == "this" and isStruct(ptype, funcs)
+                        if hasHeap(ptype, funcs) and not isArray(ptype) and not structThis and assigns(body, pname) {
                             outLines.add("    " + pname + " = " + copyOf(ptype, pname, funcs) + ";")
                             ctx.owned.add(freeStmtOf(ptype, pname))
                         }
@@ -6501,7 +6523,12 @@ struct Scope {
     string owner                    // Class.name, the class's full name in `owner` (35.1c3)
     Map<string, int> sizes          // every whole-number const known while compiling, by full name - array sizes (35.1f3b)
     Map<string, TypeRef> bindings   // in a generic's copy: each type parameter's type - T is int (35.1g)
+    bool signature                  // a generic's own signature: Box<T> stays Applied, no copy made (35.1g2)
 }
+
+// Each generic struct's copy a type names (35.1g2), as resolveType finds them - a module variable, since a scope is a
+// value (a function that changed one would change its own copy); emptied by `combined` each round
+List<Node> namedCopies = []
 
 // An error type's name as written -> "" for Error, else its name as errorTypeName gives it (ConfigError, m__Bad)
 // - one not known kept as written, so its use says so (35.1d2)
@@ -6543,7 +6570,7 @@ string function declName(Node d) {
 
 // A module's scope: its own declarations, then what it imports
 Scope function scopeOf(string mod, List<Node> decls, List<string> classes, Map<string, int> sizes) {
-    Scope sc = Scope(mod, Map<string, string>(), [], [], classes, [], "", sizes, Map<string, TypeRef>())
+    Scope sc = Scope(mod, Map<string, string>(), [], [], classes, [], "", sizes, Map<string, TypeRef>(), false)
     for d in decls {
         string n = declName(d)
         if n != "" and not (mod == "" and n == "main") {
@@ -6614,9 +6641,40 @@ TypeRef function resolveType(TypeRef t, Scope sc) {
         case ListOf(element): return TypeRef.ListOf(resolveType(element, sc))
         case MapOf(key, value): return TypeRef.MapOf(resolveType(key, sc), resolveType(value, sc))
         case Fails(value): return TypeRef.Fails(resolveType(value, sc))
+        case Applied(name, args) {
+            // Pair<int, string> (35.1g2): the copy's name, as the Python compiler's - Pair__int__string; the copy
+            // noted in `found` (made at the end of `combined`)
+            string full = name
+            match resolveType(TypeRef.Named(name), sc) {
+                case Named(n): full = n
+                case Object(n): full = n
+                else {
+                }
+            }
+            List<string> parts = []
+            List<Node> bindings = []
+            for a in args {
+                TypeRef r = resolveType(a, sc)
+                parts.add(cPart(typeName(r)))
+                bindings.add(Node.Param("", r, Node.Nothing, 0))
+            }
+            if sc.signature {
+                List<TypeRef> kept = []
+                for a in args {
+                    kept.add(resolveType(a, sc))
+                }
+                return TypeRef.Applied(full, kept)            // a generic's own signature: Box<T> - matched by bindTypes
+            }
+            string copyName = full + "__" + parts.join("__")
+            namedCopies.add(Node.Function(copyName, TypeRef.Prim(full), bindings, Node.Nothing, 0))
+            return TypeRef.Named(copyName)
+        }
         else: return t
     }
 }
+
+// A scope for a generic's own signature (35.1g2): a type naming a generic struct stays Applied, no copy made for its T
+Scope function signatureScope(Scope sc) : Scope(sc.mod, sc.names, sc.modules, sc.members, sc.classes, sc.statics, sc.owner, sc.sizes, sc.bindings, true)
 
 // The size written in a Sized type left (no const of that name was known) - "" none (35.1f3b)
 string function unknownSize(TypeRef t) {
@@ -6737,7 +6795,7 @@ Map<string, int> function knownSizes(Node program, List<Node> modules, List<stri
                             }
                         }
                     }
-                    Scope inside = Scope(sc.mod, sc.names, sc.modules, [], sc.classes, statics, full, sc.sizes, sc.bindings)
+                    Scope inside = Scope(sc.mod, sc.names, sc.modules, [], sc.classes, statics, full, sc.sizes, sc.bindings, sc.signature)
                     for m in members {
                         match m {
                             case VarDecl(vname, vtype, value, isConst, vline) {
@@ -7241,7 +7299,7 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
                     }
                 }
             }
-            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes, statics, full, sc.sizes, sc.bindings)
+            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes, statics, full, sc.sizes, sc.bindings, sc.signature)
             bool parentOfOthers = hasChildren(full, funcs)
             string shown = cname
             if sc.mod != "" {
@@ -7728,6 +7786,14 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
         scopeClasses.add(c)
     }
     Map<string, int> sizes = knownSizes(program, modules, names, scopeClasses)
+    namedCopies = []                           // each generic struct's copy a type names (35.1g2)
+    for w in wants {
+        namedCopies.add(w)                     // and the ones a round before needed (`Pair(1, "one")`)
+    }
+    List<Node> genericStructs = []             // each generic struct, its module, its file and its module's scope
+    List<string> genericMods = []
+    List<string> genericSources = []
+    List<Scope> genericScopes = []
     for i in range(0, modules.len() + 1) {
         Node p = program
         string mod = ""
@@ -7760,8 +7826,20 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
                         all.add(c)
                     }
                 }
+                case Struct(sname, sfields, line) {
+                    for part in structParts(d, sc, mod, source, funcs) {
+                        all.add(part)                  // the struct, then each method a function (35.1g2)
+                    }
+                }
                 case Passing(word, inner, line) {
-                    if startsWith(word, "generic:") {
+                    if startsWith(word, "generic:") and isStructDecl(inner) {
+                        // a generic struct (35.1g2): its copies made at the end, once every type naming one is known
+                        genericStructs.add(Node.Passing(word, inner, line))
+                        genericMods.add(mod)
+                        genericSources.add(source)
+                        genericScopes.add(sc)
+                        genericStructSig(word, inner, mod, sc, funcs)
+                    } else if startsWith(word, "generic:") {
                         // a generic function (35.1g1): its signature kept for the calls, a copy made for each set of
                         // types a call needed (`wants` - the round before)
                         for c in genericCopies(word, inner, mod, source, sc, funcs, wants) {
@@ -7822,7 +7900,182 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
             noteAdd(funcs, "#setups", Node.Name(setupName, 0))
         }
     }
+    // Each generic struct's copies (35.1g2): one per set of types named - a copy's own fields may name more
+    Map<string, bool> made
+    int at = 0
+    while at < namedCopies.len() {
+        match namedCopies[at] {
+            case Function(copyName, genericOf, bindings, nothing, wline) {
+                for g in range(0, genericStructs.len()) {
+                    match genericStructs[g] {
+                        case Passing(word, inner, gline) {
+                            match inner {
+                                case Struct(sname, sfields, sline) {
+                                    string full = fullName(genericMods[g], sname)
+                                    if isPrim(genericOf, full) and not made.has(copyName) {
+                                        made[copyName] = true
+                                        for part in structCopy(word, inner, copyName, bindings, genericMods[g], genericSources[g], genericScopes[g], funcs) {
+                                            all.add(part)
+                                        }
+                                    }
+                                }
+                                else {
+                                }
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+            }
+            else {
+            }
+        }
+        at = at + 1
+    }
     return all
+}
+
+string function structNameOf(Node d) {
+    match d {
+        case Struct(sname, sfields, line): return sname
+        else: return ""
+    }
+}
+
+bool function isStructDecl(Node d) {
+    match d {
+        case Struct(sname, sfields, line): return true
+        else: return false
+    }
+}
+
+// A generic struct's fields kept (35.1g2 - "#genericstruct:Pair", A as Named("A"), its type parameters
+// "#typeparams:Pair"), so `Pair(1, "one")` finds its types from the values
+void function genericStructSig(string word, Node d, string mod, Scope sc, Map<string, Sig> funcs) {
+    match d {
+        case Struct(sname, sfields, line) {
+            List<Node> fields = []
+            for f in sfields {
+                match f {
+                    case Field(fname, ftype, fdefault, fline): fields.add(Node.Field(fname, resolveType(ftype, signatureScope(sc)), fdefault, fline))
+                    else {
+                    }
+                }
+            }
+            string full = fullName(mod, sname)
+            funcs["#genericstruct:" + full] = Sig(prim("void"), fields)
+            List<Node> tps = []
+            for t in split(right(word, len(word) - 8), ",") {
+                tps.add(Node.Name(t, line))
+            }
+            funcs["#typeparams:" + full] = Sig(prim("void"), tps)
+        }
+        else {
+        }
+    }
+}
+
+// One copy of a generic struct: Pair<int, string> the struct Pair__int__string, its A int and B string, its
+// methods Pair__int__string__left (as the Python compiler's C)
+List<Node> function structCopy(string word, Node d, string copyName, List<Node> bindings, string mod, string source, Scope sc, Map<string, Sig> funcs) {
+    List<string> typeParams = split(right(word, len(word) - 8), ",")
+    Map<string, TypeRef> bound = Map<string, TypeRef>()
+    for i in range(0, bindings.len()) {
+        if i < typeParams.len() {
+            match bindings[i] {
+                case Param(tname, ttype, tdefault, tline): bound[typeParams[i]] = ttype
+                else {
+                }
+            }
+        }
+    }
+    if bindings.len() != typeParams.len() and not funcs.has("#combinedError") {
+        // Pair<int> - checked here, where the struct is known (resolveType can't fail)
+        // (the struct's line - a type has no line of its own; the Python compiler names the use's)
+        int wline = 0
+        match d {
+            case Struct(sname, sfields, line): wline = line
+            else {
+            }
+        }
+        funcs["#combinedError"] = Sig(prim("void"), [Node.Name(format("{@1}: '{@2}' has {@3} type parameter(s) ({@4}) - {@5} written", wline, structNameOf(d), typeParams.len(), typeParams.join(", "), bindings.len()), wline)])
+    }
+    string own = copyName
+    if mod != "" {
+        own = right(copyName, len(copyName) - len(mod) - 2)       // m__Pair__int -> Pair__int
+    }
+    sc.names[own] = copyName
+    funcs["#copyof:" + copyName] = Sig(TypeRef.Prim(fullName(mod, structNameOf(d))), bindings)
+    Scope bsc = Scope(sc.mod, sc.names, sc.modules, sc.members, sc.classes, sc.statics, sc.owner, sc.sizes, bound, sc.signature)
+    match d {
+        case Struct(sname, sfields, line) {
+            return structParts(Node.Struct(own, sfields, line), bsc, mod, source, funcs)
+        }
+        else: return []
+    }
+}
+
+// ---------------------------------------------------------------- struct methods (35.1g2)
+
+bool function isNamedType(TypeRef t) {
+    match t {
+        case Named(n): return not isError(t)
+        else: return false
+    }
+}
+
+//
+// As the Python compiler's C: a struct's method is a function `Counter__add(Counter* this, ...)` - `this` the caller's
+// struct itself (a pointer), a bare field or method name inside it this.name
+
+List<Node> function structParts(Node d, Scope sc, string mod, string source, Map<string, Sig> funcs) {
+    List<Node> parts = []
+    match d {
+        case Struct(sname, sfields, line) {
+            List<Node> fields = []
+            List<string> own = []
+            for f in sfields {
+                match f {
+                    case Field(fname, ftype, fdefault, fline) {
+                        fields.add(f)
+                        own.add(fname)
+                    }
+                    case Function(fname, result, params, body, fline): own.add(fname)
+                    else {
+                    }
+                }
+            }
+            string full = fullName(mod, sname)
+            parts.add(resolveNode(Node.Struct(sname, fields, line), sc, []))
+            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes, [], full, sc.sizes, sc.bindings, sc.signature)
+            string shown = sname
+            if mod != "" {
+                shown = mod + "." + sname
+            }
+            for f in sfields {
+                match f {
+                    case Function(fname, result, params, body, fline) {
+                        List<Node> withThis = [Node.Param("this", TypeRef.Named(sname), Node.Nothing, fline)]
+                        for p in params {
+                            withThis.add(p)
+                        }
+                        Node r = resolveNode(Node.Function(sname + "__" + fname, result, withThis, body, fline), inside, ["this"])
+                        string mname = full + "__" + fname
+                        funcs["#source:" + mname] = Sig(TypeRef.Prim(source), [])
+                        funcs["#trace:" + mname] = Sig(TypeRef.Prim(shown + "." + fname), [])
+                        funcs["#structmethod:" + mname] = Sig(prim("void"), [])
+                        parts.add(r)
+                    }
+                    else {
+                    }
+                }
+            }
+        }
+        else {
+        }
+    }
+    return parts
 }
 
 // ---------------------------------------------------------------- generics (35.1g)
@@ -7839,7 +8092,7 @@ List<Node> function genericCopies(string word, Node f, string mod, string source
     match f {
         case Function(fname, result, params, body, line) {
             string full = fullName(mod, fname)
-            match resolveNode(Node.Function(fname, result, params, Node.Nothing, line), sc, []) {
+            match resolveNode(Node.Function(fname, result, params, Node.Nothing, line), signatureScope(sc), []) {
                 case Function(rname, rresult, rparams, rbody, rline): funcs["#generic:" + full] = Sig(rresult, rparams)
                 else {
                 }
@@ -7861,7 +8114,7 @@ List<Node> function genericCopies(string word, Node f, string mod, string source
                                     }
                                 }
                             }
-                            Scope bsc = Scope(sc.mod, sc.names, sc.modules, sc.members, sc.classes, sc.statics, sc.owner, sc.sizes, bound)
+                            Scope bsc = Scope(sc.mod, sc.names, sc.modules, sc.members, sc.classes, sc.statics, sc.owner, sc.sizes, bound, sc.signature)
                             string own = right(copyName, len(copyName) - len(full)) // __int
                             Node r = resolveNode(Node.Function(fname + own, result, params, body, line), bsc, [])
                             funcs["#source:" + copyName] = Sig(TypeRef.Prim(source), [])
@@ -7888,8 +8141,17 @@ List<Node> function genericCopies(string word, Node f, string mod, string source
 // called; one not made yet - noted, and a stand-in of its result (this round's C is not kept)
 Gen, Error function genGenericCall(string name, List<TypeRef> written, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
     List<string> typeParams = notedNames(funcs, "#typeparams:" + name)
-    Sig sig = funcs["#generic:" + name]
+    bool isStruct = funcs.has("#genericstruct:" + name)      // Pair(1, "one") - a generic struct made (35.1g2)
+    Sig sig = Sig(prim("void"), [])
+    if isStruct {
+        sig = funcs["#genericstruct:" + name]
+    } else {
+        sig = funcs["#generic:" + name]
+    }
     string shown = replace(name, "__", ".")
+    if isStruct and written.len() > 0 and written.len() != typeParams.len() {
+        return Error(format("{@1}: '{@2}' has {@3} type parameter(s) ({@4}) - {@5} written", line, shown, typeParams.len(), typeParams.join(", "), written.len()))
+    }
     if written.len() > typeParams.len() {
         return Error(format("{@1}: {@2} takes {@3} type(s), got {@4}", line, shown, typeParams.len(), written.len()))
     }
@@ -7902,7 +8164,11 @@ Gen, Error function genGenericCall(string name, List<TypeRef> written, List<Node
             match sig.params[i] {
                 case Param(pname, ptype, pdefault, pline) {
                     Gen g = genExpr(args[i], ctx, funcs)
-                    bindTypes(ptype, g.typ, typeParams, bound)
+                    bindTypes(ptype, g.typ, typeParams, bound, funcs)
+                }
+                case Field(fname, ftype, fdefault, fline) {
+                    Gen g = genExpr(args[i], ctx, funcs)
+                    bindTypes(ftype, g.typ, typeParams, bound, funcs)
                 }
                 else {
                 }
@@ -7912,6 +8178,9 @@ Gen, Error function genGenericCall(string name, List<TypeRef> written, List<Node
     List<string> parts = []
     List<Node> bindings = []
     for t in typeParams {
+        if not bound.has(t) and isStruct {
+            return Error(format("{@1}: '{@2}' is generic - give a value for each field ({@3}) so its types can be worked out, or write them: {@2}<int>(...)", line, shown, sig.params.len()))
+        }
         if not bound.has(t) {
             return Error(format("{@1}: the type {@2} of {@3} can't be worked out from the values - write it: {@3}<int>(...)", line, t, shown))
         }
@@ -7919,7 +8188,7 @@ Gen, Error function genGenericCall(string name, List<TypeRef> written, List<Node
         bindings.add(Node.Param(t, bound[t], Node.Nothing, line))
     }
     string copyName = name + "__" + parts.join("__")
-    if funcs.has(copyName) {
+    if funcs.has(copyName) or (isStruct and funcs.has("#" + copyName)) {
         return genCall(Node.Name(copyName, line), args, line, ctx, funcs)
     }
     if not funcs.has("#want:" + copyName) {
@@ -7927,6 +8196,9 @@ Gen, Error function genGenericCall(string name, List<TypeRef> written, List<Node
         noteAdd(funcs, "#wants", Node.Function(copyName, TypeRef.Prim(name), bindings, Node.Nothing, line))
     }
     TypeRef result = boundType(sig.result, bound)
+    if isStruct {
+        return Error(format("{@1}: {@2} - its copy is made in the next round", line, copyName))   // (not shown: a round with wants goes again)
+    }
     if isPrim(result, "void") {
         return plain("((void)0)", result)
     }
@@ -7934,7 +8206,7 @@ Gen, Error function genGenericCall(string name, List<TypeRef> written, List<Node
 }
 
 // A parameter's type against a value's: each type parameter in it given the value's part (the first one found wins)
-void function bindTypes(TypeRef param, TypeRef given, List<string> typeParams, Map<string, TypeRef> bound) {
+void function bindTypes(TypeRef param, TypeRef given, List<string> typeParams, Map<string, TypeRef> bound, Map<string, Sig> funcs) {
     match param {
         case Named(n) {
             if typeParams.indexOf(n) >= 0 and not bound.has(n) {
@@ -7943,7 +8215,7 @@ void function bindTypes(TypeRef param, TypeRef given, List<string> typeParams, M
         }
         case ListOf(element) {
             match given {
-                case ListOf(g): bindTypes(element, g, typeParams, bound)
+                case ListOf(g): bindTypes(element, g, typeParams, bound, funcs)
                 else {
                 }
             }
@@ -7951,8 +8223,8 @@ void function bindTypes(TypeRef param, TypeRef given, List<string> typeParams, M
         case MapOf(key, value) {
             match given {
                 case MapOf(gk, gv) {
-                    bindTypes(key, gk, typeParams, bound)
-                    bindTypes(value, gv, typeParams, bound)
+                    bindTypes(key, gk, typeParams, bound, funcs)
+                    bindTypes(value, gv, typeParams, bound, funcs)
                 }
                 else {
                 }
@@ -7960,7 +8232,28 @@ void function bindTypes(TypeRef param, TypeRef given, List<string> typeParams, M
         }
         case Array(element, size) {
             match given {
-                case Array(g, gsize): bindTypes(element, g, typeParams, bound)
+                case Array(g, gsize): bindTypes(element, g, typeParams, bound, funcs)
+                else {
+                }
+            }
+        }
+        case Applied(name, args) {
+            // Box<T> against a copy made - Box__string: its types, kept when the copy was made (35.1g2)
+            match given {
+                case Named(g) {
+                    if funcs.has("#copyof:" + g) and isPrim(funcs["#copyof:" + g].result, name) {
+                        List<Node> made = funcs["#copyof:" + g].params
+                        for i in range(0, args.len()) {
+                            if i < made.len() {
+                                match made[i] {
+                                    case Param(tname, ttype, tdefault, tline): bindTypes(args[i], ttype, typeParams, bound, funcs)
+                                    else {
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 else {
                 }
             }
@@ -7983,6 +8276,13 @@ TypeRef function boundType(TypeRef t, Map<string, TypeRef> bound) {
         case MapOf(key, value): return TypeRef.MapOf(boundType(key, bound), boundType(value, bound))
         case Array(element, size): return TypeRef.Array(boundType(element, bound), size)
         case Fails(value): return TypeRef.Fails(boundType(value, bound))
+        case Applied(name, args) {
+            List<string> parts = []
+            for a in args {
+                parts.add(cPart(typeName(boundType(a, bound))))
+            }
+            return TypeRef.Named(name + "__" + parts.join("__"))      // Box<T> with T int: the copy Box__int (35.1g2)
+        }
         else: return t
     }
 }
@@ -8280,10 +8580,19 @@ public string, Error function generate(Node program, string path, List<Node> mod
     // Generics (35.1g): a round notes the copies its calls need; the program is generated again with them made, until
     // no new one is needed (a program without generics: one round)
     List<Node> wants = []
+    string lastProblem = ""
     for round in range(0, 16) {
         List<Node> wanted = []
         string code, Error err = generateAll(program, path, modules, names, paths, settingLines, wants, wanted)
         if err {
+            if wanted.len() > 0 {
+                // a round that needed a copy not made yet may fail for want of it - the next one has it (35.1g2)
+                for w in wanted {
+                    wants.add(w)
+                }
+                lastProblem = err.message
+                continue
+            }
             if startsWith(err.message, "@") {
                 return Error(right(err.message, len(err.message) - 1))
             }
@@ -8296,17 +8605,44 @@ public string, Error function generate(Node program, string path, List<Node> mod
             wants.add(w)
         }
     }
+    if startsWith(lastProblem, "@") {
+        return Error(right(lastProblem, len(lastProblem) - 1))     // the copies made, the program still fails
+    }
+    if lastProblem != "" {
+        return Error(path + ":" + lastProblem)
+    }
     return Error(path + ": a generic function makes new copies without end - each copy calls one with other types")
 }
 
 string, Error function generateAll(Node mainProgram, string path, List<Node> modules, List<string> names, List<string> paths, List<string> settingLines, List<Node> wants, List<Node> wanted) {
-    string file = baseName(path)
     Map<string, Sig> funcs
+    string code, Error err = generateRound(mainProgram, path, modules, names, paths, settingLines, wants, funcs)
+    if funcs.has("#wants") {
+        for w in funcs["#wants"].params {
+            wanted.add(w)                                  // copies of generics to make - one more round (35.1g)
+        }
+    }
+    if err {
+        return Error(err.message)
+    }
+    return code
+}
+
+// One round: the program's C with the copies of generics made so far (35.1g)
+string, Error function generateRound(Node mainProgram, string path, List<Node> modules, List<string> names, List<string> paths, List<string> settingLines, List<Node> wants, Map<string, Sig> funcs) {
+    string file = baseName(path)
     string settingsError = readSettings(settingLines, funcs)       // the Fusion.Settings block over the defaults (35.1f4)
     if settingsError != "" {
         return Error(settingsError)
     }
     List<Node> decls = combined(mainProgram, path, modules, names, paths, funcs, wants)
+    if funcs.has("#combinedError") {
+        match funcs["#combinedError"].params[0] {
+            case Name(problem, pline): return Error(problem)
+            else {
+            }
+        }
+    }
     Node program = Node.Program(decls)
     // Every function's signature first - a function may call one declared after it
     List<Node> functions = []
@@ -8566,11 +8902,6 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
         }
         for l in fl {
             outLines.add(l)
-        }
-    }
-    if funcs.has("#wants") {
-        for w in funcs["#wants"].params {
-            wanted.add(w)                                  // copies of generics to make - one more round (35.1g)
         }
     }
     return outLines.join("\n")
