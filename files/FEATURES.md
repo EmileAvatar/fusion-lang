@@ -792,6 +792,16 @@ then each point is decided and solved completely. One line per section and per l
 				own copy - `byValParams`); `return err` - an Error held in a variable travels on (none in it: the zero
 				value); widening a byte / short / long into a float or double (a long checked exact); a string with no
 				text prints "null"; what readonly forbids - with the checks (35.1m)
+		[ ] 35.1g Generics, as the Python compiler's generics.py - a copy per set of types (lambdas and function types
+			pass already)
+			[DONE 2026-12-31] 35.1g1 Generic functions: `<T>` after the name or T / K / V / T1 alone in the signature, the
+				types from the values (inside List / Map / arrays too) or written (`first<int>(xs)` - Node.Generic); a copy
+				per set of types (`first__int`, its name in a trace as Python's), made when the code generator meets the
+				call - the program generated again with the copies until none is new (a generic calling a generic:
+				another round); a generic method waits for 35.1g3 (an error, not dropped)
+			[ ] 35.1g2 Generic structs and struct methods: `struct Pair<A, B>`, `Pair(1, "one")`
+			[ ] 35.1g3 Generic classes: from the constructor or the left, a parent, defaults, statics per copy
+			[ ] 35.1g4 Conditions, `Collection<T>`, a class implementing `List<T>`, `T... items` packs
 		[ ] 35.1n A local name that is a C keyword (`register`, `auto`, `int` ...) - the Python compiler takes it, the
 			self-hosted one writes it into the C as it is and GCC fails (found in 35.1c2): give such names a prefix; until
 			then the "subset" check rejects one in selfhost/ (tools/selfhost_subset.py `C_KEYWORDS` - the user: never

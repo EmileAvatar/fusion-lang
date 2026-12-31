@@ -68,6 +68,7 @@ public enum Node {
     Lambda(List<Node> params, Node body, int line)
     NewCollection(TypeRef collectionType, int line)                 // List<T>() / Map<K, V>() (35.13a)
     Passing(string word, Node value, int line)                      // byVal x / byRef x / readonly x
+    Generic(Node target, List<TypeRef> types, int line)            // `first<int>` / `Box<bool>` before a call - the types written (35.1g)
     // No node: a missing default value, else branch, return value
     Nothing
 }

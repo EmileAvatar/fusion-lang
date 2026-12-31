@@ -41,7 +41,21 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 	- 35.1f Smaller syntax: `const`, `Fusion.Settings { }`, named and default arguments, `? :`, `elif`, `loop`,
 	  `do`, `+=` on a target that calls a function (the rest built in 35.1c4), passing (`byVal` ...), widening - done
 	  2026-12-31 (its slices: task/taskSummaryArchive.md)
-	- 35.1g Interfaces, generics, function types and lambdas as values
+	- 35.1g Interfaces, generics, function types and lambdas as values - lambdas and function types pass already
+	  (syntax_lambdas, functions_demo); the rest is generics, as the Python compiler's generics.py: a copy per set of
+	  types, made when the code generator meets a use (only then are the arguments' types known)
+		- 35.1g1 generic functions: `T function first<T>(List<T> xs)`, T / K / V / T1 alone in a signature, the types
+		  from the arguments or written (`first<int>(xs)`); a copy per set (`first__int`), generated after the
+		  functions written in the program, until no new copy is needed - syntax_generics' functions
+		- 35.1g2 generic structs, and struct methods: `struct Pair<A, B>`, `Pair<int, string>`, `Pair(1, "one")`
+		- 35.1g3 generic classes: `class Box<T>`, T from the constructor's values or from the left (`Garage<string> g =
+		  Garage()`), a parent (`Tag<T> inherits Named`), defaults (`<T = string>`), statics per copy -
+		  syntax_generics, syntax_generic_defaults, syntax_generic_statics, syntax_generic_parents
+		- 35.1g4 conditions (`<T extends Number>`, `implements`), `Collection<T>`, a class implementing `List<T>`,
+		  `T... items` packs - syntax_generic_conditions, syntax_array_collection, syntax_list_collection,
+		  syntax_list_implementation, syntax_variadic_pack, generics_demo
+		- each slice: a test program in SYNTAX_PROGRAMS, the scoreboard, `check.py --no-site`; the full check at the end
+		- Settings: none
 	- 35.1h The library: the string, List, Map and file functions the examples use
 	- 35.1i `decimal`, `money`, units, ranges with `step`, `int128` / `int256`
 	- 35.1j Notations and DSLs
@@ -57,5 +71,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 #### 35.17b3 The same in WSL's Ubuntu - once its user is made (the user opens the Ubuntu app once), `--setup-wsl`, then `--wsl`
 
 ## Next
-- **Next Action:** 35.1g (interfaces, generics, function types and lambdas as values); 35.17b3
+- **Next Action:** 35.1g2 (generic structs and struct methods); 35.17b3
   once Ubuntu is set up

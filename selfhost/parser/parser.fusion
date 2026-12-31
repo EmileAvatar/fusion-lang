@@ -445,6 +445,34 @@ Parsed, Error function parsePrimary(List<Token> toks, int pos, bool cond) {
 }
 
 // Calls f(...), indexes a[i] and fields p.x, chained
+// `<T, ...>` at pos followed by `(` - written types before a call: the position after the `>`; -1 when not that (a
+// comparison) - a look ahead that reads nothing (35.1g)
+int function typeArgsEnd(List<Token> toks, int pos) {
+    int at = pos + 1
+    while true {
+        TypeParsed t, Error err = parseType(toks, at)
+        if err {
+            return -1
+        }
+        at = t.pos
+        if kindAt(toks, at) == Tok.COMMA {
+            at = at + 1
+        } else if kindAt(toks, at) == Tok.GREATER and kindAt(toks, at + 1) == Tok.LPAREN {
+            return at + 1
+        } else {
+            return -1
+        }
+    }
+    return -1
+}
+
+bool function isPlainName(Node n) {
+    match n {
+        case Name(name, line): return true
+        else: return false
+    }
+}
+
 Parsed, Error function parsePostfix(List<Token> toks, int pos, bool cond) {
     int line = lineAt(toks, pos)
     Parsed p = parsePrimary(toks, pos, cond)
@@ -456,6 +484,20 @@ Parsed, Error function parsePostfix(List<Token> toks, int pos, bool cond) {
             ListParsed args = parseArguments(toks, pos + 1)
             node = Node.Call(node, args.nodes, line)
             pos = args.pos
+        } else if k == Tok.LESS and isPlainName(node) and typeArgsEnd(toks, pos) > 0 {
+            // first<int>(xs), Box<bool>(true, 3) - the types written before the call (35.1g)
+            List<TypeRef> types = []
+            int at = pos + 1
+            while kindAt(toks, at) != Tok.GREATER {
+                TypeParsed t = parseType(toks, at)
+                types.add(t.typ)
+                at = t.pos
+                if kindAt(toks, at) == Tok.COMMA {
+                    at = at + 1
+                }
+            }
+            node = Node.Generic(node, types, line)
+            pos = at + 1
         } else if k == Tok.LBRACKET {
             Parsed index = parseExpression(toks, pos + 1, false)
             pos = want(toks, index.pos, Tok.RBRACKET, "']' after the index")
@@ -1359,7 +1401,24 @@ Parsed, Error function parseFunction(List<Token> toks, int pos, TypeRef result, 
     }
     string name = textAt(toks, pos)
     int line = lineAt(toks, pos)
-    pos = want(toks, pos + 1, Tok.LPAREN, "'(' after the function name")
+    pos = pos + 1
+    List<string> typeParams = []
+    if kindAt(toks, pos) == Tok.LESS {
+        // first<T>, valueOf<K, V> - its type parameters (35.1g1)
+        pos = pos + 1
+        while kindAt(toks, pos) == Tok.IDENTIFIER {
+            typeParams.add(textAt(toks, pos))
+            pos = pos + 1
+            if kindAt(toks, pos) == Tok.COMMA {
+                pos = pos + 1
+            }
+        }
+        if kindAt(toks, pos) != Tok.GREATER {
+            return Error(format("{@1}: a generic function's conditions (extends, implements) come in a later slice (35.1g4)", line))
+        }
+        pos = pos + 1
+    }
+    pos = want(toks, pos, Tok.LPAREN, "'(' after the function name")
     ListParsed params = parseParams(toks, pos)
     pos = skipNewlines(toks, params.pos)
     Node body = Node.Nothing
@@ -1383,7 +1442,65 @@ Parsed, Error function parseFunction(List<Token> toks, int pos, TypeRef result, 
         return Parsed(Node.Function(name, result, params.nodes, Node.Nothing, line), pos)   // an interface's (35.1c4)
     }
     pos = skipEnd(toks, pos, Tok.FUNCTION, "function")
-    return Parsed(Node.Function(name, result, params.nodes, body, line), pos)
+    // T, K, V (and T1, K2 ...) alone in the signature make it generic too (D.166)
+    for p in params.nodes {
+        match p {
+            case Param(pname, ptype, pdefault, pline): typeParamsIn(ptype, typeParams)
+            else {
+            }
+        }
+    }
+    typeParamsIn(result, typeParams)
+    Node made = Node.Function(name, result, params.nodes, body, line)
+    if typeParams.len() > 0 {
+        return Parsed(Node.Passing("generic:" + typeParams.join(","), made, line), pos)      // copied per set of types (35.1g1)
+    }
+    return Parsed(made, pos)
+}
+
+// The names T, K, V, T1, K2 ... in a type, added to `found` once each
+void function typeParamsIn(TypeRef t, List<string> found) {
+    match t {
+        case Named(n) {
+            if isTypeParamName(n) and found.indexOf(n) < 0 {
+                found.add(n)
+            }
+        }
+        case Array(element, size): typeParamsIn(element, found)
+        case Sized(element, size): typeParamsIn(element, found)
+        case ListOf(element): typeParamsIn(element, found)
+        case MapOf(key, value) {
+            typeParamsIn(key, found)
+            typeParamsIn(value, found)
+        }
+        case Fails(value): typeParamsIn(value, found)
+        case Func(params, result) {
+            for p in params {
+                typeParamsIn(p, found)
+            }
+            typeParamsIn(result, found)
+        }
+        else {
+        }
+    }
+}
+
+// T, K or V, alone or with digits after it (D.166)
+public bool function isTypeParamName(string n) {
+    if len(n) == 0 {
+        return false
+    }
+    string first = left(n, 1)
+    if first != "T" and first != "K" and first != "V" {
+        return false
+    }
+    bytes b = toBytes(n)
+    for i in range(1, len(b)) {
+        if b[i] < 48 or b[i] > 57 {
+            return false
+        }
+    }
+    return true
 }
 
 // After `struct`: the name and fields, in any block style
@@ -1583,6 +1700,15 @@ Parsed, Error function parseClass(List<Token> toks, int pos, bool isInterface) {
             }
             if kindAt(toks, pos) == Tok.FUNCTION {
                 Parsed f = parseFunction(toks, pos + 1, result, isInterface)
+                match f.node {
+                    case Passing(wrapWord, inner, pline) {
+                        if startsWith(wrapWord, "generic:") {
+                            return Error(format("{@1}: a generic method (or one in a generic class) comes in a later slice (35.1g3)", memberLine))
+                        }
+                    }
+                    else {
+                    }
+                }
                 if isStatic {
                     members.add(Node.Passing("static", f.node, memberLine))      // no `this`
                 } else {
@@ -2117,6 +2243,13 @@ public string function show(Node n) {
         case Lambda(params, body, line): return "(Lambda (" + showList(params) + ") " + show(body) + ")"
         case NewCollection(collectionType, line): return "(New " + showType(collectionType) + ")"
         case Passing(word, value, line): return "(" + word + " " + show(value) + ")"
+        case Generic(target, types, line) {
+            List<string> ts = []
+            for t in types {
+                ts.add(showType(t))
+            }
+            return "(Generic " + show(target) + " " + ts.join(" ") + ")"
+        }
         case Nothing: return "-"
     }
 }

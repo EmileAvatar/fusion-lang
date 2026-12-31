@@ -3924,10 +3924,26 @@ Gen, Error function genFormatNumber(List<Node> args, int line, Ctx ctx, Map<stri
 
 Gen, Error function genCall(Node callee, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
     string name = ""
+    List<TypeRef> written = []
     match callee {
         case Name(n, nameLine): name = n
         case Member(target, method, memberLine): return genMethod(target, method, args, line, ctx, funcs)
+        case Generic(target, types, genericLine) {
+            match target {
+                case Name(n, nameLine) {
+                    name = n
+                    written = types
+                }
+                else: return Error(format("{@1}: calling this comes in a later slice", line))
+            }
+        }
         else: return Error(format("{@1}: calling this comes in a later slice", line))
+    }
+    if not ctx.vars.has(name) and funcs.has("#generic:" + name) {
+        return genGenericCall(name, written, args, line, ctx, funcs)         // first(xs), first<int>(xs) (35.1g1)
+    }
+    if written.len() > 0 {
+        return Error(format("{@1}: '{@2}' is not generic - it takes no types: {@2}(...)", line, name))
     }
     if name == "format" {
         return genFormat(args, line, ctx, funcs)
@@ -6484,6 +6500,7 @@ struct Scope {
     List<string> statics            // inside a class: its statics, consts and static functions - a bare name means
     string owner                    // Class.name, the class's full name in `owner` (35.1c3)
     Map<string, int> sizes          // every whole-number const known while compiling, by full name - array sizes (35.1f3b)
+    Map<string, TypeRef> bindings   // in a generic's copy: each type parameter's type - T is int (35.1g)
 }
 
 // An error type's name as written -> "" for Error, else its name as errorTypeName gives it (ConfigError, m__Bad)
@@ -6514,13 +6531,19 @@ string function declName(Node d) {
         case Class(name, parent, members, line): return name
         case ErrorDecl(name, parent, fields, line): return name
         case VarDecl(name, varType, value, isConst, line): return name          // a module variable or const (35.1f3)
+        case Passing(word, inner, line) {
+            if startsWith(word, "generic:") {
+                return declName(inner)                   // a generic function (35.1g1)
+            }
+            return ""
+        }
         else: return ""
     }
 }
 
 // A module's scope: its own declarations, then what it imports
 Scope function scopeOf(string mod, List<Node> decls, List<string> classes, Map<string, int> sizes) {
-    Scope sc = Scope(mod, Map<string, string>(), [], [], classes, [], "", sizes)
+    Scope sc = Scope(mod, Map<string, string>(), [], [], classes, [], "", sizes, Map<string, TypeRef>())
     for d in decls {
         string n = declName(d)
         if n != "" and not (mod == "" and n == "main") {
@@ -6548,6 +6571,9 @@ Scope function scopeOf(string mod, List<Node> decls, List<string> classes, Map<s
 TypeRef function resolveType(TypeRef t, Scope sc) {
     match t {
         case Named(name) {
+            if sc.bindings.has(name) {
+                return sc.bindings[name]                 // T in a generic's copy (35.1g)
+            }
             int dot = lastIndexOf(name, ".")
             string full = name
             if dot > 0 {
@@ -6711,7 +6737,7 @@ Map<string, int> function knownSizes(Node program, List<Node> modules, List<stri
                             }
                         }
                     }
-                    Scope inside = Scope(sc.mod, sc.names, sc.modules, [], sc.classes, statics, full, sc.sizes)
+                    Scope inside = Scope(sc.mod, sc.names, sc.modules, [], sc.classes, statics, full, sc.sizes, sc.bindings)
                     for m in members {
                         match m {
                             case VarDecl(vname, vtype, value, isConst, vline) {
@@ -6977,6 +7003,13 @@ Node function resolveNode(Node n, Scope sc, List<string> locals) {
         }
         case NewCollection(collectionType, line): return Node.NewCollection(resolveType(collectionType, sc), line)
         case Passing(word, value, line): return Node.Passing(word, resolveNode(value, sc, locals), line)
+        case Generic(target, types, line) {
+            List<TypeRef> ts = []
+            for t in types {
+                ts.add(resolveType(t, sc))
+            }
+            return Node.Generic(resolveNode(target, sc, locals), ts, line)
+        }
         else: return n
     }
 }
@@ -7208,7 +7241,7 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
                     }
                 }
             }
-            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes, statics, full, sc.sizes)
+            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes, statics, full, sc.sizes, sc.bindings)
             bool parentOfOthers = hasChildren(full, funcs)
             string shown = cname
             if sc.mod != "" {
@@ -7599,7 +7632,7 @@ string, Error function constructorFor(string cname, string kind, List<Node> args
 
 // The program and the modules it uses as one list of declarations, every name in full; where each function comes
 // from (its file, the name its trace shows) kept in the signature table - see noted()
-List<Node> function combined(Node program, string path, List<Node> modules, List<string> names, List<string> paths, Map<string, Sig> funcs) {
+List<Node> function combined(Node program, string path, List<Node> modules, List<string> names, List<string> paths, Map<string, Sig> funcs, List<Node> wants) {
     List<Node> all = []
     // Every class first, by its full name - a type naming one is an object (35.1c); the error types too (35.1d2)
     List<string> classes = []
@@ -7727,6 +7760,17 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
                         all.add(c)
                     }
                 }
+                case Passing(word, inner, line) {
+                    if startsWith(word, "generic:") {
+                        // a generic function (35.1g1): its signature kept for the calls, a copy made for each set of
+                        // types a call needed (`wants` - the round before)
+                        for c in genericCopies(word, inner, mod, source, sc, funcs, wants) {
+                            all.add(c)
+                        }
+                    } else {
+                        all.add(resolveNode(d, sc, []))
+                    }
+                }
                 case VarDecl(vname, vtype, value, isConst, line) {
                     // a module variable - a global set up when the program starts; a const of a plain type its value (35.1f3)
                     string full = fullName(mod, vname)
@@ -7779,6 +7823,191 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
         }
     }
     return all
+}
+
+// ---------------------------------------------------------------- generics (35.1g)
+//
+// As the Python compiler's generics.py: a generic function is never written itself - a copy is, one per set of types
+// (`first__int`). The types come from the call's values, known only as the code is generated: a call to a copy not
+// made yet notes it ("#wants") and the program is generated again with the copies made (`generate`).
+
+// A generic function's signature kept ("#generic:f" - its result and parameters, T as Named("T"); "#typeparams:f"),
+// and each copy wanted: the function resolved again with T bound - a plain function of its own
+List<Node> function genericCopies(string word, Node f, string mod, string source, Scope sc, Map<string, Sig> funcs, List<Node> wants) {
+    List<Node> made = []
+    List<string> typeParams = split(right(word, len(word) - 8), ",")
+    match f {
+        case Function(fname, result, params, body, line) {
+            string full = fullName(mod, fname)
+            match resolveNode(Node.Function(fname, result, params, Node.Nothing, line), sc, []) {
+                case Function(rname, rresult, rparams, rbody, rline): funcs["#generic:" + full] = Sig(rresult, rparams)
+                else {
+                }
+            }
+            List<Node> tps = []
+            for t in typeParams {
+                tps.add(Node.Name(t, line))
+            }
+            funcs["#typeparams:" + full] = Sig(prim("void"), tps)
+            for w in wants {
+                match w {
+                    case Function(copyName, genericOf, bindings, nothing, wline) {
+                        if isPrim(genericOf, full) {
+                            Map<string, TypeRef> bound = Map<string, TypeRef>()
+                            for b in bindings {
+                                match b {
+                                    case Param(tname, ttype, tdefault, tline): bound[tname] = ttype
+                                    else {
+                                    }
+                                }
+                            }
+                            Scope bsc = Scope(sc.mod, sc.names, sc.modules, sc.members, sc.classes, sc.statics, sc.owner, sc.sizes, bound)
+                            string own = right(copyName, len(copyName) - len(full)) // __int
+                            Node r = resolveNode(Node.Function(fname + own, result, params, body, line), bsc, [])
+                            funcs["#source:" + copyName] = Sig(TypeRef.Prim(source), [])
+                            string shown = fname + own
+                            if mod != "" {
+                                shown = mod + "." + shown
+                            }
+                            funcs["#trace:" + copyName] = Sig(TypeRef.Prim(shown), [])
+                            made.add(r)
+                        }
+                    }
+                    else {
+                    }
+                }
+            }
+        }
+        else {
+        }
+    }
+    return made
+}
+
+// A call of a generic function (35.1g1): the types from the values (or written - first<int>), the copy for them
+// called; one not made yet - noted, and a stand-in of its result (this round's C is not kept)
+Gen, Error function genGenericCall(string name, List<TypeRef> written, List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs) {
+    List<string> typeParams = notedNames(funcs, "#typeparams:" + name)
+    Sig sig = funcs["#generic:" + name]
+    string shown = replace(name, "__", ".")
+    if written.len() > typeParams.len() {
+        return Error(format("{@1}: {@2} takes {@3} type(s), got {@4}", line, shown, typeParams.len(), written.len()))
+    }
+    Map<string, TypeRef> bound = Map<string, TypeRef>()
+    for i in range(0, written.len()) {
+        bound[typeParams[i]] = written[i]
+    }
+    for i in range(0, args.len()) {
+        if i < sig.params.len() {
+            match sig.params[i] {
+                case Param(pname, ptype, pdefault, pline) {
+                    Gen g = genExpr(args[i], ctx, funcs)
+                    bindTypes(ptype, g.typ, typeParams, bound)
+                }
+                else {
+                }
+            }
+        }
+    }
+    List<string> parts = []
+    List<Node> bindings = []
+    for t in typeParams {
+        if not bound.has(t) {
+            return Error(format("{@1}: the type {@2} of {@3} can't be worked out from the values - write it: {@3}<int>(...)", line, t, shown))
+        }
+        parts.add(cPart(typeName(bound[t])))
+        bindings.add(Node.Param(t, bound[t], Node.Nothing, line))
+    }
+    string copyName = name + "__" + parts.join("__")
+    if funcs.has(copyName) {
+        return genCall(Node.Name(copyName, line), args, line, ctx, funcs)
+    }
+    if not funcs.has("#want:" + copyName) {
+        funcs["#want:" + copyName] = Sig(prim("void"), [])
+        noteAdd(funcs, "#wants", Node.Function(copyName, TypeRef.Prim(name), bindings, Node.Nothing, line))
+    }
+    TypeRef result = boundType(sig.result, bound)
+    if isPrim(result, "void") {
+        return plain("((void)0)", result)
+    }
+    return plain(zeroValue(result, ctx, funcs), result)       // a stand-in - the next round calls the copy
+}
+
+// A parameter's type against a value's: each type parameter in it given the value's part (the first one found wins)
+void function bindTypes(TypeRef param, TypeRef given, List<string> typeParams, Map<string, TypeRef> bound) {
+    match param {
+        case Named(n) {
+            if typeParams.indexOf(n) >= 0 and not bound.has(n) {
+                bound[n] = given
+            }
+        }
+        case ListOf(element) {
+            match given {
+                case ListOf(g): bindTypes(element, g, typeParams, bound)
+                else {
+                }
+            }
+        }
+        case MapOf(key, value) {
+            match given {
+                case MapOf(gk, gv) {
+                    bindTypes(key, gk, typeParams, bound)
+                    bindTypes(value, gv, typeParams, bound)
+                }
+                else {
+                }
+            }
+        }
+        case Array(element, size) {
+            match given {
+                case Array(g, gsize): bindTypes(element, g, typeParams, bound)
+                else {
+                }
+            }
+        }
+        else {
+        }
+    }
+}
+
+// A type with each type parameter replaced by its type
+TypeRef function boundType(TypeRef t, Map<string, TypeRef> bound) {
+    match t {
+        case Named(n) {
+            if bound.has(n) {
+                return bound[n]
+            }
+            return t
+        }
+        case ListOf(element): return TypeRef.ListOf(boundType(element, bound))
+        case MapOf(key, value): return TypeRef.MapOf(boundType(key, bound), boundType(value, bound))
+        case Array(element, size): return TypeRef.Array(boundType(element, bound), size)
+        case Fails(value): return TypeRef.Fails(boundType(value, bound))
+        else: return t
+    }
+}
+
+// A type as part of a name, as the Python compiler's _c_part: List<int> -> List_int, int[] -> int_arr
+string function cPart(string text) {
+    bytes b = toBytes(replace(text, "[]", "_arr"))
+    List<string> pieces = []
+    bool under = false
+    for i in range(0, len(b)) {
+        int c = b[i]
+        bool word = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+        if word and c != 95 {
+            pieces.add(toString(slice(b, i, 1)))
+            under = false
+        } else if not under and pieces.len() > 0 {
+            pieces.add("_")
+            under = true
+        }
+    }
+    string joined = pieces.join("")
+    if endsWith(joined, "_") {
+        joined = left(joined, len(joined) - 1)
+    }
+    return joined
 }
 
 // ---------------------------------------------------------------- settings in the code (35.1f4)
@@ -8048,24 +8277,36 @@ string function trimmed(string text) {
 // The program and the modules it imports (each read and parsed once - selfhost/main.fusion) as C. An error names the
 // file it is in
 public string, Error function generate(Node program, string path, List<Node> modules, List<string> names, List<string> paths, List<string> settingLines) {
-    string code, Error err = generateAll(program, path, modules, names, paths, settingLines)
-    if err {
-        if startsWith(err.message, "@") {
-            return Error(right(err.message, len(err.message) - 1))
+    // Generics (35.1g): a round notes the copies its calls need; the program is generated again with them made, until
+    // no new one is needed (a program without generics: one round)
+    List<Node> wants = []
+    for round in range(0, 16) {
+        List<Node> wanted = []
+        string code, Error err = generateAll(program, path, modules, names, paths, settingLines, wants, wanted)
+        if err {
+            if startsWith(err.message, "@") {
+                return Error(right(err.message, len(err.message) - 1))
+            }
+            return Error(path + ":" + err.message)
         }
-        return Error(path + ":" + err.message)
+        if wanted.len() == 0 {
+            return code
+        }
+        for w in wanted {
+            wants.add(w)
+        }
     }
-    return code
+    return Error(path + ": a generic function makes new copies without end - each copy calls one with other types")
 }
 
-string, Error function generateAll(Node mainProgram, string path, List<Node> modules, List<string> names, List<string> paths, List<string> settingLines) {
+string, Error function generateAll(Node mainProgram, string path, List<Node> modules, List<string> names, List<string> paths, List<string> settingLines, List<Node> wants, List<Node> wanted) {
     string file = baseName(path)
     Map<string, Sig> funcs
     string settingsError = readSettings(settingLines, funcs)       // the Fusion.Settings block over the defaults (35.1f4)
     if settingsError != "" {
         return Error(settingsError)
     }
-    List<Node> decls = combined(mainProgram, path, modules, names, paths, funcs)
+    List<Node> decls = combined(mainProgram, path, modules, names, paths, funcs, wants)
     Node program = Node.Program(decls)
     // Every function's signature first - a function may call one declared after it
     List<Node> functions = []
@@ -8325,6 +8566,11 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
         }
         for l in fl {
             outLines.add(l)
+        }
+    }
+    if funcs.has("#wants") {
+        for w in funcs["#wants"].params {
+            wanted.add(w)                                  // copies of generics to make - one more round (35.1g)
         }
     }
     return outLines.join("\n")

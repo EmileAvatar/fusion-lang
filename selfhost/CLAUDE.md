@@ -48,7 +48,10 @@ until self-hosting is fully independent (Task 35).
   settings in the code (35.1f4) - `readSettings` (the defaults, then the block's lines - the lexer's `settingsBlock`,
   passed by main) into "#setting:section.name", `genSetting` a literal, `f()?` a Passing("marked", call), `f() ? d` a
   Passing("fallback", ...) - only a capture's value (`genCapture`, `fallbackProblem`); `byVal` on a parameter (35.1f5) - the parser's
-  "#byVal:x", made a copy first by `byValParams`; `return err` of a held Error - `genReturn`
+  "#byVal:x", made a copy first by `byValParams`; `return err` of a held Error - `genReturn`; generics (35.1g) - a
+  generic function a Passing("generic:T,K", function), `first<int>` a Node.Generic; `genGenericCall` binds the types
+  (`bindTypes`) and calls the copy, or notes it ("#wants") - `generate` runs `generateAll` again with the copies
+  made (`genericCopies` - the function resolved again with `Scope.bindings`), until none is new
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 
