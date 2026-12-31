@@ -753,8 +753,218 @@ Parsed, Error function parseWhile(List<Token> toks, int pos) {
     pos = skipNewlines(toks, condition.pos)
     Parsed body = parseBlock(toks, pos)
     pos = skipEnd(toks, body.pos, Tok.WHILE, "while")
-    return Parsed(Node.While(test, body.node, line), pos)
+    Parsed withed = parseWithPart(toks, pos, body.node)
+    return Parsed(Node.While(test, withed.node, line), withed.pos)
 }
+
+// A loop's `with` part (35.1f2, as the Python parser's _with_checks - D.214-D.217): `with` and its `check` lines, indented
+// or in { }. The body becomes Block([Passing("pass", body), check, check ...]) - `continue` lands after the pass block,
+// so the checks still run; each check an `if` after the pass. No `with` here: the body as it is
+Parsed, Error function parseWithPart(List<Token> toks, int pos, Node body) {
+    Tok after = kindAt(toks, pos + 1)
+    if kindAt(toks, pos) != Tok.IDENTIFIER or textAt(toks, pos) != "with" or (after != Tok.NEWLINE and after != Tok.INDENT and after != Tok.LBRACE) {
+        return Parsed(body, pos)
+    }
+    int line = lineAt(toks, pos)
+    pos = skipNewlines(toks, pos + 1)
+    Tok close = Tok.DEDENT
+    if kindAt(toks, pos) == Tok.LBRACE {
+        close = Tok.RBRACE
+    } else if kindAt(toks, pos) != Tok.INDENT {
+        return Error(expected(toks, pos, "the loop's checks after 'with' - indented, or in \{ \}"))
+    }
+    pos = skipNewlines(toks, pos + 1)
+    List<Node> statements = [Node.Passing("pass", body, line)]
+    while kindAt(toks, pos) != close and kindAt(toks, pos) != Tok.EOF {
+        if kindAt(toks, pos) != Tok.CHECK {
+            return Error(expected(toks, pos, "'check' - only check lines go in a loop's 'with' part (D.214)"))
+        }
+        Parsed one = parseCheck(toks, pos + 1, lineAt(toks, pos))
+        statements.add(one.node)
+        pos = skipNewlines(toks, one.pos)
+    }
+    pos = want(toks, pos, close, "the end of the loop's 'with' part")
+    if statements.len() == 1 {
+        return Error(format("{@1}: a loop's 'with' part holds at least one 'check'", line))
+    }
+    return Parsed(Node.Block(statements), pos)
+}
+
+// One check, `check` read (D.215-D.217): `check 20` (every 20th pass, the loop carries on), `check >= 10000` (the passes
+// so far - the loop's own limit), `check not ok()`, `check 50 not ok()` - then its block, or none. A check with a
+// condition ends the loop when it holds (its block, then a break)
+Parsed, Error function parseCheck(List<Token> toks, int pos, int line) {
+    List<Node> parts = []
+    Node counter = Node.Name("loopCounter", line)              // this check's own loop: the innermost
+    if kindAt(toks, pos) == Tok.INTEGER {
+        if lexer.intValue(textAt(toks, pos)) <= 0 {
+            return Error(format("{@1}: a check's count is a whole number above 0 - every Nth pass", line))
+        }
+        parts.add(Node.Binary("==", Node.Binary("%", counter, Node.IntLit(textAt(toks, pos), line), line), Node.IntLit("0", line), line))
+        pos = pos + 1
+    }
+    bool ends = false
+    Tok k = kindAt(toks, pos)
+    if k == Tok.GREATER_EQUAL or k == Tok.GREATER or k == Tok.EQUAL {
+        string op = textAt(toks, pos)
+        if kindAt(toks, pos + 1) != Tok.INTEGER {
+            return Error(expected(toks, pos + 1, "the number of passes after '" + op + "'"))
+        }
+        parts.add(Node.Binary(op, counter, Node.IntLit(textAt(toks, pos + 1), line), line))
+        pos = pos + 2
+        ends = true
+    } else if k != Tok.NEWLINE and k != Tok.INDENT and k != Tok.LBRACE and k != Tok.DEDENT and k != Tok.RBRACE and k != Tok.EOF {
+        Parsed c = parseExpression(toks, pos, false)
+        parts.add(c.node)
+        pos = c.pos
+        ends = true
+    }
+    Node body = Node.Nothing
+    bool hasBody = false
+    if kindAt(toks, pos) == Tok.LBRACE {
+        Parsed b = parseBlock(toks, pos)
+        body = b.node
+        hasBody = true
+        pos = b.pos
+    } else {
+        pos = skipNewlines(toks, pos)
+        if kindAt(toks, pos) == Tok.INDENT {
+            Parsed b = parseBlock(toks, pos)
+            body = b.node
+            hasBody = true
+            pos = b.pos
+        }
+    }
+    if not ends and not hasBody {
+        return Error(format("{@1}: a check without a condition runs its block - give it one (D.216)", line))
+    }
+    List<Node> statements = []
+    if hasBody {
+        statements.add(exitsAsBreaks(body))
+    }
+    if ends {
+        statements.add(Node.Break(line))
+    }
+    Node then = Node.Block(statements)
+    if parts.len() == 0 {
+        return Parsed(then, pos)
+    }
+    Node guard = parts[0]
+    for i in range(1, parts.len()) {
+        guard = Node.Binary("and", guard, parts[i], line)
+    }
+    return Parsed(Node.If(guardedCondition(guard), then, Node.Nothing, line), pos)
+}
+
+// A check's block: its `exit loop` a break, `exit loop found` a break out of found (through its blocks and ifs)
+Node function exitsAsBreaks(Node s) {
+    match s {
+        case Passing(word, target, line) {
+            if word == "exit" {
+                match target {
+                    case Nothing: return Node.Break(line)
+                    else: return Node.Passing("break", target, line)
+                }
+            }
+            return s
+        }
+        case Block(statements) {
+            List<Node> rewritten = []
+            for st in statements {
+                rewritten.add(exitsAsBreaks(st))
+            }
+            return Node.Block(rewritten)
+        }
+        case If(condition, then, otherwise, line): return Node.If(condition, exitsAsBreaks(then), exitsAsBreaks(otherwise), line)
+        else: return s
+    }
+}
+
+// Whether a loop's checks give it its own limit - `check >= N` (D.218): then [safety] loopLimit isn't added
+bool function hasCountLimit(Node body) {
+    match body {
+        case Block(statements) {
+            for s in statements {
+                match s {
+                    case If(condition, then, otherwise, line) {
+                        if countTest(condition) {
+                            return true
+                        }
+                    }
+                    else {
+                    }
+                }
+            }
+        }
+        else {
+        }
+    }
+    return false
+}
+
+bool function countTest(Node c) {
+    match c {
+        case Binary(op, l, r, line) {
+            if op == "and" {
+                return countTest(l) or countTest(r)
+            }
+            if op == ">=" or op == ">" or op == "==" {
+                match l {
+                    case Name(n, nline): return n == "loopCounter"
+                    else: return false
+                }
+            }
+            return false
+        }
+        else: return false
+    }
+}
+
+// `do` and its block, then `while condition` - the block runs first, the condition tested after it (35.1f2, as the
+// Python compiler: a loop forever, its body Block([Passing("pass", body), checks..., if not condition: break]))
+Parsed, Error function parseDo(List<Token> toks, int pos) {
+    int line = lineAt(toks, pos)
+    Parsed body = parseBlock(toks, skipNewlines(toks, pos + 1))
+    pos = skipNewlines(toks, body.pos)
+    if kindAt(toks, pos) != Tok.WHILE {
+        return Error(expected(toks, pos, "'while' and the condition after the do's block"))
+    }
+    Parsed condition = parseExpression(toks, pos + 1, true)
+    Node test = guardedCondition(condition.node)
+    pos = condition.pos
+    List<Node> statements = [Node.Passing("pass", body.node, line)]
+    int withAt = skipNewlines(toks, pos)
+    Parsed withed = parseWithPart(toks, withAt, body.node)
+    if withed.pos != withAt {
+        match withed.node {
+            case Block(checked) {
+                statements = checked                       // its pass block and its checks
+                pos = withed.pos
+            }
+            else {
+            }
+        }
+    }
+    statements.add(Node.If(Node.Unary("not", test, line), Node.Block([Node.Break(line)]), Node.Nothing, line))
+    return Parsed(Node.While(Node.BoolLit(true, line), Node.Block(statements), line), pos)
+}
+
+// `loop` and its block - forever, until a break or a return; without a `check >= N` of its own, [safety] loopLimit
+// guards it (35.1f2, D.218) - Passing("limited", the loop)
+Parsed, Error function parseLoop(List<Token> toks, int pos) {
+    int line = lineAt(toks, pos)
+    Parsed body = parseBlock(toks, skipNewlines(toks, pos + 1))
+    pos = skipEnd(toks, body.pos, Tok.LOOP, "loop")
+    Parsed withed = parseWithPart(toks, pos, body.node)
+    Node forever = Node.While(Node.BoolLit(true, line), withed.node, line)
+    if hasCountLimit(withed.node) {
+        return Parsed(forever, withed.pos)
+    }
+    return Parsed(Node.Passing("limited", forever, line), withed.pos)
+}
+
+// A loop's first word: what a label may stand before
+bool function isLoopStart(Tok k) : k == Tok.FOR or k == Tok.WHILE or k == Tok.LOOP or k == Tok.DO
 
 Parsed, Error function parseFor(List<Token> toks, int pos) {
     int line = lineAt(toks, pos)
@@ -764,10 +974,22 @@ Parsed, Error function parseFor(List<Token> toks, int pos) {
     string name = textAt(toks, pos + 1)
     pos = want(toks, pos + 2, Tok.IN, "'in' after the loop variable")
     Parsed iterable = parseExpression(toks, pos, false)
-    pos = skipNewlines(toks, iterable.pos)
+    Node over = iterable.node
+    pos = iterable.pos
+    if kindAt(toks, pos) == Tok.RANGE {
+        // `1...3` - both ends included (35.1f2); a step and decimals come with the ranges (35.1i)
+        Parsed upTo = parseExpression(toks, pos + 1, false)
+        over = Node.Binary("...", iterable.node, upTo.node, line)
+        pos = upTo.pos
+        if kindAt(toks, pos) == Tok.IDENTIFIER and textAt(toks, pos) == "step" {
+            return Error(format("{@1}: a range with a step comes in a later slice (35.1i)", line))
+        }
+    }
+    pos = skipNewlines(toks, pos)
     Parsed body = parseBlock(toks, pos)
     pos = skipEnd(toks, body.pos, Tok.FOR, "for")
-    return Parsed(Node.For(name, iterable.node, body.node, line), pos)
+    Parsed withed = parseWithPart(toks, pos, body.node)
+    return Parsed(Node.For(name, over, withed.node, line), withed.pos)
 }
 
 // `int x = 5`, `const int LIMIT = 3`, `Point p`
@@ -883,11 +1105,38 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
         Parsed value = parseExpression(toks, pos + 1, false)
         return Parsed(Node.Return(value.node, line), value.pos)
     }
+    if (k == Tok.BREAK or k == Tok.CONTINUE) and kindAt(toks, pos + 1) == Tok.IDENTIFIER {
+        // `break outer` / `continue outer` - a labelled loop around this one (35.1f2, D.219)
+        string word = "break"
+        if k == Tok.CONTINUE {
+            word = "continue"
+        }
+        return Parsed(Node.Passing(word, Node.Name(textAt(toks, pos + 1), line), line), pos + 2)
+    }
     if k == Tok.BREAK {
         return Parsed(Node.Break(line), pos + 1)
     }
     if k == Tok.CONTINUE {
         return Parsed(Node.Continue(line), pos + 1)
+    }
+    if k == Tok.IDENTIFIER and textAt(toks, pos) == "exit" and kindAt(toks, pos + 1) == Tok.LOOP {
+        // `exit loop` / `exit loop found` - only in a check's block (35.1f2, as the Python compiler): parseCheck makes it
+        // a break there; anywhere else the code generator names the mistake
+        if kindAt(toks, pos + 2) == Tok.IDENTIFIER {
+            return Parsed(Node.Passing("exit", Node.Name(textAt(toks, pos + 2), line), line), pos + 3)
+        }
+        return Parsed(Node.Passing("exit", Node.Nothing, line), pos + 2)
+    }
+    if k == Tok.IDENTIFIER and kindAt(toks, pos + 1) == Tok.COLON and isLoopStart(kindAt(toks, pos + 2)) {
+        // `outer: for ...` - a label on a loop (35.1f2): Passing("label:outer", the loop)
+        Parsed labelled = parseStatement(toks, pos + 2)
+        return Parsed(Node.Passing("label:" + textAt(toks, pos), labelled.node, line), labelled.pos)
+    }
+    if k == Tok.DO {
+        return parseDo(toks, pos)
+    }
+    if k == Tok.LOOP {
+        return parseLoop(toks, pos)
     }
     if k == Tok.IF {
         return parseIf(toks, pos)

@@ -13,11 +13,15 @@
 01_basics/syntax_arithmetic
 01_basics/syntax_compound_power
 01_basics/syntax_conditional
+01_basics/syntax_do_while
 01_basics/syntax_elif
 01_basics/syntax_equality
 01_basics/syntax_functions_and_blocks
 01_basics/syntax_long
 01_basics/syntax_long_lines
+01_basics/syntax_loop
+01_basics/syntax_loop_checks
+01_basics/syntax_loop_counter
 01_basics/syntax_number_conditions
 01_basics/syntax_overflow
 01_basics/syntax_variables_and_control_flow
@@ -25,6 +29,7 @@
 02_functions/functions_demo
 02_functions/syntax_at_the_call
 02_functions/syntax_defaults_and_named_args
+02_functions/syntax_doc_comments
 02_functions/syntax_lambdas
 03_strings/syntax_interpolation
 03_strings/syntax_strings

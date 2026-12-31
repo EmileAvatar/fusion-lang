@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 59 of 179 examples the same (2026-12-31)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 64 of 179 examples the same (2026-12-31)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -765,9 +765,12 @@ then each point is decided and solved completely. One line per section and per l
 				until a break - as the Python compiler's C); `f()?` and `f() ? default` named as later (35.1f4);
 				syntax_conditional, syntax_elif, syntax_compound_power, syntax_overflow, syntax_fall_match,
 				syntax_properties the same (SYNTAX_PROGRAMS in tests/test_selfhost.py)
-			[ ] 35.1f2 Loops: `do ... while`, `loop`, the `with` part (`check`, `loopCounter`, [safety] loopLimit),
-				labels (`continue outer`, `exit loop found`), `1...3` ranges - syntax_do_while, syntax_loop,
-				syntax_loop_checks, syntax_loop_counter
+			[DONE 2026-12-31] 35.1f2 Loops: `do ... while`, `loop` ([safety] loopLimit - 1000000 passes, its default
+				until 35.1l - unless a `check >= N` ends it), the `with` part as the Python parser builds it (the pass's
+				own block, then each check an `if` - `continue` lands between), `loopCounter` / `loopCounter[k]`, labels
+				(`continue outer`, `break outer`, `exit loop found` - only in a check, as in Python), `for i in a...b`
+				over whole numbers (a step and decimals: 35.1i); syntax_do_while, syntax_loop, syntax_loop_checks,
+				syntax_loop_counter the same
 			[ ] 35.1f3 Constants and module variables: a module `const` (worked out while compiling), module variables,
 				a const as an array size (a class's too), `assert`, `let` / `var` - syntax_constants,
 				syntax_module_variables, syntax_let_var, syntax_class_consts

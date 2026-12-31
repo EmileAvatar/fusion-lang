@@ -57,6 +57,23 @@ struct Ctx {
     int loops               // how many loops are around this point - a finally runs for a break / continue of its own
     List<Final> finals      // the finallies being left by a return (all) or a break / continue (their loop's), outermost first
     bool wraps              // inside `unchecked` (35.1f1): whole-number + - * wrap around on purpose, never checked
+    List<LoopInfo> loopInfos    // the loops around this point in the function, outermost first (35.1f2)
+    bool counted            // the function reads loopCounter: every loop in it counts its passes
+}
+
+// A loop (35.1f2): its label ("" none), where `continue` goes ("" C's own continue), where a labelled break goes,
+// its pass counter ("" not counted), the owned values when it began and when its body began, how many loops are
+// around it with it, and whether [safety] loopLimit guards it (a `loop` with no sure end)
+struct LoopInfo {
+    string label
+    string next
+    string exitTo
+    string pass
+    int owned
+    int bodyOwned
+    int loops
+    bool limited
+    int line
 }
 
 // A try's finally (35.1d1) - copied in before a return / break / continue that leaves it; an error in that copy goes
@@ -654,6 +671,21 @@ List<TypeRef> function funcTypesOf(TypeRef t) {
 
 // ---------------------------------------------------------------- walking the tree
 
+// Whether a name is read anywhere in a tree (`loopCounter` - 35.1f2)
+bool function mentions(Node n, string name) {
+    match n {
+        case Name(n2, line): return n2 == name
+        else {
+        }
+    }
+    for c in children(n) {
+        if mentions(c, name) {
+            return true
+        }
+    }
+    return false
+}
+
 // A node's children, for walks over the whole tree
 List<Node> function children(Node n) {
     match n {
@@ -721,6 +753,8 @@ List<Node> function children(Node n) {
             return c
         }
         case CatchArm(errType, name, body, line): return [body]
+        case Choice(condition, then, otherwise, line): return [condition, then, otherwise]
+        case Guarded(target, member, line): return [target]
         case ThrowStmt(value, line): return [value]
         case Member(target, member, line): return [target]
         case Index(target, index, line): return [target, index]
@@ -812,7 +846,7 @@ Ctx function lambdaCtx(List<Node> params, Ctx outer) {
             vars[k] = outer.vars[k]            // the classes' parents (35.1c2) and interfaces (35.1c4)
         }
     }
-    return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0, "", 0, "lambda", false, "", 0, 0, [], false)
+    return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0, "", 0, "lambda", false, "", 0, 0, [], false, [], false)
 }
 
 List<TypeRef> function paramTypes(List<Node> params) {
@@ -3019,7 +3053,7 @@ List<CFun>, Error function mapFunctions(TypeRef t, Map<string, Sig> funcs) {
     if hasHeap(value, funcs) {
         freeEntry = freeEntry + freeStmtOf(value, "m->vals[i]")
     }
-    Ctx blank = Ctx(Map<string, TypeRef>(), "", TypeRef.Unknown, false, [], 0, "", 0, "", false, "", 0, 0, [], false)
+    Ctx blank = Ctx(Map<string, TypeRef>(), "", TypeRef.Unknown, false, [], 0, "", 0, "", false, "", 0, 0, [], false, [], false)
     string zero = zeroValue(value, blank, funcs)
     string freeOld = ""
     if hasHeap(value, funcs) {
@@ -4055,6 +4089,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
             if name == "null" {
                 return Error(format("{@1}: null has no type here - give it to a variable, field or argument of an object or enum type", line))
             }
+            if name == "loopCounter" {
+                return loopCount(ctx.loopInfos.len() - 1, line, ctx)      // the innermost loop's passes so far (35.1f2)
+            }
             return Error(format("{@1}: unknown name '{@2}'", line, name))
         }
         case Lambda(params, body, line): return plain(lambdaName(e), lambdaType(e, ctx, funcs))
@@ -4158,6 +4195,12 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
             return plain("(" + cType(first.typ) + "[])\{" + codes.join(", ") + "\}", TypeRef.Array(first.typ, items.len()))
         }
         case Index(target, index, line) {
+            if isNameOf(target, "loopCounter") and not ctx.vars.has("loopCounter") {
+                match index {
+                    case IntLit(text, litLine): return loopCount(lexer.intValue(text), line, ctx)     // loopCounter[0] (35.1f2)
+                    else: return Error(format("{@1}: loopCounter[k] takes a written number - [0] the outermost loop", line))
+                }
+            }
             string indexed = indexedProperty(target, "get_", ctx, funcs)
             if indexed != "" {
                 // bag.Items[0]: an indexed property's get (35.1c3)
@@ -4465,7 +4508,245 @@ List<string>, Error function genLoopBody(Node body, Ctx ctx, Map<string, Sig> fu
     inner.loopOwned = ctx.owned.len()
     inner.loops = ctx.loops + 1
     inner.matchEnd = ""                 // a break here ends the loop, even inside a match's case
-    return genBlock(body, inner, funcs, depth)
+    int k = inner.loopInfos.len() - 1
+    if k < 0 or inner.loopInfos[k].loops != inner.loops {
+        return genBlock(body, inner, funcs, depth)          // a loop no statement wrapped (none here today)
+    }
+    // 35.1f2: this loop's pass counted (before anything else in the pass), its limit, and where `continue` lands
+    LoopInfo info = inner.loopInfos[k]
+    info.bodyOwned = inner.loopOwned
+    inner.loopInfos[k] = info
+    List<string> lines = []
+    if info.pass != "" {
+        lines.add(pad(depth) + info.pass + "++;")
+    }
+    if info.limited {
+        lines.add(pad(depth) + "if (" + info.pass + " > 1000000LL) \{")
+        lines.add(pad(depth + 1) + "fusion_fail(FUSION_KIND_LoopLimitError, " + placeOf(ctx, info.line) + ", \"the loop passed [safety] loopLimit - 1000000 passes\");")
+        for l in failCode(inner, info.line, depth + 1) {
+            lines.add(l)
+        }
+        lines.add(pad(depth) + "\}")
+    }
+    // A pass block first (the parser's: the body of a loop with a `with` part, or of a do): `continue` lands after it,
+    // so the checks still run
+    Node passBody = passBlockOf(body)
+    match passBody {
+        case Nothing {
+            for l in genBlock(body, inner, funcs, depth) {
+                lines.add(l)
+            }
+            if info.next != "" {
+                lines.add(pad(depth) + info.next + ":;")
+            }
+        }
+        else {
+            lines.add(pad(depth) + "\{")
+            for l in genBlock(passBody, inner, funcs, depth + 1) {
+                lines.add(l)
+            }
+            lines.add(pad(depth) + "\}")
+            lines.add(pad(depth) + info.next + ":;")
+            for l in genBlock(Node.Block(restOfBlock(body)), inner, funcs, depth) {
+                lines.add(l)
+            }
+        }
+    }
+    return lines
+}
+
+// A while or for loop (35.1f2): its LoopInfo added for the statements inside - a pass counter when something reads
+// it (loopCounter, a check, [safety] loopLimit), held in a block around the loop; a label's end after it
+List<string>, Error function genLoopStmt(Node s, string label, bool limited, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    int line = statementLine(s)
+    string tag = toString(line) + "_" + toString(depth)
+    Node body = Node.Nothing
+    match s {
+        case While(condition, whileBody, whileLine): body = whileBody
+        case For(name, iterable, forBody, forLine): body = forBody
+        else: return Error(format("{@1}: a label or a loop limit goes on a loop", line))
+    }
+    bool checks = false
+    match passBlockOf(body) {
+        case Nothing {
+        }
+        else: checks = true
+    }
+    LoopInfo info = LoopInfo(label, "", "", "", ctx.owned.len(), ctx.owned.len(), ctx.loops + 1, limited, line)
+    if label != "" {
+        info.exitTo = "fusion_loop_end_" + tag
+    }
+    if checks or label != "" {
+        info.next = "fusion_loop_next_" + tag
+    }
+    if ctx.counted or limited or checks {
+        info.pass = "fusion_pass_" + tag
+    }
+    Ctx lctx = ctx
+    lctx.loopInfos.add(info)
+    List<string> lines = []
+    if info.pass != "" {
+        lines.add(pad(depth) + "\{ long long " + info.pass + " = 0;")
+    }
+    for l in genLoopCore(s, lctx, funcs, depth) {
+        lines.add(l)
+    }
+    if info.pass != "" {
+        lines.add(pad(depth) + "\}")
+    }
+    if info.exitTo != "" {
+        lines.add(pad(depth) + info.exitTo + ":;")
+    }
+    return lines
+}
+
+List<string>, Error function genLoopCore(Node s, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    match s {
+        case While(condition, body, line) {
+            Gen c = genExpr(numbersAsBool(condition, line, ctx, funcs), ctx, funcs)
+            if not isPrim(c.typ, "bool") {
+                return Error(format("{@1}: a condition must be a bool, got {@2}", line, typeName(c.typ)))
+            }
+            List<string> lines = [pad(depth) + "while (" + c.code + ") \{"]
+            for l in genLoopBody(body, ctx, funcs, depth + 1) {
+                lines.add(l)
+            }
+            lines.add(pad(depth) + "\}")
+            return lines
+        }
+        case For(name, iterable, body, line) {
+            match iterable {
+                case Call(callee, args, callLine) {
+                    match callee {
+                        case Name(fn, fnLine) {
+                            if fn == "range" {
+                                return genForRange(name, args, body, line, false, ctx, funcs, depth)
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+                case Binary(op, from, to, rangeLine) {
+                    if op == "..." {
+                        return genForRange(name, [from, to], body, line, true, ctx, funcs, depth)     // 1...3 - both ends (35.1f2)
+                    }
+                }
+                else {
+                }
+            }
+            Gen g = genExpr(iterable, ctx, funcs)
+            if isArray(g.typ) {
+                // Each element in turn, through a hidden index
+                Ctx inner = ctx
+                inner.vars[name] = elementOf(g.typ)
+                List<string> lines = [pad(depth) + "for (int fusion_i = 0; fusion_i < " + lengthCode(g, line) + "; fusion_i += 1) \{", pad(depth + 1) + cType(elementOf(g.typ)) + " " + name + " = " + g.code + "[fusion_i];"]
+                for l in genLoopBody(body, inner, funcs, depth + 1) {
+                    lines.add(l)
+                }
+                lines.add(pad(depth) + "\}")
+                return lines
+            }
+            if isList(g.typ) or isMap(g.typ) {
+                return genForList(name, g, body, line, ctx, funcs, depth)
+            }
+            return Error(format("{@1}: a for loop over a {@2} comes in a later slice", line, typeName(g.typ)))
+        }
+        else: return Error("a loop comes in a later slice")
+    }
+}
+
+// Whether a node is the bare name given
+bool function isNameOf(Node n, string name) {
+    match n {
+        case Name(n2, line): return n2 == name
+        else: return false
+    }
+}
+
+// `loopCounter` / `loopCounter[k]` (35.1f2, D.235): the passes so far of a loop around this point - [0] the outermost
+// in the function, alone the innermost - a long
+Gen, Error function loopCount(int k, int line, Ctx ctx) {
+    if k < 0 or k >= ctx.loopInfos.len() {
+        return Error(format("{@1}: loopCounter is read inside a loop - there are {@2} around here", line, ctx.loopInfos.len()))
+    }
+    if ctx.loopInfos[k].pass == "" {
+        return Error(format("{@1}: this loop's passes aren't counted here (a lambda's loops)", line))
+    }
+    return plain(ctx.loopInfos[k].pass, prim("long"))
+}
+
+// `continue outer` / `break outer` (`exit loop found`) - 35.1f2: what the loops inside it hold freed, then to the
+// labelled loop's next pass (after its pass block) or past its end
+List<string>, Error function genLabelledJump(string word, Node target, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    string label = ""
+    match target {
+        case Name(n, nline): label = n
+        else: return Error(format("{@1}: {@2} takes a loop's label", line, word))
+    }
+    int found = -1
+    for i in range(0, ctx.loopInfos.len()) {
+        if ctx.loopInfos[i].label == label {
+            found = i
+        }
+    }
+    if found < 0 {
+        return Error(format("{@1}: no loop labelled '{@2}' around here - label one: {@3}: for ...", line, label, label))
+    }
+    LoopInfo info = ctx.loopInfos[found]
+    if ctx.finals.len() > 0 {
+        return Error(format("{@1}: {@2} {@3} out of a try with a finally comes in a later slice", line, word, label))
+    }
+    List<string> lines = []
+    if word == "continue" {
+        for l in freesFrom(ctx, info.bodyOwned, depth) {
+            lines.add(l)
+        }
+        lines.add(pad(depth) + "goto " + info.next + ";")
+    } else {
+        for l in freesFrom(ctx, info.owned, depth) {
+            lines.add(l)
+        }
+        lines.add(pad(depth) + "goto " + info.exitTo + ";")
+    }
+    return lines
+}
+
+// The body's pass block - its first statement, Passing("pass", block) (35.1f2) - or Nothing
+Node function passBlockOf(Node body) {
+    match body {
+        case Block(statements) {
+            if statements.len() > 0 {
+                match statements[0] {
+                    case Passing(word, inner, line) {
+                        if word == "pass" {
+                            return inner
+                        }
+                    }
+                    else {
+                    }
+                }
+            }
+        }
+        else {
+        }
+    }
+    return Node.Nothing
+}
+
+// A block's statements after its first
+List<Node> function restOfBlock(Node body) {
+    List<Node> rest = []
+    match body {
+        case Block(statements) {
+            for i in range(1, statements.len()) {
+                rest.add(statements[i])
+            }
+        }
+        else {
+        }
+    }
+    return rest
 }
 
 // `for x in xs` over a List (a Map: its keys): each element in turn (borrowed), through a hidden index. A List
@@ -4499,14 +4780,20 @@ List<string>, Error function genForList(string name, Gen g, Node body, int line,
 }
 
 // `for i in range(a, b)` / `range(a, b, step)` - a C for loop
-List<string>, Error function genForRange(string name, List<Node> args, Node body, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+List<string>, Error function genForRange(string name, List<Node> args, Node body, int line, bool inclusive, Ctx ctx, Map<string, Sig> funcs, int depth) {
     if args.len() < 2 or args.len() > 3 {
         return Error(format("{@1}: range() takes 2 or 3 arguments", line))
     }
     Gen from = genExpr(args[0], ctx, funcs)
     Gen to = genExpr(args[1], ctx, funcs)
+    if inclusive and (not isPrim(from.typ, "int") or not isPrim(to.typ, "int")) {
+        return Error(format("{@1}: a range of {@2} comes in a later slice (35.1i) - whole numbers (int) now", line, typeName(from.typ)))
+    }
     string step = "1"
     string test = " < "
+    if inclusive {
+        test = " <= "                   // a...b - both ends included, as the Python compiler's C
+    }
     if args.len() == 3 {
         Gen s = genExpr(args[2], ctx, funcs)
         step = s.code
@@ -4780,6 +5067,7 @@ int function statementLine(Node s) {
         case TryStmt(body, catches, finallyBody, line): return line
         case ThrowStmt(value, line): return line
         case ExprStmt(expr, line): return line
+        case Passing(word, inner, line): return line         // a labelled or limited loop, a jump, unchecked (35.1f)
         else: return 0
     }
 }
@@ -5111,7 +5399,7 @@ List<string>, Error function errorSection(Map<string, Sig> funcs) {
     lines.add("// The program's error types (35.1d2): kind numbers after Fusion's own")
     lines.add("#define FUSION_SH_KIND0 ((int)(sizeof fusion_builtin_kinds / sizeof fusion_builtin_kinds[0]))")
     lines.add("static fusion_error_kind fusion_sh_kinds[FUSION_SH_KIND0 + " + toString(errors.len()) + "];")
-    Ctx none = Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false, "", 0, 0, [], false)
+    Ctx none = Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false, "", 0, 0, [], false, [], false)
     for e in errors {
         if ownErrorFields(e, funcs).len() == 0 {
             continue
@@ -5639,51 +5927,8 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
             return Out([pad(depth) + t.code + " = " + v.code + ";"], ctx)
         }
         case If(condition, then, otherwise, line): return Out(genIf(condition, then, otherwise, line, ctx, funcs, depth), ctx)
-        case While(condition, body, line) {
-            Gen c = genExpr(numbersAsBool(condition, line, ctx, funcs), ctx, funcs)
-            if not isPrim(c.typ, "bool") {
-                return Error(format("{@1}: a condition must be a bool, got {@2}", line, typeName(c.typ)))
-            }
-            List<string> lines = [pad(depth) + "while (" + c.code + ") \{"]
-            for l in genLoopBody(body, ctx, funcs, depth + 1) {
-                lines.add(l)
-            }
-            lines.add(pad(depth) + "\}")
-            return Out(lines, ctx)
-        }
-        case For(name, iterable, body, line) {
-            match iterable {
-                case Call(callee, args, callLine) {
-                    match callee {
-                        case Name(fn, fnLine) {
-                            if fn == "range" {
-                                return Out(genForRange(name, args, body, line, ctx, funcs, depth), ctx)
-                            }
-                        }
-                        else {
-                        }
-                    }
-                }
-                else {
-                }
-            }
-            Gen g = genExpr(iterable, ctx, funcs)
-            if isArray(g.typ) {
-                // Each element in turn, through a hidden index
-                Ctx inner = ctx
-                inner.vars[name] = elementOf(g.typ)
-                List<string> lines = [pad(depth) + "for (int fusion_i = 0; fusion_i < " + lengthCode(g, line) + "; fusion_i += 1) \{", pad(depth + 1) + cType(elementOf(g.typ)) + " " + name + " = " + g.code + "[fusion_i];"]
-                for l in genLoopBody(body, inner, funcs, depth + 1) {
-                    lines.add(l)
-                }
-                lines.add(pad(depth) + "\}")
-                return Out(lines, ctx)
-            }
-            if isList(g.typ) or isMap(g.typ) {
-                return Out(genForList(name, g, body, line, ctx, funcs, depth), ctx)
-            }
-            return Error(format("{@1}: a for loop over a {@2} comes in a later slice", line, typeName(g.typ)))
-        }
+        case While(condition, body, line): return Out(genLoopStmt(s, "", false, ctx, funcs, depth), ctx)
+        case For(name, iterable, body, line): return Out(genLoopStmt(s, "", false, ctx, funcs, depth), ctx)
         case Return(value, line): return genReturn(value, line, ctx, funcs, depth)
         case TryStmt(body, catches, finallyBody, line): return Out(genTry(body, catches, finallyBody, line, ctx, funcs, depth), ctx)
         case ThrowStmt(value, line) {
@@ -5730,7 +5975,12 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
             for l in freesFrom(ctx, ctx.loopOwned, depth) {
                 lines.add(l)
             }
-            lines.add(pad(depth) + "continue;")
+            int k = ctx.loopInfos.len() - 1
+            if k >= 0 and ctx.loopInfos[k].loops == ctx.loops and ctx.loopInfos[k].next != "" {
+                lines.add(pad(depth) + "goto " + ctx.loopInfos[k].next + ";")     // after the pass block: the checks still run (35.1f2)
+            } else {
+                lines.add(pad(depth) + "continue;")
+            }
             return Out(lines, ctx)
         }
         case Block(statements) {
@@ -5742,6 +5992,39 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
             return Out(lines, ctx)
         }
         case Passing(word, body, line) {
+            // 35.1f2: `outer: for ...` - a label; `loop` - [safety] loopLimit guards it; `continue outer` / `break
+            // outer` / `exit loop found` - to that loop's next pass or its end
+            if startsWith(word, "label:") or word == "limited" {
+                string label = ""
+                bool limited = false
+                Node loopNode = s
+                bool unwrapping = true
+                while unwrapping {
+                    unwrapping = false
+                    match loopNode {
+                        case Passing(w, inside, wline) {
+                            if startsWith(w, "label:") {
+                                label = right(w, len(w) - 6)
+                                loopNode = inside
+                                unwrapping = true
+                            } else if w == "limited" {
+                                limited = true
+                                loopNode = inside
+                                unwrapping = true
+                            }
+                        }
+                        else {
+                        }
+                    }
+                }
+                return Out(genLoopStmt(loopNode, label, limited, ctx, funcs, depth), ctx)
+            }
+            if word == "continue" or word == "break" {
+                return Out(genLabelledJump(word, body, line, ctx, funcs, depth), ctx)
+            }
+            if word == "exit" {
+                return Error(format("{@1}: 'exit loop' belongs in a loop's check - in the body, write 'break'", line))
+            }
             if word != "unchecked" {
                 return Error(format("{@1}: this statement has no effect", line))
             }
@@ -5881,7 +6164,7 @@ List<string>, Error function genFunction(Node f, Map<string, Sig> funcs) {
             }
             bool isMain = name == "main"
             string file = baseName(noted(funcs, "#source:" + name))
-            Ctx ctx = withParents(Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, noted(funcs, "#trace:" + name), isFails(result), "", 0, 0, [], false), funcs)
+            Ctx ctx = withParents(Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, noted(funcs, "#trace:" + name), isFails(result), "", 0, 0, [], false, [], mentions(body, "loopCounter")), funcs)
             List<string> outLines = [prototype(name, result, params) + " \{"]
             if isMain {
                 outLines.add("    fusion_init(argc, argv);")
@@ -6648,7 +6931,7 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
     written.early.add("static inline fusion_string fusion_sh_type_of(const void* o) \{ if (!o) return fusion_str_make(\"null\", 4); const fusion_sh_class* chain[64]; int n = 0; for (const fusion_sh_class* c = ((const fusion_sh_object*)o)->fusion_class; c && n < 64; c = c->parent) chain[n++] = c; char text[1024]; int len = 0; text[0] = 0; for (int i = n - 1; i >= 0; i--) len += snprintf(text + len, sizeof text - (size_t)len, i < n - 1 ? \".%s\" : \"%s\", chain[i]->name); return fusion_str_make(text, len); \}")
     written.structs.add("// Objects")
     written.bodies.add("// Making, holding and freeing objects")
-    Ctx none = withParents(Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false, "", 0, 0, [], false), funcs)
+    Ctx none = withParents(Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false, "", 0, 0, [], false, [], false), funcs)
     for c in classes {
         match c {
             case Class(name, parent, fields, line) {
@@ -7225,7 +7508,7 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
     }
     // Function types (typedefs) and lambdas (lifted to C functions) - found by walking the
     // whole tree first, as C needs them declared before use
-    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0, "", 0, "", false, "", 0, 0, [], false)
+    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0, "", 0, "", false, "", 0, 0, [], false, [], false)
     List<TypeRef> fnTypes = funcTypesIn(program)
     List<Node> lambdas = lambdasIn(program)
     for l in lambdas {

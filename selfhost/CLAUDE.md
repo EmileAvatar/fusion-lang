@@ -34,7 +34,11 @@ until self-hosting is fully independent (Task 35).
   error types Named("Error.X") - `genErrorMake`, `errorSection` (each type's data), `errorKindSetup` (main's kind table);
   null (35.1e) - `nullOf` (null where an object or enum goes), `genChoice` (a Choice), `case null`, a Default class
   (`#default:C` - `madeByDefault`); the smaller syntax (35.1f1) - `? :` a Choice, `unchecked` a Passing("unchecked", block)
-  (`Ctx.wraps` - fusion_wrap_*), `fall match` its subject a Passing("fall", x) (`caseTest`, the case number first)
+  (`Ctx.wraps` - fusion_wrap_*), `fall match` its subject a Passing("fall", x) (`caseTest`, the case number first);
+  loops (35.1f2) - the parser makes `do` / `loop` while-true loops, a `with` part Block([Passing("pass", body), checks]),
+  labels Passing("label:x", loop), `loop` without its own limit Passing("limited", loop); `genLoopStmt` adds each loop's
+  `LoopInfo` (`Ctx.loopInfos` - its label, `continue` target, pass counter), `genLoopBody` the counter, the limit and
+  the label after the pass block, `genLabelledJump`, `loopCount` (`loopCounter`)
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 
