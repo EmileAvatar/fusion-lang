@@ -13,7 +13,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
   checked text (72.4) -> grammar modules (72.5) -> GC (38.10); each gets a full plan here before it starts
 
 ## 35.1 List B - the self-hosted compiler covers the whole language - approved 2026-12-30
-- **Scoreboard now:** 47 of 179 the same, none different, 132 not built yet (`python tools/selfhost_compare.py`)
+- **Scoreboard now:** 53 of 179 the same, none different, 126 not built yet (`python tools/selfhost_compare.py`)
 - **Why first** (the user, 2026-12-30): every feature after it is then built in Fusion, Python only the check and the
   backup (D.418) - not twice; Extern C and the rest of HP.6.7 wait (task/taskBacklog.md "TASK 60.1")
 - **Covers:** everything built on the freeze date (D.401) - every example and SYNTAX_REFERENCE program; types checked
@@ -35,7 +35,9 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 		  failure goes (`failTo`, `failOwned`) and the finallies being left
 		- 35.1d2 error types: `error X : Parent` - a kind number after Fusion's own, its fields on the heap (`extra`),
 		  the program's kind table set as main starts
-	- 35.1e Null: `T?`, `null`, `?.`, `??`, `is null`, `case null` (both ways - Rule 4b)
+	- 35.1e Null: `null`, `?.`, `??`, `is null`, `case null` (both ways - Rule 4b); `T?` types were rejected (NUL.004)
+		- the guards rewritten as they are read (parser/guards.fusion - as null_guards.py), `Node.Choice` for `??`
+		  (35.1f's `? :` uses it), a `Default` class never null (a field of one waits)
 	- 35.1f Smaller syntax: `const`, `Fusion.Settings { }`, named and default arguments, `? :`, `elif`, `loop`,
 	  `do`, `+=` on a target that calls a function (the rest built in 35.1c4), passing (`byVal` ...), widening
 	- 35.1g Interfaces, generics, function types and lambdas as values
@@ -54,5 +56,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 #### 35.17b3 The same in WSL's Ubuntu - once its user is made (the user opens the Ubuntu app once), `--setup-wsl`, then `--wsl`
 
 ## Next
-- **Next Action:** 35.1e (null: `T?`, `null`, `?.`, `??`, `case null`); 35.17b3 once
-  Ubuntu is set up
+- **Next Action:** 35.1f (smaller syntax: `const`, `Fusion.Settings { }`, `? :` on Node.Choice, `elif`, `loop`, `do`
+  ...); 35.17b3 once Ubuntu is set up

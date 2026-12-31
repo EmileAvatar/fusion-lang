@@ -10,7 +10,10 @@ until self-hosting is fully independent (Task 35).
   35.13a; variant names can't be keywords, case-insensitive: EnumDecl, MatchStmt, CaseArm; `import`, `public`, `T, Error`
   results `TypeRef.Fails`, captures - 35.14a), then tokens -> tree; each function returns {node, pos} (28.3); `nestingCheck` - how deep brackets and blocks go, counted over the tokens first (HP.10, 255); `--ast`
   prints the tree, one line per declaration (tests/test_selfhost.py AST_CASES)
-- `parser/ast.fusion` - the syntax tree: enum Node, enum TypeRef (28.3) - the other file of module parser (35.15d)
+- `parser/ast.fusion` - the syntax tree: enum Node, enum TypeRef (28.3) - a file of module parser (35.15d)
+- `parser/guards.fusion` - the null guard (35.1e), as the Python compiler's null_guards.py: the parser calls it as it
+  reads - `c?.f()` a statement becomes an `if`, `c?.x ?? d` a `Node.Choice`, a guarded test in a condition
+  `(c != null) and (...)`; `!` around one, `?.` / `??` after a call - errors
 - `codegen/codegen.fusion` - tree -> C, checking types in the same walk (28.4 + 28.5); `List<T>` (35.13b) - a counted block
   per element type, its C functions written once per type (`listSection`), shared when passed, deep-copied by `byVal`;
   `Map<K, V>` (35.13c) - the same, keys in the order added plus a hash index; enums (35.13d) - a plain one an int, one
@@ -28,7 +31,9 @@ until self-hosting is fully independent (Task 35).
   interface an empty class (`interfaceDispatch` - its methods by the object's class record), `#implements:C`,
   `fusion_sh_is` / `fusion_sh_cast`; an event (parser `parseEvent`) a hidden List and add_ / remove_ / fire_; errors (35.1d) - `genTry`: a failure
   inside a try goes to its catch (`Ctx.failTo`), the finally copied before a return / break / continue (`finallyCopies`);
-  error types Named("Error.X") - `genErrorMake`, `errorSection` (each type's data), `errorKindSetup` (main's kind table)
+  error types Named("Error.X") - `genErrorMake`, `errorSection` (each type's data), `errorKindSetup` (main's kind table);
+  null (35.1e) - `nullOf` (null where an object or enum goes), `genChoice` (a Choice), `case null`, a Default class
+  (`#default:C` - `madeByDefault`)
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

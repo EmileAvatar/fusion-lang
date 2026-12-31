@@ -381,6 +381,9 @@ Parsed, Error function parsePrimary(List<Token> toks, int pos, bool cond) {
     if k == Tok.THIS {
         return Parsed(Node.Name("this", t.line), pos + 1)       // the object a method runs on (35.1c)
     }
+    if k == Tok.NULL {
+        return Parsed(Node.Name("null", t.line), pos + 1)       // its type from where it goes (35.1e)
+    }
     if k == Tok.NEW and kindAt(toks, pos + 1) == Tok.IDENTIFIER {
         return parsePrimary(toks, pos + 1, cond)                 // new Car("Honda") is Car("Honda")
     }
@@ -420,6 +423,17 @@ Parsed, Error function parsePostfix(List<Token> toks, int pos, bool cond) {
                 return Error(expected(toks, pos + 1, "a field name after '.'"))
             }
             node = Node.Member(node, textAt(toks, pos + 1), line)
+            pos = pos + 2
+        } else if k == Tok.SAFE_NAV {
+            // x?.null - quick typing for `x is null` (30.11); x?.name / x?.f() - the null guard (35.1e, guards.fusion)
+            if kindAt(toks, pos + 1) == Tok.NULL {
+                node = Node.Binary("==", node, Node.Name("null", line), line)
+            } else {
+                if kindAt(toks, pos + 1) != Tok.IDENTIFIER and not lexer.isWord(textAt(toks, pos + 1)) {
+                    return Error(expected(toks, pos + 1, "a field or method name after '?.'"))
+                }
+                node = Node.Guarded(node, textAt(toks, pos + 1), line)
+            }
             pos = pos + 2
         } else {
             break
@@ -583,8 +597,20 @@ Parsed, Error function parseAnd(List<Token> toks, int pos, bool cond) {
     return Parsed(node, pos)
 }
 
-// An expression; cond = inside an if / while condition, where `=` compares
+// An expression; cond = inside an if / while condition, where `=` compares. `a ?? b` is the lowest (below `or`,
+// as the Python parser's parse_coalesce - 52.8) and groups to the right; it becomes a Choice as it is read (35.1e)
 public Parsed, Error function parseExpression(List<Token> toks, int pos, bool cond) {
+    int line = lineAt(toks, pos)
+    Parsed left = parseOr(toks, pos, cond)
+    if kindAt(toks, left.pos) == Tok.NULL_COALESCE {
+        Parsed right = parseExpression(toks, left.pos + 1, cond)
+        Node made = coalesced(left.node, right.node, line)
+        return Parsed(made, right.pos)
+    }
+    return left
+}
+
+Parsed, Error function parseOr(List<Token> toks, int pos, bool cond) {
     int line = lineAt(toks, pos)
     Parsed left = parseAnd(toks, pos, cond)
     Node node = left.node
@@ -614,6 +640,7 @@ int, Error function skipEnd(List<Token> toks, int pos, Tok kind, string what) {
 Parsed, Error function parseIf(List<Token> toks, int pos) {
     int line = lineAt(toks, pos)              // at `if`
     Parsed condition = parseExpression(toks, pos + 1, true)
+    Node test = guardedCondition(condition.node)             // `if c?.speed > 50` - false on null (35.1e)
     pos = skipNewlines(toks, condition.pos)
     Parsed then = parseBlock(toks, pos)
     pos = then.pos
@@ -631,7 +658,7 @@ Parsed, Error function parseIf(List<Token> toks, int pos) {
         }
     }
     pos = skipEnd(toks, pos, Tok.IF, "if")
-    return Parsed(Node.If(condition.node, then.node, otherwise, line), pos)
+    return Parsed(Node.If(test, then.node, otherwise, line), pos)
 }
 
 // `try` (35.1d1): its block, then `catch err` / `catch IndexError e` blocks (the first whose type matches takes the
@@ -684,10 +711,11 @@ Parsed, Error function parseTry(List<Token> toks, int pos) {
 Parsed, Error function parseWhile(List<Token> toks, int pos) {
     int line = lineAt(toks, pos)
     Parsed condition = parseExpression(toks, pos + 1, true)
+    Node test = guardedCondition(condition.node)             // a guarded test is false on null (35.1e)
     pos = skipNewlines(toks, condition.pos)
     Parsed body = parseBlock(toks, pos)
     pos = skipEnd(toks, body.pos, Tok.WHILE, "while")
-    return Parsed(Node.While(condition.node, body.node, line), pos)
+    return Parsed(Node.While(test, body.node, line), pos)
 }
 
 Parsed, Error function parseFor(List<Token> toks, int pos) {
@@ -863,7 +891,8 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
         Parsed value = parseExpression(toks, e.pos + 1, false)
         return Parsed(Node.Assign(e.node, Node.Binary(op, e.node, value.node, line), line), value.pos)
     }
-    return Parsed(Node.ExprStmt(e.node, line), e.pos)
+    Node stmt = guardedStatement(e.node, line)                 // `c?.rename("x")` - not run on null (35.1e)
+    return Parsed(stmt, e.pos)
 }
 
 // The operator of `+=`, `-=` ... ("" not one)
@@ -894,6 +923,7 @@ bool function callsSomething(Node n) {
     match n {
         case Call(callee, args, line): return true
         case Member(target, member, line): return callsSomething(target)
+        case Guarded(target, member, line): return callsSomething(target)
         case Index(target, index, line): return callsSomething(target) or callsSomething(index)
         case Binary(op, left, right, line): return callsSomething(left) or callsSomething(right)
         case Unary(op, operand, line): return callsSomething(operand)
@@ -1677,6 +1707,8 @@ public string function show(Node n) {
         case Call(callee, args, line): return "(Call " + show(callee) + " " + showList(args) + ")"
         case NamedArg(name, value, line): return "(= " + name + " " + show(value) + ")"
         case Member(target, member, line): return "(. " + show(target) + " " + member + ")"
+        case Guarded(target, member, line): return "(?. " + show(target) + " " + member + ")"
+        case Choice(condition, then, otherwise, line): return "(? " + show(condition) + " " + show(then) + " " + show(otherwise) + ")"
         case Index(target, index, line): return "([] " + show(target) + " " + show(index) + ")"
         case ArrayLit(items, line): return "[" + showList(items) + "]"
         case Lambda(params, body, line): return "(Lambda (" + showList(params) + ") " + show(body) + ")"

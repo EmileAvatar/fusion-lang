@@ -1,0 +1,195 @@
+// Module parser - the null guard (35.1e), as the Python compiler's src/semantic/null_guards.py (52.8, D.116)
+//
+// Each guard is rewritten, as it is read, into what the language already has:
+//     c?.rename("x")         ->  if c != null: c.rename("x")              (a statement - skipped on null)
+//     c?.speed ?? 0          ->  Choice(c != null, c.speed, 0)              (?? - the default on null)
+//     if c?.speed > 50       ->  if (c != null) and (c.speed > 50)          (a condition - false on null)
+// A chain checks every link: p?.spouse?.name tests p, then p.spouse. A guard left anywhere else is an error in
+// the code generator - a missing value needs a default you write (??). The part before `?.` is read twice, so it
+// must be a variable or a field path. One file of the module folder parser/ (35.15d).
+
+// A value without its guards, and the paths that must not be null for it to be read
+struct Stripped {
+    Node node
+    List<Node> links
+}
+
+// `p?.spouse?.name` -> p.spouse.name, with [p, p.spouse]
+Stripped, Error function stripGuards(Node e) {
+    match e {
+        case Member(target, member, line) {
+            Stripped inner = stripGuards(target)
+            return Stripped(Node.Member(inner.node, member, line), inner.links)
+        }
+        case Guarded(target, member, line) {
+            Stripped inner = stripGuards(target)
+            if not simplePath(inner.node) {
+                return Error(format("{@1}: '?.' after a call: store the result in a variable first - the part before '?.' is read twice", line))
+            }
+            List<Node> links = []
+            for k in inner.links {
+                links.add(k)
+            }
+            links.add(inner.node)
+            return Stripped(Node.Member(inner.node, member, line), links)
+        }
+        case Call(callee, args, line) {
+            if isMemberNode(callee) {
+                Stripped inner = stripGuards(callee)
+                return Stripped(Node.Call(inner.node, args, line), inner.links)
+            }
+        }
+        case Index(target, index, line) {
+            Stripped inner = stripGuards(target)
+            return Stripped(Node.Index(inner.node, index, line), inner.links)
+        }
+        else {
+        }
+    }
+    return Stripped(e, [])
+}
+
+bool function isMemberNode(Node e) {
+    match e {
+        case Member(target, member, line): return true
+        case Guarded(target, member, line): return true
+        else: return false
+    }
+}
+
+// A variable or a field path (`c`, `this.engine`, `a.b`, `a[0]`) - safe to read twice
+bool function simplePath(Node e) {
+    match e {
+        case Name(name, line): return true
+        case Member(target, member, line): return simplePath(target)
+        case Index(target, index, line) {
+            match index {
+                case Name(name, nameLine): return simplePath(target)
+                case IntLit(text, litLine): return simplePath(target)
+                else: return false
+            }
+        }
+        else: return false
+    }
+}
+
+// `a != null and b != null ...` for each link
+Node function notNull(List<Node> links, int line) {
+    Node test = Node.Nothing
+    bool first = true
+    for k in links {
+        Node one = Node.Binary("!=", k, Node.Name("null", line), line)
+        if first {
+            test = one
+            first = false
+        } else {
+            test = Node.Binary("and", test, one, line)
+        }
+    }
+    return test
+}
+
+// `left ?? right`: the guarded value when every link is there, else the default; with no `?.` on the left, the left
+// itself is the link (`car ?? Car()`)
+Node, Error function coalesced(Node left, Node right, int line) {
+    Stripped s = stripGuards(left)
+    List<Node> links = s.links
+    if links.len() == 0 {
+        if not simplePath(s.node) {
+            return Error(format("{@1}: '??' after a call: store the result in a variable first - it is read twice", line))
+        }
+        links = [s.node]
+    }
+    return Node.Choice(notNull(links, line), s.node, right, line)
+}
+
+// An expression statement: not run when a link is null
+Node, Error function guardedStatement(Node expr, int line) {
+    Stripped s = stripGuards(expr)
+    if s.links.len() == 0 {
+        return Node.ExprStmt(expr, line)
+    }
+    return Node.If(notNull(s.links, line), Node.Block([Node.ExprStmt(s.node, line)]), Node.Nothing, line)
+}
+
+// A condition: a guarded test is false when a link is null; `!` around one is an error (D.116 - it would turn
+// "unknown" into "yes"; [conditions] notAroundGuard allows it once the settings are read - 35.1l)
+Node, Error function guardedCondition(Node c) {
+    match c {
+        case Binary(op, l, r, line) {
+            if op == "and" or op == "or" or op == "&&" or op == "||" {
+                return Node.Binary(op, guardedCondition(l), guardedCondition(r), line)
+            }
+            if isComparison(op) {
+                Stripped a = stripGuards(l)
+                Stripped b = stripGuards(r)
+                List<Node> links = []
+                for k in a.links {
+                    links.add(k)
+                }
+                for k in b.links {
+                    links.add(k)
+                }
+                Node compared = Node.Binary(op, a.node, b.node, line)
+                if links.len() == 0 {
+                    return compared
+                }
+                return Node.Binary("and", notNull(links, line), compared, line)
+            }
+        }
+        case Unary(op, operand, line) {
+            if op == "not" or op == "!" {
+                if hasGuardedTest(operand) {
+                    return Error(format("{@1}: '!' around a ?. test turns 'unknown' into 'yes' - when the object is null the test is false, so '!' makes it true; test null on its own: if x is null ... else if ... (D.116)", line))
+                }
+                return Node.Unary(op, guardedCondition(operand), line)
+            }
+        }
+        else {
+        }
+    }
+    Stripped s = stripGuards(c)
+    if s.links.len() == 0 {
+        return c
+    }
+    return Node.Binary("and", notNull(s.links, lineOf(c)), s.node, lineOf(c))
+}
+
+bool function isComparison(string op) {
+    return op == "==" or op == "!=" or op == "===" or op == "!==" or op == "<" or op == ">" or op == "<=" or op == ">="
+}
+
+// Whether a condition holds a `?.` test (through and / or / not)
+bool function hasGuardedTest(Node c) {
+    match c {
+        case Binary(op, l, r, line) {
+            if op == "and" or op == "or" or op == "&&" or op == "||" {
+                return hasGuardedTest(l) or hasGuardedTest(r)
+            }
+            if isComparison(op) {
+                Stripped a = stripGuards(l)
+                Stripped b = stripGuards(r)
+                return a.links.len() > 0 or b.links.len() > 0
+            }
+        }
+        case Unary(op, operand, line): return hasGuardedTest(operand)
+        else {
+        }
+    }
+    Stripped s = stripGuards(c)
+    return s.links.len() > 0
+}
+
+// The line an expression starts on (0 when it has none)
+public int function lineOf(Node e) {
+    match e {
+        case Name(name, line): return line
+        case Member(target, member, line): return line
+        case Guarded(target, member, line): return line
+        case Call(callee, args, line): return line
+        case Index(target, index, line): return line
+        case Binary(op, l, r, line): return line
+        case Unary(op, operand, line): return line
+        else: return 0
+    }
+}

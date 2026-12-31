@@ -704,3 +704,37 @@ def test_selfhost_try_as_the_python_compiler(selfhost, name, tmp_path):
     path = tmp_path / f'{name}.fusion'
     path.write_text(TRY_PROGRAMS[name], encoding='utf-8', newline='\n')
     assert both_compilers_agree(selfhost, path, stderr=True)
+
+
+# ---------------------------------------------------------------- 35.1e null: `null`, `?.`, `?.null`, `??`, `case null`
+# Both ways (Rule 4b): with a check the code runs on - a guard skips a call, a guarded test is false, `??` gives the
+# default, `case null` takes the null; without one, the null is a NullError a catch handles. A Default is never null.
+NULL_PROGRAMS = {
+    'null_with_and_without_checks': 'enum Light\n    RED\n    GREEN\n\nclass Node\n    public string label\n    public Node next\n    constructor(string l)\n        this.label = l\n    string function shout()\n        return label + "!"\n\nclass Config implements Default\n    public int size = 3\n    constructor()\n        size = 7\n\nNode function nothing()\n    return null\n\nint function length(Node n)\n    if n is null\n        return 0\n    return 1 + length(n.next)\n\nstring function describe(Light l)\n    match l\n        case null: return "unset"\n        else: return "set {l}"\n\nvoid function main()\n    Node a = Node("a")\n    a.next = Node("b")\n    Node none = null\n    // with checks: the code runs on\n    print(none?.label ?? "no label")\n    print(a?.next?.label ?? "-")\n    print(a.next?.next?.label ?? "end")\n    string s = none?.shout() ?? "quiet"\n    print(s)\n    print(a?.shout() ?? "quiet")\n    none?.shout()\n    if a?.next?.label == "b"\n        print("chain ok")\n    if none?.label == "x" or a is not null\n        print("or ok")\n    int count = 0\n    while a?.label == "a" and count < 3\n        count = count + 1\n    print("{@1} rounds, {@2} nodes", count, length(a))\n    Node picked = none ?? Node("new")\n    print(picked.label)\n    Light l\n    print(describe(l))\n    print("{l} {@1} {@2}", l?.null, l == null)\n    l = Light.GREEN\n    print(describe(l))\n    match l\n        case null: print("unset")\n        case RED: print("stop")\n        case GREEN: print("go")\n    l = null\n    match l\n        case RED: print("stop")\n        case GREEN: print("go")\n        case null: print("unset")\n    Config c\n    print("{@1}", c.size)\n    c.size = 1\n    c = null\n    print("{@1}", c.size)\n    // without checks: a NullError a catch handles\n    try\n        print(none.label)\n    catch NullError e\n        print("caught: {e}")\n    try\n        Light m = null\n        match m\n            case RED: print("stop")\n            case GREEN: print("go")\n    catch NullError e\n        print("caught: {e}")\n    try\n        print(nothing().shout())\n    catch NullError e\n        print("caught: {e}")\n',
+}
+
+
+@pytest.mark.parametrize('name', sorted(NULL_PROGRAMS))
+def test_selfhost_null_as_the_python_compiler(selfhost, name, tmp_path):
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(NULL_PROGRAMS[name], encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path, stderr=True)
+
+
+NULL_HEAD = 'class Car\n    public int speed\n    Car function same()\n        return this\n\n'
+
+
+@pytest.mark.parametrize('source, message', [
+    (NULL_HEAD + 'void function main()\n    Car c = null\n    int s = c?.speed\n', "'?.speed' may be missing - give a default with ??"),
+    (NULL_HEAD + 'void function main()\n    Car c = Car()\n    if !(c?.speed > 5)\n        print("x")\n', "'!' around a ?. test"),
+    (NULL_HEAD + 'void function main()\n    Car c = Car()\n    int s = c.same()?.speed ?? 0\n', "'?.' after a call"),
+    (NULL_HEAD + 'void function main()\n    int s = Car() ?? Car()\n', "'??' after a call"),
+    ('void function main()\n    string s = null\n', 'a string is never null'),
+    (NULL_HEAD + 'void function main()\n    Car c = Car()\n    match c\n        else: print("x")\n', 'match works on an enum'),
+])
+def test_selfhost_null_mistakes_are_named(selfhost, source, message, tmp_path):
+    path = tmp_path / 'bad.fusion'
+    path.write_text(source, encoding='utf-8', newline='\n')
+    built = subprocess.run([str(selfhost), str(path), '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=60)
+    out = built.stdout.decode('utf-8', 'replace') + built.stderr.decode('utf-8', 'replace')
+    assert built.returncode != 0 and message in out, out

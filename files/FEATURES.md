@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 47 of 179 examples the same (2026-12-31)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 53 of 179 examples the same (2026-12-31)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -749,6 +749,15 @@ then each point is decided and solved completely. One line per section and per l
 				a field without a default must be given; kind numbers after Fusion's own (a table set as main starts), the
 				fields in a block of data, the parent's first - as the Python compiler's C; syntax_error_types the same -
 				errors_demo waits for `trim` (35.1h)
+		[DONE 2026-12-31] 35.1e Null, as the Python compiler's null_guards.py (52.8): `null` given to an object or an enum
+			(a string, List, number ... is never null - an error, D.138); `x == null` / `is null` / `x?.null` on objects and
+			enums; `?.` rewritten as it is read (selfhost/parser/guards.fusion) - a statement skipped on null, a guarded
+			test false, `a?.b?.c ?? d` a choice with every link checked; `!` around a guarded test, `?.` / `??` after a
+			call and a guard with no default - errors; `case null` in a match on an enum (the NullError check then
+			left out); `match` on an object an error, as in Python; a `Default` class (CLS.014) made when declared and
+			by `= null` - a field of one with no value waits (an error naming it); `T?` types were rejected (NUL.004);
+			both ways (Rule 4b - NULL_PROGRAMS in tests/test_selfhost.py); syntax_null_guard, syntax_null_enums,
+			syntax_strict_null_checks, syntax_default, syntax_object_text, syntax_one_writer the same
 		[ ] 35.1n A local name that is a C keyword (`register`, `auto`, `int` ...) - the Python compiler takes it, the
 			self-hosted one writes it into the C as it is and GCC fails (found in 35.1c2): give such names a prefix; until
 			then the "subset" check rejects one in selfhost/ (tools/selfhost_subset.py `C_KEYWORDS` - the user: never

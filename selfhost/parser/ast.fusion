@@ -60,6 +60,8 @@ public enum Node {
     Call(Node callee, List<Node> args, int line)
     NamedArg(string name, Node value, int line)
     Member(Node target, string member, int line)
+    Guarded(Node target, string member, int line)                   // `x?.name` (35.1e) - rewritten by guards.fusion as it is read
+    Choice(Node condition, Node then, Node otherwise, int line)      // a value by a condition - what `x ?? d` becomes (35.1e)
     Index(Node target, Node index, int line)
     ArrayLit(List<Node> items, int line)
     Lambda(List<Node> params, Node body, int line)

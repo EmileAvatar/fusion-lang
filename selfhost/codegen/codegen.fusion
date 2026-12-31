@@ -2483,6 +2483,10 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
     if isError(g.typ) {
         return genErrorMatch(subject, g, cases, line, ctx, funcs, depth)      // on the error's type (35.1d2)
     }
+    if isObject(g.typ) {
+        // as the Python compiler: an object is tested with `is null` / `is Circle`, not matched (35.1e)
+        return Error(format("{@1}: match works on an enum, whole number (int, long, short, byte), char or string value, or ranges on a float or double, got {@2}", line, typeName(g.typ)))
+    }
     string m = "fusion_m" + toString(depth)
     List<string> lines = [pad(depth) + "\{", pad(depth + 1) + cType(g.typ) + " " + m + " = " + g.code + ";"]
     Ctx inner = ctx
@@ -2505,11 +2509,23 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
     // Which values have a case
     List<string> handled = []
     bool hasElse = false
+    bool hasNull = false        // `case null` (35.1e) - at most one; without it, null goes to the else
     for i in range(0, cases.len()) {
         match cases[i] {
             case CaseArm(patterns, body, caseLine) {
                 if breaksOut(body) {
                     usesEnd = true
+                }
+                for p in patterns {
+                    if isNullName(p, ctx) {
+                        if hasNull {
+                            return Error(format("{@1}: null has a case already", caseLine))
+                        }
+                        if not onEnum {
+                            return Error(format("{@1}: a {@2} is never null - only an object or an enum can be (D.138)", caseLine, typeName(g.typ)))
+                        }
+                        hasNull = true
+                    }
                 }
                 if isElseArm(patterns) {
                     if i != cases.len() - 1 {
@@ -2518,6 +2534,9 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
                     hasElse = true
                 } else if onEnum {
                     for p in patterns {
+                        if isNullName(p, ctx) {
+                            continue
+                        }
                         string vn = patternVariant(p)
                         if not isVariant(enumVariant(ename, vn, funcs)) {
                             return Error(format("{@1}: {@2} has no value '{@3}'", caseLine, ename, vn))
@@ -2558,12 +2577,14 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
             return Error(format("{@1}: this match on {@2} doesn't handle {@3} - add a case for {@4}, or an else (or _)", line, ename, missing.join(", "), them))
         }
         coversAll = true
-        lines.add(pad(depth + 1) + "if (" + tag + " == FUSION_ENUM_NULL) \{")
-        lines.add(pad(depth + 2) + "fusion_null_fail(" + placeOf(ctx, line) + ", \"a match on a null " + cText(ename) + " with no case for null\");")
-        for l in failCode(inner, line, depth + 2) {
-            lines.add(l)
+        if not hasNull {
+            lines.add(pad(depth + 1) + "if (" + tag + " == FUSION_ENUM_NULL) \{")
+            lines.add(pad(depth + 2) + "fusion_null_fail(" + placeOf(ctx, line) + ", \"a match on a null " + cText(ename) + " with no case for null\");")
+            for l in failCode(inner, line, depth + 2) {
+                lines.add(l)
+            }
+            lines.add(pad(depth + 1) + "\}")
         }
-        lines.add(pad(depth + 1) + "\}")
     }
     for i in range(0, cases.len()) {
         match cases[i] {
@@ -2581,7 +2602,9 @@ List<string>, Error function genMatch(Node subject, List<Node> cases, int line, 
                 } else {
                     List<string> tests = []
                     for p in patterns {
-                        if onEnum {
+                        if onEnum and isNullName(p, ctx) {
+                            tests.add(tag + " == FUSION_ENUM_NULL")
+                        } else if onEnum {
                             tests.add(tag + " == " + cNumber(enumNumber(enumVariant(ename, patternVariant(p), funcs))))
                         } else {
                             Gen test = genBinary("==", Node.Name(m, caseLine), p, caseLine, inner, funcs)
@@ -3053,6 +3076,9 @@ Gen, Error function genMapMethod(Gen t, string method, List<Node> args, int line
 
 // A value worked out where a value of type `expected` is wanted: [..] there is a List
 Gen, Error function genExprAs(Node e, TypeRef expected, Ctx ctx, Map<string, Sig> funcs) {
+    if isNullName(e, ctx) {
+        return nullOf(expected, parser.lineOf(e), ctx, funcs)
+    }
     if isList(expected) {
         match e {
             case ArrayLit(items, line): return listLiteral(items, expected, line, ctx, funcs)
@@ -3323,6 +3349,56 @@ bool function isNullName(Node n, Ctx ctx) {
     }
 }
 
+// `null` where a value of type t goes (35.1e): an object or an enum may be null - a string, array, List, Map or number
+// never is (NUL.001, NUL.007 - D.138)
+Gen, Error function nullOf(TypeRef t, int line, Ctx ctx, Map<string, Sig> funcs) {
+    if isDefaultClass(t, funcs) {
+        return genExpr(madeByDefault(t, line), ctx, funcs)     // a Default is never null: a new one instead (CLS.014)
+    }
+    if isObject(t) or isEnum(t, funcs) {
+        return plain(zeroValue(t, ctx, funcs), t)
+    }
+    return Error(format("{@1}: a {@2} is never null - only an object or an enum can be (D.138)", line, typeName(t)))
+}
+
+// A class that implements the built-in Default (35.1e, CLS.014): a variable of it is never null
+bool function isDefaultClass(TypeRef t, Map<string, Sig> funcs) {
+    return isObject(t) and funcs.has("#default:" + className(t))
+}
+
+// `Settings()` - how a Default object is made when a variable has none (its constructor may be private)
+Node function madeByDefault(TypeRef t, int line) : Node.Call(Node.Name(className(t), line), [], line)
+
+// `cond ? a : b` - what `x ?? d` becomes (35.1e): both sides one type (the second made to fit the first, else the
+// first the second); a value owning heap memory is owned on both sides, so the result is always a new one
+Gen, Error function genChoice(Node condition, Node then, Node otherwise, int line, Ctx ctx, Map<string, Sig> funcs) {
+    Gen c = genExpr(condition, ctx, funcs)
+    if not isPrim(c.typ, "bool") {
+        return Error(format("{@1}: the condition of a choice must be a bool, got {@2}", line, typeName(c.typ)))
+    }
+    Gen a = plain("", prim("void"))
+    Gen b = plain("", prim("void"))
+    if isNullName(then, ctx) {
+        b = genExpr(otherwise, ctx, funcs)
+        a = nullOf(b.typ, line, ctx, funcs)
+    } else {
+        a = genExpr(then, ctx, funcs)
+        b = genExprAs(otherwise, a.typ, ctx, funcs)
+    }
+    TypeRef t = a.typ
+    Gen fitted, Error notFitted = convert(b, t, ctx, line, "the default")
+    if notFitted {
+        t = b.typ
+        a = convert(a, t, ctx, line, "the value")
+    } else {
+        b = fitted
+    }
+    if hasHeap(t, funcs) {
+        return Gen("(" + c.code + " ? " + ownedValue(a, funcs) + " : " + ownedValue(b, funcs) + ")", t, true)
+    }
+    return plain("(" + c.code + " ? " + a.code + " : " + b.code + ")", t)
+}
+
 // `x is Circle` / `x is not Circle` and `(Circle)x` (35.1c4): its class, one below it, or an interface one of them
 // implements - checked while the program runs (a cast that always holds is not); a failed cast a CastError
 Gen, Error function genClassTest(string op, Node left, Node right, int line, Ctx ctx, Map<string, Sig> funcs) {
@@ -3359,12 +3435,27 @@ Gen, Error function genClassTest(string op, Node left, Node right, int line, Ctx
 
 Gen, Error function genBinary(string op, Node left, Node right, int line, Ctx ctx, Map<string, Sig> funcs) {
     // `car is null` / `car is not null` - an object compared with null (35.1c; null elsewhere in 35.1e)
-    if isNullName(right, ctx) and (op == "==" or op == "!=") {
-        Gen o = genExpr(left, ctx, funcs)
-        if not isObject(o.typ) or o.fresh {
-            return Error(format("{@1}: comparing a {@2} with null comes in a later slice", line, typeName(o.typ)))
+    if isNullName(right, ctx) and (op == "==" or op == "!=" or op == "===" or op == "!==") {
+        string same = "=="
+        if op == "!=" or op == "!==" {
+            same = "!="
         }
-        return plain("(" + o.code + " " + op + " NULL)", prim("bool"))
+        Gen o = genExpr(left, ctx, funcs)
+        if isEnum(o.typ, funcs) and not o.fresh {
+            // an enum given no value, or set to null (35.1e): its tag FUSION_ENUM_NULL
+            string tag = o.code
+            if isDataEnum(o.typ, funcs) {
+                tag = "(" + o.code + ").tag"
+            }
+            return plain("(" + tag + " " + same + " FUSION_ENUM_NULL)", prim("bool"))
+        }
+        if not isObject(o.typ) or o.fresh {
+            if o.fresh {
+                return Error(format("{@1}: comparing a new {@2} with null - store it in a variable first", line, typeName(o.typ)))
+            }
+            return Error(format("{@1}: a {@2} is never null - only an object or an enum can be (D.138)", line, typeName(o.typ)))
+        }
+        return plain("(" + o.code + " " + same + " NULL)", prim("bool"))
     }
     if op == "is" or op == "is not" or op == "cast" {
         return genClassTest(op, left, right, line, ctx, funcs)
@@ -3893,9 +3984,17 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                     return genExpr(Node.Member(Node.Name("this", line), name, line), ctx, funcs)
                 }
             }
+            if name == "null" {
+                return Error(format("{@1}: null has no type here - give it to a variable, field or argument of an object or enum type", line))
+            }
             return Error(format("{@1}: unknown name '{@2}'", line, name))
         }
         case Lambda(params, body, line): return plain(lambdaName(e), lambdaType(e, ctx, funcs))
+        case Choice(condition, then, otherwise, line): return genChoice(condition, then, otherwise, line, ctx, funcs)
+        case Guarded(target, member, line) {
+            // left over where a value is needed: nothing changes silently (D.003, as null_guards.py)
+            return Error(format("{@1}: '?.{@2}' may be missing - give a default with ?? (x?.{@3} ?? ...), or test it in a condition", line, member, member))
+        }
         case Member(target, member, line) {
             match target {
                 case Name(n, nameLine) {
@@ -5380,6 +5479,10 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
             string init = ""
             match value {
                 case Nothing {
+                    if isDefaultClass(varType, funcs) {
+                        // `Settings s` - made when declared (CLS.014)
+                        return genStatementCode(Node.VarDecl(name, varType, madeByDefault(varType, line), isConst, line), ctx, funcs, depth)
+                    }
                     init = zeroValue(varType, ctx, funcs)
                 }
                 else {
@@ -6494,6 +6597,9 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
                                 string v = zeroValue(ftype, none, funcs)
                                 match fdefault {
                                     case Nothing {
+                                        if isDefaultClass(ftype, funcs) {
+                                            return Error(format("{@1}: a field of a Default type made when its object is made comes in a later slice - give it a value", fline))
+                                        }
                                     }
                                     else {
                                         Gen g = convert(genExprAs(fdefault, ftype, none, funcs), ftype, none, fline, "field '" + fname + "' of " + shownClass(name))
@@ -6738,7 +6844,11 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
                                         if word == "interface" {
                                             funcs["#interface:" + full] = Sig(prim("void"), [])
                                         }
-                                        if word == "implements" {
+                                        if word == "implements" and n == "Default" {
+                                            // the built-in Default (35.1e, CLS.014): never null - made when declared,
+                                            // `= null` makes a new one; no class record of its own
+                                            funcs["#default:" + full] = Sig(prim("void"), [])
+                                        } else if word == "implements" {
                                             string iface = fullName(mod, n)
                                             if lastIndexOf(n, ".") > 0 {
                                                 iface = replace(n, ".", "__")
