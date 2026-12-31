@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 66 of 179 examples the same (2026-12-31)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 68 of 179 examples the same (2026-12-31)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -777,12 +777,15 @@ then each point is decided and solved completely. One line per section and per l
 				`var` - the type from the value, `let x` from the value first given further on, on parameters;
 				syntax_module_variables, syntax_let_var the same; what `let` forbids (home.x = 5, set twice) and an assert
 				of constants decided while compiling - with the checks (35.1m)
-			[ ] 35.1f3b A const as an array size: `int[BUFFER]`, `int[ROWS][COLS]`, `Ship.MAX_CREW` - syntax_constants,
-				syntax_class_consts
+			[DONE 2026-12-31] 35.1f3b A const as an array size: `int[BUFFER]`, `int[Ship.MAX_CREW]` (TypeRef.Sized
+				until resolved - every whole-number const worked out first, `knownSizes`: + - * and minus, in any order),
+				arrays of arrays `int[ROWS][COLS]`, `data.length`; syntax_constants, syntax_class_consts the same
 			[ ] 35.1f4 Settings in the code: the `Fusion.Settings { }` block, `Fusion.Settings.name` (decided while
 				compiling), `f()?` and `f() ? default` (errors.fallback) - syntax_settings_in_code, syntax_question_mark
 			[ ] 35.1f5 The rest of the plan line: `+=` / `++` on a target that calls a function, the passing words
-				(`byVal` ...) where they are left, widening
+				(`byVal` ...) where they are left, widening; `return err` - an Error held in a variable returned from a
+				`T, Error` function (the self-hosted compiler rejects it: "the returned value must be int, got Error" -
+				found in 35.1f3b)
 		[ ] 35.1n A local name that is a C keyword (`register`, `auto`, `int` ...) - the Python compiler takes it, the
 			self-hosted one writes it into the C as it is and GCC fails (found in 35.1c2): give such names a prefix; until
 			then the "subset" check rejects one in selfhost/ (tools/selfhost_subset.py `C_KEYWORDS` - the user: never

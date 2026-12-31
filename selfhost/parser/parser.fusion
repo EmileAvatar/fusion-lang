@@ -157,17 +157,42 @@ TypeParsed, Error function parseType(List<Token> toks, int pos) {
     }
     pos = pos + 1
     if kindAt(toks, pos) == Tok.LBRACKET {
-        int size = -1
-        pos = pos + 1
-        if kindAt(toks, pos) != Tok.RBRACKET {
-            if kindAt(toks, pos) != Tok.INTEGER {
-                return Error(expected(toks, pos, "an array size (an integer, e.g. int[5])"))
-            }
-            size = lexer.intValue(textAt(toks, pos))
+        // T[n], T[], T[NAME], T[C.NAME] - and more than one: T[a][b] is a of (b of T) (35.1f3b)
+        List<int> sizes = []
+        List<string> named = []
+        while kindAt(toks, pos) == Tok.LBRACKET {
+            int size = -1
+            string sizeName = ""
             pos = pos + 1
+            if kindAt(toks, pos) == Tok.IDENTIFIER {
+                sizeName = textAt(toks, pos)                  // a const's name (35.1f3b)
+                pos = pos + 1
+                while kindAt(toks, pos) == Tok.DOT and kindAt(toks, pos + 1) == Tok.IDENTIFIER {
+                    sizeName = sizeName + "." + textAt(toks, pos + 1)
+                    pos = pos + 2
+                }
+            } else if kindAt(toks, pos) != Tok.RBRACKET {
+                if kindAt(toks, pos) != Tok.INTEGER {
+                    return Error(expected(toks, pos, "an array size (an integer or a const, e.g. int[5], int[SIZE])"))
+                }
+                size = lexer.intValue(textAt(toks, pos))
+                pos = pos + 1
+            }
+            pos = want(toks, pos, Tok.RBRACKET, "']' after the array size")
+            sizes.add(size)
+            named.add(sizeName)
         }
-        pos = want(toks, pos, Tok.RBRACKET, "']' after the array size")
-        return TypeParsed(TypeRef.Array(baseType, size), pos)
+        TypeRef whole = baseType
+        int at = sizes.len() - 1
+        while at >= 0 {
+            if named[at] != "" {
+                whole = TypeRef.Sized(whole, named[at])
+            } else {
+                whole = TypeRef.Array(whole, sizes[at])
+            }
+            at = at - 1
+        }
+        return TypeParsed(whole, pos)
     }
     return TypeParsed(baseType, pos)
 }
@@ -1969,6 +1994,7 @@ public string function showType(TypeRef t) {
             }
             return showType(element) + "[" + toString(size) + "]"
         }
+        case Sized(element, size): return showType(element) + "[" + size + "]"
         case Func(params, result) {
             List<string> ps = []
             for p in params {

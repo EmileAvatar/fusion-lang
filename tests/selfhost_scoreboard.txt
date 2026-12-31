@@ -13,6 +13,7 @@
 01_basics/syntax_arithmetic
 01_basics/syntax_compound_power
 01_basics/syntax_conditional
+01_basics/syntax_constants
 01_basics/syntax_do_while
 01_basics/syntax_elif
 01_basics/syntax_equality
@@ -47,6 +48,7 @@
 07_structs/structs_demo
 07_structs/syntax_struct_objects
 07_structs/syntax_structs
+08_classes/syntax_class_consts
 08_classes/syntax_classes
 08_classes/syntax_default
 08_classes/syntax_events

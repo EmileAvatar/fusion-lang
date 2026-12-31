@@ -570,6 +570,7 @@ string function mangled(TypeRef t) {
         case Prim(name): return name
         case Named(name): return replace(name, ".", "_")
         case Array(element, size): return mangled(element) + "Arr"
+        case Sized(element, size): return mangled(element) + "Arr"
         case Func(params, result) {
             List<string> ps = []
             for p in params {
@@ -4173,6 +4174,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                 }
                 return Error(format("{@1}: {@2} has no field '{@3}'", line, shownClass(cname), member))
             }
+            if isArray(t.typ) and member == "length" {
+                return plain(lengthCode(t, line), prim("int"))              // data.length - its size (35.1f3b)
+            }
             if not isStruct(t.typ, funcs) {
                 return Error(format("{@1}: a {@2} has no field '{@3}'", line, typeName(t.typ), member))
             }
@@ -5136,7 +5140,20 @@ Out, Error function genArrayDecl(string name, TypeRef varType, Node value, int l
         return Error(format("{@1}: an array of values holding strings comes in a later slice", line))
     }
     ctx.vars[name] = TypeRef.Array(element, size)
-    return Out([pad(depth) + cType(element) + " " + name + "[" + toString(size) + "] = " + init + ";"], ctx)
+    // an array of arrays (35.1f3b): int[2][3] grid -> int grid[2][3], every size written
+    TypeRef inner = element
+    string dims = "[" + toString(size) + "]"
+    while isArray(inner) {
+        if sizeOf(inner) < 0 {
+            return Error(format("{@1}: '{@2}' - each inner array needs its size: int[2][3]", line, name))
+        }
+        dims = dims + "[" + toString(sizeOf(inner)) + "]"
+        inner = elementOf(inner)
+    }
+    if hasHeap(inner, funcs) {
+        return Error(format("{@1}: an array of values holding strings comes in a later slice", line))
+    }
+    return Out([pad(depth) + cType(inner) + " " + name + dims + " = " + init + ";"], ctx)
 }
 
 // The line a statement starts on (0 for a bare block)
@@ -5929,6 +5946,10 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
                 }
                 return genStatementCode(Node.VarDecl(name, probe.typ, value, isConst, line), ctx, funcs, depth)
             }
+            string unsized = unknownSize(varType)
+            if unsized != "" {
+                return Error(format("{@1}: the array size '{@2}' is not a whole-number const known while compiling", line, unsized))
+            }
             if isArray(varType) {
                 return genArrayDecl(name, varType, value, line, ctx, funcs, depth)
             }
@@ -6398,6 +6419,7 @@ struct Scope {
     List<string> classes            // every class's full name, in every module - its type is an object
     List<string> statics            // inside a class: its statics, consts and static functions - a bare name means
     string owner                    // Class.name, the class's full name in `owner` (35.1c3)
+    Map<string, int> sizes          // every whole-number const known while compiling, by full name - array sizes (35.1f3b)
 }
 
 // An error type's name as written -> "" for Error, else its name as errorTypeName gives it (ConfigError, m__Bad)
@@ -6433,8 +6455,8 @@ string function declName(Node d) {
 }
 
 // A module's scope: its own declarations, then what it imports
-Scope function scopeOf(string mod, List<Node> decls, List<string> classes) {
-    Scope sc = Scope(mod, Map<string, string>(), [], [], classes, [], "")
+Scope function scopeOf(string mod, List<Node> decls, List<string> classes, Map<string, int> sizes) {
+    Scope sc = Scope(mod, Map<string, string>(), [], [], classes, [], "", sizes)
     for d in decls {
         string n = declName(d)
         if n != "" and not (mod == "" and n == "main") {
@@ -6484,6 +6506,14 @@ TypeRef function resolveType(TypeRef t, Scope sc) {
             return TypeRef.Named(full)
         }
         case Array(element, size): return TypeRef.Array(resolveType(element, sc), size)
+        case Sized(element, size) {
+            // int[BUFFER] / int[Ship.MAX_CREW] (35.1f3b): the const's value; one not known stays Sized - its use says so
+            string key = sizeKey(size, sc)
+            if sc.sizes.has(key) {
+                return TypeRef.Array(resolveType(element, sc), sc.sizes[key])
+            }
+            return TypeRef.Sized(resolveType(element, sc), size)
+        }
         case Func(params, result) {
             List<TypeRef> ps = []
             for p in params {
@@ -6495,6 +6525,168 @@ TypeRef function resolveType(TypeRef t, Scope sc) {
         case MapOf(key, value): return TypeRef.MapOf(resolveType(key, sc), resolveType(value, sc))
         case Fails(value): return TypeRef.Fails(resolveType(value, sc))
         else: return t
+    }
+}
+
+// The size written in a Sized type left (no const of that name was known) - "" none (35.1f3b)
+string function unknownSize(TypeRef t) {
+    match t {
+        case Sized(element, size): return size
+        case Array(element, size): return unknownSize(element)
+        else: return ""
+    }
+}
+
+// An array size's const by its full name: BUFFER -> BUFFER (m__BUFFER in a module), Ship.MAX_CREW -> Ship__MAX_CREW,
+// a bare MAX_CREW inside Ship -> Ship__MAX_CREW
+string function sizeKey(string written, Scope sc) {
+    int dot = lastIndexOf(written, ".")
+    if dot > 0 {
+        string owner = left(written, dot)
+        string member = right(written, len(written) - dot - 1)
+        if sc.names.has(owner) {
+            return sc.names[owner] + "__" + member
+        }
+        return replace(owner, ".", "__") + "__" + member              // m.Ship.MAX, m.MAX
+    }
+    if sc.statics.indexOf(written) >= 0 {
+        return sc.owner + "__" + written
+    }
+    if sc.names.has(written) {
+        return sc.names[written]
+    }
+    return written
+}
+
+// A whole-number const's value from its (resolved) expression and the consts known so far: + - * and minus (35.1f3b)
+int, Error function foldWhole(Node n, Map<string, int> known) {
+    match n {
+        case IntLit(text, line): return lexer.intValue(text)
+        case Name(name, line) {
+            if known.has(name) {
+                return known[name]
+            }
+        }
+        case Member(target, member, line) {
+            match target {
+                case Name(owner, nameLine) {
+                    if known.has(owner + "__" + member) {
+                        return known[owner + "__" + member]
+                    }
+                }
+                else {
+                }
+            }
+        }
+        case Unary(op, operand, line) {
+            if op == "-" {
+                int v, Error err = foldWhole(operand, known)
+                if err {
+                    return Error(err.message)
+                }
+                return 0 - v
+            }
+        }
+        case Binary(op, left, right, line) {
+            int a, Error errA = foldWhole(left, known)
+            if errA {
+                return Error(errA.message)
+            }
+            int b, Error errB = foldWhole(right, known)
+            if errB {
+                return Error(errB.message)
+            }
+            if op == "+" {
+                return a + b
+            }
+            if op == "-" {
+                return a - b
+            }
+            if op == "*" {
+                return a * b
+            }
+        }
+        else {
+        }
+    }
+    return Error("not known while compiling")
+}
+
+// Every whole-number const of the program and its modules - a module's and a class's - worked out, in rounds until no
+// more can be (one may name another declared after it)
+Map<string, int> function knownSizes(Node program, List<Node> modules, List<string> names, List<string> scopeClasses) {
+    List<string> keys = []
+    List<Node> values = []
+    for i in range(0, modules.len() + 1) {
+        Node p = program
+        string mod = ""
+        if i > 0 {
+            p = modules[i - 1]
+            mod = names[i - 1]
+        }
+        List<Node> visible = declsOf(p)
+        if i > 0 {
+            visible = moduleDecls(modules, names, mod)
+        }
+        Scope sc = scopeOf(mod, visible, scopeClasses, Map<string, int>())
+        for d in declsOf(p) {
+            match d {
+                case VarDecl(vname, vtype, value, isConst, line) {
+                    if isConst and isWholeType(vtype) {
+                        keys.add(fullName(mod, vname))
+                        values.add(resolveNode(value, sc, []))
+                    }
+                }
+                case Class(cname, parent, members, line) {
+                    string full = fullName(mod, cname)
+                    List<string> statics = []
+                    for m in members {
+                        match m {
+                            case VarDecl(vname, vtype, value, isConst, vline): statics.add(vname)
+                            else {
+                            }
+                        }
+                    }
+                    Scope inside = Scope(sc.mod, sc.names, sc.modules, [], sc.classes, statics, full, sc.sizes)
+                    for m in members {
+                        match m {
+                            case VarDecl(vname, vtype, value, isConst, vline) {
+                                if isConst and isWholeType(vtype) {
+                                    keys.add(full + "__" + vname)
+                                    values.add(resolveNode(value, inside, []))
+                                }
+                            }
+                            else {
+                            }
+                        }
+                    }
+                }
+                else {
+                }
+            }
+        }
+    }
+    Map<string, int> known = Map<string, int>()
+    bool more = true
+    while more {
+        more = false
+        for k in range(0, keys.len()) {
+            if not known.has(keys[k]) {
+                int v, Error err = foldWhole(values[k], known)
+                if not err {
+                    known[keys[k]] = v
+                    more = true
+                }
+            }
+        }
+    }
+    return known
+}
+
+bool function isWholeType(TypeRef t) {
+    match t {
+        case Prim(name): return name == "int" or name == "long" or name == "short" or name == "byte"
+        else: return false
     }
 }
 
@@ -6898,7 +7090,7 @@ List<Node> function classParts(Node d, Scope sc, string source, Map<string, Sig>
                     }
                 }
             }
-            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes, statics, full)
+            Scope inside = Scope(sc.mod, sc.names, sc.modules, own, sc.classes, statics, full, sc.sizes)
             bool parentOfOthers = hasChildren(full, funcs)
             string shown = cname
             if sc.mod != "" {
@@ -7384,6 +7576,7 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
     for c in errorScope {
         scopeClasses.add(c)
     }
+    Map<string, int> sizes = knownSizes(program, modules, names, scopeClasses)
     for i in range(0, modules.len() + 1) {
         Node p = program
         string mod = ""
@@ -7398,7 +7591,7 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
         if i > 0 {
             visible = moduleDecls(modules, names, mod)     // a module of several files: all its names (35.15)
         }
-        Scope sc = scopeOf(mod, visible, scopeClasses)
+        Scope sc = scopeOf(mod, visible, scopeClasses, sizes)
         List<Node> moduleSetup = []
         for d in decls {
             match d {

@@ -41,7 +41,8 @@ until self-hosting is fully independent (Task 35).
   the label after the pass block, `genLabelledJump`, `loopCount` (`loopCounter`); module variables and consts (35.1f3) - registered in
   `combined` as a class's statics (`#static:` / `#const:` by full name, `moduleGlobal`), set up by `<mod>____vars__setup`;
   `assert` a Passing("assert", Call(#assert, ...)) - `genAssert`; `let` / `var` without a type Prim("#infer") - the
-  value's type, or (`let x` alone) the value `firstAssigned` finds
+  value's type, or (`let x` alone) the value `firstAssigned` finds; a const as an array size (35.1f3b) - the parser's
+  TypeRef.Sized, made an Array by `resolveType` from `Scope.sizes` (`knownSizes` folds every whole-number const first)
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 
