@@ -33,7 +33,8 @@ until self-hosting is fully independent (Task 35).
   inside a try goes to its catch (`Ctx.failTo`), the finally copied before a return / break / continue (`finallyCopies`);
   error types Named("Error.X") - `genErrorMake`, `errorSection` (each type's data), `errorKindSetup` (main's kind table);
   null (35.1e) - `nullOf` (null where an object or enum goes), `genChoice` (a Choice), `case null`, a Default class
-  (`#default:C` - `madeByDefault`)
+  (`#default:C` - `madeByDefault`); the smaller syntax (35.1f1) - `? :` a Choice, `unchecked` a Passing("unchecked", block)
+  (`Ctx.wraps` - fusion_wrap_*), `fall match` its subject a Passing("fall", x) (`caseTest`, the case number first)
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

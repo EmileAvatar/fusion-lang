@@ -738,3 +738,28 @@ def test_selfhost_null_mistakes_are_named(selfhost, source, message, tmp_path):
     built = subprocess.run([str(selfhost), str(path), '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=60)
     out = built.stdout.decode('utf-8', 'replace') + built.stderr.decode('utf-8', 'replace')
     assert built.returncode != 0 and message in out, out
+
+
+# ---------------------------------------------------------------- 35.1f the smaller syntax: `? :`, `elif`, `++`, `unchecked`,
+# `fall match` (35.1f1) ...
+SYNTAX_PROGRAMS = {}
+SYNTAX_PROGRAMS['choice_elif_steps_unchecked_fall'] = 'enum Size\n    S\n    M\n    L\n\nclass Box\n    public string label\n    public int count\n    constructor(string l)\n        this.label = l\n\nstring function sizeName(int n) : (n > 10) ? "big " + toString(n) : (n > 5) ? "mid" : "small " + toString(n)\n\nvoid function main()\n    Box a = Box("a")\n    Box none = null\n    for n in [3, 7, 20]\n        print(sizeName(n))\n    Box pick = (a.count == 0) ? a : Box("other")\n    print(pick.label)\n    Box made = (a.count > 0) ? a : Box("new")\n    print(made.label)\n    string said = (none?.count > 0) ? "some" : "none"\n    print(said)\n    int k = 0\n    for n in [1, 2, 3, 4]\n        if n == 1\n            print("one")\n        elif n == 2\n            print("two")\n        elif n == 3 {\n            print("three")\n        } else\n            print("more")\n    a.count++\n    a.count++\n    a.count--\n    int[2] pair = [5, 6]\n    pair[1]++\n    k--\n    print("{@1} {@2} {k}", a.count, pair[1])\n    long big = 9223372036854775807\n    long seed = 7\n    unchecked\n        big = big + 1\n        seed = seed * 6364136223846793005 + 1442695040888963407\n        k = k * 2147483647\n    print("{big} {seed} {k}")\n    for s in [Size.S, Size.M, Size.L]\n        fall match s\n            case L: print("L")\n            case M\n                print("M")\n                if s == Size.M\n                    break\n            case S: print("S")\n    for n in [1, 2, 9]\n        fall match n\n            case 1: print("one")\n            case 2: print("two")\n            else: print("rest")\n'
+
+
+@pytest.mark.parametrize('name', sorted(SYNTAX_PROGRAMS))
+def test_selfhost_syntax_as_the_python_compiler(selfhost, name, tmp_path):
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(SYNTAX_PROGRAMS[name], encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path, stderr=True)
+
+
+@pytest.mark.parametrize('source, message', [
+    ('int function f() : 1\n\nvoid function main()\n    print(f()?)\n', "'f()?'"),
+    ('void function main()\n    int n = 3\n    int k = (n > 2) ? 1\n', "':' between the two values of '? :'"),
+])
+def test_selfhost_syntax_mistakes_are_named(selfhost, source, message, tmp_path):
+    path = tmp_path / 'bad.fusion'
+    path.write_text(source, encoding='utf-8', newline='\n')
+    built = subprocess.run([str(selfhost), str(path), '--runtime', str(ROOT / 'runtime')], capture_output=True, timeout=60)
+    out = built.stdout.decode('utf-8', 'replace') + built.stderr.decode('utf-8', 'replace')
+    assert built.returncode != 0 and message in out, out

@@ -599,11 +599,45 @@ Parsed, Error function parseAnd(List<Token> toks, int pos, bool cond) {
 
 // An expression; cond = inside an if / while condition, where `=` compares. `a ?? b` is the lowest (below `or`,
 // as the Python parser's parse_coalesce - 52.8) and groups to the right; it becomes a Choice as it is read (35.1e)
+// `(c) ? a : b` (35.1f1) is lower still and nests to the right - `a ? b : c ? d : e` is `a ? b : (c ? d : e)` (the
+// Python parser's parse_conditional); its condition a condition (a `?.` test there false on null)
 public Parsed, Error function parseExpression(List<Token> toks, int pos, bool cond) {
+    int line = lineAt(toks, pos)
+    Parsed test = parseCoalesce(toks, pos, cond)
+    if kindAt(toks, test.pos) != Tok.QUESTION {
+        return test
+    }
+    bool isCall = false
+    match test.node {
+        case Call(callee, args, callLine): isCall = true
+        else {
+        }
+    }
+    if isCall and afterFailMark(kindAt(toks, test.pos + 1)) {
+        return Error(format("{@1}: 'f()?' - an error leaving here too - comes in a later slice", line))
+    }
+    Parsed then = parseExpression(toks, test.pos + 1, cond)
+    if kindAt(toks, then.pos) != Tok.COLON {
+        if isCall {
+            return Error(format("{@1}: 'f() ? default' - the default when the call failed - comes in a later slice", line))
+        }
+        return Error(expected(toks, then.pos, "':' between the two values of '? :' - (condition) ? a : b"))
+    }
+    Parsed otherwise = parseExpression(toks, then.pos + 1, cond)
+    Node condition = guardedCondition(test.node)
+    return Parsed(Node.Choice(condition, then.node, otherwise.node, line), otherwise.pos)
+}
+
+// What may follow `f()?` - the error mark (67.3): the end of the value
+bool function afterFailMark(Tok k) {
+    return k == Tok.RPAREN or k == Tok.COMMA or k == Tok.NEWLINE or k == Tok.EOF or k == Tok.DEDENT or k == Tok.RBRACE or k == Tok.RBRACKET or k == Tok.SEMICOLON
+}
+
+Parsed, Error function parseCoalesce(List<Token> toks, int pos, bool cond) {
     int line = lineAt(toks, pos)
     Parsed left = parseOr(toks, pos, cond)
     if kindAt(toks, left.pos) == Tok.NULL_COALESCE {
-        Parsed right = parseExpression(toks, left.pos + 1, cond)
+        Parsed right = parseCoalesce(toks, left.pos + 1, cond)
         Node made = coalesced(left.node, right.node, line)
         return Parsed(made, right.pos)
     }
@@ -645,7 +679,11 @@ Parsed, Error function parseIf(List<Token> toks, int pos) {
     Parsed then = parseBlock(toks, pos)
     pos = then.pos
     Node otherwise = Node.Nothing
-    if kindAt(toks, pos) == Tok.ELSE {
+    if kindAt(toks, pos) == Tok.ELIF {
+        Parsed chained = parseIf(toks, pos)                 // `elif c` - the same as `else if c` (35.1f1)
+        otherwise = chained.node
+        pos = chained.pos
+    } else if kindAt(toks, pos) == Tok.ELSE {
         pos = skipNewlines(toks, pos + 1)
         if kindAt(toks, pos) == Tok.IF {
             Parsed elseIf = parseIf(toks, pos)
@@ -828,6 +866,9 @@ Parsed, Error function parseMatch(List<Token> toks, int pos) {
     return Parsed(Node.MatchStmt(subject.node, cases, line), pos)
 }
 
+// A block opens here: an indented one or `{`
+bool function isBlockStart(List<Token> toks, int pos) : kindAt(toks, pos) == Tok.INDENT or kindAt(toks, pos) == Tok.LBRACE
+
 bool function isBlockEnd(Tok k) {
     return k == Tok.RBRACE or k == Tok.DEDENT or k == Tok.END or k == Tok.NEWLINE or k == Tok.EOF
 }
@@ -860,6 +901,20 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
     if k == Tok.MATCH {
         return parseMatch(toks, pos)
     }
+    if k == Tok.IDENTIFIER and textAt(toks, pos) == "fall" and kindAt(toks, pos + 1) == Tok.MATCH {
+        // `fall match x` - like a switch, the cases below the one that matches run too, until a break (35.1f1): the
+        // subject wrapped as Passing("fall", x)
+        Parsed fallen = parseMatch(toks, pos + 1)
+        match fallen.node {
+            case MatchStmt(subject, cases, matchLine): return Parsed(Node.MatchStmt(Node.Passing("fall", subject, matchLine), cases, matchLine), fallen.pos)
+            else: return fallen
+        }
+    }
+    if k == Tok.IDENTIFIER and textAt(toks, pos) == "unchecked" and isBlockStart(toks, skipNewlines(toks, pos + 1)) {
+        // `unchecked` and a block: whole-number + - * inside wrap around on purpose (35.1f1) - Passing("unchecked", block)
+        Parsed body = parseBlock(toks, skipNewlines(toks, pos + 1))
+        return Parsed(Node.Passing("unchecked", body.node, line), body.pos)
+    }
     if k == Tok.TRY {
         return parseTry(toks, pos)
     }
@@ -880,6 +935,17 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
     if kindAt(toks, e.pos) == Tok.ASSIGN {
         Parsed value = parseExpression(toks, e.pos + 1, false)
         return Parsed(Node.Assign(e.node, value.node, line), value.pos)
+    }
+    if kindAt(toks, e.pos) == Tok.INCREMENT or kindAt(toks, e.pos) == Tok.DECREMENT {
+        // `count++` / `count--` - a statement on its own, never inside an expression: count = count + 1 (35.1f1)
+        if callsSomething(e.node) {
+            return Error(format("{@1}: '{@2}' on a target that calls a function comes in a later slice", line, textAt(toks, e.pos)))
+        }
+        string step = "+"
+        if kindAt(toks, e.pos) == Tok.DECREMENT {
+            step = "-"
+        }
+        return Parsed(Node.Assign(e.node, Node.Binary(step, e.node, Node.IntLit("1", line), line), line), e.pos + 1)
     }
     string op = compoundOp(kindAt(toks, e.pos))
     if op != "" {

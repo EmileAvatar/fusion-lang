@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 53 of 179 examples the same (2026-12-31)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 59 of 179 examples the same (2026-12-31)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -758,6 +758,23 @@ then each point is decided and solved completely. One line per section and per l
 			by `= null` - a field of one with no value waits (an error naming it); `T?` types were rejected (NUL.004);
 			both ways (Rule 4b - NULL_PROGRAMS in tests/test_selfhost.py); syntax_null_guard, syntax_null_enums,
 			syntax_strict_null_checks, syntax_default, syntax_object_text, syntax_one_writer the same
+		[ ] 35.1f The smaller syntax, in five slices by what each example needs
+			[DONE 2026-12-31] 35.1f1 Control flow: `(c) ? a : b` (the lowest, nests to the right - a Node.Choice, its
+				condition a guarded one), `elif` in every block style, `x++` / `x--` as statements, `unchecked` blocks (whole
+				number + - * wrap - fusion_wrap_*), `fall match` (the first matching case's number, then every case from it
+				until a break - as the Python compiler's C); `f()?` and `f() ? default` named as later (35.1f4);
+				syntax_conditional, syntax_elif, syntax_compound_power, syntax_overflow, syntax_fall_match,
+				syntax_properties the same (SYNTAX_PROGRAMS in tests/test_selfhost.py)
+			[ ] 35.1f2 Loops: `do ... while`, `loop`, the `with` part (`check`, `loopCounter`, [safety] loopLimit),
+				labels (`continue outer`, `exit loop found`), `1...3` ranges - syntax_do_while, syntax_loop,
+				syntax_loop_checks, syntax_loop_counter
+			[ ] 35.1f3 Constants and module variables: a module `const` (worked out while compiling), module variables,
+				a const as an array size (a class's too), `assert`, `let` / `var` - syntax_constants,
+				syntax_module_variables, syntax_let_var, syntax_class_consts
+			[ ] 35.1f4 Settings in the code: the `Fusion.Settings { }` block, `Fusion.Settings.name` (decided while
+				compiling), `f()?` and `f() ? default` (errors.fallback) - syntax_settings_in_code, syntax_question_mark
+			[ ] 35.1f5 The rest of the plan line: `+=` / `++` on a target that calls a function, the passing words
+				(`byVal` ...) where they are left, widening
 		[ ] 35.1n A local name that is a C keyword (`register`, `auto`, `int` ...) - the Python compiler takes it, the
 			self-hosted one writes it into the C as it is and GCC fails (found in 35.1c2): give such names a prefix; until
 			then the "subset" check rejects one in selfhost/ (tools/selfhost_subset.py `C_KEYWORDS` - the user: never
