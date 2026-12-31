@@ -17,6 +17,7 @@ python main.py tests.fusion --expand --expect expected.txt   # a DSL's tests: th
 python main.py run tidy.fusion [arguments]        # a script: built once (into the cache folder), then run
 python check.py                      # all checks, short summary (about 1 min - tests on every core)
 python check.py --quick              # unit tests only
+python check.py --no-site            # every check but the tutorial site's links (between slices of code work)
 python check.py --status             # open items + next action, no build
 python check.py --failures           # the failures logged (logs/failures/), by kind - open / resolved (67.4)
 python check.py --resolve <log> "how" # mark a failure resolved: fixed, or the task that will

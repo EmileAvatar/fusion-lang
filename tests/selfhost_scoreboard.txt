@@ -65,6 +65,7 @@
 10_errors_and_null/syntax_question_mark
 10_errors_and_null/syntax_strict_null_checks
 10_errors_and_null/syntax_try
+11_ownership/syntax_borrowing
 11_ownership/syntax_moving
 11_ownership/syntax_one_writer
 11_ownership/syntax_string_moves

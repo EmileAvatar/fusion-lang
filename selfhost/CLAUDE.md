@@ -47,7 +47,8 @@ until self-hosting is fully independent (Task 35).
   TypeRef.Sized, made an Array by `resolveType` from `Scope.sizes` (`knownSizes` folds every whole-number const first);
   settings in the code (35.1f4) - `readSettings` (the defaults, then the block's lines - the lexer's `settingsBlock`,
   passed by main) into "#setting:section.name", `genSetting` a literal, `f()?` a Passing("marked", call), `f() ? d` a
-  Passing("fallback", ...) - only a capture's value (`genCapture`, `fallbackProblem`)
+  Passing("fallback", ...) - only a capture's value (`genCapture`, `fallbackProblem`); `byVal` on a parameter (35.1f5) - the parser's
+  "#byVal:x", made a copy first by `byValParams`; `return err` of a held Error - `genReturn`
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

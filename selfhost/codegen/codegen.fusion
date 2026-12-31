@@ -409,6 +409,17 @@ Gen, Error function convert(Gen g, TypeRef target, Ctx ctx, int line, string wha
     if isPrim(target, "float") and isPrim(g.typ, "int") {
         return plain(checked("float", "fusion_int_to_float(" + g.code + ", " + placeOf(ctx, line) + ")"), target)
     }
+    // a byte or short into a float or double - always exact; a long - checked it stays exact (35.1f5, as Python's C)
+    if (isPrim(target, "float") or isPrim(target, "double")) and (isPrim(g.typ, "byte") or isPrim(g.typ, "short")) {
+        return plain("((" + cType(target) + ")" + g.code + ")", target)
+    }
+    if (isPrim(target, "float") or isPrim(target, "double")) and isPrim(g.typ, "long") {
+        string kindName = "float"
+        if isPrim(target, "double") {
+            kindName = "double"
+        }
+        return plain(checked(kindName, "fusion_long_to_" + kindName + "(" + g.code + ", " + placeOf(ctx, line) + ")"), target)
+    }
     if isArray(target) and isArray(g.typ) and sameType(elementOf(target), elementOf(g.typ)) {
         // int[] takes an array of any size, with its length next to it; int[3] exactly 3
         if sizeOf(target) < 0 {
@@ -4356,7 +4367,7 @@ PrintArg, Error function printArg(Gen g, int line, Map<string, Sig> funcs) {
         return PrintArg("%s", enumText(t, g.code, funcs) + ".data")      // the value's name
     }
     if isPrim(t, "string") {
-        return PrintArg("%s", g.code + ".data")
+        return PrintArg("%s", "fusion_str_text(" + g.code + ")")        // no text at all: null, as the Python compiler's (35.1f5)
     }
     if isPrim(t, "char") {
         return PrintArg("%s", "fusion_char_text(" + g.code + ").bytes")
@@ -5072,6 +5083,22 @@ Out, Error function genReturn(Node value, int line, Ctx ctx, Map<string, Sig> fu
         Gen made, Error notError = genExpr(value, ctx, funcs)
         if not notError and isError(made.typ) and made.fresh {
             return Out([pad(depth) + "fusion_raise(" + made.code + ");", pad(depth) + "goto " + unwind() + ";"], ctx)
+        }
+        if not notError and isError(made.typ) and not isError(ctx.result) {
+            // return err - an Error held in a variable (35.1f5): a copy travels on; one with no error in it - the
+            // function gives its zero value, as the Python compiler's C
+            List<string> lines = [pad(depth) + "fusion_raise(fusion_error_copy(" + made.code + "));", pad(depth) + "if (fusion_failed) goto " + unwind() + ";"]
+            List<string> zeroFrees = finallyCopies(ctx, false, toString(line) + "_" + toString(depth) + "z", funcs, depth + 1)
+            for l in freesFrom(ctx, 0, depth + 1) {
+                zeroFrees.add(l)
+            }
+            lines.add(pad(depth) + "\{")
+            for l in zeroFrees {
+                lines.add(l)
+            }
+            lines.add(pad(depth + 1) + "return " + zeroValue(ctx.result, ctx, funcs) + ";")
+            lines.add(pad(depth) + "\}")
+            return Out(lines, ctx)
         }
     }
     // the finally of each try it leaves, innermost first (35.1d1) - after the value is worked out, before the frees
@@ -6619,7 +6646,7 @@ int, Error function foldWhole(Node n, Map<string, int> known) {
             if op == "-" {
                 int v, Error err = foldWhole(operand, known)
                 if err {
-                    return Error(err.message)
+                    return err
                 }
                 return 0 - v
             }
@@ -6627,11 +6654,11 @@ int, Error function foldWhole(Node n, Map<string, int> known) {
         case Binary(op, left, right, line) {
             int a, Error errA = foldWhole(left, known)
             if errA {
-                return Error(errA.message)
+                return errA
             }
             int b, Error errB = foldWhole(right, known)
             if errB {
-                return Error(errB.message)
+                return errB
             }
             if op == "+" {
                 return a + b
@@ -6765,10 +6792,64 @@ List<string> function patternNames(List<Node> patterns) {
     return found
 }
 
+// `byVal List<int> xs` (35.1f5): the function given its own copy - the parameter passed as fusion_in_xs, `xs` its
+// copy, made first
+bool function hasByValParam(List<Node> params) {
+    for p in params {
+        match p {
+            case Param(pname, ptype, pdefault, pline) {
+                if startsWith(pname, "#byVal:") {
+                    return true
+                }
+            }
+            else {
+            }
+        }
+    }
+    return false
+}
+
+Node function byValParams(Node f) {
+    match f {
+        case Function(name, result, params, body, line) {
+            List<Node> ps = []
+            List<Node> first = []
+            for p in params {
+                match p {
+                    case Param(pname, ptype, pdefault, pline) {
+                        if startsWith(pname, "#byVal:") {
+                            string plainName = right(pname, len(pname) - 7)
+                            ps.add(Node.Param("fusion_in_" + plainName, ptype, pdefault, pline))
+                            first.add(Node.VarDecl(plainName, ptype, Node.Passing("byVal", Node.Name("fusion_in_" + plainName, pline), pline), false, pline))
+                        } else {
+                            ps.add(p)
+                        }
+                    }
+                    else: ps.add(p)
+                }
+            }
+            match body {
+                case Block(statements) {
+                    for st in statements {
+                        first.add(st)
+                    }
+                }
+                else: first.add(body)
+            }
+            return Node.Function(name, result, ps, Node.Block(first), line)
+        }
+        else: return f
+    }
+}
+
 // The tree with its names in full; `locals` the variables in scope (they hide the module's names)
 Node function resolveNode(Node n, Scope sc, List<string> locals) {
     match n {
         case Function(name, result, params, body, line) {
+            if hasByValParam(params) {
+                Node own = byValParams(n)
+                return resolveNode(own, sc, locals)
+            }
             List<string> inner = namesCopy(locals)
             for p in params {
                 match p {

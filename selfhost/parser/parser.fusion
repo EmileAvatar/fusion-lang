@@ -256,6 +256,16 @@ Parsed, Error function parseParam(List<Token> toks, int pos) {
     if kindAt(toks, pos) == Tok.LET or kindAt(toks, pos) == Tok.VAR {
         pos = pos + 1                       // `let int start` / `var int step` (35.1f3) - a parameter as any other for now
     }
+    string passing = ""
+    if kindAt(toks, pos) == Tok.IDENTIFIER and isParamWord(textAt(toks, pos)) and kindAt(toks, pos + 1) != Tok.COMMA and kindAt(toks, pos + 1) != Tok.RPAREN and kindAt(toks, pos + 1) != Tok.ASSIGN {
+        // `readonly List<int> xs`, `byRef Map<...> m` - shared as ever (what readonly forbids: the checks, 35.1m);
+        // `byVal List<int> xs` - the function's own copy (35.1f5)
+        passing = textAt(toks, pos)
+        if passing == "byValue" {
+            passing = "byVal"
+        }
+        pos = pos + 1
+    }
     TypeParsed t = parseType(toks, pos)
     TypeRef paramType = t.typ
     pos = t.pos
@@ -268,6 +278,9 @@ Parsed, Error function parseParam(List<Token> toks, int pos) {
         return Error(expected(toks, pos, "a parameter name"))
     }
     string name = textAt(toks, pos)
+    if passing == "byVal" {
+        name = "#byVal:" + name               // the code generator gives it a copy of its own (byValParams)
+    }
     pos = pos + 1
     Node defaultValue = Node.Nothing
     if kindAt(toks, pos) == Tok.ASSIGN {
@@ -277,6 +290,8 @@ Parsed, Error function parseParam(List<Token> toks, int pos) {
     }
     return Parsed(Node.Param(name, paramType, defaultValue, line), pos)
 }
+
+bool function isParamWord(string w) : w == "readonly" or w == "byRef" or w == "byVal" or w == "byValue"
 
 // Parameters up to and including ')'
 ListParsed, Error function parseParams(List<Token> toks, int pos) {
@@ -1242,7 +1257,11 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
     if kindAt(toks, e.pos) == Tok.INCREMENT or kindAt(toks, e.pos) == Tok.DECREMENT {
         // `count++` / `count--` - a statement on its own, never inside an expression: count = count + 1 (35.1f1)
         if callsSomething(e.node) {
-            return Error(format("{@1}: '{@2}' on a target that calls a function comes in a later slice", line, textAt(toks, e.pos)))
+            string stepOp = "+"
+            if kindAt(toks, e.pos) == Tok.DECREMENT {
+                stepOp = "-"
+            }
+            return Error(format("{@1}: '{@2}' needs a plain target - a name, a field or an element whose index calls nothing; write it in full: x = x {@3} ...", line, textAt(toks, e.pos), stepOp))
         }
         string step = "+"
         if kindAt(toks, e.pos) == Tok.DECREMENT {
@@ -1255,7 +1274,7 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
         // x += 1 is x = x + 1 (35.1c4 - events' `+= handler` too): the target read and written, so it may not call
         // anything (written once only when it calls nothing)
         if callsSomething(e.node) {
-            return Error(format("{@1}: '{@2}=' on a target that calls a function comes in a later slice", line, op))
+            return Error(format("{@1}: '{@2}=' needs a plain target - a name, a field or an element whose index calls nothing; write it in full: x = x {@2} ...", line, op))
         }
         Parsed value = parseExpression(toks, e.pos + 1, false)
         return Parsed(Node.Assign(e.node, Node.Binary(op, e.node, value.node, line), line), value.pos)

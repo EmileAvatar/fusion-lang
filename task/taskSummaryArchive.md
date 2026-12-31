@@ -1,5 +1,16 @@
 
 
+## 35.1f the smaller syntax in the self-hosted compiler - done 2026-12-31
+
+#### 35.1f The smaller syntax, in five slices by what each example needs
+		- 35.1f1 control flow: `? :` (Node.Choice), `elif`, `++` / `--`, `unchecked` (Ctx.wraps), `fall match`
+		  (Passing("fall", subject) - the case number first, then each case from it on)
+		- 35.1f2 loops: `do`, `loop`, the `with` part, `loopCounter`, labels, `1...3`
+		- 35.1f3 module `const` and variables (`#const:` / `#static:` by full name), `assert`, `let` / `var` (Prim("#infer"))
+		- 35.1f3b a const as an array size (TypeRef.Sized, `knownSizes`), arrays of arrays
+		- 35.1f4 `Fusion.Settings { }` and `.name` (settingsTable.fusion from the xml), `f()?`, `f() ? default`
+		- 35.1f5 `+=` on a target that calls a function, passing words, widening
+
 ## 35.16 the stack and large values (approved by the user, 2026-12-29)
 
 #### 35.16 The stack and large values (D.405 - Q.255; research files/Research/Memory/Stack_and_enum_layout.md)

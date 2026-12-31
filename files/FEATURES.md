@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 71 of 179 examples the same (2026-12-31)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 72 of 179 examples the same (2026-12-31)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -758,7 +758,7 @@ then each point is decided and solved completely. One line per section and per l
 			by `= null` - a field of one with no value waits (an error naming it); `T?` types were rejected (NUL.004);
 			both ways (Rule 4b - NULL_PROGRAMS in tests/test_selfhost.py); syntax_null_guard, syntax_null_enums,
 			syntax_strict_null_checks, syntax_default, syntax_object_text, syntax_one_writer the same
-		[ ] 35.1f The smaller syntax, in five slices by what each example needs
+		[DONE 2026-12-31] 35.1f The smaller syntax, in five slices by what each example needs
 			[DONE 2026-12-31] 35.1f1 Control flow: `(c) ? a : b` (the lowest, nests to the right - a Node.Choice, its
 				condition a guarded one), `elif` in every block style, `x++` / `x--` as statements, `unchecked` blocks (whole
 				number + - * wrap - fusion_wrap_*), `fall match` (the first matching case's number, then every case from it
@@ -787,10 +787,11 @@ then each point is decided and solved completely. One line per section and per l
 				d` with [errors] fallback (the default a value - else an error); syntax_settings_in_code,
 				syntax_question_mark the same; an `if` on settings still builds both branches (the output the same - one
 				branch with the checks, 35.1m), a mark on a call that can't fail - no warning yet (35.1m)
-			[ ] 35.1f5 The rest of the plan line: `+=` / `++` on a target that calls a function, the passing words
-				(`byVal` ...) where they are left, widening; `return err` - an Error held in a variable returned from a
-				`T, Error` function (the self-hosted compiler rejects it: "the returned value must be int, got Error" -
-				found in 35.1f3b)
+			[DONE 2026-12-31] 35.1f5 The rest: `+=` / `++` on a target that calls a function an error, as Python's
+				("needs a plain target"); passing words on a parameter (`readonly` / `byRef` shared, `byVal` the function's
+				own copy - `byValParams`); `return err` - an Error held in a variable travels on (none in it: the zero
+				value); widening a byte / short / long into a float or double (a long checked exact); a string with no
+				text prints "null"; what readonly forbids - with the checks (35.1m)
 		[ ] 35.1n A local name that is a C keyword (`register`, `auto`, `int` ...) - the Python compiler takes it, the
 			self-hosted one writes it into the C as it is and GCC fails (found in 35.1c2): give such names a prefix; until
 			then the "subset" check rejects one in selfhost/ (tools/selfhost_subset.py `C_KEYWORDS` - the user: never

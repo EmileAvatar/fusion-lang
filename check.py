@@ -859,7 +859,7 @@ def main(argv):
         return run_example(option_value(argv, '--example'), argv[index + 2:])
     if '--ship' in argv:
         return ship(option_value(argv, '--ship'), '--claude' in argv, '--full' in argv)
-    return 0 if run_checks(quick='--quick' in argv, docs='--docs' in argv) else 1
+    return 0 if run_checks(quick='--quick' in argv, docs='--docs' in argv, site='--no-site' not in argv) else 1
 
 
 DOC_CHECKS = [('builtins', check_builtins), ('editors', check_editors), ('ebnf', check_ebnf), ('decisions', check_decisions), ('nav', check_nav), ('links', check_links), ('site', check_site),
@@ -884,7 +884,7 @@ def task_progress(text: str, done: int = None, total: int = None, state: str = '
         pass
 
 
-def run_checks(quick: bool, docs: bool = False) -> bool:
+def run_checks(quick: bool, docs: bool = False, site: bool = True) -> bool:
     checks = [('tests', check_tests)]
     if docs:
         checks = list(DOC_CHECKS)
@@ -893,6 +893,8 @@ def run_checks(quick: bool, docs: bool = False) -> bool:
                    ('reference', check_reference_sync), ('builtins', check_builtins), ('editors', check_editors),
                    ('ebnf', check_ebnf), ('runtime', check_runtime), ('subset', check_subset), ('decisions', check_decisions), ('nav', check_nav), ('links', check_links), ('site', check_site), ('settings', check_settings_doc),
                    ('ascii', check_ascii)]
+    if not site:
+        checks = [c for c in checks if c[0] != 'site']     # --no-site: between slices of code work (user, 2026-12-31)
     all_ok = True
     details = []
     started = datetime.datetime.now()
