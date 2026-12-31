@@ -153,7 +153,7 @@ void function main(string... args) {
         return
     }
     Imported mods = loadModules(program, folderOf(path))
-    string code, Error genError = codegen.generate(program, path, mods.programs, mods.names, mods.paths)
+    string code, Error genError = codegen.generate(program, path, mods.programs, mods.names, mods.paths, lexer.settingsBlock(readBytes(path)))
     if genError {
         fail(genError.message)
     }

@@ -642,12 +642,13 @@ public Parsed, Error function parseExpression(List<Token> toks, int pos, bool co
         }
     }
     if isCall and afterFailMark(kindAt(toks, test.pos + 1)) {
-        return Error(format("{@1}: 'f()?' - an error leaving here too - comes in a later slice", line))
+        return Parsed(Node.Passing("marked", test.node, line), test.pos + 1)      // f()? - its error leaves here too (35.1f4)
     }
     Parsed then = parseExpression(toks, test.pos + 1, cond)
     if kindAt(toks, then.pos) != Tok.COLON {
         if isCall {
-            return Error(format("{@1}: 'f() ? default' - the default when the call failed - comes in a later slice", line))
+            // f() ? default - the default when the call failed (35.1f4, D.269)
+            return Parsed(Node.Passing("fallback", Node.Call(Node.Name("#fallback", line), [test.node, then.node], line), line), then.pos)
         }
         return Error(expected(toks, then.pos, "':' between the two values of '? :' - (condition) ? a : b"))
     }

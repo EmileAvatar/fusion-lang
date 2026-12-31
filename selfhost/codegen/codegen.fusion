@@ -991,6 +991,9 @@ Builtin function builtin(string name) {
     if name == "toUpper" {
         return Builtin("fusion_str_toUpper", [s], s, false, "")
     }
+    if name == "trim" {
+        return Builtin("fusion_str_trim", [s], s, false, "")
+    }
     if name == "toHex" {
         return Builtin("fusion_int_toHex", [i], s, true, ", 0")
     }
@@ -4114,6 +4117,10 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
             return Error(format("{@1}: '?.{@2}' may be missing - give a default with ?? (x?.{@3} ?? ...), or test it in a condition", line, member, member))
         }
         case Member(target, member, line) {
+            string settingPath = settingPathOf(e, ctx)
+            if settingPath != "" {
+                return genSetting(settingPath, line, ctx, funcs)              // Fusion.Settings.loopLimit (35.1f4)
+            }
             match target {
                 case Name(n, nameLine) {
                     if not ctx.vars.has(n) and funcs.has("#enum:" + n) {
@@ -4318,7 +4325,14 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
         }
         case Passing(word, value, line) {
             // byVal: a copy of its own - a List with its elements; byRef / readonly: the value itself
-            Gen g = genExpr(value, ctx, funcs)
+            if word == "fallback" {
+                string bad = fallbackProblem(callArgs(value)[1], funcs)
+                if bad != "" {
+                    return Error(format("{@1}: {@2}", line, bad))
+                }
+                return Error(format("{@1}: a default after a call needs its error captured - the value is kept, the error never lost: string a, Error err = f() ? \"guest\"", line))
+            }
+            Gen g = genExpr(value, ctx, funcs)                      // `marked` - f()?: the call, its error leaving as ever (35.1f4)
             if word == "byVal" and not g.fresh and hasHeap(g.typ, funcs) {
                 return Gen(cloneOf(g.typ, g.code, funcs), g.typ, true)
             }
@@ -4589,8 +4603,9 @@ List<string>, Error function genLoopBody(Node body, Ctx ctx, Map<string, Sig> fu
         lines.add(pad(depth) + info.pass + "++;")
     }
     if info.limited {
-        lines.add(pad(depth) + "if (" + info.pass + " > 1000000LL) \{")
-        lines.add(pad(depth + 1) + "fusion_fail(FUSION_KIND_LoopLimitError, " + placeOf(ctx, info.line) + ", \"the loop passed [safety] loopLimit - 1000000 passes\");")
+        string limit = settingText("safety.loopLimit", funcs)            // the settings' (35.1f4)
+        lines.add(pad(depth) + "if (" + info.pass + " > " + limit + "LL) \{")
+        lines.add(pad(depth + 1) + "fusion_fail(FUSION_KIND_LoopLimitError, " + placeOf(ctx, info.line) + ", \"the loop passed [safety] loopLimit - " + limit + " passes\");")
         for l in failCode(inner, info.line, depth + 1) {
             lines.add(l)
         }
@@ -5861,6 +5876,28 @@ Out, Error function genStatement(Node s, Ctx ctx, Map<string, Sig> funcs, int de
 
 // `T x, Error err = f()`: x the value - or, if f() failed, x empty and err the error (35.14b)
 Out, Error function genCapture(string name, TypeRef varType, Node errType, string errName, Node value, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    match value {
+        case Passing(word, inner, pline) {
+            if word == "fallback" {
+                // T v, Error e = f() ? d (35.1f4, D.269): the capture, then the default when f failed - the error kept
+                List<Node> both = callArgs(inner)
+                string bad = fallbackProblem(both[1], funcs)
+                if bad != "" {
+                    return Error(format("{@1}: {@2}", line, bad))
+                }
+                Out made = genCapture(name, varType, errType, errName, both[0], line, ctx, funcs, depth)
+                Node otherwise = Node.If(Node.Name(errName, line), Node.Block([Node.Assign(Node.Name(name, line), both[1], line)]), Node.Nothing, line)
+                Out after = genStatement(otherwise, made.ctx, funcs, depth)
+                List<string> lines = made.lines
+                for l in after.lines {
+                    lines.add(l)
+                }
+                return Out(lines, after.ctx)
+            }
+        }
+        else {
+        }
+    }
     if isArray(varType) {
         return Error(format("{@1}: an array caught with its error comes in a later slice", line))
     }
@@ -7663,10 +7700,274 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
     return all
 }
 
+// ---------------------------------------------------------------- settings in the code (35.1f4)
+//
+// Every built setting's default (settingsTable.fusion, from files/fusionSettings.xml), then the program's
+// `Fusion.Settings { }` block over them - as the Python compiler's settings_block.py: `name = value`, the name alone
+// when one section has it, else `section.name`. Kept in the table as "#setting:section.name" - its kind the result,
+// its value (as text) a Name; "#settingAt:name" the sections that have the name.
+
+string function readSettings(List<string> lines, Map<string, Sig> funcs) {
+    List<string> sections = []
+    for d in settingDefaults() {
+        funcs["#setting:" + d.section + "." + d.name] = Sig(prim(d.kind), [Node.Name(d.value, 0)])
+        noteAdd(funcs, "#settingAt:" + d.name, Node.Name(d.section, 0))
+        if sections.indexOf(d.section) < 0 {
+            sections.add(d.section)
+        }
+    }
+    bool started = false
+    for k in range(0, lines.len()) {
+        string text = trimmed(split(split(lines[k], " //")[0], "\t//")[0])
+        int line = k + 1
+        if text == "" or startsWith(text, "//") or text == "\{" or text == "\}" {
+            continue
+        }
+        if not started and startsWith(text, "Fusion.Settings") {
+            started = true                  // its first line
+            continue
+        }
+        List<string> parts = split(text, "=")
+        if parts.len() < 2 {
+            return format("{@1}: expected 'name = value' in Fusion.Settings", line)
+        }
+        string name = trimmed(parts[0])
+        List<string> rest = []
+        for i in range(1, parts.len()) {
+            rest.add(parts[i])
+        }
+        string value = trimmed(rest.join("="))
+        string section = ""
+        int dot = lastIndexOf(name, ".")
+        if dot > 0 {
+            section = left(name, dot)
+            name = right(name, len(name) - dot - 1)
+            if sections.indexOf(section) < 0 {
+                return format("{@1}: no settings section '{@2}' (sections: {@3})", line, section, sortedNames(sections).join(", "))
+            }
+        } else {
+            List<string> places = notedNames(funcs, "#settingAt:" + name)
+            if places.len() == 0 {
+                return format("{@1}: no setting named '{@2}' (files/fusionSettings.xml lists every one)", line, name)
+            }
+            if places.len() > 1 {
+                List<string> ins = []
+                List<string> writes = []
+                for p in places {
+                    ins.add("[" + p + "]")
+                    writes.add(p + "." + name)
+                }
+                return format("{@1}: '{@2}' is in {@3} - write {@4}", line, name, ins.join(" and "), writes.join(" or "))
+            }
+            section = places[0]
+        }
+        string key = "#setting:" + section + "." + name
+        if not funcs.has(key) {
+            return format("{@1}: no setting named '{@2}' in [{@3}] (files/fusionSettings.xml lists every one)", line, name, section)
+        }
+        TypeRef kind = funcs[key].result
+        string read = settingValue(value, kind)
+        if read == "#bad" {
+            return format("{@1}: can't read the value of '{@2}' - {@3} (write it as in the settings file: 5, true, \"text\")", line, name, value)
+        }
+        funcs[key] = Sig(kind, [Node.Name(read, 0)])
+    }
+    return ""
+}
+
+// A value written in the block, as the setting's kind takes it - its text ("#bad" when it isn't one)
+string function settingValue(string value, TypeRef kind) {
+    if isPrim(kind, "bool") {
+        if value == "true" or value == "false" {
+            return value
+        }
+        return "#bad"
+    }
+    if isPrim(kind, "int-or-max") {
+        if value == "\"max\"" {
+            return "max"
+        }
+        return settingValue(value, prim("int"))       // a whole number, or "max" (no limit)
+    }
+    if isPrim(kind, "string") {
+        if len(value) >= 2 and startsWith(value, "\"") and endsWith(value, "\"") {
+            return left(right(value, len(value) - 1), len(value) - 2)
+        }
+        return "#bad"
+    }
+    // a number: digits, a sign first, a point in a double
+    if value == "" or value == "-" {
+        return "#bad"
+    }
+    bytes b = toBytes(value)
+    for i in range(0, len(b)) {
+        int c = b[i]
+        bool digit = c >= 48 and c <= 57
+        bool sign = c == 45 and i == 0
+        bool point = c == 46 and isPrim(kind, "double")
+        if not digit and not sign and not point {
+            return "#bad"
+        }
+    }
+    return value
+}
+
+// Why `f() ? d` can't be used here ("" it can): [errors] fallback off, or the default not a plain value (D.269)
+string function fallbackProblem(Node fallback, Map<string, Sig> funcs) {
+    if not settingOn("errors.fallback", funcs) {
+        return "a default after a call ('f() ? value') is off for this project - let the error go on ('f()' or 'f()?'), capture it ('T v, Error e = f()'), or set [errors] fallback = true when a value must always be there"
+    }
+    match fallback {
+        case Call(callee, args, line) {
+            match callee {
+                case Name(n, nline) {
+                    if funcs.has("#class:" + n) or isStruct(TypeRef.Named(n), funcs) {
+                        return ""                       // a new object or struct
+                    }
+                }
+                else {
+                }
+            }
+            return "the default after '?' must be a value or an object, not a function call - so a value is sure"
+        }
+        case Binary(op, left, right, line): return "the default after '?' must be a value or an object, not arithmetic - so a value is sure"
+        case Index(target, index, line): return "the default after '?' must be a value or an object, not an index - so a value is sure"
+        case Choice(condition, then, otherwise, line): return "the default after '?' must be a value or an object, not a conditional - so a value is sure"
+        else: return ""
+    }
+}
+
+// A setting's value as the program is built, as text ("" not one) - and a bool one's (35.1f4)
+string function settingText(string path, Map<string, Sig> funcs) {
+    string key = "#setting:" + path
+    if not funcs.has(key) {
+        return ""
+    }
+    match funcs[key].params[0] {
+        case Name(v, line): return v
+        else: return ""
+    }
+}
+
+bool function settingOn(string path, Map<string, Sig> funcs) : settingText(path, funcs) == "true"
+
+// `Fusion.Settings.a` / `Fusion.Settings.a.b` -> "a" / "a.b" ("" not one; "#" Fusion.Settings alone)
+string function settingPathOf(Node e, Ctx ctx) {
+    List<string> backwards = []
+    Node at = e
+    bool walking = true
+    while walking {
+        match at {
+            case Member(target, member, line) {
+                backwards.add(member)
+                at = target
+            }
+            else: walking = false
+        }
+    }
+    List<string> parts = []
+    int k = backwards.len() - 1
+    while k >= 0 {
+        parts.add(backwards[k])
+        k = k - 1
+    }
+    match at {
+        case Name(n, line) {
+            if n != "Fusion" or ctx.vars.has(n) or parts.len() < 2 or parts[0] != "Settings" {
+                return ""
+            }
+        }
+        else: return ""
+    }
+    parts.removeAt(0)
+    return parts.join(".")
+}
+
+// A setting's value, written into the program as a literal - fixed when it is built (61.4, D.232)
+Gen, Error function genSetting(string path, int line, Ctx ctx, Map<string, Sig> funcs) {
+    string written = "Fusion.Settings." + path
+    List<string> parts = split(path, ".")
+    string key = ""
+    if parts.len() == 2 {
+        if notedNames(funcs, "#settingAt:" + parts[1]).len() > 0 and not funcs.has("#setting:" + path) {
+            return Error(format("{@1}: {@2}: no setting named '{@3}' in [{@4}] (files/fusionSettings.xml lists every one - D.232)", line, written, parts[1], parts[0]))
+        }
+        key = "#setting:" + path
+    } else if parts.len() == 1 {
+        List<string> places = notedNames(funcs, "#settingAt:" + path)
+        if places.len() > 1 {
+            List<string> ins = []
+            List<string> writes = []
+            for p in places {
+                ins.add("[" + p + "]")
+                writes.add("Fusion.Settings." + p + "." + path)
+            }
+            return Error(format("{@1}: {@2}: '{@3}' is in {@4} - write {@5} (D.232)", line, written, path, ins.join(" and "), writes.join(" or ")))
+        }
+        if places.len() == 1 {
+            key = "#setting:" + places[0] + "." + path
+        }
+    }
+    if key == "" or not funcs.has(key) {
+        return Error(format("{@1}: {@2}: no such setting (files/fusionSettings.xml lists every one - D.232)", line, written))
+    }
+    TypeRef kind = funcs[key].result
+    string value = ""
+    match funcs[key].params[0] {
+        case Name(v, vline): value = v
+        else {
+        }
+    }
+    if isPrim(kind, "int-or-max") {
+        kind = prim("int")
+        if value == "max" {
+            kind = prim("string")
+        }
+    }
+    if isPrim(kind, "string") {
+        return genExpr(Node.Str([StrPart(0, value)], line), ctx, funcs)
+    }
+    if isPrim(kind, "long") {
+        return plain(value + "LL", kind)
+    }
+    return plain(value, kind)
+}
+
+// The names in order: each time the smallest left
+List<string> function sortedNames(List<string> names) {
+    List<string> pool = namesCopy(names)
+    List<string> done = []
+    while pool.len() > 0 {
+        int least = 0
+        for i in range(1, pool.len()) {
+            if pool[i] < pool[least] {
+                least = i
+            }
+        }
+        done.add(pool[least])
+        pool.removeAt(least)
+    }
+    return done
+}
+
+// The text without the spaces, tabs and carriage returns at either end
+string function trimmed(string text) {
+    bytes b = toBytes(text)
+    int first = 0
+    int stop = len(b)
+    while first < stop and (b[first] == 32 or b[first] == 9 or b[first] == 13) {
+        first = first + 1
+    }
+    while stop > first and (b[stop - 1] == 32 or b[stop - 1] == 9 or b[stop - 1] == 13) {
+        stop = stop - 1
+    }
+    return toString(slice(b, first, stop - first))
+}
+
 // The program and the modules it imports (each read and parsed once - selfhost/main.fusion) as C. An error names the
 // file it is in
-public string, Error function generate(Node program, string path, List<Node> modules, List<string> names, List<string> paths) {
-    string code, Error err = generateAll(program, path, modules, names, paths)
+public string, Error function generate(Node program, string path, List<Node> modules, List<string> names, List<string> paths, List<string> settingLines) {
+    string code, Error err = generateAll(program, path, modules, names, paths, settingLines)
     if err {
         if startsWith(err.message, "@") {
             return Error(right(err.message, len(err.message) - 1))
@@ -7676,9 +7977,13 @@ public string, Error function generate(Node program, string path, List<Node> mod
     return code
 }
 
-string, Error function generateAll(Node mainProgram, string path, List<Node> modules, List<string> names, List<string> paths) {
+string, Error function generateAll(Node mainProgram, string path, List<Node> modules, List<string> names, List<string> paths, List<string> settingLines) {
     string file = baseName(path)
     Map<string, Sig> funcs
+    string settingsError = readSettings(settingLines, funcs)       // the Fusion.Settings block over the defaults (35.1f4)
+    if settingsError != "" {
+        return Error(settingsError)
+    }
     List<Node> decls = combined(mainProgram, path, modules, names, paths, funcs)
     Node program = Node.Program(decls)
     // Every function's signature first - a function may call one declared after it

@@ -276,6 +276,35 @@ bool function onlyByte(bytes data, int start, int stop, int b) {
     return seen
 }
 
+// The lines of a `Fusion.Settings` block first in the file, as written - its first line and braces too, the lines
+// before it as "" ([] no block) - for the code generator to read its settings (35.1f4)
+public List<string> function settingsBlock(bytes data) {
+    int n = len(data)
+    int pos = 0
+    List<string> lines = []                         // the lines before it as "" - lines[k] is line k + 1
+    if n >= 2 and data[0] == 35 and data[1] == 33 {
+        pos = lineStop(data, 0) + 1                 // a `#!` first line
+        lines.add("")
+    }
+    while pos < n and skipLine(data, pos) {
+        pos = lineStop(data, pos) + 1
+        lines.add("")
+    }
+    if pos >= n or settingsBlockLines(data, pos) == 0 {
+        return []
+    }
+    int count = settingsBlockLines(data, pos)
+    for k in range(0, count) {
+        int stop = lineStop(data, pos)
+        lines.add(textOf(data, pos, stop))
+        pos = stop + 1
+        if pos > n {
+            return lines
+        }
+    }
+    return lines
+}
+
 // The number of lines a `Fusion.Settings` block first in the file takes, from pos (a line start) - 0 when the
 // line isn't one. The Python lexer blanks them (src/config/settings_block.py - 58.2, D.224); so does this one
 int function settingsBlockLines(bytes data, int pos) {

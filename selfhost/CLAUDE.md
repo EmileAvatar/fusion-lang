@@ -14,6 +14,8 @@ until self-hosting is fully independent (Task 35).
 - `parser/guards.fusion` - the null guard (35.1e), as the Python compiler's null_guards.py: the parser calls it as it
   reads - `c?.f()` a statement becomes an `if`, `c?.x ?? d` a `Node.Choice`, a guarded test in a condition
   `(c != null) and (...)`; `!` around one, `?.` / `??` after a call - errors
+- `codegen/settingsTable.fusion` - every built setting and its default (35.1f4), written by tools/selfhost_settings.py
+  from files/fusionSettings.xml - never edited by hand
 - `codegen/codegen.fusion` - tree -> C, checking types in the same walk (28.4 + 28.5); `List<T>` (35.13b) - a counted block
   per element type, its C functions written once per type (`listSection`), shared when passed, deep-copied by `byVal`;
   `Map<K, V>` (35.13c) - the same, keys in the order added plus a hash index; enums (35.13d) - a plain one an int, one
@@ -42,7 +44,10 @@ until self-hosting is fully independent (Task 35).
   `combined` as a class's statics (`#static:` / `#const:` by full name, `moduleGlobal`), set up by `<mod>____vars__setup`;
   `assert` a Passing("assert", Call(#assert, ...)) - `genAssert`; `let` / `var` without a type Prim("#infer") - the
   value's type, or (`let x` alone) the value `firstAssigned` finds; a const as an array size (35.1f3b) - the parser's
-  TypeRef.Sized, made an Array by `resolveType` from `Scope.sizes` (`knownSizes` folds every whole-number const first)
+  TypeRef.Sized, made an Array by `resolveType` from `Scope.sizes` (`knownSizes` folds every whole-number const first);
+  settings in the code (35.1f4) - `readSettings` (the defaults, then the block's lines - the lexer's `settingsBlock`,
+  passed by main) into "#setting:section.name", `genSetting` a literal, `f()?` a Passing("marked", call), `f() ? d` a
+  Passing("fallback", ...) - only a capture's value (`genCapture`, `fallbackProblem`)
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

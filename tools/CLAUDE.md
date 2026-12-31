@@ -56,6 +56,8 @@
   topic's settings, a project's whole folder), both run, stdout / stderr / exit code compared, the self-hosted one
   under its leak check; what stops the rest, counted; `--update` adds new matches to tests/selfhost_scoreboard.txt
   (never removes); `check.py --selfhost` runs it, then the bootstrap
+- `selfhost_settings.py` - writes selfhost/codegen/settingsTable.fusion (every built setting and its default, 35.1f4)
+  from files/fusionSettings.xml; `--check` - whether it is current (tests/test_selfhost.py)
 - `selfhost_subset.py` - list A (35.12a, D.401): the features the self-hosted compiler's own source may use; `--check`
   (the "subset" check in check.py) fails when `selfhost/` uses one off it, or a name that is a C keyword (`C_KEYWORDS`,
   `c_keyword_names` - 35.1n: a name goes into the C as it is)

@@ -11,6 +11,7 @@
 01_basics/style_end
 01_basics/style_indent
 01_basics/syntax_arithmetic
+01_basics/syntax_chain_lines
 01_basics/syntax_compound_power
 01_basics/syntax_conditional
 01_basics/syntax_constants
@@ -61,6 +62,7 @@
 10_errors_and_null/syntax_error_types
 10_errors_and_null/syntax_null_enums
 10_errors_and_null/syntax_null_guard
+10_errors_and_null/syntax_question_mark
 10_errors_and_null/syntax_strict_null_checks
 10_errors_and_null/syntax_try
 11_ownership/syntax_moving
@@ -68,4 +70,5 @@
 11_ownership/syntax_string_moves
 12_files_and_programs/syntax_nesting
 12_files_and_programs/syntax_run
+12_files_and_programs/syntax_settings_in_code
 13_projects/expressions/main

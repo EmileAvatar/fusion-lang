@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 68 of 179 examples the same (2026-12-31)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 71 of 179 examples the same (2026-12-31)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -780,8 +780,13 @@ then each point is decided and solved completely. One line per section and per l
 			[DONE 2026-12-31] 35.1f3b A const as an array size: `int[BUFFER]`, `int[Ship.MAX_CREW]` (TypeRef.Sized
 				until resolved - every whole-number const worked out first, `knownSizes`: + - * and minus, in any order),
 				arrays of arrays `int[ROWS][COLS]`, `data.length`; syntax_constants, syntax_class_consts the same
-			[ ] 35.1f4 Settings in the code: the `Fusion.Settings { }` block, `Fusion.Settings.name` (decided while
-				compiling), `f()?` and `f() ? default` (errors.fallback) - syntax_settings_in_code, syntax_question_mark
+			[DONE 2026-12-31] 35.1f4 Settings in the code: every built setting's default from files/fusionSettings.xml
+				(`tools/selfhost_settings.py` writes selfhost/codegen/settingsTable.fusion - a test keeps it current), the
+				`Fusion.Settings { }` block over them (the name alone or section.name, its errors as Python's),
+				`Fusion.Settings.name` a literal, [safety] loopLimit read from them; `f()?` a mark, `T v, Error e = f() ?
+				d` with [errors] fallback (the default a value - else an error); syntax_settings_in_code,
+				syntax_question_mark the same; an `if` on settings still builds both branches (the output the same - one
+				branch with the checks, 35.1m), a mark on a call that can't fail - no warning yet (35.1m)
 			[ ] 35.1f5 The rest of the plan line: `+=` / `++` on a target that calls a function, the passing words
 				(`byVal` ...) where they are left, widening; `return err` - an Error held in a variable returned from a
 				`T, Error` function (the self-hosted compiler rejects it: "the returned value must be int, got Error" -
