@@ -228,6 +228,9 @@ bool function isDeclarationStart(List<Token> toks, int pos) {
 
 Parsed, Error function parseParam(List<Token> toks, int pos) {
     int line = lineAt(toks, pos)
+    if kindAt(toks, pos) == Tok.LET or kindAt(toks, pos) == Tok.VAR {
+        pos = pos + 1                       // `let int start` / `var int step` (35.1f3) - a parameter as any other for now
+    }
     TypeParsed t = parseType(toks, pos)
     TypeRef paramType = t.typ
     pos = t.pos
@@ -1171,11 +1174,36 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
         Parsed thrown = parseExpression(toks, pos + 1, false)
         return Parsed(Node.ThrowStmt(thrown.node, lineAt(toks, pos)), thrown.pos)
     }
+    if k == Tok.ASSERT {
+        // assert cond [, "message"] - Passing("assert", Call(#assert, [cond, message])) (35.1f3)
+        Parsed cond = parseExpression(toks, pos + 1, false)
+        List<Node> parts = [cond.node]
+        int after = cond.pos
+        if kindAt(toks, after) == Tok.COMMA {
+            Parsed msg = parseExpression(toks, after + 1, false)
+            parts.add(msg.node)
+            after = msg.pos
+        }
+        return Parsed(Node.Passing("assert", Node.Call(Node.Name("#assert", line), parts, line), line), after)
+    }
     if k == Tok.LBRACE or k == Tok.INDENT {
         return parseBlock(toks, pos)
     }
     if k == Tok.CONST {
         return parseVarDecl(toks, pos + 1, true)
+    }
+    if k == Tok.LET or k == Tok.VAR {
+        // `let x = v` / `var x = v` - the type from the value; `let x` - from the value it is first given (35.1f3);
+        // `let T x = v` - written out
+        if kindAt(toks, pos + 1) == Tok.IDENTIFIER and kindAt(toks, pos + 2) != Tok.IDENTIFIER and kindAt(toks, pos + 2) != Tok.LESS and kindAt(toks, pos + 2) != Tok.DOT and kindAt(toks, pos + 2) != Tok.LBRACKET and kindAt(toks, pos + 2) != Tok.QUESTION {
+            string name = textAt(toks, pos + 1)
+            if kindAt(toks, pos + 2) == Tok.ASSIGN {
+                Parsed v = parseExpression(toks, pos + 3, false)
+                return Parsed(Node.VarDecl(name, TypeRef.Prim("#infer"), v.node, false, lineAt(toks, pos + 1)), v.pos)
+            }
+            return Parsed(Node.VarDecl(name, TypeRef.Prim("#infer"), Node.Nothing, false, lineAt(toks, pos + 1)), pos + 2)
+        }
+        return parseVarDecl(toks, pos + 1, false)
     }
     if isDeclarationStart(toks, pos) or isCollectionStart(toks, pos) {
         return parseVarDecl(toks, pos, false)            // a statement starting `List<` / `Map<` declares one -
@@ -1894,6 +1922,14 @@ public Node, Error function parseProgram(List<Token> toks) {
             Parsed c = parseClass(toks, pos + 1, true)         // an interface: a class of methods without bodies (35.1c4)
             decls.add(c.node)
             pos = c.pos
+        } else if kindAt(toks, pos) == Tok.CONST {
+            Parsed c = parseVarDecl(toks, pos + 1, true)        // a module const (35.1f3)
+            decls.add(c.node)
+            pos = c.pos
+        } else if (isDeclarationStart(toks, pos) or isCollectionStart(toks, pos)) and isModuleVariable(toks, pos) {
+            Parsed v = parseVarDecl(toks, pos, false)           // a module variable - every function sees it (35.1f3)
+            decls.add(v.node)
+            pos = v.pos
         } else if isDeclarationStart(toks, pos) or failsStart(toks, pos) {
             TypeParsed t = parseType(toks, pos)
             TypeRef result = t.typ
@@ -1913,6 +1949,12 @@ public Node, Error function parseProgram(List<Token> toks) {
         pos = skipNewlines(toks, pos)
     }
     return Node.Program(decls)
+}
+
+// `int count = 0` / `List<string> log = []` at the top of a file (35.1f3): a type, then a name - not `function`
+bool function isModuleVariable(List<Token> toks, int pos) {
+    int after = typeEnd(toks, pos)
+    return after > 0 and kindAt(toks, after) == Tok.IDENTIFIER
 }
 
 // ---------------------------------------------------------------- --ast

@@ -1340,6 +1340,15 @@ Gen, Error function classStatic(string cname, string member, int line, Ctx ctx, 
     return Error(format("{@1}: {@2} has no static or const '{@3}'", line, shownClass(cname), member))
 }
 
+// A module variable (a global `fusion_g_count`) or const (its value) - 35.1f3
+Gen, Error function moduleGlobal(string name, int line, Ctx ctx, Map<string, Sig> funcs) {
+    if funcs.has("#static:" + name) {
+        return plain("fusion_g_" + name, funcs["#static:" + name].result)
+    }
+    Sig s = funcs["#const:" + name]
+    return convert(genExprAs(s.params[0], s.result, ctx, funcs), s.result, ctx, line, "the const " + replace(name, "__", "."))
+}
+
 // Inheritance (35.1c2): a class's parent ("" none), and the class with its parents, nearest first
 string function parentOf(string cname, Map<string, Sig> funcs) {
     if not funcs.has("#parent:" + cname) {
@@ -4078,6 +4087,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                 Sig sig = funcs[name]
                 return plain("fu_" + name, TypeRef.Func(paramTypes(sig.params), sig.result))
             }
+            if funcs.has("#static:" + name) or funcs.has("#const:" + name) {
+                return moduleGlobal(name, line, ctx, funcs)                  // a module variable or const (35.1f3)
+            }
             if ctx.vars.has("this") and isObject(ctx.vars["this"]) {
                 // "{label}" inside a method: the text's names are read here, after the others were resolved - a field
                 // or property of this object (35.1c4)
@@ -4481,12 +4493,64 @@ List<string> function freesFrom(Ctx ctx, int from, int depth) {
 }
 
 // A block's statements, then the frees of the strings declared in it
+// The value first given to `name` in these statements (from `start`), inside an if or a loop too - Nothing none
+Node function firstAssigned(List<Node> statements, int start, string name) {
+    for i in range(start, statements.len()) {
+        Node found = assignedIn(statements[i], name)
+        match found {
+            case Nothing {
+            }
+            else: return found
+        }
+    }
+    return Node.Nothing
+}
+
+Node function assignedIn(Node n, string name) {
+    match n {
+        case Assign(target, value, line) {
+            if isNameOf(target, name) {
+                return value
+            }
+        }
+        case Lambda(params, body, line): return Node.Nothing
+        else {
+        }
+    }
+    return firstAssigned(children(n), 0, name)
+}
+
 List<string>, Error function genBlock(Node block, Ctx ctx, Map<string, Sig> funcs, int depth) {
     List<string> lines = []
     int ownedBefore = ctx.owned.len()
     match block {
         case Block(statements) {
-            for s in statements {
+            for i in range(0, statements.len()) {
+                Node s = statements[i]
+                match s {
+                    case VarDecl(vname, vtype, value, isConst, vline) {
+                        match value {
+                            case Nothing {
+                                if isPrim(vtype, "#infer") {
+                                    // `let size` (35.1f3): the type of the value it is first given, further on
+                                    Node later = firstAssigned(statements, i + 1, vname)
+                                    match later {
+                                        case Nothing {
+                                        }
+                                        else {
+                                            Gen probe = genExpr(later, ctx, funcs)
+                                            s = Node.VarDecl(vname, probe.typ, value, isConst, vline)
+                                        }
+                                    }
+                                }
+                            }
+                            else {
+                            }
+                        }
+                    }
+                    else {
+                    }
+                }
                 Out o = genStatement(s, ctx, funcs, depth)
                 for l in o.lines {
                     lines.add(l)
@@ -4845,6 +4909,30 @@ Node, Error function numbersAsBool(Node c, int line, Ctx ctx, Map<string, Sig> f
         return Node.Binary(">", c, Node.IntLit("0", line), line)
     }
     return c
+}
+
+// `assert cond [, "message"]` (35.1f3, D.238): false - an AssertionError with the message ("the assert is false")
+List<string>, Error function genAssert(List<Node> args, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    Gen c = genExpr(numbersAsBool(args[0], line, ctx, funcs), ctx, funcs)
+    if not isPrim(c.typ, "bool") {
+        return Error(format("{@1}: an assert's condition must be a bool, got {@2}", line, typeName(c.typ)))
+    }
+    string text = "the assert is false"
+    if args.len() > 1 {
+        text = ""
+        match args[1] {
+            case Str(parts, strLine) {
+                for p in parts {
+                    if p.kind != 0 {
+                        return Error(format("{@1}: an assert's message is plain text - no \{name\} in it", line))
+                    }
+                    text = text + p.text
+                }
+            }
+            else: return Error(format("{@1}: an assert's message is a text in quotes: assert x > 0, \"x must be positive\"", line))
+        }
+    }
+    return [pad(depth) + "if (!(" + c.code + ")) \{ fusion_fail(FUSION_KIND_AssertionError, " + placeOf(ctx, line) + ", \"" + cText(text) + "\"); goto " + unwind() + "; \}"]
 }
 
 List<string>, Error function genIf(Node condition, Node then, Node otherwise, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
@@ -5828,6 +5916,19 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
     match s {
         case Capture(name, varType, errType, errName, value, line): return genCapture(name, varType, errType, errName, value, line, ctx, funcs, depth)
         case VarDecl(name, varType, value, isConst, line) {
+            if isPrim(varType, "#infer") {
+                // `let x = v` / `var x = v` (35.1f3): the value's type
+                match value {
+                    case Nothing: return Error(format("{@1}: '{@2}' needs a type or a value it is given later", line, name))
+                    else {
+                    }
+                }
+                Gen probe = genExpr(value, ctx, funcs)
+                if isPrim(probe.typ, "void") {
+                    return Error(format("{@1}: '{@2}' can't take its type from this value - write the type", line, name))
+                }
+                return genStatementCode(Node.VarDecl(name, probe.typ, value, isConst, line), ctx, funcs, depth)
+            }
             if isArray(varType) {
                 return genArrayDecl(name, varType, value, line, ctx, funcs, depth)
             }
@@ -5901,6 +6002,15 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
                         Gen v = convert(genExprAs(value, prim("byte"), ctx, funcs), prim("byte"), ctx, line, "the value")
                         string put = "fusion_bytes_put(&" + whole.code + ", " + at.code + ", " + v.code + ", " + placeOf(ctx, line) + ")"
                         return Out([pad(depth) + "(void)" + checkedVoid(put) + ";"], ctx)
+                    }
+                }
+                else {
+                }
+            }
+            match target {
+                case Name(tname, tline) {
+                    if not ctx.vars.has(tname) and funcs.has("#const:" + tname) {
+                        return Error(format("{@1}: '{@2}' is a const - it can't be changed", line, replace(tname, "__", ".")))
                     }
                 }
                 else {
@@ -6024,6 +6134,9 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
             }
             if word == "exit" {
                 return Error(format("{@1}: 'exit loop' belongs in a loop's check - in the body, write 'break'", line))
+            }
+            if word == "assert" {
+                return Out(genAssert(callArgs(body), line, ctx, funcs, depth), ctx)
             }
             if word != "unchecked" {
                 return Error(format("{@1}: this statement has no effect", line))
@@ -6314,6 +6427,7 @@ string function declName(Node d) {
         case EnumDecl(name, values, line): return name
         case Class(name, parent, members, line): return name
         case ErrorDecl(name, parent, fields, line): return name
+        case VarDecl(name, varType, value, isConst, line): return name          // a module variable or const (35.1f3)
         else: return ""
     }
 }
@@ -7285,6 +7399,7 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
             visible = moduleDecls(modules, names, mod)     // a module of several files: all its names (35.15)
         }
         Scope sc = scopeOf(mod, visible, scopeClasses)
+        List<Node> moduleSetup = []
         for d in decls {
             match d {
                 case Import(ipath, line) {
@@ -7299,6 +7414,26 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
                 case Class(cname, parent, members, line) {
                     for c in classParts(d, sc, source, funcs) {
                         all.add(c)
+                    }
+                }
+                case VarDecl(vname, vtype, value, isConst, line) {
+                    // a module variable - a global set up when the program starts; a const of a plain type its value (35.1f3)
+                    string full = fullName(mod, vname)
+                    TypeRef t = resolveType(vtype, sc)
+                    bool given = true
+                    match value {
+                        case Nothing: given = false
+                        else {
+                        }
+                    }
+                    if isConst and given and (isNumber(t) or isPrim(t, "string") or isPrim(t, "bool") or isPrim(t, "char")) {
+                        funcs["#const:" + full] = Sig(t, [resolveNode(value, sc, [])])
+                    } else {
+                        funcs["#static:" + full] = Sig(t, [])
+                        noteAdd(funcs, "#statics", Node.Name(full, line))
+                        if given {
+                            moduleSetup.add(resolveNode(Node.Assign(Node.Name(vname, line), value, line), sc, []))
+                        }
                     }
                 }
                 else {
@@ -7318,6 +7453,18 @@ List<Node> function combined(Node program, string path, List<Node> modules, List
                     all.add(r)
                 }
             }
+        }
+        if moduleSetup.len() > 0 {
+            // the module variables' values, set in order when the program starts (35.1f3)
+            string setupName = fullName(mod, "__vars__setup")
+            string shownSetup = "__setup"
+            if mod != "" {
+                shownSetup = mod + ".__setup"
+            }
+            all.add(Node.Function(setupName, prim("void"), [], Node.Block(moduleSetup), 0))
+            funcs["#source:" + setupName] = Sig(TypeRef.Prim(source), [])
+            funcs["#trace:" + setupName] = Sig(TypeRef.Prim(shownSetup), [])
+            noteAdd(funcs, "#setups", Node.Name(setupName, 0))
         }
     }
     return all

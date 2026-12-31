@@ -38,7 +38,10 @@ until self-hosting is fully independent (Task 35).
   loops (35.1f2) - the parser makes `do` / `loop` while-true loops, a `with` part Block([Passing("pass", body), checks]),
   labels Passing("label:x", loop), `loop` without its own limit Passing("limited", loop); `genLoopStmt` adds each loop's
   `LoopInfo` (`Ctx.loopInfos` - its label, `continue` target, pass counter), `genLoopBody` the counter, the limit and
-  the label after the pass block, `genLabelledJump`, `loopCount` (`loopCounter`)
+  the label after the pass block, `genLabelledJump`, `loopCount` (`loopCounter`); module variables and consts (35.1f3) - registered in
+  `combined` as a class's statics (`#static:` / `#const:` by full name, `moduleGlobal`), set up by `<mod>____vars__setup`;
+  `assert` a Passing("assert", Call(#assert, ...)) - `genAssert`; `let` / `var` without a type Prim("#infer") - the
+  value's type, or (`let x` alone) the value `firstAssigned` finds
 - `settings.toml` - `[build] stackSize = "256MB"` (HP.10 - the compiler's own stack, about 54 KB a level); `[memory] ownership = "relaxed"` (was `assignment = "share"`): pinned until the code generator's context
   handling is reworked for "move" (Task 35, D.107)
 

@@ -17,11 +17,13 @@
 01_basics/syntax_elif
 01_basics/syntax_equality
 01_basics/syntax_functions_and_blocks
+01_basics/syntax_let_var
 01_basics/syntax_long
 01_basics/syntax_long_lines
 01_basics/syntax_loop
 01_basics/syntax_loop_checks
 01_basics/syntax_loop_counter
+01_basics/syntax_module_variables
 01_basics/syntax_number_conditions
 01_basics/syntax_overflow
 01_basics/syntax_variables_and_control_flow
