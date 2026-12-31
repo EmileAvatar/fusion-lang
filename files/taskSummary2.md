@@ -13,7 +13,7 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
   checked text (72.4) -> grammar modules (72.5) -> GC (38.10); each gets a full plan here before it starts
 
 ## 35.1 List B - the self-hosted compiler covers the whole language - approved 2026-12-30
-- **Scoreboard now:** 41 of 179 the same, none different, 138 not built yet (`python tools/selfhost_compare.py`)
+- **Scoreboard now:** 46 of 179 the same, none different, 133 not built yet (`python tools/selfhost_compare.py`)
 - **Why first** (the user, 2026-12-30): every feature after it is then built in Fusion, Python only the check and the
   backup (D.418) - not twice; Extern C and the rest of HP.6.7 wait (task/taskBacklog.md "TASK 60.1")
 - **Covers:** everything built on the freeze date (D.401) - every example and SYNTAX_REFERENCE program; types checked
@@ -29,6 +29,12 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 	- 35.1b Numbers: `double` `float` `char` `long` `short` `byte`, `/` `%` `**`, literals, conversions, `round`
 	- 35.1c Classes: fields, methods, constructors, making an object, `this`, inheritance, properties, events
 	- 35.1d `try` / `catch` / `throw`, error types
+		- 35.1d1 try / catch / finally / throw - the Python compiler's C shape: a failure in the try jumps to
+		  `fusion_catch_N` (its locals freed), typed catches by `fusion_error_is`, `fusion_finerr_N` runs the finally for
+		  an error passing through, a copy of the finally before return / break / continue; the context gets where a
+		  failure goes (`failTo`, `failOwned`) and the finallies being left
+		- 35.1d2 error types: `error X : Parent` - a kind number after Fusion's own, its fields on the heap (`extra`),
+		  the program's kind table set as main starts
 	- 35.1e Null: `T?`, `null`, `?.`, `??`, `is null`, `case null` (both ways - Rule 4b)
 	- 35.1f Smaller syntax: `const`, `Fusion.Settings { }`, named and default arguments, `? :`, `elif`, `loop`,
 	  `do`, `+=` on a target that calls a function (the rest built in 35.1c4), passing (`byVal` ...), widening
@@ -48,5 +54,5 @@ Only the plan being worked on now and the next action - nothing done, nothing wa
 #### 35.17b3 The same in WSL's Ubuntu - once its user is made (the user opens the Ubuntu app once), `--setup-wsl`, then `--wsl`
 
 ## Next
-- **Next Action:** 35.1d (`try` / `catch` / `throw`, error types); 35.17b3 once
+- **Next Action:** 35.1d2 (error types); 35.17b3 once
   Ubuntu is set up

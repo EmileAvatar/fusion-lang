@@ -52,6 +52,19 @@ struct Ctx {
     int matchOwned          // how many were owned when that match began
     string funcName         // the function's name - for the trace of an error passing through it (35.14b)
     bool fails              // a `T, Error function`: `return Error(...)` allowed
+    string failTo           // inside a try (35.1d1): the label a failure goes to - "" leaves the function
+    int failOwned           // how many were owned when that try began - a failure frees those after them
+    int loops               // how many loops are around this point - a finally runs for a break / continue of its own
+    List<Final> finals      // the finallies being left by a return (all) or a break / continue (their loop's), outermost first
+}
+
+// A try's finally (35.1d1) - copied in before a return / break / continue that leaves it; an error in that copy goes
+// where an error outside the try goes
+struct Final {
+    Node body
+    int loops
+    string failTo
+    int failOwned
 }
 
 // A statement's C lines - and the context after it (a declaration adds a variable)
@@ -695,6 +708,16 @@ List<Node> function children(Node n) {
             c.add(body)
             return c
         }
+        case TryStmt(body, catches, finallyBody, line) {
+            List<Node> c = [body]
+            for k in catches {
+                c.add(k)
+            }
+            c.add(finallyBody)
+            return c
+        }
+        case CatchArm(errType, name, body, line): return [body]
+        case ThrowStmt(value, line): return [value]
         case Member(target, member, line): return [target]
         case Index(target, index, line): return [target, index]
         case ArrayLit(items, line): return items
@@ -785,7 +808,7 @@ Ctx function lambdaCtx(List<Node> params, Ctx outer) {
             vars[k] = outer.vars[k]            // the classes' parents (35.1c2) and interfaces (35.1c4)
         }
     }
-    return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0, "", 0, "lambda", false)
+    return Ctx(vars, outer.file, TypeRef.Unknown, false, [], 0, "", 0, "lambda", false, "", 0, 0, [])
 }
 
 List<TypeRef> function paramTypes(List<Node> params) {
@@ -1105,6 +1128,10 @@ Gen, Error function genTextOf(string name, List<Node> args, int line, Ctx ctx, M
     if isObject(g.typ) {
         string named = "fusion_sh_class_name(" + x + ")"     // its own class's name, or null (35.1c3)
         return freshString(freeing(o, "fusion_string", "fusion_str_make(" + named + ", (int)strlen(" + named + "))"))
+    }
+    if isError(g.typ) and not g.fresh {
+        string said = "fusion_error_text(" + x + ")"            // its message (35.1d1)
+        return freshString(freeing(o, "fusion_string", "fusion_str_make(" + said + ", (int)strlen(" + said + "))"))
     }
     return Error(format("{@1}: toString() of a {@2} comes in a later slice", line, typeName(g.typ)))
 }
@@ -2905,7 +2932,7 @@ List<CFun>, Error function mapFunctions(TypeRef t, Map<string, Sig> funcs) {
     if hasHeap(value, funcs) {
         freeEntry = freeEntry + freeStmtOf(value, "m->vals[i]")
     }
-    Ctx blank = Ctx(Map<string, TypeRef>(), "", TypeRef.Unknown, false, [], 0, "", 0, "", false)
+    Ctx blank = Ctx(Map<string, TypeRef>(), "", TypeRef.Unknown, false, [], 0, "", 0, "", false, "", 0, 0, [])
     string zero = zeroValue(value, blank, funcs)
     string freeOld = ""
     if hasHeap(value, funcs) {
@@ -3887,6 +3914,9 @@ Gen, Error function genExpr(Node e, Ctx ctx, Map<string, Sig> funcs) {
                 if member == "code" {
                     return plain("(" + t.code + ").code", prim("int"))
                 }
+                if member == "kind" {
+                    return plain("fusion_error_kind_text(" + t.code + ")", prim("string"))      // its type's name (35.1d1)
+                }
                 return Error(format("{@1}: an Error has no field '{@2}' - it has message and code", line, member))
             }
             if isObject(t.typ) {
@@ -4097,6 +4127,9 @@ PrintArg, Error function printArg(Gen g, int line, Map<string, Sig> funcs) {
     if isObject(t) {
         return PrintArg("%s", "fusion_sh_class_name(" + g.code + ")")     // its own class's name, or null (35.1c3)
     }
+    if isError(t) and not g.fresh {
+        return PrintArg("%s", "fusion_error_text(" + g.code + ")")       // its message - "" holding none (35.1d1)
+    }
     return Error(format("{@1}: printing a {@2} comes in a later slice", line, typeName(t)))
 }
 
@@ -4251,6 +4284,7 @@ List<string>, Error function genBlock(Node block, Ctx ctx, Map<string, Sig> func
 List<string>, Error function genLoopBody(Node body, Ctx ctx, Map<string, Sig> funcs, int depth) {
     Ctx inner = ctx
     inner.loopOwned = ctx.owned.len()
+    inner.loops = ctx.loops + 1
     inner.matchEnd = ""                 // a break here ends the loop, even inside a match's case
     return genBlock(body, inner, funcs, depth)
 }
@@ -4460,7 +4494,11 @@ Out, Error function genReturn(Node value, int line, Ctx ctx, Map<string, Sig> fu
     if isErrorCall(value, ctx) {
         return genReturnError(value, line, ctx, funcs, depth)
     }
-    List<string> frees = freesFrom(ctx, 0, depth + 1)
+    // the finally of each try it leaves, innermost first (35.1d1) - after the value is worked out, before the frees
+    List<string> frees = finallyCopies(ctx, false, toString(line) + "_" + toString(depth), funcs, depth + 1)
+    for l in freesFrom(ctx, 0, depth + 1) {
+        frees.add(l)
+    }
     match value {
         case Nothing {
             string ret = "return;"
@@ -4553,6 +4591,8 @@ int function statementLine(Node s) {
         case MatchStmt(subject, cases, line): return line
         case Break(line): return line
         case Continue(line): return line
+        case TryStmt(body, catches, finallyBody, line): return line
+        case ThrowStmt(value, line): return line
         case ExprStmt(expr, line): return line
         else: return 0
     }
@@ -4562,6 +4602,14 @@ int function statementLine(Node s) {
 // function ends - main prints the error (as uncaught) and the program ends
 List<string>, Error function failCode(Ctx ctx, int line, int depth) {
     List<string> lines = [pad(depth) + "fusion_trace_add(\"" + ctx.funcName + "\", " + placeOf(ctx, line) + ");"]
+    if ctx.failTo != "" {
+        // inside a try (35.1d1): what the try's block owns so far freed, then to its catch (or its finally)
+        for l in freesFrom(ctx, ctx.failOwned, depth) {
+            lines.add(l)
+        }
+        lines.add(pad(depth) + "goto " + ctx.failTo + ";")
+        return lines
+    }
     for l in freesFrom(ctx, 0, depth) {
         lines.add(l)
     }
@@ -4575,6 +4623,203 @@ List<string>, Error function failCode(Ctx ctx, int line, int depth) {
     }
     return lines
 }
+
+// try / catch / finally (35.1d1), as the Python compiler's C (src/codegen/c_errors.py):
+//   { body - a failure goes to fusion_catch_N (or fusion_finerr_N with no catch) }  goto fusion_tryend_N;
+//   if (0) { fusion_catch_N: the first catch whose type matches takes the error; none: on to fusion_finerr_N / out }
+//   if (0) { fusion_finerr_N: the error kept, the finally run, the error sent on }
+//   fusion_tryend_N:; the finally
+// a return / break / continue leaving it runs a copy of the finally first (finallyCopies)
+List<string>, Error function genTry(Node body, List<Node> catches, Node finallyBody, int line, Ctx ctx, Map<string, Sig> funcs, int depth) {
+    string n = toString(line) + "_" + toString(depth)
+    string catchLabel = "fusion_catch_" + n
+    string finLabel = "fusion_finerr_" + n
+    string endLabel = "fusion_tryend_" + n
+    bool hasFinally = true
+    match finallyBody {
+        case Nothing: hasFinally = false
+        else {
+        }
+    }
+    List<Final> finals = []
+    for f in ctx.finals {
+        finals.add(f)
+    }
+    if hasFinally {
+        finals.add(Final(finallyBody, ctx.loops, ctx.failTo, ctx.failOwned))
+    }
+    Ctx inBody = ctx
+    inBody.finals = finals
+    inBody.failTo = catchLabel
+    if catches.len() == 0 {
+        inBody.failTo = finLabel
+    }
+    inBody.failOwned = ctx.owned.len()
+    List<string> lines = [pad(depth) + "\{"]
+    for l in genBlock(body, inBody, funcs, depth + 1) {
+        lines.add(l)
+    }
+    lines.add(pad(depth) + "\}")
+    lines.add(pad(depth) + "goto " + endLabel + ";")
+    if catches.len() > 0 {
+        lines.add(pad(depth) + "if (0) \{")
+        lines.add(pad(depth + 1) + catchLabel + ":;")
+        bool catchesAll = false
+        for c in catches {
+            match c {
+                case CatchArm(errType, name, catchBody, catchLine) {
+                    if errType == "" {
+                        catchesAll = true
+                        lines.add(pad(depth + 1) + "\{")
+                    } else {
+                        string kind = errorKind(errType, funcs)
+                        if kind == "" {
+                            return Error(format("{@1}: unknown error type '{@2}'", catchLine, errType))
+                        }
+                        lines.add(pad(depth + 1) + "if (fusion_error_is(fusion_err.kind, " + kind + ")) \{")
+                    }
+                    if ctx.vars.has(name) {
+                        return Error(format("{@1}: '{@2}' is declared already", catchLine, name))
+                    }
+                    // an error in a catch still runs the finally
+                    Ctx inCatch = ctx
+                    inCatch.finals = finals
+                    if hasFinally {
+                        inCatch.failTo = finLabel
+                        inCatch.failOwned = ctx.owned.len()
+                    }
+                    TypeRef errT = TypeRef.Named("Error")
+                    inCatch.vars[name] = errT
+                    inCatch.owned.add(freeStmtOf(errT, name))
+                    lines.add(pad(depth + 2) + "fusion_error " + name + " = fusion_take_error();")
+                    for l in genBlock(catchBody, inCatch, funcs, depth + 2) {
+                        lines.add(l)
+                    }
+                    lines.add(pad(depth + 2) + freeStmtOf(errT, name))
+                    lines.add(pad(depth + 2) + "goto " + endLabel + ";")
+                    lines.add(pad(depth + 1) + "\}")
+                }
+                else {
+                }
+            }
+            if catchesAll {
+                break
+            }
+        }
+        if not catchesAll {
+            // no catch took it: the error goes on - through the finally, if there is one
+            if hasFinally {
+                lines.add(pad(depth + 1) + "goto " + finLabel + ";")
+            } else {
+                lines.add(pad(depth + 1) + "goto " + unwind() + ";")
+            }
+        }
+        lines.add(pad(depth) + "\}")
+    }
+    if hasFinally {
+        // an error passing through: the finally runs, then the error goes on
+        string saved = "fusion_saved_" + n
+        Ctx inFin = ctx
+        TypeRef errT = TypeRef.Named("Error")
+        inFin.vars[saved] = errT
+        inFin.owned.add(freeStmtOf(errT, saved))
+        lines.add(pad(depth) + "if (0) \{")
+        lines.add(pad(depth + 1) + finLabel + ":;")
+        lines.add(pad(depth + 1) + "\{")
+        lines.add(pad(depth + 2) + "fusion_error " + saved + " = fusion_take_error();")
+        for l in genBlock(finallyBody, inFin, funcs, depth + 2) {
+            lines.add(l)
+        }
+        lines.add(pad(depth + 2) + "fusion_raise(" + saved + "); " + saved + " = (fusion_error)\{0\};")
+        lines.add(pad(depth + 2) + "goto " + unwind() + ";")
+        lines.add(pad(depth + 1) + "\}")
+        lines.add(pad(depth) + "\}")
+    }
+    lines.add(pad(depth) + endLabel + ":;")
+    if hasFinally {
+        lines.add(pad(depth) + "\{")
+        for l in genBlock(finallyBody, ctx, funcs, depth + 1) {
+            lines.add(l)
+        }
+        lines.add(pad(depth) + "\}")
+    }
+    return lines
+}
+
+// An error type's kind number in C - Fusion's own (FUSION_KIND_IndexError ...); "" not an error type
+string function errorKind(string name, Map<string, Sig> funcs) {
+    List<string> own = "Error ArithmeticError DivideByZeroError FormatError NumberFormatError PatternError HexFormatError TextEncodingError ValueError RangeError UnknownValueError LookupError IndexError KeyError FileError FileNotFoundError PermissionError FileReadError FileWriteError FileTooLargeError DeleteError LimitError StringTooLongError ResultTooLargeError OverflowError StackOverflowError ModifiedWhileLoopingError PrecisionError ProcessError NullError CastError DuplicateError ReadOnlyError RoundingError CurrencyError CapacityError LoopLimitError AssertionError EncodingError CancelledError".split(" ")
+    if own.indexOf(name) >= 0 {
+        return "FUSION_KIND_" + name
+    }
+    return ""
+}
+
+// The finallies a return (onlyLoop false: all) or a break / continue (only those of tries inside this loop) leaves,
+// innermost first; each copy's failures go where those outside its try go (35.1d1)
+List<string>, Error function finallyCopies(Ctx ctx, bool onlyLoop, string tag, Map<string, Sig> funcs, int depth) {
+    List<string> lines = []
+    int i = ctx.finals.len() - 1
+    while i >= 0 {
+        Final f = ctx.finals[i]
+        if not onlyLoop or f.loops == ctx.loops {
+            Ctx outside = ctx
+            List<Final> before = []
+            for k in range(0, i) {
+                before.add(ctx.finals[k])
+            }
+            outside.finals = before
+            outside.failTo = f.failTo
+            outside.failOwned = f.failOwned
+            List<string> copy = [pad(depth) + "\{"]
+            for l in genBlock(f.body, outside, funcs, depth + 1) {
+                copy.add(l)
+            }
+            copy.add(pad(depth) + "\}")
+            // the same finally is written more than once in a function: the labels it defines made its own
+            for l in renamedLabels(copy, "_c" + tag + "_" + toString(i)) {
+                lines.add(l)
+            }
+        }
+        i = i - 1
+    }
+    return lines
+}
+
+// The labels defined in some lines (`name:;`), each renamed with a suffix where it is defined and jumped to
+List<string> function renamedLabels(List<string> lines, string suffix) {
+    List<string> labels = []
+    for l in lines {
+        List<string> parts = l.split(":;")
+        for k in range(0, parts.len() - 1) {
+            string label = trailingName(parts[k])
+            if label != "" and labels.indexOf(label) < 0 {
+                labels.add(label)
+            }
+        }
+    }
+    List<string> renamed = []
+    for l in lines {
+        string r = l
+        for label in labels {
+            r = replace(replace(r, label + ":;", label + suffix + ":;"), "goto " + label + ";", "goto " + label + suffix + ";")
+        }
+        renamed.add(r)
+    }
+    return renamed
+}
+
+// The name at the end of a piece of C (letters, digits, _) - "" none
+string function trailingName(string text) {
+    bytes b = toBytes(text)
+    int i = len(b)
+    while i > 0 and nameByte(b[i - 1]) {
+        i = i - 1
+    }
+    return right(text, len(b) - i)
+}
+
+bool function nameByte(int c) : (c >= 97 and c <= 122) or (c >= 65 and c <= 90) or (c >= 48 and c <= 57) or c == 95
 
 // A statement's lines, its jumps on failure (unwind) given its failure block - written before it, as it frees only
 // what was owned before the statement
@@ -4809,6 +5054,27 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
             return Error(format("{@1}: a for loop over a {@2} comes in a later slice", line, typeName(g.typ)))
         }
         case Return(value, line): return genReturn(value, line, ctx, funcs, depth)
+        case TryStmt(body, catches, finallyBody, line): return Out(genTry(body, catches, finallyBody, line, ctx, funcs, depth), ctx)
+        case ThrowStmt(value, line) {
+            // throw Error("text", code) - or an Error held in a variable (a copy goes) (35.1d1)
+            if isErrorCall(value, ctx) {
+                List<Node> args = callArgs(value)
+                if args.len() < 1 or args.len() > 2 {
+                    return Error(format("{@1}: Error() takes the message, and a code if wanted: Error(\"text\"), Error(\"text\", 3)", line))
+                }
+                Gen m = convert(genExpr(args[0], ctx, funcs), prim("string"), ctx, line, "the error's message")
+                string code = "0"
+                if args.len() == 2 {
+                    code = convert(genExpr(args[1], ctx, funcs), prim("int"), ctx, line, "the error's code").code
+                }
+                return Out([pad(depth) + "fusion_raise(fusion_error_make(" + ownedValue(m, funcs) + ", " + code + ", FUSION_STR(" + placeOf(ctx, line) + ")));", pad(depth) + "goto " + unwind() + ";"], ctx)
+            }
+            Gen e = genExpr(value, ctx, funcs)
+            if not isError(e.typ) or e.fresh {
+                return Error(format("{@1}: throw takes an Error - throw Error(\"text\") or a variable holding one, got {@2}", line, typeName(e.typ)))
+            }
+            return Out([pad(depth) + "fusion_raise(fusion_error_copy(" + e.code + "));", pad(depth) + "if (fusion_failed) goto " + unwind() + ";"], ctx)
+        }
         case MatchStmt(subject, cases, line): return Out(genMatch(subject, cases, line, ctx, funcs, depth), ctx)
         case Break(line) {
             if ctx.matchEnd != "" {
@@ -4817,12 +5083,18 @@ Out, Error function genStatementCode(Node s, Ctx ctx, Map<string, Sig> funcs, in
                 jump.add(pad(depth) + "goto " + ctx.matchEnd + ";")
                 return Out(jump, ctx)
             }
-            List<string> lines = freesFrom(ctx, ctx.loopOwned, depth)
+            List<string> lines = finallyCopies(ctx, true, toString(line) + "_" + toString(depth), funcs, depth)
+            for l in freesFrom(ctx, ctx.loopOwned, depth) {
+                lines.add(l)
+            }
             lines.add(pad(depth) + "break;")
             return Out(lines, ctx)
         }
         case Continue(line) {
-            List<string> lines = freesFrom(ctx, ctx.loopOwned, depth)
+            List<string> lines = finallyCopies(ctx, true, toString(line) + "_" + toString(depth), funcs, depth)     // a finally of a try in this loop first (35.1d1)
+            for l in freesFrom(ctx, ctx.loopOwned, depth) {
+                lines.add(l)
+            }
             lines.add(pad(depth) + "continue;")
             return Out(lines, ctx)
         }
@@ -4902,6 +5174,15 @@ bool function assigns(Node s, string name) {
             return false
         }
         case CaseArm(patterns, body, line): return assigns(body, name)
+        case TryStmt(body, catches, finallyBody, line) {
+            for k in catches {
+                if assigns(k, name) {
+                    return true
+                }
+            }
+            return assigns(body, name) or assigns(finallyBody, name)
+        }
+        case CatchArm(errType, name2, body, line): return assigns(body, name)
         else: return false
     }
 }
@@ -4950,7 +5231,7 @@ List<string>, Error function genFunction(Node f, Map<string, Sig> funcs) {
             }
             bool isMain = name == "main"
             string file = baseName(noted(funcs, "#source:" + name))
-            Ctx ctx = withParents(Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, noted(funcs, "#trace:" + name), isFails(result)), funcs)
+            Ctx ctx = withParents(Ctx(Map<string, TypeRef>(), file, valueType(result), isMain, [], 0, "", 0, noted(funcs, "#trace:" + name), isFails(result), "", 0, 0, []), funcs)
             List<string> outLines = [prototype(name, result, params) + " \{"]
             if isMain {
                 outLines.add("    fusion_init(argc, argv);")
@@ -5247,6 +5528,13 @@ Node function resolveNode(Node n, Scope sc, List<string> locals) {
             }
             return Node.CaseArm(patterns, resolveNode(body, sc, inner), line)
         }
+        case TryStmt(body, catches, finallyBody, line): return Node.TryStmt(resolveNode(body, sc, locals), resolveAll(catches, sc, locals), resolveNode(finallyBody, sc, locals), line)
+        case CatchArm(errType, name, body, line) {
+            List<string> inner = namesCopy(locals)
+            inner.add(name)                                  // the caught error, a local of its block (35.1d1)
+            return Node.CatchArm(errType, name, resolveNode(body, sc, inner), line)
+        }
+        case ThrowStmt(value, line): return Node.ThrowStmt(resolveNode(value, sc, locals), line)
         case Name(name, line) {
             if locals.indexOf(name) < 0 and sc.statics.indexOf(name) >= 0 {
                 return Node.Member(Node.Name(sc.owner, line), name, line)     // a static or const of the class itself
@@ -5668,7 +5956,7 @@ ClassSection, Error function classSection(List<Node> classes, Map<string, Sig> f
     written.early.add("static inline fusion_string fusion_sh_type_of(const void* o) \{ if (!o) return fusion_str_make(\"null\", 4); const fusion_sh_class* chain[64]; int n = 0; for (const fusion_sh_class* c = ((const fusion_sh_object*)o)->fusion_class; c && n < 64; c = c->parent) chain[n++] = c; char text[1024]; int len = 0; text[0] = 0; for (int i = n - 1; i >= 0; i--) len += snprintf(text + len, sizeof text - (size_t)len, i < n - 1 ? \".%s\" : \"%s\", chain[i]->name); return fusion_str_make(text, len); \}")
     written.structs.add("// Objects")
     written.bodies.add("// Making, holding and freeing objects")
-    Ctx none = withParents(Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false), funcs)
+    Ctx none = withParents(Ctx(Map<string, TypeRef>(), "", prim("void"), false, [], 0, "", 0, "", false, "", 0, 0, []), funcs)
     for c in classes {
         match c {
             case Class(name, parent, fields, line) {
@@ -6208,7 +6496,7 @@ string, Error function generateAll(Node mainProgram, string path, List<Node> mod
     }
     // Function types (typedefs) and lambdas (lifted to C functions) - found by walking the
     // whole tree first, as C needs them declared before use
-    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0, "", 0, "", false)
+    Ctx top = Ctx(Map<string, TypeRef>(), file, TypeRef.Unknown, false, [], 0, "", 0, "", false, "", 0, 0, [])
     List<TypeRef> fnTypes = funcTypesIn(program)
     List<Node> lambdas = lambdasIn(program)
     for l in lambdas {

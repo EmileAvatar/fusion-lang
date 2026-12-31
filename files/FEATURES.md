@@ -704,7 +704,7 @@ then each point is decided and solved completely. One line per section and per l
 		reaches it as `\n`; colAt now counts a `\r` before a `\n` as nothing; three CRLF files in FIRST_LINES
 		[ ] 35.0d A lone `\r` (old Mac line ends): a line break to the Python compiler (it reads text), a space to the
 			self-hosted lexer - make it a line break too, with a test (found in 35.0c)
-	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 41 of 179 examples the same (2026-12-30)
+	[ ] 35.1 The self-hosted compiler covers the whole language - the scoreboard: 46 of 179 examples the same (2026-12-31)
 		[DONE 2026-12-30] 35.1a The scoreboard (D.418): every example built by both compilers, both run, stdout / stderr /
 			exit code compared, the leak check - tools/selfhost_compare.py (28 s, what stops the rest counted),
 			tests/selfhost_scoreboard.txt held by tests/test_selfhost.py, `check.py --selfhost`; 32 the same, none different
@@ -736,6 +736,16 @@ then each point is decided and solved completely. One line per section and per l
 				compound assignments (from 35.1f - a target that calls a function waits); a lambda that prints; "{field}"
 				inside a method; syntax_events the same - syntax_interfaces waits for `try` (35.1d), interfaces with generics
 				for 35.1g
+		[ ] 35.1d Errors in the self-hosted compiler, as the Python compiler's (its C shape: src/codegen/c_errors.py)
+			[DONE 2026-12-31] 35.1d1 `try` / `catch` / `finally` / `throw`: a failure in the try goes to the catch (its locals freed),
+				`catch err` / `catch Error e` / `catch IndexError e` by Fusion's own error types (the first that matches,
+				an untyped one last), none matching - the error goes on; `finally` on every way out - the end, a catch,
+				an error passing through, `return` / `break` / `continue`; `throw Error("text", code)`; `err.kind`; an Error
+				printed as its message - the same C shape and traces as the Python compiler's; syntax_try, syntax_interfaces,
+				syntax_arithmetic, syntax_long, syntax_wide_numbers the same (TRY_PROGRAMS in tests/test_selfhost.py)
+			[ ] 35.1d2 Error types: `error ConfigError : FileError` with fields, a default message / code; made by
+				position or by name; thrown, returned, caught by type, `match` on the type, captured
+				(`int n, ConfigError err = ...`), their fields read (`err.path`, `err.line`)
 		[ ] 35.1n A local name that is a C keyword (`register`, `auto`, `int` ...) - the Python compiler takes it, the
 			self-hosted one writes it into the C as it is and GCC fails (found in 35.1c2): give such names a prefix; until
 			then the "subset" check rejects one in selfhost/ (tools/selfhost_subset.py `C_KEYWORDS` - the user: never

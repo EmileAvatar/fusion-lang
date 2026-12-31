@@ -44,6 +44,9 @@ public enum Node {
     ExprStmt(Node expr, int line)
     MatchStmt(Node subject, List<Node> cases, int line)                 // 35.13a
     CaseArm(List<Node> patterns, Node body, int line)                  // no patterns: else / default
+    TryStmt(Node body, List<Node> catches, Node finallyBody, int line)  // 35.1d1: finallyBody Nothing - none
+    CatchArm(string errType, string name, Node body, int line)         // errType "" - any error (`catch err`)
+    ThrowStmt(Node value, int line)
     // Expressions
     IntLit(string text, int line)
     FloatLit(string text, int line)

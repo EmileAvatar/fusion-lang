@@ -634,6 +634,53 @@ Parsed, Error function parseIf(List<Token> toks, int pos) {
     return Parsed(Node.If(condition.node, then.node, otherwise, line), pos)
 }
 
+// `try` (35.1d1): its block, then `catch err` / `catch IndexError e` blocks (the first whose type matches takes the
+// error), then an optional `finally` block - at least one catch or the finally
+Parsed, Error function parseTry(List<Token> toks, int pos) {
+    int line = lineAt(toks, pos)
+    Parsed body = parseBlock(toks, skipNewlines(toks, pos + 1))
+    pos = body.pos
+    List<Node> catches = []
+    while kindAt(toks, skipNewlines(toks, pos)) == Tok.CATCH {
+        pos = skipNewlines(toks, pos)
+        int catchLine = lineAt(toks, pos)
+        string errType = ""
+        string name = ""
+        if kindAt(toks, pos + 1) == Tok.IDENTIFIER and kindAt(toks, pos + 2) == Tok.IDENTIFIER {
+            errType = textAt(toks, pos + 1)                  // catch IndexError e
+            name = textAt(toks, pos + 2)
+            pos = pos + 3
+        } else if kindAt(toks, pos + 1) == Tok.IDENTIFIER {
+            name = textAt(toks, pos + 1)                     // catch err
+            pos = pos + 2
+        } else {
+            return Error(expected(toks, pos + 1, "the caught error's name - catch err, catch IndexError e"))
+        }
+        if errType == "Error" {
+            errType = ""                                     // catch Error e takes any error
+        }
+        Parsed catchBody = parseBlock(toks, skipNewlines(toks, pos))
+        catches.add(Node.CatchArm(errType, name, catchBody.node, catchLine))
+        pos = catchBody.pos
+    }
+    Node finallyBody = Node.Nothing
+    if kindAt(toks, skipNewlines(toks, pos)) == Tok.FINALLY {
+        pos = skipNewlines(toks, pos)
+        Parsed f = parseBlock(toks, skipNewlines(toks, pos + 1))
+        finallyBody = f.node
+        pos = f.pos
+    }
+    if catches.len() == 0 {
+        match finallyBody {
+            case Nothing: return Error(expected(toks, pos, "'catch' or 'finally' after the try's block"))
+            else {
+            }
+        }
+    }
+    pos = skipEnd(toks, pos, Tok.TRY, "try")
+    return Parsed(Node.TryStmt(body.node, catches, finallyBody, line), pos)
+}
+
 Parsed, Error function parseWhile(List<Token> toks, int pos) {
     int line = lineAt(toks, pos)
     Parsed condition = parseExpression(toks, pos + 1, true)
@@ -772,6 +819,13 @@ Parsed, Error function parseStatement(List<Token> toks, int pos) {
     }
     if k == Tok.MATCH {
         return parseMatch(toks, pos)
+    }
+    if k == Tok.TRY {
+        return parseTry(toks, pos)
+    }
+    if k == Tok.THROW {
+        Parsed thrown = parseExpression(toks, pos + 1, false)
+        return Parsed(Node.ThrowStmt(thrown.node, lineAt(toks, pos)), thrown.pos)
     }
     if k == Tok.LBRACE or k == Tok.INDENT {
         return parseBlock(toks, pos)
@@ -1508,6 +1562,9 @@ public string function show(Node n) {
             }
             return "(Case (" + showList(patterns) + ") " + show(body) + ")"
         }
+        case TryStmt(body, catches, finallyBody, line): return "(Try " + show(body) + " " + showList(catches) + " " + show(finallyBody) + ")"
+        case CatchArm(errType, name, body, line): return "(Catch " + errType + " " + name + " " + show(body) + ")"
+        case ThrowStmt(value, line): return "(Throw " + show(value) + ")"
         case IntLit(text, line): return text
         case FloatLit(text, line): return text
         case BoolLit(value, line): return toString(value)

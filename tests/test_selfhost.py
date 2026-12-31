@@ -688,3 +688,17 @@ def test_selfhost_classes_as_the_python_compiler(selfhost, name, tmp_path):
     path = tmp_path / f'{name}.fusion'
     path.write_text(CLASS_PROGRAMS[name], encoding='utf-8', newline='\n')
     assert both_compilers_agree(selfhost, path, stderr=True)
+
+
+# 35.1d: errors - try / catch / finally / throw (35.1d1)
+TRY_PROGRAMS = {
+    'try_finally_on_every_way_out': 'int function pick(List<int> xs, int i)\n    try\n        return xs[i]\n    catch IndexError e\n        print("pick: {e.kind}")\n        return -1\n    finally\n        print("pick done {i}")\n\nstring function label(int n)\n    string s = "n" + toString(n)\n    try\n        if n > 2\n            return s + "!"\n        s = s + "?"\n    finally\n        print("label finally {s}")\n    return s\n\nvoid function inner(int n)\n    try\n        List<int> xs = [1]\n        print("{@1}", xs[n])\n    catch NullError e\n        print("not this one")\n    finally\n        print("inner finally {n}")\n\nvoid function main()\n    List<int> xs = [10, 20]\n    print("{@1} {@2}", pick(xs, 1), pick(xs, 7))\n    print(label(1))\n    print(label(5))\n    for i in range(0, 5)\n        try\n            if i == 1\n                continue\n            if i == 3\n                break\n            print("body {i}")\n        finally\n            print("finally {i}")\n    try\n        inner(4)\n    catch LookupError e\n        print("outer caught {e.kind}: {e}")\n    try\n        try\n            throw Error("deep", 9)\n        catch e\n            print("rethrow {e.code}")\n            throw e\n    catch e2\n        print("got {e2} {e2.code} {e2.kind}")\n    try\n        int zero = 0\n        print("{@1}", 5 / zero)\n    catch ArithmeticError e\n        string msg = "math: " + e.message\n        print(msg)\n        List<int> ys = [1]\n        print("{@1}", ys[3])\n    catch e\n        print("never")\n',
+    'try_error_through_finallies': 'void function low(int n)\n    string s = "held"\n    try\n        List<int> xs = [1]\n        print("{s} {@1}", xs[n])\n    catch NullError e\n        print("no")\n    finally\n        print("low finally")\n\nvoid function mid()\n    try\n        low(3)\n    finally\n        print("mid finally")\n\nvoid function main()\n    mid()\n    print("not reached")\n',
+}
+
+
+@pytest.mark.parametrize('name', sorted(TRY_PROGRAMS))
+def test_selfhost_try_as_the_python_compiler(selfhost, name, tmp_path):
+    path = tmp_path / f'{name}.fusion'
+    path.write_text(TRY_PROGRAMS[name], encoding='utf-8', newline='\n')
+    assert both_compilers_agree(selfhost, path, stderr=True)

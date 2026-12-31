@@ -10,11 +10,14 @@
 01_basics/style_braces
 01_basics/style_end
 01_basics/style_indent
+01_basics/syntax_arithmetic
 01_basics/syntax_equality
 01_basics/syntax_functions_and_blocks
+01_basics/syntax_long
 01_basics/syntax_long_lines
 01_basics/syntax_number_conditions
 01_basics/syntax_variables_and_control_flow
+01_basics/syntax_wide_numbers
 02_functions/functions_demo
 02_functions/syntax_at_the_call
 02_functions/syntax_defaults_and_named_args
@@ -35,8 +38,10 @@
 08_classes/syntax_classes
 08_classes/syntax_events
 08_classes/syntax_inheritance
+08_classes/syntax_interfaces
 08_classes/syntax_object_copies
 08_classes/syntax_statics
+10_errors_and_null/syntax_try
 11_ownership/syntax_moving
 11_ownership/syntax_string_moves
 12_files_and_programs/syntax_nesting
